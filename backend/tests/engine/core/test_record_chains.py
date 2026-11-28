@@ -12,7 +12,9 @@ from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.records import IncidentFactRow
 from aerona.domain.enums.agrarian import RebuildCause
 from aerona.domain.enums.body import MaimedKind
+from aerona.domain.enums.departures import DepartureKind
 from aerona.domain.enums.entity import EntityOrigin, EntityStatus, EntityType
+from aerona.domain.enums.governance import HeadSelection
 from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole
@@ -46,6 +48,7 @@ ACT_STEPS = 10
 ACT_SHARE = 0.1
 HERO_AGE = 17
 DIED_BEFORE = 8
+DEPARTURE_DRAWS = 5
 YEAR_DAYS = 360
 SEASONS = 4
 DAY_HOURS = 24
@@ -360,3 +363,26 @@ async def test_a_rite_after_a_death_of_an_earlier_epoch_stays_in_its_own_epoch(s
     key = sorted(SOON_AFTER_DEATH)[0]
     placed = await near_the_dead(ctx, key, [gone.id], Moment(start + NEWCOMER_CAME), None)
     assert placed.year >= start
+
+
+async def test_a_head_never_retires_before_it_took_the_seat(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules)
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    head = await mortal(session, "Old Steward", world, world.regions[0].id)
+    took = start + NEWCOMER_CAME
+    await record(
+        ctx,
+        "org.head_chosen",
+        roles={IncidentRole.SUBJECT: world.people.id, IncidentRole.ACTOR: head.id},
+        facts={"selection": HeadSelection.SENIORITY, "why": "the term ended"},
+        at_moment=Moment(took),
+    )
+    for _ in range(DEPARTURE_DRAWS):
+        left = await record(
+            ctx,
+            "office.retired",
+            roles={IncidentRole.ACTOR: head.id, IncidentRole.SUBJECT: world.people.id},
+            facts={"kind": DepartureKind.RETIREMENT, "seat": "head", "why": "custom retires those of that age"},
+        )
+        assert left.row.year is not None and left.row.year >= took

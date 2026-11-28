@@ -48,6 +48,7 @@ FOLLOWS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
         ("travel.expedition_sent", "travel.journey", "travel.expedition_ordered"),
     ),
     (("treaty.broken",), ("treaty.misread_breach",)),
+    (("office.abdicated", "office.retired", "office.resigned", "office.withdrew"), ("org.head_chosen",)),
     (("war.siege.surrender", "war.surrendered_by_talk", "war.siege.relieved", "siege.", "war.battle.siege_"), ("war.siege.season",)),
     (("duel.bout", "duel.fought"), ("duel.honour", "tools.mortal.challenge_to_duel")),
     (
