@@ -128,8 +128,8 @@ register_index(BELIEF_PENDING)
 
 
 async def gone(session: AsyncSession, holder_id: int) -> bool:
-    status = await session.scalar(select(EntityRow.status).where(EntityRow.id == holder_id))
-    return status in ENDED_STATUSES
+    holder = await session.get(EntityRow, holder_id)
+    return holder is not None and holder.status in ENDED_STATUSES
 
 
 async def believe(
