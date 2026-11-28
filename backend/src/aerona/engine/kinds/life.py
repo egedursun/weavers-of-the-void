@@ -4,9 +4,11 @@ from sqlalchemy import select
 
 from aerona.constants.units import PERCENT
 from aerona.db.kind_concepts.registry import CONCEPTS
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.kinds import CARRIED_STANCES, KindConcept, KindSpread, KindStance
 from aerona.engine.context import TickContext
 from aerona.engine.crafts.games import neighbours
@@ -114,7 +116,8 @@ async def retire_unused(ctx: TickContext, tally: KindTally) -> None:
 
 async def keep_kinds(ctx: TickContext) -> KindTally:
     tally = KindTally()
-    holdings = list(await ctx.session.scalars(select(KindHoldingRow).order_by(KindHoldingRow.id)))
+    ended = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+    holdings = list(await ctx.session.scalars(select(KindHoldingRow).where(KindHoldingRow.holder_node_id.not_in(ended)).order_by(KindHoldingRow.id)))
     book = SpreadBook()
     for row in holdings:
         book.holders.setdefault((row.concept, row.kind_id), set()).add(row.holder_node_id)

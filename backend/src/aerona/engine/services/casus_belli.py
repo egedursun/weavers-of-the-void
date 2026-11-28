@@ -16,7 +16,7 @@ from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import CasusBelliRow, WarRow, WarSideRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import LoanStatus
-from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, SOCIETY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.finance import TradePolicyKind
 from aerona.domain.enums.life_traits import WarCauseTrait
@@ -241,8 +241,13 @@ async def record(ctx: TickContext, found: Iterable[Grievance], tally: CasusBelli
 
 async def tend(ctx: TickContext, tally: CasusBelliTally) -> None:
     table = ctx.rules.war_conduct
+    ended = set(await ctx.session.scalars(select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))))
     for row in list(await ctx.session.scalars(select(CasusBelliRow).where(CasusBelliRow.used_war_id.is_(None)).order_by(CasusBelliRow.id))):
         if held(row.holder_entity_id):
+            continue
+        if (row.holder_entity_id in ended or row.target_entity_id in ended) and "expires_epoch" not in row.locked:
+            await ctx.session.delete(row)
+            tally.lapsed += 1
             continue
         if row.expires_epoch is not None and row.expires_epoch < ctx.epoch and "expires_epoch" not in row.locked:
             await ctx.session.delete(row)

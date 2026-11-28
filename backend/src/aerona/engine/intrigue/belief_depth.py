@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 
 from aerona.catalog.intrigue import BELIEF_ATTRIBUTES
 from aerona.catalog.life.made import LANDED
@@ -15,7 +15,7 @@ from aerona.db.tables.polity import PolityMemberRow
 from aerona.db.tables.sacred import DivinationRow
 from aerona.db.tables.society import CommunityRelationRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus
+from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, EntityStatus
 from aerona.domain.enums.intrigue import BeliefSource
 from aerona.domain.enums.made import Attribution, IntrusionAim
 from aerona.domain.enums.minds import MindOrigin
@@ -110,10 +110,18 @@ async def trust_of(ctx: TickContext, holder: int, source: BeliefSource) -> Sourc
     return row
 
 
+def ended_nodes() -> Select[int]:
+    return select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+
+
 async def judge_sources(ctx: TickContext) -> int:
     step = ctx.rules.belief_depth.trust_step
     judged = 0
-    fresh = await ctx.session.scalars(select(BeliefRow).where(BeliefRow.as_of_epoch == ctx.epoch - 1, BeliefRow.attribute.in_(list(BELIEF_ATTRIBUTES))))
+    fresh = await ctx.session.scalars(
+        select(BeliefRow).where(
+            BeliefRow.as_of_epoch == ctx.epoch - 1, BeliefRow.attribute.in_(list(BELIEF_ATTRIBUTES)), BeliefRow.holder_node_id.not_in(ended_nodes())
+        )
+    )
     for belief in list(fresh):
         subject = await ctx.session.get(EntityRow, belief.subject_node_id)
         truth = stat(subject, belief.attribute) if subject is not None else None
@@ -138,7 +146,7 @@ async def share_beliefs(ctx: TickContext) -> int:
     rows = await ctx.session.execute(
         select(EntityRow.location_id, BeliefRow.subject_node_id, BeliefRow.attribute, BeliefRow.value)
         .join(EntityRow, EntityRow.id == BeliefRow.holder_node_id)
-        .where(EntityRow.location_id.is_not(None), BeliefRow.false.is_(False))
+        .where(EntityRow.location_id.is_not(None), BeliefRow.false.is_(False), EntityRow.status.not_in(sorted(ENDED_STATUSES)))
     )
     for place, subject, attribute, value in rows:
         if place is not None:

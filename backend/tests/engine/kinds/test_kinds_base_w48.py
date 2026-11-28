@@ -10,7 +10,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kinds import GoodKindRow, KindHoldingRow
 from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.kinds import GoodCategory, KindConcept, KindSpread, KindStance
 from aerona.domain.models.entity_stats import PeopleStats
 from aerona.engine.kinds.life import keep_kinds
@@ -33,6 +33,9 @@ async def session(tmp_path: Path, open_database: OpenDatabase) -> AsyncIterator[
 @pytest.fixture
 async def cosmos(session: AsyncSession) -> Cosmos:
     return await seed_cosmos(session)
+
+
+ENDED_STRENGTH = 60
 
 
 async def partners(session: AsyncSession, cosmos: Cosmos) -> tuple[EntityRow, EntityRow]:
@@ -118,3 +121,14 @@ async def test_a_held_people_neither_passes_nor_changes_its_kinds(session: Async
     own = await holding(session, good, maker)
     assert own is not None and own.strength == 50
     assert await holding(session, good, partner) is None
+
+
+async def test_a_people_that_has_ended_neither_passes_on_its_ways_nor_loses_them(session: AsyncSession, cosmos: Cosmos) -> None:
+    maker, partner = await partners(session, cosmos)
+    good = await held_good(session, cosmos, maker, since=0, strength=ENDED_STRENGTH)
+    maker.status, maker.end_epoch = EntityStatus.DEAD, EPOCH
+    await session.flush()
+    tally = await keep_kinds(tick(session, quiet(Rules(), spread_pct=100, novelty_fade=50)))
+    kept = await holding(session, good, maker)
+    assert tally.spread == 0 and await holding(session, good, partner) is None
+    assert kept is not None and kept.strength == ENDED_STRENGTH

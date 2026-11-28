@@ -1,9 +1,11 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.tables.belief_depth import SourceTrustRow
 from aerona.db.tables.intrigue import BeliefRow
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.intrigue import BeliefSource
+from aerona.engine.intrigue.belief_depth import judge_sources
 from aerona.engine.intrigue.beliefs import believe, fade_beliefs
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, mortal, settlement
@@ -40,3 +42,25 @@ async def test_the_dead_learn_nothing_and_what_they_knew_stays_as_they_left_it(s
     kept = {holder: confidence for holder, confidence in rows}
     assert kept[dead_id] == KNOWN
     assert kept[living_id] < KNOWN
+
+
+async def test_the_dead_do_not_weigh_their_sources(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Judged Town", world, world.regions[0])
+    dead = await mortal(session, "Quiet Judge", world, town.id)
+    ctx = await manual_context(session, "dead_sources")
+    session.add(
+        BeliefRow(
+            holder_node_id=dead.id,
+            subject_node_id=town.id,
+            attribute="population",
+            value=1,
+            confidence=KNOWN,
+            as_of_epoch=ctx.epoch - 1,
+            source=BeliefSource.RUMOUR,
+            locked=[],
+        )
+    )
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
+    await session.flush()
+    assert await judge_sources(ctx) == 0
+    assert await session.get(SourceTrustRow, (dead.id, BeliefSource.RUMOUR)) is None
