@@ -20,6 +20,7 @@ from aerona.engine.faith.works import (
     keeps_remains,
     pilgrim_plague,
     pilgrimage,
+    release_lapsed,
     sacred_beasts,
     saints,
     spend,
@@ -101,6 +102,7 @@ async def church_year(ctx: TickContext, church: Church, book: FaithBook, *, laws
     lines: list[FaithLine] = []
     cult = church.cult.id
     ctx.count("clergy_appointed", await staff(ctx, church))
+    ctx.count("holdings_released", await release_lapsed(ctx, church))
     ctx.count("holdings_added", await survey_holdings(ctx, church))
     ctx.count("works_tended", await tend_works(ctx, church))
     ctx.count("holding_income", await holding_income(ctx, church))

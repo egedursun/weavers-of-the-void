@@ -111,12 +111,14 @@ async def test_offices_are_appointed_held_vacated_and_struck(scope: PlayerScope,
     assert await session.scalar(select(CultOfficeRow).where(CultOfficeRow.cult_entity_id == church.cult.id)) is None
 
 
-async def test_holdings_are_granted_and_taken(scope: PlayerScope, session: AsyncSession, world: PlayerWorld) -> None:
+async def test_holdings_are_granted_and_taken_and_only_a_settlement_is_held_as_land(scope: PlayerScope, session: AsyncSession, world: PlayerWorld) -> None:
     church = await faithful(session, world)
-    await faith.set_holding(scope, faith.SetHolding(cult_id=church.cult.id, entity_id=church.people.id, kind=HoldingKind.LAND))
-    assert await session.get(CultHoldingRow, (church.cult.id, church.people.id)) is not None
-    await faith.set_holding(scope, faith.SetHolding(cult_id=church.cult.id, entity_id=church.people.id, remove=True))
-    assert await session.get(CultHoldingRow, (church.cult.id, church.people.id)) is None
+    await faith.set_holding(scope, faith.SetHolding(cult_id=church.cult.id, entity_id=church.town.id, kind=HoldingKind.LAND))
+    assert await session.get(CultHoldingRow, (church.cult.id, church.town.id)) is not None
+    await faith.set_holding(scope, faith.SetHolding(cult_id=church.cult.id, entity_id=church.town.id, remove=True))
+    assert await session.get(CultHoldingRow, (church.cult.id, church.town.id)) is None
+    with pytest.raises(ValidationFailedError):
+        await faith.set_holding(scope, faith.SetHolding(cult_id=church.cult.id, entity_id=church.people.id, kind=HoldingKind.LAND))
 
 
 async def test_relics_and_heresies_are_edited_and_removed(scope: PlayerScope, session: AsyncSession, world: PlayerWorld) -> None:

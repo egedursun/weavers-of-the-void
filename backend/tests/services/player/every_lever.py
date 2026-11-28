@@ -1386,6 +1386,7 @@ LEVERS: dict[str, Lever] = {
     **{name: after(HERESY, heresy_id=Pick(EntityType.CULT)) for name in ("cult:edit_heresy", "cult:judge_heresy", "cult:undeclare_heresy")},
     "cult:merge": given(source_id=Pick(EntityType.CULT), into_id=Pick(EntityType.CULT, 1)),
     "cult:tenet": given(tenet="holy_war"),
+    "cult:holding": given(entity_id=Pick(EntityType.SETTLEMENT)),
     "currency:create": given(issuer_id=Pick(TOWN)),
     **{
         name: after(("currency:create", {"issuer_id": Pick(TOWN), "name": "Crown"}), currency_id=Newest("currency"))

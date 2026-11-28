@@ -290,6 +290,8 @@ export function ClergyOffices({
   )
 }
 
+const LAND_TYPES = ['settlement'] as const
+
 export function HoldingLevers({
   doctrine,
   blocked,
@@ -320,7 +322,7 @@ export function HoldingLevers({
       acts={[act]}
       trigger='Grant or take a holding'
       title='The faith’s holdings'
-      note='Lands are the tithe base; temples, relics, holy places and monasteries carry their own works.'
+      note='Lands are the settlements that pay the tithe; temples, relics, holy places and monasteries carry their own works.'
     >
       <ChoiceGrid
         label='Held as'
@@ -333,11 +335,15 @@ export function HoldingLevers({
         <div className='min-w-48 flex-1'>
           <RecordField
             label='What it holds'
-            types={null}
+            types={kind === 'land' ? LAND_TYPES : null}
             value={target}
             onChange={setTarget}
             blocked={busy}
-            placeholder='Choose a land, temple or relic'
+            placeholder={
+              kind === 'land'
+                ? 'Choose a settlement'
+                : 'Choose a temple, relic or other holding'
+            }
           />
         </div>
         <Button

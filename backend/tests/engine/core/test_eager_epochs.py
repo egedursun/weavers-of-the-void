@@ -1,3 +1,5 @@
+from typing import Any
+
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -5,12 +7,20 @@ from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.kind_concepts.spec import ConceptSpec
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.session import Database
+from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.changes import StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
 from aerona.db.tables.divine_powers import DivinePowerRow
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.evolution import TraitHistoryRow
+from aerona.db.tables.faith import CultHoldingRow
+from aerona.db.tables.finance import EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
+from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.pipeline import simulate
 from aerona.engine.recording.checkpoints import take_checkpoint
@@ -49,6 +59,30 @@ async def made_twice(session: AsyncSession) -> list[str]:
     return sorted(f"{node}: {kinds}" for node, kinds in rows)
 
 
+HELD_BY: tuple[tuple[Any, Any], ...] = (
+    (MemoryRow.holder_node_id, MemoryRow.epoch),
+    (TraitHistoryRow.holder_entity_id, TraitHistoryRow.epoch),
+    (EconomicIndicatorRow.subject_node_id, EconomicIndicatorRow.epoch),
+    (SiteProfitRow.owner_node_id, SiteProfitRow.epoch),
+    (InjuryRow.bearer_node_id, InjuryRow.epoch),
+    (CultHoldingRow.holding_entity_id, CultHoldingRow.since_epoch),
+)
+
+
+async def taken_after_their_end(session: AsyncSession) -> list[str]:
+    found = []
+    for holder, epoch in HELD_BY:
+        late = await session.scalar(
+            select(func.count())
+            .select_from(holder.class_)
+            .join(EntityRow, EntityRow.id == holder)
+            .where(EntityRow.end_epoch.is_not(None), EntityRow.status.in_(sorted(ENDED_STATUSES)), epoch > EntityRow.end_epoch)
+        )
+        if late:
+            found.append(f"{holder.class_.__tablename__}: {late}")
+    return found
+
+
 async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(database: Database) -> None:
     async with database.write() as session:
         await stir(session, await seed_rich_cosmos(session))
@@ -68,6 +102,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         taken = await session.scalars(select(StateCheckpointRow).where(StateCheckpointRow.epoch == start).order_by(StateCheckpointRow.table_name))
         unrebuilt = [checkpoint.table_name for checkpoint in taken if not await checkpoint_still_holds(session, checkpoint)]
         twice_made = await made_twice(session)
+        ended_taking = await taken_after_their_end(session)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -79,5 +114,15 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "twin derivatives": twins,
         "past not rebuilt": unrebuilt,
         "made twice": twice_made,
+        "taken after their end": ended_taking,
     }
-    assert found == {"empty": [], "unmade": [], "idle": [], "holdings grew": True, "twin derivatives": [], "past not rebuilt": [], "made twice": []}
+    assert found == {
+        "empty": [],
+        "unmade": [],
+        "idle": [],
+        "holdings grew": True,
+        "twin derivatives": [],
+        "past not rebuilt": [],
+        "made twice": [],
+        "taken after their end": [],
+    }

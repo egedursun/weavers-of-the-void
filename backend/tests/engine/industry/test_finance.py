@@ -10,7 +10,7 @@ from aerona.db.tables.polity import LawJurisdictionRow, LawProfileRow, PolityMem
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.culture import ItemClass
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, LoanStatus
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.finance import CreditState, SpeculationStatus, TradePolicyKind
 from aerona.domain.enums.material import MaterialKind
@@ -152,6 +152,8 @@ async def test_realms_and_worlds_keep_their_economic_indicators(realm: Realm) ->
     ctx = context(realm.session)
     town = await settlement(realm, "Countwell")
     crown = await realm_of(realm, "Ledger Crown", town)
+    fallen = await realm_of(realm, "Fallen Crown", await settlement(realm, "Emptywell"))
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, ctx.epoch
     realm.session.add(
         ProductionRunRow(epoch=ctx.epoch, community_entity_id=town.id, step="mill", output=CommodityKind.BREAD, quantity=50, quality=50, inputs={}, workers=10)
     )
@@ -162,6 +164,7 @@ async def test_realms_and_worlds_keep_their_economic_indicators(realm: Realm) ->
     rows = list(await realm.session.scalars(select(EconomicIndicatorRow).where(EconomicIndicatorRow.epoch == ctx.epoch)))
     subjects = {row.subject_node_id for row in rows}
     assert crown.id in subjects and realm.world.id in subjects and tally.recorded == len(rows)
+    assert fallen.id not in subjects
     mine = next(row for row in rows if row.subject_node_id == crown.id)
     assert mine.output > 0 and mine.treasury == 200 and await realm.session.get(CreditProfileRow, crown.id) is None
 

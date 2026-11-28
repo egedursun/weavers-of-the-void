@@ -22,6 +22,7 @@ from aerona.engine.mortal.kin import children_of as typed_children
 from aerona.engine.mortal.kin import close_kin_of
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.rules.registry import Rules
 
 MEMORY_LOCK = "memories"
@@ -91,7 +92,7 @@ async def remember(
     size = clamp_int(magnitude, RELATION_MIN, RELATION_MAX)
     if holder_id == subject_id or size == 0 or write_blocked(holder_id, MEMORIES_KEY):
         return None
-    if not forced and await locked_for(session, holder_id, MEMORY_LOCK):
+    if not forced and (await locked_for(session, holder_id, MEMORY_LOCK) or not await still_standing(session, holder_id)):
         return None
     existing = await same_memory(session, holder_id, subject_id, kind, epoch=epoch, inherited_from=inherited_from) if merge else None
     if existing is not None:

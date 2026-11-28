@@ -42,6 +42,8 @@ from aerona.engine.industry.quality import premium
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.prosperity import PROSPERITY_KEY, add_prosperity
+from aerona.engine.primitives.records import heir_of
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.record import record
 
@@ -174,7 +176,7 @@ async def owner_for(ctx: TickContext, community: EntityRow, owner_class: OwnerCl
         found = await session.scalar(select(PolityMemberRow.polity_entity_id).where(PolityMemberRow.member_entity_id == community.id).limit(1))
         return found if found is not None else community.id
     if owner_class is OwnerClass.HOUSE:
-        for house in await session.scalars(select(HouseProfileRow).order_by(HouseProfileRow.house_entity_id)):
+        for house in await session.scalars(select(HouseProfileRow).where(HouseProfileRow.extinct_epoch.is_(None)).order_by(HouseProfileRow.house_entity_id)):
             if community.id in (house.seats or []):
                 return house.house_entity_id
     return community.id
@@ -242,13 +244,32 @@ async def pass_commons(ctx: TickContext, community: EntityRow, workshop: Worksho
     )
 
 
+async def pass_from_the_ended(ctx: TickContext, community: EntityRow, workshop: WorkshopRow, tally: ProfitTally) -> bool:
+    if workshop.held or workshop.owner_node_id is None or await still_standing(ctx.session, workshop.owner_node_id):
+        return False
+    former = await ctx.session.get(EntityRow, workshop.owner_node_id)
+    heir = await heir_of(ctx.session, former) if former is not None else None
+    successor = heir.id if heir is not None and not held(heir.id) else community.id
+    workshop.owner_node_id = successor
+    tally.owned += 1
+    await record(
+        ctx,
+        "ownership.inherited",
+        roles={IncidentRole.PLACE: community.id, IncidentRole.SUBJECT: former.id if former is not None else None, IncidentRole.BENEFICIARY: successor},
+        facts={"workshop": workshop.kind},
+        place=community.id,
+    )
+    return True
+
+
 async def assign_owners(ctx: TickContext, book: EconomyBook, tally: ProfitTally) -> None:
     for community in book.communities:
         if held(community.id):
             continue
         for workshop in book.workshops.get(community.id, {}).values():
             if workshop.owner_node_id is not None:
-                await pass_commons(ctx, community, workshop, tally)
+                if not await pass_from_the_ended(ctx, community, workshop, tally):
+                    await pass_commons(ctx, community, workshop, tally)
                 continue
             if workshop.held:
                 continue
@@ -340,7 +361,7 @@ async def ledgers_of(
         community = run.community_entity_id
         workshop = book.workshop(community, run.workshop) if run.workshop is not None and run.resource_entity_id is None else None
         if run.resource_entity_id is not None:
-            owners = book.owners.get(run.resource_entity_id, [])
+            owners = [owner for owner in book.owners.get(run.resource_entity_id, []) if await still_standing(ctx.session, owner)]
             key = (community, f"resource.{run.resource_entity_id}")
             ledger = ledgers.setdefault(key, Ledger(owners[0] if owners else community, community, None, run.resource_entity_id, run.step))
         elif run.step == HARVEST_STEP:

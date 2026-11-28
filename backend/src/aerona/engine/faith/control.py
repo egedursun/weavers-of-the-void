@@ -53,7 +53,7 @@ from aerona.engine.faith.book import Church, FaithBook
 from aerona.engine.faith.doctrine import found_doctrine
 from aerona.engine.faith.judgement import axes_criteria, axes_of, ledger, new_stratum, place, profile_for, recount, seal, unseal
 from aerona.engine.faith.souls import home_of, rebirth, release_host, take_host
-from aerona.engine.faith.works import canonise
+from aerona.engine.faith.works import canonise, land_of
 from aerona.engine.faith.zealotry import record_heresy
 from aerona.engine.mind.book import values_for
 from aerona.engine.polity.control import lock
@@ -276,6 +276,8 @@ async def set_holding(ctx: TickContext, cult_id: int, entity_id: int, kind: Hold
     target = await living_entity(ctx.session, entity_id)
     if target is None:
         raise NotFoundError("Nothing living to hold.")
+    if kind is HoldingKind.LAND and not land_of(target):
+        raise ValidationFailedError("Only a settlement is held as land: choose a settlement.")
     if row is None:
         row = CultHoldingRow(cult_entity_id=cult_id, holding_entity_id=target.id, kind=kind, since_epoch=ctx.epoch)
         ctx.session.add(row)

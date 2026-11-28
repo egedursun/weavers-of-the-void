@@ -16,10 +16,11 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.orders import EconomicOrderRow
 from aerona.db.tables.polity import PolityMemberRow
 from aerona.db.tables.settlement import SettlementProfileRow
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import IdeologyTenet, Technique
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.economy import CommodityKind, HazardKind, WorkshopKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import CoastKind, RiverClass, TemperatureBand, TerrainKind
 from aerona.domain.enums.faction import FactionGoalKind, FactionKind
 from aerona.domain.enums.industry import EnergyKind, MethodKind, Pollutant, ProcessKind, QualityTier
@@ -50,14 +51,14 @@ from aerona.engine.industry.methods import (
     reveres_nature,
     step_method,
 )
-from aerona.engine.industry.owners import ProfitTally, barred_works, buy, pass_commons, tend_profits
+from aerona.engine.industry.owners import ProfitTally, barred_works, buy, pass_commons, pass_from_the_ended, tend_profits
 from aerona.engine.industry.pollution import PollutionTally, disease_extra, fertility_factor, fish_factor, tend_pollution, void_scar
 from aerona.engine.industry.quality import premium, tier_of
 from aerona.engine.industry.stores import StoreTally, kindle, preserve, spoil, wear_tools
 from aerona.engine.pipeline import TICK_ORDER
 from aerona.engine.primitives.stats import set_stats
 from aerona.rules.registry import Rules
-from tests.engine.society.factories import Realm, context, make, mortal, settlement
+from tests.engine.society.factories import Realm, context, link, make, mortal, settlement
 from tests.engine.society.factories import tuned as tuned_rules
 
 RULES = Rules()
@@ -512,3 +513,24 @@ async def test_a_town_never_works_more_hands_than_it_has_people(realm: Realm) ->
     await realm.session.flush()
     book = await loaded(realm)
     assert book.hands(town.id, Job.FARMING) == 400
+
+
+async def test_a_work_whose_owner_has_ended_passes_to_the_heir_or_back_to_the_town(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Ashwell")
+    parent = await mortal(realm, "Tova Reed", location_id=town.id)
+    child = await mortal(realm, "Ilan Reed", location_id=town.id)
+    lone = await mortal(realm, "Sered Moss", location_id=town.id)
+    await link(realm.session, parent.id, child.id, BondKind.PARENT_OF)
+    inherited = WorkshopRow(community_entity_id=town.id, kind=WorkshopKind.FORGE, level=1, built_epoch=1, owner_node_id=parent.id)
+    lapsed = WorkshopRow(community_entity_id=town.id, kind=WorkshopKind.FISHERY, level=1, built_epoch=1, owner_node_id=lone.id)
+    realm.session.add_all([inherited, lapsed])
+    for gone in (parent, lone):
+        gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    lone.location_id = None
+    await realm.session.flush()
+    tally = ProfitTally()
+    assert await pass_from_the_ended(ctx, town, inherited, tally)
+    assert await pass_from_the_ended(ctx, town, lapsed, tally)
+    assert not await pass_from_the_ended(ctx, town, inherited, tally)
+    assert (inherited.owner_node_id, lapsed.owner_node_id) == (child.id, town.id)

@@ -22,6 +22,7 @@ from aerona.engine.finance.credit import owed
 from aerona.engine.industry.methods import local_price
 from aerona.engine.industry.owners import coin
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import ended_ids
 
 PERCENT_FIGURES = frozenset({"unemployment", "market_access"})
 COUNT_FIGURES = frozenset({"output", "price_index", "debt_ratio", "black_market"})
@@ -131,7 +132,9 @@ async def record_indicators(ctx: TickContext, book: EconomyBook, tally: Indicato
     members: dict[int, set[int]] = defaultdict(set)
     for row in await ctx.session.scalars(select(PolityMemberRow)):
         members[row.polity_entity_id].add(row.member_entity_id)
-    for profile in await ctx.session.scalars(select(PolityProfileRow).order_by(PolityProfileRow.polity_entity_id)):
+    for profile in await ctx.session.scalars(
+        select(PolityProfileRow).where(PolityProfileRow.polity_entity_id.not_in(ended_ids())).order_by(PolityProfileRow.polity_entity_id)
+    ):
         group = members.get(profile.polity_entity_id, set())
         debt = profile.debt + await open_debt(ctx, {profile.polity_entity_id, *group})
         if await store(ctx, profile.polity_entity_id, await figures(ctx, book, group, treasury=max(0, profile.treasury), debt=debt)) is not None:

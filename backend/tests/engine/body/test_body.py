@@ -7,6 +7,7 @@ from aerona.catalog.anatomy import FINGERS, Part, anatomy_of
 from aerona.core.random import SeededRandom
 from aerona.db.tables.body import BodyRow, ConditionRow, InjuryRow, MaimedCohortRow, ProsthesisRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.domain.enums.body import (
     BodyBuild,
     BodyPlan,
@@ -25,6 +26,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.material import MaterialKind
+from aerona.domain.enums.mortal import DeathCause
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import KnowledgeStats
@@ -42,7 +44,7 @@ from aerona.engine.phases.body import body_conditions, body_society, body_survey
 from aerona.engine.phases.mortals import mortal_wounds
 from aerona.engine.polity.offices import whole
 from aerona.engine.primitives.queries import active_bonds, add_flag
-from aerona.engine.primitives.stats import stat
+from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.records import death_path
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, context, link, make, mortal, people, settlement, son, tuned
@@ -72,6 +74,10 @@ def test_the_kind_table_follows_the_damage_type() -> None:
     assert loss_for(table, InjuryKind.DIVINE_BRAND, 3) == 0
     assert harm_resisted(anatomy_of(BodyPlan.INCORPOREAL), DamageType.CUT)
     assert not harm_resisted(anatomy_of(BodyPlan.INCORPOREAL), DamageType.HOLY)
+
+
+SLAIN_EPOCH = 2
+SLAIN_YEAR = 71
 
 
 async def test_a_severed_sword_hand_collapses_melee_but_not_scholarship(realm: Realm) -> None:
@@ -346,3 +352,22 @@ async def test_an_injury_is_dated_by_the_world_year_not_the_year_inside_the_age(
     years = set(await realm.session.scalars(select(InjuryRow.year).where(InjuryRow.bearer_node_id == hunter.id)))
     start = epoch_start_year(4, ctx.rules.time.years_per_epoch)
     assert years and all(year is not None and start <= year < start + ctx.rules.time.years_per_epoch for year in years)
+
+
+async def test_survey_wounds_the_slain_at_their_death_and_leaves_the_sick_unwounded(realm: Realm) -> None:
+    killer = await mortal(realm, "Brand")
+    slain = await mortal(realm, "Hale")
+    sick = await mortal(realm, "Wan")
+    for dead in (slain, sick):
+        dead.status, dead.end_epoch = EntityStatus.DEAD, SLAIN_EPOCH
+        set_stats(dead, death_year=SLAIN_YEAR)
+        await link(realm.session, killer.id, dead.id, BondKind.KILLED)
+    sickness = await realm.session.get(MortalProfileRow, sick.id)
+    if sickness is None:
+        sickness = MortalProfileRow(entity_id=sick.id)
+        realm.session.add(sickness)
+    sickness.cause_of_death = DeathCause.DISEASE
+    await realm.session.flush()
+    await body_survey(context(realm.session))
+    wounds = list(await realm.session.scalars(select(InjuryRow).where(InjuryRow.bearer_node_id.in_([slain.id, sick.id]))))
+    assert [(row.bearer_node_id, row.epoch, row.year) for row in wounds] == [(slain.id, SLAIN_EPOCH, SLAIN_YEAR)]

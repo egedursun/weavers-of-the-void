@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from aerona.catalog.body_plans import PLANS
 from aerona.catalog.conditions import CONDITIONS, MADNESS_CONDITIONS
+from aerona.catalog.death_causes import WOUNDLESS_DEATHS
 from aerona.catalog.harm_kinds import injuries_where
 from aerona.constants.units import PERCENT
 from aerona.db.fixups import fixup_due
@@ -14,6 +15,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.faith import CultTenetRow
 from aerona.db.tables.foreign_gods import ForeignGodRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.society import AddictionRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.write_guard import held, unheld
@@ -171,6 +173,19 @@ async def killer_cause(ctx: TickContext, killer_id: int) -> HarmCause:
     return HarmCause.PUNISHMENT if killer.entity_type in COMMUNITY_TYPES else HarmCause.BATTLE
 
 
+async def died_unwounded(ctx: TickContext, mortal_id: int) -> bool:
+    profile = await ctx.session.get(MortalProfileRow, mortal_id)
+    return profile is not None and profile.cause_of_death in WOUNDLESS_DEATHS
+
+
+def date_at_death(row: InjuryRow, mortal: EntityRow) -> None:
+    died = stat(mortal, "death_year")
+    if mortal.end_epoch is not None:
+        row.epoch = mortal.end_epoch
+    if isinstance(died, int):
+        row.year = died
+
+
 async def _backfill_fallen(ctx: TickContext) -> None:
     wounded = set(await ctx.session.scalars(select(InjuryRow.bearer_node_id).distinct()))
     killed = await ctx.session.execute(select(BondRow.target_node_id, BondRow.source_node_id).where(BondRow.kind == BondKind.KILLED).order_by(BondRow.id))
@@ -183,12 +198,14 @@ async def _backfill_fallen(ctx: TickContext) -> None:
         if mortal_id in wounded:
             continue
         mortal = await ctx.session.get(EntityRow, mortal_id)
-        if mortal is None or mortal.entity_type is not EntityType.MORTAL or mortal.status is EntityStatus.CANON:
+        if mortal is None or mortal.entity_type is not EntityType.MORTAL or mortal.status is EntityStatus.CANON or await died_unwounded(ctx, mortal_id):
             continue
         killer_id = killers.get(mortal_id)
         cause = flagged.get(mortal_id) or (await killer_cause(ctx, killer_id) if killer_id is not None else HarmCause.BATTLE)
         harm = Harm(ctx.rules.casualties.wound_hp, cause, BACKFILL_CAUSE, killer_id=killer_id, event_entity_id=mortal.death_event_entity_id)
-        await fatal_injury(ctx, mortal, harm)
+        dealt = await fatal_injury(ctx, mortal, harm)
+        if dealt is not None:
+            date_at_death(dealt, mortal)
         wounded.add(mortal_id)
         ctx.count("backfilled")
 

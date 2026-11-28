@@ -30,7 +30,7 @@ from aerona.engine.environment.places import holy_place_ids
 from aerona.engine.faith.book import FaithBook
 from aerona.engine.faith.church import clergy_sway
 from aerona.engine.faith.doctrine import divine_king, liturgy_reach, passion_tenets, staff, wanted_tenets
-from aerona.engine.faith.works import alms, canonise, credit, devotion, pilgrimage, survey_holdings, tithe
+from aerona.engine.faith.works import alms, canonise, credit, devotion, pilgrimage, release_lapsed, survey_holdings, tithe
 from aerona.engine.faith.zeal import doom_omens, scandals
 from aerona.engine.faith.zealotry import heretics, inquisition, investiture
 from aerona.engine.lore.items import relic_year
@@ -277,3 +277,33 @@ async def test_relics_heal_the_sick_at_their_shrine_first(session: AsyncSession,
     assert await condition_of(ctx, far_sick[0].id, ConditionKind.CHRONIC_ILLNESS) is not None
     assert faith.cult.status is EntityStatus.CANON
     assert HoldingKind.RELIC
+
+
+async def test_a_church_holds_only_settlements_as_land_and_lets_go_of_what_has_ended(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
+    ctx = tick(session, rules)
+    faith = await faithful(session, world)
+    guild = await make_entity(session, "Faithful Guild", EntityType.FACTION, world_id=faith.town.world_id, location_id=faith.town.id)
+    await bond(session, guild.id, faith.god.id, BondKind.WORSHIPS)
+    fallen = await make_entity(session, "Fallen Hamlet", EntityType.SETTLEMENT, world_id=faith.town.world_id)
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    shrine = await make_entity(session, "Old Shrine", EntityType.PLACE, world_id=faith.town.world_id)
+    shrine.status, shrine.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    session.add_all(
+        [
+            CultHoldingRow(cult_entity_id=faith.cult.id, holding_entity_id=fallen.id, kind=HoldingKind.LAND, since_epoch=ctx.epoch),
+            CultHoldingRow(cult_entity_id=faith.cult.id, holding_entity_id=shrine.id, kind=HoldingKind.HOLY_PLACE, since_epoch=ctx.epoch),
+        ]
+    )
+    await session.flush()
+    church = await church_of(session, faith.cult.id)
+    assert guild.id in {member.id for member in church.members}
+    await release_lapsed(ctx, church)
+    await survey_holdings(ctx, church)
+    await session.flush()
+    held_as = dict(
+        (await session.execute(select(CultHoldingRow.holding_entity_id, CultHoldingRow.kind).where(CultHoldingRow.cult_entity_id == faith.cult.id))).all()
+    )
+    assert held_as.get(faith.town.id) is HoldingKind.LAND
+    assert guild.id not in held_as
+    assert fallen.id not in held_as
+    assert held_as.get(shrine.id) is HoldingKind.HOLY_PLACE

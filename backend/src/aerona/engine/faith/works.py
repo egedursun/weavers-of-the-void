@@ -1,6 +1,6 @@
 from sqlalchemy import func, select
 
-from aerona.catalog.life.faith import CHURCH_WORKS, TENDED_ROUTES
+from aerona.catalog.life.faith import CHURCH_WORKS, KEPT_WHEN_ENDED, TENDED_ROUTES
 from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.db.tables.afflictions import AfflictionRow
 from aerona.db.tables.bonds import BondRow
@@ -151,11 +151,32 @@ async def hold(ctx: TickContext, church: Church, entity_id: int, kind: HoldingKi
     return True
 
 
+def land_of(entity: EntityRow) -> bool:
+    return entity.entity_type is EntityType.SETTLEMENT
+
+
+async def release_lapsed(ctx: TickContext, church: Church) -> int:
+    if frozen(church.cult.id):
+        return 0
+    released = 0
+    rows = await ctx.session.scalars(select(CultHoldingRow).where(CultHoldingRow.cult_entity_id == church.cult.id).order_by(CultHoldingRow.holding_entity_id))
+    for row in list(rows):
+        if row.kind in KEPT_WHEN_ENDED or frozen(row.holding_entity_id):
+            continue
+        holding = await ctx.session.get(EntityRow, row.holding_entity_id)
+        if holding is not None and holding.status is EntityStatus.CANON and (row.kind is not HoldingKind.LAND or land_of(holding)):
+            continue
+        await ctx.session.delete(row)
+        released += 1
+    return released
+
+
 async def survey_holdings(ctx: TickContext, church: Church) -> int:
     added = 0
     homes = [member.id for member in church.members]
     for member in church.members:
-        added += await hold(ctx, church, member.id, HoldingKind.LAND)
+        if land_of(member):
+            added += await hold(ctx, church, member.id, HoldingKind.LAND)
     if homes:
         temples = await ctx.session.scalars(
             select(EntityRow.id).where(EntityRow.engine_kind == EngineKind.TEMPLE, EntityRow.status == EntityStatus.CANON, EntityRow.location_id.in_(homes))

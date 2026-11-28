@@ -388,6 +388,7 @@ from aerona.services.integrity.w52_agent_j import (
 )
 from aerona.services.integrity.war_names import name_war_by_its_parties, wars_named_after_strangers
 from aerona.services.integrity.wave_links import stray_coasts, strike_stray_coast
+from aerona.services.integrity.wounds_after_death import wound_at_its_death, wounds_dealt_after_death
 
 LOCKED = "locked"
 NODE_ID_LIST = "_node_ids"
@@ -762,6 +763,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "adult_born_before_first_sight": (adults_born_at_first_sight, date_adult_birth),
     "birth_kept_from_a_misread_age": (pulled_births, restore_pulled_birth),
     "house_kin_of_a_standing_house": (kin_of_ended_houses, close_kin_of_ended_house),
+    "wound_dealt_before_death": (wounds_dealt_after_death, wound_at_its_death),
     "star_lit_by_its_kind": (stars_lit_astray, light_star_by_its_kind),
     "remembrance_names_its_past": (remembrances_forgetting, remember_what_it_tells),
     "star_clock_follows_its_age": (clocks_past_their_age, wind_clock_to_age),

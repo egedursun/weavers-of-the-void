@@ -1055,6 +1055,25 @@ async def kin_of_a_fallen_house(session: AsyncSession, world: CoreWorld) -> None
     session.add(KinGroupRow(people_entity_id=world.people.id, name="Fallen Line", form=KinGroupForm.HOUSE, house_entity_id=house.id, locked=[]))
 
 
+async def wound_dealt_after_its_death(session: AsyncSession, world: CoreWorld) -> None:
+    fallen = await mortal(session, "Fallen Before", world, world.regions[0].id)
+    fallen.status, fallen.end_epoch = EntityStatus.DEAD, 1
+    session.add(
+        InjuryRow(
+            bearer_node_id=fallen.id,
+            world_id=world.world.id,
+            part=BodyPart.HEART,
+            kind=InjuryKind.DEEP_CUT,
+            damage_type=DamageType.CUT,
+            severity=5,
+            state=InjuryState.LETHAL,
+            function_loss=100,
+            cause_kind=HarmCause.BATTLE,
+            epoch=3,
+        )
+    )
+
+
 async def star_clock_set_from_birth(session: AsyncSession, world: CoreWorld) -> None:
     await lit_home(session, world)
     star = await session.get(StarRow, world.world.star_id)
@@ -2526,6 +2545,7 @@ BREAKERS: dict[str, Breaker] = {
     "adult_born_before_first_sight": grown_mortal_born_at_first_sight,
     "birth_kept_from_a_misread_age": birth_pulled_back_by_a_misread_age,
     "house_kin_of_a_standing_house": kin_of_a_fallen_house,
+    "wound_dealt_before_death": wound_dealt_after_its_death,
     "home_on_its_lived_orbit": planet_moved_by_an_old_repair,
     "peopled_world_habitable": planet_far_from_its_star,
     "rebuild_of_a_standing_town": rebuilding_a_ruin,

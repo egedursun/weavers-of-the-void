@@ -19,7 +19,7 @@ from aerona.db.tables.urban import ConvoyRow
 from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.economy import TradeMode
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.evolution import EvolvedTrait
 from aerona.domain.enums.faction import FactionKind, FactionRank
 from aerona.domain.enums.law_depth import RecruitMotive
@@ -256,6 +256,10 @@ async def test_species_and_sicknesses_keep_a_record_of_their_traits(session: Asy
     assert await record_species(ctx, rows) == 1
     point = await session.get(TraitHistoryRow, (world.species.id, EvolvedTrait.SPEED.value, ctx.epoch))
     assert point is not None and point.value == 50
+    world.species.status, world.species.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    await session.delete(point)
+    await session.flush()
+    assert await record_species(ctx, rows) == 0
     sickness = await session.scalar(select(DiseaseProfileRow).limit(1))
     if sickness is not None:
         await record_pathogen(ctx, sickness)

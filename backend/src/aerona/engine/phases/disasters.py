@@ -213,7 +213,7 @@ async def _strike_mortal(ctx: TickContext, mortal: EntityRow, disaster: Disaster
     if rng.chance(death_chances[disaster] * scale * medicine * exposed):
         if disaster is not Disaster.PLAGUE:
             await fatal_injury(ctx, mortal, replace(hurt, death_cause=phrase))
-        return await death_path(ctx, mortal, phrase, manner=DeathCause.DISASTER)
+        return await death_path(ctx, mortal, phrase, manner=DeathCause.DISEASE if disaster is Disaster.PLAGUE else DeathCause.DISASTER)
     if not rng.chance(effects.disaster_injury_chance):
         return False
     profile = STRIKING.get() if disaster is Disaster.PLAGUE else None

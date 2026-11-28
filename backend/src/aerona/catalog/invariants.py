@@ -907,6 +907,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the kin group of a house that died out is closed with it",
     ),
     InvariantSpec(
+        "wound_dealt_before_death",
+        "injuries",
+        "a wound of one who has ended is dealt no later than the epoch they ended in",
+        Remedy.REPAIR,
+        "a wound dated after its bearer's end is dated at the death, or let go when that death left no wound",
+    ),
+    InvariantSpec(
         "birth_kept_from_a_misread_age",
         "node_births",
         "a birth a repair moved earlier keeps the year the mortal's age gives, read at the epoch's end once the epoch has aged them",

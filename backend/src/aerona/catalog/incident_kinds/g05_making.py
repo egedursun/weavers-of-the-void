@@ -526,6 +526,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=ProcessClock.SEASON,
     ),
     IncidentKindSpec(
+        "ownership.inherited",
+        G.MAKING,
+        "With the end of {subject}, the {workshop} of {place} passed to {beneficiary}.",
+        roles=(RoleSpec(R.PLACE), RoleSpec(R.SUBJECT, required=False), RoleSpec(R.BENEFICIARY)),
+        facts=(FactSpec("workshop", FactValue.ENUM, enum=WorkshopKind),),
+        place=PlaceRule.REQUIRED,
+        clock=ProcessClock.SEASON,
+    ),
+    IncidentKindSpec(
         "refining.bottleneck",
         G.MAKING,
         "Work at {subject} stood idle for want of {missing} and made no {output}.",
