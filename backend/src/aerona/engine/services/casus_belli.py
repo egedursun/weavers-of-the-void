@@ -16,7 +16,7 @@ from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import CasusBelliRow, WarRow, WarSideRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import LoanStatus
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.finance import TradePolicyKind
 from aerona.domain.enums.life_traits import WarCauseTrait
@@ -124,6 +124,12 @@ async def neighbours_of(ctx: TickContext, book: RealmBook, community: EntityRow)
     return [other for place in sorted(near) for other in book.atlas.communities_in(place) if other != community.id]
 
 
+async def society_neighbours(ctx: TickContext, book: RealmBook, community: EntityRow) -> list[int]:
+    near = await neighbours_of(ctx, book, community)
+    kinds = dict((await ctx.session.execute(select(EntityRow.id, EntityRow.entity_type).where(EntityRow.id.in_(near)))).all())
+    return [other for other in near if kinds.get(other) in SOCIETY_TYPES]
+
+
 def per_thousand(stock: int, community: EntityRow) -> float:
     return stock * PER_MILLE / max(PER_MILLE, stat_or(community, "population", 0))
 
@@ -132,8 +138,11 @@ async def holy_wars_and_hunger(ctx: TickContext, book: RealmBook) -> list[Grieva
     found: list[Grievance] = []
     table = ctx.rules.war_conduct
     communities = list(
-        await ctx.session.scalars(select(EntityRow).where(EntityRow.entity_type.in_(list(COMMUNITY_TYPES)), EntityRow.status == EntityStatus.CANON))
+        await ctx.session.scalars(
+            select(EntityRow).where(EntityRow.entity_type.in_(sorted(SOCIETY_TYPES)), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+        )
     )
+    societies = {community.id for community in communities}
     patrons: dict[int, int | None] = {}
     for community in communities:
         zealous = TenetKind.HOLY_WAR in await faith_tenets(ctx.session, community.id)
@@ -142,7 +151,7 @@ async def holy_wars_and_hunger(ctx: TickContext, book: RealmBook) -> list[Grieva
         if not zealous and not hungry:
             continue
         patron = await patron_node(ctx.session, community.id) if zealous else None
-        for other in await neighbours_of(ctx, book, community):
+        for other in [other for other in await neighbours_of(ctx, book, community) if other in societies]:
             if zealous and patron is not None and other not in patrons:
                 patrons[other] = await patron_node(ctx.session, other)
             if zealous and patron is not None and patrons[other] not in {patron, None}:
@@ -162,7 +171,7 @@ async def coveted_sites(ctx: TickContext, book: RealmBook) -> list[Grievance]:
         holder = await ctx.session.get(EntityRow, site.holder_node_id) if site.holder_node_id is not None else None
         if holder is None or holder.status is not EntityStatus.CANON or holder.entity_type not in COMMUNITY_TYPES:
             continue
-        for other in await neighbours_of(ctx, book, holder):
+        for other in await society_neighbours(ctx, book, holder):
             if ctx.rng(f"magic_site.covet.{site.id}.{other}.{ctx.epoch}").chance(table.war_aim_pct):
                 found.append((other, holder.id, CasusBelliKind.RESOURCE_NEED, site.place_entity_id))
     return found

@@ -165,6 +165,18 @@ async def world_ends(ctx: TickContext) -> None:
 
 
 @reads(
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.creativity",
+    "mortal.death_year",
+    "mortal.endurance",
+    "mortal.intellect",
+    "mortal.lifespan",
+    "mortal.perception",
+    "mortal.strength",
+    "mortal.willpower",
+    "mortal.wisdom",
+    "table.allele_pools",
     "table.armies",
     "table.bonds",
     "table.claims",
@@ -186,10 +198,15 @@ async def world_ends(ctx: TickContext) -> None:
     "table.household_members",
     "table.incidents",
     "table.incubating_ideas",
+    "table.kin_group_members",
+    "table.kin_groups",
     "table.law_jurisdictions",
     "table.law_profiles",
+    "table.lexemes",
     "table.mandates",
     "table.messages",
+    "table.mind_attributes",
+    "table.name_registry",
     "table.node_births",
     "table.nodes",
     "table.offices",
@@ -218,17 +235,22 @@ async def world_ends(ctx: TickContext) -> None:
     "table.entity_flags",
     "table.faction_memberships",
     "table.faction_profiles",
+    "table.genomes",
     "table.gifts",
     "table.heirlooms",
     "table.hero_quests",
+    "table.house_members",
     "table.house_profiles",
     "table.household_members",
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
     "table.incubating_ideas",
+    "table.kin_group_members",
+    "table.kin_groups",
     "table.mandates",
     "table.messages",
+    "table.name_registry",
     "table.node_births",
     "table.offices",
     "table.org_governance",
@@ -242,11 +264,11 @@ async def world_ends(ctx: TickContext) -> None:
 )
 async def affairs_of_the_ended(ctx: TickContext) -> None:
     closed = AffairTally()
-    await close_affairs(ctx, closed)
     ctx.count("houses_died_out", await close_emptied_houses(ctx))
     ctx.count("landless_realms_closed", await close_landless_realms(ctx))
-    ctx.count("house_stats_settled", await settle_house_stats(ctx))
     ctx.count("fallen_wars_closed", await close_fallen_wars(ctx))
+    await close_affairs(ctx, closed)
+    ctx.count("house_stats_settled", await settle_house_stats(ctx))
     ctx.count("affairs_closed", closed.affairs)
     ctx.count("ties_closed", closed.ties)
 

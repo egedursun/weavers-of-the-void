@@ -50,7 +50,7 @@ OUTLIVES: MappingProxyType[B, bool] = total(
         B.APPRENTICE_OF: True,
         B.GODPARENT_OF: True,
         B.COMMANDS: False,
-        B.PART_OF: True,
+        B.PART_OF: False,
         B.PASSENGER_OF: False,
         B.CAPTAIN_OF: False,
         B.TAMED: True,

@@ -8,8 +8,10 @@ from aerona.db.session import Database
 from aerona.db.tables.changes import StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
 from aerona.db.tables.divine_powers import DivinePowerRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.pipeline import simulate
 from aerona.engine.recording.checkpoints import take_checkpoint
 from aerona.rules.registry import Rules
@@ -33,6 +35,20 @@ async def twin_derivatives(session: AsyncSession, spec: ConceptSpec) -> bool:
     return await session.scalar(select(func.count()).select_from(query.subquery())) != 0
 
 
+GENERIC_FOUNDING = "faction.founded"
+
+
+async def made_twice(session: AsyncSession) -> list[str]:
+    rows = await session.execute(
+        select(IncidentParticipantRow.node_id, func.group_concat(IncidentRow.kind))
+        .join(IncidentRow, IncidentRow.id == IncidentParticipantRow.incident_id)
+        .where(IncidentParticipantRow.role == IncidentRole.PRODUCT)
+        .group_by(IncidentParticipantRow.node_id)
+        .having(func.count(func.distinct(IncidentRow.id)) > 1, func.max(IncidentRow.kind == GENERIC_FOUNDING))
+    )
+    return sorted(f"{node}: {kinds}" for node, kinds in rows)
+
+
 async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(database: Database) -> None:
     async with database.write() as session:
         await stir(session, await seed_rich_cosmos(session))
@@ -51,8 +67,17 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         twins = [spec.table.__tablename__ for spec in CONCEPTS.values() if await twin_derivatives(session, spec)]
         taken = await session.scalars(select(StateCheckpointRow).where(StateCheckpointRow.epoch == start).order_by(StateCheckpointRow.table_name))
         unrebuilt = [checkpoint.table_name for checkpoint in taken if not await checkpoint_still_holds(session, checkpoint)]
+        twice_made = await made_twice(session)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
-    found = {"empty": empty, "unmade": unmade, "idle": idle, "holdings grew": grown, "twin derivatives": twins, "past not rebuilt": unrebuilt}
-    assert found == {"empty": [], "unmade": [], "idle": [], "holdings grew": True, "twin derivatives": [], "past not rebuilt": []}
+    found = {
+        "empty": empty,
+        "unmade": unmade,
+        "idle": idle,
+        "holdings grew": grown,
+        "twin derivatives": twins,
+        "past not rebuilt": unrebuilt,
+        "made twice": twice_made,
+    }
+    assert found == {"empty": [], "unmade": [], "idle": [], "holdings grew": True, "twin derivatives": [], "past not rebuilt": [], "made twice": []}

@@ -40,7 +40,7 @@ async def counter_elites(ctx: TickContext, polity: EntityRow, capital_id: int | 
     capital = await living_entity(ctx.session, capital_id) if capital_id is not None else None
     if leader is None or capital is None or held(capital.id, leader.id):
         return
-    faction = await found_faction(ctx, capital, FactionKind.NOBLE_COUNCIL)
+    faction = await found_faction(ctx, capital, FactionKind.NOBLE_COUNCIL, tell=False)
     ctx.session.add(FactionMembershipRow(faction_entity_id=faction.id, mortal_entity_id=leader.id, rank=FactionRank.LEADER, joined_epoch=ctx.epoch, locked=[]))
     tally.counter_elites += 1
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.LEADER: leader.id, IncidentRole.PRODUCT: faction.id, IncidentRole.OPPONENT: polity.id}

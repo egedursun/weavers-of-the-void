@@ -212,6 +212,9 @@ class LegislationRules(Spanned):
 @dataclass(frozen=True)
 class HousesRules:
     branch_members: int = rule(12, 2, 1000, H, "Living members at which a house splits off a cadet branch")
+    line_ends_pct: int = rule(
+        40, 0, 100, H, "Chance that a house's line ends when its last known member dies, rather than passing to a kin of that member (%)"
+    )
     prestige_office: int = rule(3, 0, 100, H, "Prestige per office held by a member")
     prestige_victory: int = rule(4, 0, 100, H, "Prestige per war won by a member's realm")
     prestige_renown_per_20: int = rule(1, 0, 100, H, "Prestige per twenty points of a member's importance")

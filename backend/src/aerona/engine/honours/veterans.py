@@ -201,7 +201,7 @@ async def band_veterans(ctx: TickContext, tally: VeteranTally) -> None:
         )
         if standing is not None:
             continue
-        faction = await found_faction(ctx, town, FactionKind.VETERANS)
+        faction = await found_faction(ctx, town, FactionKind.VETERANS, tell=False)
         tally.associations += 1
         await record(ctx, "veterans.association", roles={IncidentRole.ACTOR: town.id, IncidentRole.PRODUCT: faction.id}, place=town.id)
 

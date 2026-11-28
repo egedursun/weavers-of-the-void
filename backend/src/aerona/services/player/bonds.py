@@ -13,6 +13,7 @@ from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind, FactionRank
 from aerona.domain.enums.mind import ValueAxis
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.relations import (
     AppealKind,
     CircleKind,
@@ -27,6 +28,8 @@ from aerona.domain.enums.relations import (
 )
 from aerona.engine.phases.factions import found_faction
 from aerona.engine.primitives.records import retire_in
+from aerona.engine.primitives.renames import rename_everywhere
+from aerona.engine.recording.record import record
 from aerona.engine.relations.book import ensure_relation, ranked
 from aerona.engine.relations.contests import Bout, ContestTally, hold_contest
 from aerona.engine.relations.passions import invoke, kindle
@@ -218,8 +221,8 @@ async def found_circle(scope: PlayerScope, command: FoundCircle) -> Effect:
     if place is None or place.status is not EntityStatus.CANON:
         raise ValidationFailedError("A circle needs a living place to meet.")
     ctx = await scope.context("circle:found")
-    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE)
-    faction.name = f"The {CIRCLES[command.kind].label} of {place.name}"
+    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False)
+    await rename_everywhere(scope.session, faction.id, f"The {CIRCLES[command.kind].label} of {place.name}", ctx.epoch, free=True)
     row = SocialCircleRow(
         faction_entity_id=faction.id,
         kind=command.kind,
@@ -236,6 +239,17 @@ async def found_circle(scope: PlayerScope, command: FoundCircle) -> Effect:
             FactionMembershipRow(faction_entity_id=faction.id, mortal_entity_id=member, rank=FactionRank.MEMBER, joined_epoch=ctx.epoch, locked=[])
         )
     await scope.session.flush()
+    await record(
+        ctx,
+        "circle.founded",
+        roles={
+            IncidentRole.PRODUCT: faction.id,
+            IncidentRole.PLACE: place.id,
+            **({IncidentRole.MEMBER: list(command.member_ids)} if command.member_ids else {}),
+        },
+        facts={"circle": command.kind},
+        place=place.id,
+    )
     return Effect(f"{faction.name} first gathered.", target_node_id=faction.id, values={"circle_id": faction.id})
 
 

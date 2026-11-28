@@ -1,0 +1,42 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from aerona.db.tables.intrigue import BeliefRow
+from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.intrigue import BeliefSource
+from aerona.engine.intrigue.beliefs import believe, fade_beliefs
+from aerona.engine.primitives.manual import manual_context
+from tests.engine.core.factories import CoreWorld, mortal, settlement
+
+KNOWN = 70
+
+
+async def test_the_dead_learn_nothing_and_what_they_knew_stays_as_they_left_it(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Witness Town", world, world.regions[0])
+    living = await mortal(session, "Still Here", world, town.id)
+    dead = await mortal(session, "Long Gone", world, town.id)
+    ctx = await manual_context(session, "beliefs_of_the_dead")
+    for holder in (living, dead):
+        session.add(
+            BeliefRow(
+                holder_node_id=holder.id,
+                subject_node_id=town.id,
+                attribute="defense",
+                value=40,
+                confidence=KNOWN,
+                as_of_epoch=0,
+                source=BeliefSource.RUMOUR,
+                locked=[],
+            )
+        )
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    assert await believe(ctx, dead.id, town.id, "prosperity", 50, source=BeliefSource.OBSERVATION, confidence=80) is None
+    assert await believe(ctx, living.id, town.id, "prosperity", 50, source=BeliefSource.OBSERVATION, confidence=80) is not None
+    living_id, dead_id = living.id, dead.id
+    await fade_beliefs(ctx)
+    session.expire_all()
+    rows = await session.execute(select(BeliefRow.holder_node_id, BeliefRow.confidence).where(BeliefRow.attribute == "defense"))
+    kept = {holder: confidence for holder, confidence in rows}
+    assert kept[dead_id] == KNOWN
+    assert kept[living_id] < KNOWN

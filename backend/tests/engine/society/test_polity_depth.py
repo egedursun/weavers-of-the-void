@@ -19,7 +19,7 @@ from aerona.engine.phases.warfare import incite_uprising
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
 from aerona.engine.polity.governance import collect
-from aerona.engine.polity.houses import HouseBook, extinguish, found_house, join, settle_house_stats
+from aerona.engine.polity.houses import HouseBook, close_emptied_houses, extinguish, found_house, join, settle_house_stats
 from aerona.engine.polity.justice import offenders
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.oaths import break_oath, lapse, swear
@@ -27,6 +27,7 @@ from aerona.engine.polity.standing import legitimacy, secede
 from aerona.engine.primitives.queries import connect, has_flag
 from aerona.engine.primitives.stats import stat
 from aerona.engine.services.war import WarBlock, can_open_war
+from tests.engine.core.factories import tuned_rules
 from tests.engine.society.factories import Realm, context, make, mortal, settlement
 
 
@@ -159,3 +160,18 @@ async def test_a_house_counts_only_its_living_and_shows_the_standing_its_profile
     await realm.session.flush()
     assert await settle_house_stats(ctx) == 1
     assert (stat(house, "members"), stat(house, "prestige"), stat(house, "wealth")) == (1, 47, 13)
+
+
+async def test_a_house_whose_last_known_member_dies_passes_to_kin_of_that_member_unless_its_line_ends(realm: Realm) -> None:
+    for line_ends, carried in ((0, True), (100, False)):
+        ctx = context(realm.session, tuned_rules(houses={"line_ends_pct": line_ends}))
+        founder = await mortal(realm, f"Last Of Line {line_ends}")
+        book = await HouseBook.load(ctx)
+        house = await found_house(ctx, book, founder)
+        await realm.session.flush()
+        founder.status, founder.end_epoch = EntityStatus.DEAD, ctx.epoch
+        await realm.session.flush()
+        await close_emptied_houses(ctx)
+        members = set(await realm.session.scalars(select(HouseMemberRow.mortal_entity_id).where(HouseMemberRow.house_entity_id == house.id)))
+        assert (house.status is EntityStatus.CANON) is carried
+        assert (len(members) == 2) is carried

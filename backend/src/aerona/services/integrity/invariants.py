@@ -109,6 +109,7 @@ from aerona.services.integrity.habitable_homes import (
 )
 from aerona.services.integrity.history_splits import name_plague_by_its_sickness, occasions_joined_in_one, plagues_named_otherwise, split_occasions
 from aerona.services.integrity.honour_links import lapse_honour, mend_privileges, odd_privileges, overfull_honours
+from aerona.services.integrity.house_kin import close_kin_of_ended_house, kin_of_ended_houses
 from aerona.services.integrity.injury_years import date_injury_in_its_time, injuries_out_of_their_time
 from aerona.services.integrity.interpretation_links import unseat_reader, unskilled_readers
 from aerona.services.integrity.interworld_links import astray_campaigns, astray_migrations, end_migration, stranded_landings, withdraw_campaign
@@ -760,6 +761,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "divine_mind_counts_its_epochs": (divine_minds_behind, count_divine_mind_epochs),
     "adult_born_before_first_sight": (adults_born_at_first_sight, date_adult_birth),
     "birth_kept_from_a_misread_age": (pulled_births, restore_pulled_birth),
+    "house_kin_of_a_standing_house": (kin_of_ended_houses, close_kin_of_ended_house),
     "star_lit_by_its_kind": (stars_lit_astray, light_star_by_its_kind),
     "remembrance_names_its_past": (remembrances_forgetting, remember_what_it_tells),
     "star_clock_follows_its_age": (clocks_past_their_age, wind_clock_to_age),

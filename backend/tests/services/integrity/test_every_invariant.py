@@ -170,6 +170,7 @@ from aerona.domain.enums.honours import UnitHonourKind
 from aerona.domain.enums.industry import ProcessKind
 from aerona.domain.enums.interworld import CampaignStage
 from aerona.domain.enums.intimacy import RelationContext
+from aerona.domain.enums.kin import KinGroupForm
 from aerona.domain.enums.kinds import GoodCategory, KindConcept
 from aerona.domain.enums.knowledge import KnowledgeKind
 from aerona.domain.enums.leagues import LeagueDecisionKind, LeagueOrgan
@@ -1046,6 +1047,12 @@ async def birth_pulled_back_by_a_misread_age(session: AsyncSession, world: CoreW
             actor_kind=ActorKind.ENGINE,
         )
     )
+
+
+async def kin_of_a_fallen_house(session: AsyncSession, world: CoreWorld) -> None:
+    house = await entity(session, "Fallen Line", EntityType.HOUSE, HouseStats(), world_id=world.world.id)
+    house.status, house.end_epoch = EntityStatus.DESTROYED, 1
+    session.add(KinGroupRow(people_entity_id=world.people.id, name="Fallen Line", form=KinGroupForm.HOUSE, house_entity_id=house.id, locked=[]))
 
 
 async def star_clock_set_from_birth(session: AsyncSession, world: CoreWorld) -> None:
@@ -2518,6 +2525,7 @@ BREAKERS: dict[str, Breaker] = {
     "star_clock_follows_its_age": star_clock_set_from_birth,
     "adult_born_before_first_sight": grown_mortal_born_at_first_sight,
     "birth_kept_from_a_misread_age": birth_pulled_back_by_a_misread_age,
+    "house_kin_of_a_standing_house": kin_of_a_fallen_house,
     "home_on_its_lived_orbit": planet_moved_by_an_old_repair,
     "peopled_world_habitable": planet_far_from_its_star,
     "rebuild_of_a_standing_town": rebuilding_a_ruin,

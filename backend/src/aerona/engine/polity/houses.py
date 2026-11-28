@@ -33,7 +33,7 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.enums.unions import PluralSide, UnionArrangement, UnionForm, UnionPurpose
 from aerona.domain.enums.war import WarEnding
-from aerona.domain.models.entity_stats import HouseStats
+from aerona.domain.models.entity_stats import HouseStats, MortalStats
 from aerona.engine.body.customs import culture_of, people_of
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.lineage import preference_bonus, sexes_fixed, system_of, union_of
@@ -45,6 +45,7 @@ from aerona.engine.genetics.life import bless_blood, found_genome
 from aerona.engine.genetics.lineage import blood_traits
 from aerona.engine.intrigue.favours import hook_on
 from aerona.engine.intrigue.leverage import leaned_on
+from aerona.engine.kin.groups import close_kin_group
 from aerona.engine.lifecycle.succession import dynasty_root
 from aerona.engine.mind.book import traits_of
 from aerona.engine.mind.ethics import ethic_reading
@@ -59,10 +60,11 @@ from aerona.engine.polity.law_effects import endogamous
 from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.oaths import break_oath, oaths_of
 from aerona.engine.polity.offices import best_skill, whole
+from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.queries import add_flag, connect, has_flag, living_entity
-from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
-from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.primitives.records import RecordSpec, create_record, open_record, retire_in
+from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import record
 from aerona.engine.unions.axes import Spousing, spousing_of
@@ -318,6 +320,52 @@ async def living(ctx: TickContext, ids: set[int]) -> list[EntityRow]:
     return found
 
 
+LINE_KIN_SUBTYPE = "house_line_kin"
+
+
+async def last_of_line(ctx: TickContext, book: HouseBook, house_id: int) -> EntityRow | None:
+    known = [row for row in [await ctx.session.get(EntityRow, member) for member in sorted(book.members[house_id])] if row is not None]
+    return max(known, key=lambda row: (row.end_epoch or 0, stat_or(row, "death_year", 0), row.id), default=None)
+
+
+async def kin_of_line(ctx: TickContext, book: HouseBook, house_id: int) -> EntityRow | None:
+    house = book.houses.get(house_id)
+    last = await last_of_line(ctx, book, house_id)
+    if house is None or last is None or last.entity_type is not EntityType.MORTAL:
+        return None
+    if ctx.rng(seed_of("house.line", house_id, ctx.epoch)).chance(ctx.rules.houses.line_ends_pct):
+        return None
+    effects = ctx.rules.world_effects
+    rng = ctx.rng(seed_of("house.line_kin", house_id, ctx.epoch))
+    name = await Namer(ctx.session, ctx.rules).person([last], seed_of(house_id, ctx.epoch, LINE_KIN_SUBTYPE), last.world_id)
+    lifespan = clamp_int(
+        stat_or(last, "lifespan", effects.default_lifespan) + rng.integer(-effects.heir_lifespan_deviation, effects.heir_lifespan_deviation),
+        effects.heir_min_lifespan,
+        ctx.rules.deep_life.lifespan_cap,
+    )
+    kin = await open_record(
+        ctx.session,
+        ctx.epoch,
+        RecordSpec(
+            entity_type=EntityType.MORTAL,
+            name=name or house.name,
+            body=f"Of the line of {house.name}, carrying it on after its last known member.",
+            stats=MortalStats(hp=effects.heir_hp, age=effects.heir_age_base + rng.die(effects.heir_age_die), lifespan=lifespan),
+            power=max(1, last.power_level - 1),
+            location_id=last.location_id,
+            world_id=last.world_id,
+            mortal_role=last.mortal_role,
+            title=f"of the line of {house.name}",
+            flags=[EntityFlag.NAME_FROM_LANGUAGE] if name else [],
+        ),
+    )
+    await connect(ctx.session, kin.id, last.id, BondKind.DESCENDS_FROM, ctx.epoch, description="kin of the line")
+    await join(ctx, book, house_id, kin, by_marriage=False)
+    await record(ctx, "houses.kin_carried_on", roles={IncidentRole.CHILD: kin.id, IncidentRole.SUBJECT: house_id, IncidentRole.ORIGIN: last.id})
+    ctx.count("house_line_kin")
+    return kin
+
+
 async def tend(ctx: TickContext, book: HouseBook, realms: RealmBook) -> dict[str, int]:
     table = ctx.rules.houses
     counts = {"branches": 0, "extinct": 0}
@@ -328,9 +376,12 @@ async def tend(ctx: TickContext, book: HouseBook, realms: RealmBook) -> dict[str
             continue
         alive = await living(ctx, {member for member in book.members[house_id] if member in book.house_of and book.house_of[member] == house_id})
         if not alive:
-            await extinguish(ctx, book, house_id, HouseEnd.LAST_MEMBER_DIED)
-            counts["extinct"] += 1
-            continue
+            kin = await kin_of_line(ctx, book, house_id)
+            if kin is None:
+                await extinguish(ctx, book, house_id, HouseEnd.LAST_MEMBER_DIED)
+                counts["extinct"] += 1
+                continue
+            alive = [kin]
         if "head" not in profile.locked:
             head = next((mortal for mortal in alive if mortal.id in offices and offices[mortal.id].kind is OfficeKind.RULER), None)
             profile.head_entity_id = (head or max(alive, key=lambda mortal: (stat(mortal, "age") or 0, -mortal.id))).id
@@ -603,6 +654,7 @@ async def extinguish(ctx: TickContext, book: HouseBook, house_id: int, reason: H
         profile.extinct_epoch = ctx.epoch
     for claim in await ctx.session.scalars(select(ClaimRow).where(ClaimRow.house_entity_id == house_id, ClaimRow.ended_epoch.is_(None))):
         claim.ended_epoch = ctx.epoch
+    await close_kin_group(ctx.session, house_id)
     heir_house = await heir_house_of(ctx, book, profile)
     passed = lost = 0
     for heirloom in await ctx.session.scalars(select(HeirloomRow).where(HeirloomRow.house_entity_id == house_id)):
@@ -966,6 +1018,8 @@ async def close_emptied_houses(ctx: TickContext) -> int:
         if held(house_id) or house_id not in book.profiles:
             continue
         if not await living(ctx, {member for member in book.members[house_id] if book.house_of.get(member) == house_id}):
+            if await kin_of_line(ctx, book, house_id) is not None:
+                continue
             await extinguish(ctx, book, house_id, HouseEnd.LAST_MEMBER_DIED)
             closed += 1
     return closed

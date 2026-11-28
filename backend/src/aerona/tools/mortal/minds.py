@@ -608,7 +608,7 @@ async def found_company(call: MortalCall, args: CompanyNameInput) -> str:
     town = await living_entity(call.session, call.me.location_id)
     if town is None or held(town.id):
         fail(MortalResult.COMPANY_DECLINED, why="you have no home to found it in")
-    company = await found_faction(call.tick, town, FactionKind.CHARTERED_COMPANY)
+    company = await found_faction(call.tick, town, FactionKind.CHARTERED_COMPANY, tell=False)
     company.name = args.name
     call.session.add(
         CompanyProfileRow(faction_entity_id=company.id, charter=CompanyCharter.FREE, headquarters_entity_id=town.id, chartered_epoch=call.tick.epoch, locked=[])

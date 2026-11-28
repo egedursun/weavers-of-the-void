@@ -1372,6 +1372,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         for trait in HouseTrait
     ),
     IncidentKindSpec(
+        "houses.kin_carried_on",
+        G.LAW,
+        "{child}, of the line of {subject}, carried it on after its last known member died.",
+        roles=(RoleSpec(R.CHILD), RoleSpec(R.SUBJECT), RoleSpec(R.ORIGIN, required=False)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
         "houses.extinct_lost",
         G.LAW,
         "{subject} died out: {end}; {lost:treasure was|treasures were} lost with it.",

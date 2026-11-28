@@ -174,18 +174,22 @@ async def salvage(ctx: TickContext) -> int:
 @reads(
     "table.applied_fixups",
     "table.augments",
+    "table.bonds",
     "table.cult_doctrines",
     "table.culture_values",
     "table.entities",
     "table.holder_levels",
+    "table.holder_techniques",
     "table.made_relics",
     "table.network_profiles",
     "table.nodes",
     "table.people_substrates",
     "table.place_profiles",
+    "table.powers",
     "table.prostheses",
     "table.replicator_lines",
     "table.salvage_sites",
+    "table.skills",
     "table.structure_profiles",
 )
 @writes(

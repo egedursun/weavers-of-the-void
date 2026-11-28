@@ -329,6 +329,7 @@ async def polity_cycles(ctx: TickContext) -> None:
 
 @reads(
     "mortal.age",
+    "mortal.death_year",
     "mortal.lifespan",
     "mortal.strength",
     "people.prosperity",
@@ -363,6 +364,7 @@ async def polity_cycles(ctx: TickContext) -> None:
     "table.language_registers",
     "table.law_jurisdictions",
     "table.law_profiles",
+    "table.lexemes",
     "table.marriages",
     "table.membership_categories",
     "table.memberships",
@@ -410,6 +412,8 @@ async def polity_cycles(ctx: TickContext) -> None:
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.kin_group_members",
+    "table.kin_groups",
     "table.marriages",
     "table.memories",
     "table.mortal_profiles",

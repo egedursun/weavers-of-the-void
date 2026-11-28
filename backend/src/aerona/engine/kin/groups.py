@@ -29,6 +29,18 @@ class GroupTally:
     shares: int = 0
 
 
+async def close_kin_group(session: AsyncSession, house_id: int) -> int:
+    closed = 0
+    for group in list(await session.scalars(select(KinGroupRow).where(KinGroupRow.house_entity_id == house_id).order_by(KinGroupRow.id))):
+        if held(group.people_entity_id):
+            continue
+        for member in await members_of(session, group.id):
+            await session.delete(member)
+        await session.delete(group)
+        closed += 1
+    return closed
+
+
 async def members_of(session: AsyncSession, group_id: int) -> list[KinGroupMemberRow]:
     return list(
         await session.scalars(

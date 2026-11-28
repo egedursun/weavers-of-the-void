@@ -120,7 +120,7 @@ async def arm_movements(ctx: TickContext, tally: ArmedTally) -> None:
         if town is None:
             continue
         kind = FactionKind.MOVEMENT if movement.act in FAITH_ACTS else FactionKind.REBELS
-        faction = await found_faction(ctx, town, kind)
+        faction = await found_faction(ctx, town, kind, tell=False)
         movement.faction_entity_id = faction.id
         tally.armed += 1
         if movement.act not in FAITH_ACTS:

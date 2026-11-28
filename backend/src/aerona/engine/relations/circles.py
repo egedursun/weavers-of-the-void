@@ -103,7 +103,7 @@ async def found_circle(ctx: TickContext, place: EntityRow, interest: Interest, m
     kind = kind_for_axis(axis) if axis is not None else kind_for_taste(taste_kind) if taste_kind is not None else None
     if kind is None:
         return None
-    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE)
+    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False)
     label = CIRCLES[kind].label
     await rename_everywhere(ctx.session, faction.id, f"The {label} of {place.name}", ctx.epoch, free=True)
     profile = await ctx.session.get(FactionProfileRow, faction.id)

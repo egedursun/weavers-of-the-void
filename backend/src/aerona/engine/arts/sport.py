@@ -74,7 +74,7 @@ async def home_of(ctx: TickContext, club_id: int) -> EntityRow | None:
 
 
 async def found_club(ctx: TickContext, town: EntityRow, kind: ClubKind | None) -> ClubRow:
-    faction = await found_faction(ctx, town, FactionKind.CLUB)
+    faction = await found_faction(ctx, town, FactionKind.CLUB, tell=False)
     arenas = await working(ctx.session, ARENAS, host_id=town.id)
     open_kinds = [item for item in ClubKind if item not in ANIMAL_CLUBS or await kept_for(ctx, town.id, AnimalRole.SPORT) > 0]
     row = ClubRow(
@@ -181,7 +181,7 @@ async def form_leagues(ctx: TickContext, tally: SportTally) -> None:
             home = await home_of(ctx, clubs[0].faction_entity_id)
             if home is None or held(home.id):
                 continue
-            faction = await found_faction(ctx, home, FactionKind.LEAGUE)
+            faction = await found_faction(ctx, home, FactionKind.LEAGUE, tell=False)
             league = LeagueRow(faction_entity_id=faction.id, polity_entity_id=realm_id, season_epoch=ctx.epoch, locked=[])
             ctx.session.add(league)
             tally.leagues += 1

@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,739 |
+| Rules | 20,740 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -44,7 +44,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Language and names](#g-language-and-names) (169)
    - [Mortals](#g-mortals) (252)
    - [Settlements and cities](#g-settlements-and-cities) (938)
-   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (133)
+   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (134)
    - [The divine](#g-the-divine) (378)
    - [The god's power](#g-the-god-s-power) (102)
    - [Heroes and mortals](#g-heroes-and-mortals) (659)
@@ -133,7 +133,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Language and names](#g-language-and-names) | 17 | 169 |
 | [Mortals](#g-mortals) | 15 | 252 |
 | [Settlements and cities](#g-settlements-and-cities) | 46 | 938 |
-| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 133 |
+| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 134 |
 | [The divine](#g-the-divine) | 30 | 378 |
 | [The god's power](#g-the-god-s-power) | 8 | 102 |
 | [Heroes and mortals](#g-heroes-and-mortals) | 50 | 659 |
@@ -20367,7 +20367,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Houses, claims and oaths
 
-133 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
+134 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
 
 #### Titles
 
@@ -20471,6 +20471,7 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-houses-branch_members"></a>Living members at which a house splits off a cadet branch | 12 | 2 to 1,000 | Houses: membership, prestige, cadet branches, extinction, marriages, claims and heirlooms; Large houses split off cadet branches with claims |
+| <a id="r-houses-line_ends_pct"></a>Chance that a house's line ends when its last known member dies, rather than passing to a kin of that member (%) | 40% | 0% to 100% | — |
 | <a id="r-houses-prestige_office"></a>Prestige per office held by a member | 3 | 0 to 100 | Prestige from offices, renown and victories, lost to defeats and maimings |
 | <a id="r-houses-prestige_victory"></a>Prestige per war won by a member's realm | 4 | 0 to 100 | A house belongs to its realm and gains with its victories |
 | <a id="r-houses-prestige_renown_per_20"></a>Prestige per twenty points of a member's importance | 1 | 0 to 100 | — |

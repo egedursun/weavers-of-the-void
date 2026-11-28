@@ -57,7 +57,7 @@ async def makers_by_town(ctx: TickContext) -> dict[int, list[EntityRow]]:
 
 
 async def found_movement(ctx: TickContext, town: EntityRow, makers: list[EntityRow]) -> ArtMovementRow:
-    faction = await found_faction(ctx, town, FactionKind.ART_MOVEMENT)
+    faction = await found_faction(ctx, town, FactionKind.ART_MOVEMENT, tell=False)
     lead = max(makers, key=lambda row: (row.power_level, -row.id))
     values = await stored_values(ctx.session, ValueHolder.PERSONAL, lead.id)
     manifesto = {axis.value: value for axis, value in sorted(values.items(), key=lambda item: (-item[1], item[0].value))[:MANIFESTO_AXES]}

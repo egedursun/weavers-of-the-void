@@ -15,6 +15,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import BeliefRow
 from aerona.db.write_guard import held, write_blocked
 from aerona.domain.enums.economy import CommodityKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.intrigue import BeliefSource
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
@@ -126,10 +127,15 @@ register_index(BELIEF_INDEX)
 register_index(BELIEF_PENDING)
 
 
+async def gone(session: AsyncSession, holder_id: int) -> bool:
+    status = await session.scalar(select(EntityRow.status).where(EntityRow.id == holder_id))
+    return status in ENDED_STATUSES
+
+
 async def believe(
     ctx: TickContext, holder_id: int, subject_id: int, attribute: str, truth: int, *, source: BeliefSource, confidence: int, false: bool = False
 ) -> BeliefRow | None:
-    if held(holder_id):
+    if held(holder_id) or await gone(ctx.session, holder_id):
         return None
     trusted = await trust_of(ctx.session, holder_id, source)
     if trusted is not None:
@@ -205,7 +211,7 @@ async def fade_beliefs(ctx: TickContext) -> int:
     sync = ctx.session.sync_session
     found = await ctx.session.execute(
         select(BeliefRow.id, BeliefRow.holder_node_id, BeliefRow.subject_node_id, BeliefRow.confidence, BeliefRow.source, BeliefRow.locked).where(
-            BeliefRow.as_of_epoch < ctx.epoch
+            BeliefRow.as_of_epoch < ctx.epoch, BeliefRow.holder_node_id.not_in(select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES))))
         )
     )
     mapped: dict[int, tuple[int, float]] = {}

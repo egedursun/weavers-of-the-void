@@ -900,6 +900,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the birth is dated back to the year their age gives",
     ),
     InvariantSpec(
+        "house_kin_of_a_standing_house",
+        "kin_groups",
+        "a kin group that is a house stands only while its house stands",
+        Remedy.REPAIR,
+        "the kin group of a house that died out is closed with it",
+    ),
+    InvariantSpec(
         "birth_kept_from_a_misread_age",
         "node_births",
         "a birth a repair moved earlier keeps the year the mortal's age gives, read at the epoch's end once the epoch has aged them",

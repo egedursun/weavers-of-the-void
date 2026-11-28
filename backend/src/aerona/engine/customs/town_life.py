@@ -231,7 +231,7 @@ async def keep_cooperatives(ctx: TickContext, tally: TownLifeTally) -> None:
             await record(
                 ctx,
                 "cooperatives.founded",
-                roles={IncidentRole.PRODUCT: factions[0].id, IncidentRole.PLACE: town.id},
+                roles={IncidentRole.SUBJECT: factions[0].id, IncidentRole.PLACE: town.id},
                 facts={"purpose": purpose, "poverty": poverty},
                 steps=(StepDraft(StepAction.FOUND, target=factions[0].id),),
                 place=town.id,

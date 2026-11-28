@@ -1297,7 +1297,7 @@ async def mind_ethics(ctx: TickContext) -> None:
         call = await schism(ctx, people)
         if call is None or await split_already(ctx, people):
             continue
-        faction = await found_faction(ctx, people, SCHISM_FACTION)
+        faction = await found_faction(ctx, people, SCHISM_FACTION, tell=False)
         await record(
             ctx,
             "ethics.schism",
