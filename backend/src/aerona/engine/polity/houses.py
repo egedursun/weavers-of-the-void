@@ -186,11 +186,23 @@ async def celibate(ctx: TickContext, mortal: EntityRow) -> bool:
     return mortal.mortal_role in CLERGY and mortal.location_id is not None and TenetKind.CELIBATE_CLERGY in await faith_tenets(ctx.session, mortal.location_id)
 
 
+async def join_parent_house(ctx: TickContext, book: HouseBook, mortal: EntityRow) -> bool:
+    houses = sorted(
+        {book.house_of[parent] for parent in await parents_of(ctx.session, mortal.id) if parent in book.house_of and book.house_of[parent] in book.houses}
+    )
+    if not houses or held(mortal.id, houses[0]):
+        return False
+    await join(ctx, book, houses[0], mortal, by_marriage=False)
+    return True
+
+
 async def seed_houses(ctx: TickContext, book: HouseBook, realms: RealmBook) -> int:
     founded = 0
     for realm in realms.realms.values():
         ruler = await living_entity(ctx.session, realm.ruler_id) if realm.ruler_id is not None else None
         if ruler is None or ruler.id in book.house_of:
+            continue
+        if await join_parent_house(ctx, book, ruler):
             continue
         await found_house(ctx, book, ruler, polity_id=realm.entity.id)
         founded += 1
@@ -198,7 +210,7 @@ async def seed_houses(ctx: TickContext, book: HouseBook, realms: RealmBook) -> i
         select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, EntityRow.social_class == SocialClass.NOBLE)
     )
     for noble in nobles:
-        if noble.id not in book.house_of and not await celibate(ctx, noble):
+        if noble.id not in book.house_of and not await celibate(ctx, noble) and not await join_parent_house(ctx, book, noble):
             await found_house(ctx, book, noble, polity_id=realms.member_of.get(noble.location_id or -1))
             founded += 1
     return founded

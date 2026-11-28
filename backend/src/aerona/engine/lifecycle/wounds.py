@@ -34,7 +34,7 @@ from aerona.domain.enums.records import StepState
 from aerona.engine.body.book import Bearer, anatomy_for, ensure_body, function_level, metallurgy_of
 from aerona.engine.body.conditions import gain_condition
 from aerona.engine.body.digits import lose
-from aerona.engine.body.hits import MARK_KINDS, Armour, Harm, Hit, hits_for, loss_for
+from aerona.engine.body.hits import MARK_KINDS, TOTAL_LOSS_KINDS, Armour, Harm, Hit, hits_for, loss_for
 from aerona.engine.body.state import refresh
 from aerona.engine.body.strike import Layer, Wielding, generic_layers, worn_layers
 from aerona.engine.body.tissues import Hardness, hardness_of, skin_kept, tissue_loss
@@ -146,13 +146,23 @@ INJURY_KEY = "injuries"
 DRAWN = frozenset({ItemClass.BOW, ItemClass.CROSSBOW})
 
 
+async def lost_parts(ctx: TickContext, bearer_id: int) -> set[str]:
+    rows = await ctx.session.scalars(
+        select(InjuryRow.part).where(InjuryRow.bearer_node_id == bearer_id, InjuryRow.kind.in_(sorted(TOTAL_LOSS_KINDS)), InjuryRow.healed_epoch.is_(None))
+    )
+    return set(rows)
+
+
 async def _record(ctx: TickContext, bearer: Bearer, body: BodyRow, harm: Harm, hits: list[Hit], *, world_id: int | None) -> list[InjuryRow]:
     rows: list[InjuryRow] = []
     if blocked(bearer.id, INJURY_KEY):
         return rows
+    gone = await lost_parts(ctx, bearer.id)
     for index, hit in enumerate(hits):
-        if hit.absorbed:
+        if hit.absorbed or hit.part.key in gone:
             continue
+        if hit.kind in TOTAL_LOSS_KINDS:
+            gone.add(hit.part.key)
         state = InjuryState.PERMANENT if hit.kind in MARK_KINDS else InjuryState.FRESH
         if await _deadly(ctx, bearer, body, hit, f"{bearer.id}.{ctx.epoch}.{index}.{harm.cause.value}"):
             state = InjuryState.LETHAL

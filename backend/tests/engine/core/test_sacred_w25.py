@@ -25,6 +25,8 @@ from aerona.db.tables.faith import (
     SpiritProfileRow,
 )
 from aerona.db.tables.industry import RegionPollutionRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import ThoughtRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.place import PlaceProfileRow
@@ -181,6 +183,13 @@ async def test_a_place_spirit_rises_takes_offerings_and_favours_its_town_until_p
     await keep_place_spirits(ctx, SpiritTally())
     assert row.offended is SpiritOffence.POLLUTION
     assert stat_or(town, "population", 0) < before
+    told = await session.scalar(
+        select(IncidentRow)
+        .join(IncidentParticipantRow, IncidentParticipantRow.incident_id == IncidentRow.id)
+        .where(IncidentRow.kind == "spirit.offended", IncidentRow.epoch == ctx.epoch, IncidentParticipantRow.node_id == row.spirit_entity_id)
+    )
+    line = await session.get(ChronicleRow, told.chronicle_id) if told is not None and told.chronicle_id is not None else None
+    assert line is not None and line.text.endswith(f"stands at {row.contentment}.")
 
 
 async def test_new_place_spirits_each_begin_with_a_contentment_of_their_own(session: AsyncSession, world: CoreWorld) -> None:

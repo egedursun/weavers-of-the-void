@@ -224,6 +224,7 @@ async def schisms(ctx: TickContext) -> None:
 
 
 @reads(
+    "people.piety",
     "settlement.piety",
     "table.bonds",
     "table.creator",

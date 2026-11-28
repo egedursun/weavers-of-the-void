@@ -133,15 +133,36 @@ async def art_movements(ctx: TickContext) -> None:
 
 
 @reads(
+    "faction.wealth",
     "settlement.population",
+    "table.bonds",
     "table.clubs",
     "table.entities",
     "table.faction_profiles",
     "table.games",
+    "table.holder_techniques",
     "table.kind_holdings",
     "table.leagues",
+    "table.name_registry",
+    "table.node_births",
     "table.nodes",
+    "table.polity_members",
+    "table.state_changes",
     "table.structure_profiles",
+)
+@writes(
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.clubs",
+    "table.entities",
+    "table.faction_profiles",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
+    "table.name_registry",
+    "table.node_births",
 )
 async def pastimes(ctx: TickContext) -> None:
     tally = SportTally()

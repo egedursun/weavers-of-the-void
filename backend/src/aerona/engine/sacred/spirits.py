@@ -430,14 +430,14 @@ async def tend_spirit(ctx: TickContext, row: GeniusLocusRow, tally: SpiritTally)
     if "owed" not in row.locked:
         row.owed -= paid
     offence = await offence_of(ctx, row, place)
-    if offence is not None:
-        await take_offence(ctx, row, place, offence)
-        tally.offended += 1
     if "contentment" not in row.locked:
         mood = SPIRIT_MOODS[row.kind](ctx.rules) / HALF
         weight = OFFENCE_WEIGHTS[offence](ctx.rules) / HALF if offence is not None else 1.0
         step = table.contentment_step * mood if offence is None and row.owed == 0 else -table.contentment_step * mood * weight
         row.contentment = clamp_int(row.contentment + round_half_up(step), 0, PERCENT)
+    if offence is not None:
+        await take_offence(ctx, row, place, offence)
+        tally.offended += 1
     if offence is None and row.contentment >= table.content_at and "offended" not in row.locked:
         row.offended = None
     if "favour" not in row.locked:

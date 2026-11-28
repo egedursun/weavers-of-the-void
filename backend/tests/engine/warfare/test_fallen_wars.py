@@ -24,7 +24,7 @@ from aerona.engine.primitives.stats import stat
 from aerona.engine.services.war import open_war
 from aerona.engine.services.war_resolution import close_stale_wars
 from tests.db.factories import seed_world
-from tests.engine.core.factories import seed_core_world
+from tests.engine.core.factories import seed_core_world, tuned_rules
 from tests.engine.warfare.factories import make, make_ctx
 
 
@@ -131,17 +131,18 @@ async def test_a_war_for_a_deposit_is_only_for_one_on_the_attackers_own_world(se
     assert found is not None and found.id == near.id
 
 
-async def test_a_house_whose_last_member_died_late_in_the_age_dies_out_at_its_close(session: AsyncSession) -> None:
-    ctx = make_ctx(session)
+async def test_a_house_whose_last_member_died_late_in_the_age_dies_out_at_its_close_unless_kin_carries_its_line(session: AsyncSession) -> None:
     world_id = (await seed_core_world(session)).world.id
     town = await make(session, "Red Town", EntityType.SETTLEMENT, world_id, population=4000)
-    founder = await make(session, "Ama", EntityType.MORTAL, world_id, location_id=town.id, hp=80, age=40, lifespan=70)
-    house = await found_house(ctx, await HouseBook.load(ctx), founder)
-    await session.flush()
-    await retire_in(ctx, founder, "died")
-    await affairs_of_the_ended(ctx)
-    assert house.status is EntityStatus.DESTROYED
-    assert stat(house, "members") == 0
+    for line_ends, carried in ((100, False), (0, True)):
+        ctx = make_ctx(session, tuned_rules(houses={"line_ends_pct": line_ends}))
+        founder = await make(session, f"Ama {line_ends}", EntityType.MORTAL, world_id, location_id=town.id, hp=80, age=40, lifespan=70)
+        house = await found_house(ctx, await HouseBook.load(ctx), founder)
+        await session.flush()
+        await retire_in(ctx, founder, "died")
+        await affairs_of_the_ended(ctx)
+        assert (house.status is EntityStatus.CANON) is carried
+        assert (stat(house, "members") == 0) is not carried
 
 
 async def test_a_realm_whose_last_land_fell_empty_ends_at_the_close_of_the_age(session: AsyncSession, world_id: int) -> None:

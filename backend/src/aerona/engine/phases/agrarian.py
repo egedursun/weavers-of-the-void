@@ -110,6 +110,7 @@ async def spatial_economy(ctx: TickContext) -> None:
     "table.species_products",
     "table.species_ranges",
     "table.stars",
+    "table.state_changes",
     "table.tradition_profiles",
     "table.vassalages",
     "table.worlds",

@@ -593,6 +593,7 @@ async def swallowed_places(ctx: TickContext) -> int:
     "table.bonds",
     "table.entities",
     "table.entity_flags",
+    "table.incidents",
     "table.node_births",
     "table.nodes",
     "table.routes",

@@ -93,6 +93,7 @@ async def genetics_survey(ctx: TickContext) -> None:
     "table.mortal_profiles",
     "table.natural_law_profiles",
     "table.natural_laws",
+    "table.node_births",
     "table.nodes",
     "table.personality_values",
     "table.polity_members",
@@ -100,6 +101,7 @@ async def genetics_survey(ctx: TickContext) -> None:
     "table.settlement_profiles",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.world_domain_hooks",
     "table.worlds",
 )
@@ -115,6 +117,7 @@ async def genetics_survey(ctx: TickContext) -> None:
     "table.incident_participants",
     "table.incidents",
     "table.mortal_profiles",
+    "table.node_births",
     "table.settlement_profiles",
 )
 async def bloodlines(ctx: TickContext) -> None:

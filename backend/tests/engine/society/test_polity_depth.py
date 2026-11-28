@@ -19,7 +19,7 @@ from aerona.engine.phases.warfare import incite_uprising
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
 from aerona.engine.polity.governance import collect
-from aerona.engine.polity.houses import HouseBook, close_emptied_houses, extinguish, found_house, join, settle_house_stats
+from aerona.engine.polity.houses import HouseBook, close_emptied_houses, extinguish, found_house, join, seed_houses, settle_house_stats
 from aerona.engine.polity.justice import offenders
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.oaths import break_oath, lapse, swear
@@ -175,3 +175,21 @@ async def test_a_house_whose_last_known_member_dies_passes_to_kin_of_that_member
         members = set(await realm.session.scalars(select(HouseMemberRow.mortal_entity_id).where(HouseMemberRow.house_entity_id == house.id)))
         assert (house.status is EntityStatus.CANON) is carried
         assert (len(members) == 2) is carried
+
+
+async def test_a_noble_whose_parent_holds_a_house_joins_it_and_one_without_founds_a_new_one(realm: Realm) -> None:
+    ctx = context(realm.session)
+    parent = await mortal(realm, "Ilse Harrow")
+    heir = await mortal(realm, "Tamsin Harrow")
+    stranger = await mortal(realm, "Corin Vell")
+    book = await HouseBook.load(ctx)
+    house = await found_house(ctx, book, parent)
+    await connect(realm.session, parent.id, heir.id, BondKind.PARENT_OF, ctx.epoch)
+    heir.social_class = stranger.social_class = SocialClass.NOBLE
+    await realm.session.flush()
+    founded = await seed_houses(ctx, book, await RealmBook.load(realm.session))
+    await realm.session.flush()
+    homes = dict((await realm.session.execute(select(HouseMemberRow.mortal_entity_id, HouseMemberRow.house_entity_id))).all())
+    assert homes[heir.id] == house.id
+    assert homes[stranger.id] != house.id
+    assert founded == 1
