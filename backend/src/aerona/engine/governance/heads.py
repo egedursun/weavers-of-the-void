@@ -9,6 +9,7 @@ from aerona.catalog.life.factions import CLASS_OF_KIND
 from aerona.constants.units import PERCENT
 from aerona.core.total import total
 from aerona.db.read_memo import memoized
+from aerona.db.tables.departures import DepartureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.governance import OrgCliqueRow, OrgGovernanceRow
@@ -46,12 +47,28 @@ async def candidates(ctx: TickContext, row: OrgGovernanceRow) -> list[EntityRow]
         ids += [holder for holder in await shares_of(ctx, row.org_node_id) if holder not in ids]
     found = [entity for entity in [await living(ctx, node) for node in ids] if entity is not None]
     ids = [entity.id for entity in found]
-    away = await away_among(ctx.session, ids) | await busy_heads(ctx, row.org_node_id, ids) | await serves_a_foe(ctx.session, ids, row.org_node_id)
+    away = (
+        await away_among(ctx.session, ids)
+        | await busy_heads(ctx, row.org_node_id, ids)
+        | await serves_a_foe(ctx.session, ids, row.org_node_id)
+        | await stepped_down(ctx, row.org_node_id, ids)
+    )
     pool = [entity for entity in found if not held(entity.id) and entity.id not in away]
     if row.head_selection is not HeadSelection.INHERITED:
         pool = [entity for entity in await of_age_among(ctx.session, pool) if not past_office_age(ctx.rules, entity, years_to_step(ctx.environment))]
         pool = await grown_through(ctx, pool)
     return pool or await grown_through(ctx, await home_folk(ctx, row.org_node_id))
+
+
+async def stepped_down(ctx: TickContext, org_id: int, ids: list[int]) -> set[int]:
+    if not ids:
+        return set()
+    rows = await ctx.session.scalars(
+        select(DepartureRow.holder_node_id).where(
+            DepartureRow.org_node_id == org_id, DepartureRow.holder_node_id.in_(ids), DepartureRow.returned_epoch.is_(None)
+        )
+    )
+    return set(rows)
 
 
 async def grown_through(ctx: TickContext, pool: list[EntityRow]) -> list[EntityRow]:

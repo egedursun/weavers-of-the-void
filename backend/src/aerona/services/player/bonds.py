@@ -28,7 +28,6 @@ from aerona.domain.enums.relations import (
 )
 from aerona.engine.phases.factions import found_faction
 from aerona.engine.primitives.records import retire_in
-from aerona.engine.primitives.renames import rename_everywhere
 from aerona.engine.recording.record import record
 from aerona.engine.relations.book import ensure_relation, ranked
 from aerona.engine.relations.contests import Bout, ContestTally, hold_contest
@@ -221,8 +220,7 @@ async def found_circle(scope: PlayerScope, command: FoundCircle) -> Effect:
     if place is None or place.status is not EntityStatus.CANON:
         raise ValidationFailedError("A circle needs a living place to meet.")
     ctx = await scope.context("circle:found")
-    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False)
-    await rename_everywhere(scope.session, faction.id, f"The {CIRCLES[command.kind].label} of {place.name}", ctx.epoch, free=True)
+    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False, name=f"The {CIRCLES[command.kind].label} of {place.name}")
     row = SocialCircleRow(
         faction_entity_id=faction.id,
         kind=command.kind,

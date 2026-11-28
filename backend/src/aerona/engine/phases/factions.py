@@ -245,7 +245,7 @@ async def wider_kinds(ctx: TickContext, community: EntityRow, shares: Mapping[So
     return [kind for kind, fits in wanted if fits]
 
 
-async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKind, *, tell: bool = True) -> EntityRow:
+async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKind, *, tell: bool = True, name: str | None = None) -> EntityRow:
     rules = ctx.rules.factions
     plan = blueprint(kind)
     rng = ctx.rng("faction_stats")
@@ -259,7 +259,7 @@ async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKin
         ctx,
         RecordSpec(
             entity_type=EntityType.FACTION,
-            name=FACTION_NAME_TEMPLATE.format(root=community.name, suffix=plan.noun(await era_at(ctx.session, community.id))),
+            name=name or FACTION_NAME_TEMPLATE.format(root=community.name, suffix=plan.noun(await era_at(ctx.session, community.id))),
             body=f"The {plan.members} of {community.name} organised among themselves.",
             stats=FactionStats(strength=strength, wealth=wealth, sway=sway),
             power=power,

@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import HolderTechniqueRow
+from aerona.db.tables.departures import DepartureRow
 from aerona.db.tables.economy import LoanRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import CompanyProfileRow, CompanyShareRow
@@ -318,3 +319,23 @@ async def test_only_a_trading_body_bids_and_only_for_another_trading_body(sessio
     assert await bid_target(ctx, guild, guild_profile, OrgStrategy.INTEGRATE_DOWN) is None
     body = OrgGovernanceRow(org_node_id=rebels.id, strategy=OrgStrategy.EXPAND_ABROAD, locked=[])
     assert await follow_strategy(ctx, body, rebels) is None
+
+
+async def test_one_who_stepped_down_from_a_body_is_not_chosen_to_lead_it_again(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    people = await folk(session, world, 5)
+    guild = await organisation(session, world, "The Retired Hall", FactionKind.MERCHANT_GUILD, people)
+    await seed_governance(ctx)
+    body = await body_of(session, guild)
+    body.decision_body, body.head_selection, body.vote_basis, body.term_ends_epoch = (
+        GoverningBody.ASSEMBLY_OF_MEMBERS,
+        HeadSelection.ELECTED_BY_BODY,
+        VoteBasis.ONE_MEMBER_ONE_VOTE,
+        ctx.epoch,
+    )
+    await sync_seats(ctx, body)
+    backers = [person.id for person in people[1:]]
+    session.add(OrgCliqueRow(org_node_id=guild.id, name="those around the fourth", members=backers, aim=CliqueAim.HEAD, aim_node_id=people[3].id, locked=[]))
+    session.add(DepartureRow(holder_node_id=people[3].id, org_node_id=guild.id, epoch=ctx.epoch, locked=[]))
+    await session.flush()
+    await govern(ctx, body)
+    assert body.head_node_id != people[3].id

@@ -4,7 +4,7 @@ from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
-from aerona.catalog.incident_kinds.sequence import AFTER_KINDS, FOLLOWS, RITE_YEARS, matching
+from aerona.catalog.incident_kinds.sequence import AFTER_KINDS, FOLLOWS, RITE_YEARS, SOON_AFTER_DEATH, matching
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
@@ -12,7 +12,7 @@ from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.records import IncidentFactRow
 from aerona.domain.enums.agrarian import RebuildCause
 from aerona.domain.enums.body import MaimedKind
-from aerona.domain.enums.entity import EntityOrigin, EntityType
+from aerona.domain.enums.entity import EntityOrigin, EntityStatus, EntityType
 from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole
@@ -26,10 +26,11 @@ from aerona.domain.models.entity_stats import MortalStats, RegionStats, Settleme
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext
 from aerona.engine.lifecycle.mortal_death import die
-from aerona.engine.primitives.stats import stat
+from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.chains import anchor_at, happening_clock
 from aerona.engine.recording.moments import moment_for
 from aerona.engine.recording.record import FactInput, record
+from aerona.engine.recording.rites import near_the_dead
 from aerona.engine.recording.scope import recording
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import entity, mortal, seed_core_world
@@ -44,6 +45,7 @@ NEWCOMER_AGE = 21
 ACT_STEPS = 10
 ACT_SHARE = 0.1
 HERO_AGE = 17
+DIED_BEFORE = 8
 YEAR_DAYS = 360
 SEASONS = 4
 DAY_HOURS = 24
@@ -345,3 +347,16 @@ async def test_a_hero_who_arises_grown_was_born_as_many_years_before_as_its_age(
     await record(ctx, "heroes.birth", roles={IncidentRole.CHILD: hero.id, IncidentRole.ORIGIN: world.people.id}, facts={"power": 1}, at_moment=Moment(arose))
     born = await session.get(NodeBirthRow, hero.id)
     assert born is not None and born.year == arose - HERO_AGE
+
+
+async def test_a_rite_after_a_death_of_an_earlier_epoch_stays_in_its_own_epoch(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules)
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    gone = await mortal(session, "Long Mourned", world, world.regions[0].id)
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
+    set_stats(gone, death_year=start - DIED_BEFORE)
+    await session.flush()
+    key = sorted(SOON_AFTER_DEATH)[0]
+    placed = await near_the_dead(ctx, key, [gone.id], Moment(start + NEWCOMER_CAME), None)
+    assert placed.year >= start

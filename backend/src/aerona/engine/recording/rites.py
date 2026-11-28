@@ -5,17 +5,22 @@ from sqlalchemy import select
 from aerona.catalog.incident_kinds.sequence import RITE_YEARS, SOON_AFTER_DEATH
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
 from aerona.engine.recording.births import born_floor
 from aerona.engine.recording.deaths import mortal_floor
 
 
+def this_epoch_start(ctx: TickContext) -> int:
+    return epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+
+
 async def near_the_dead(ctx: TickContext, key: str, nodes: Sequence[int], moment: Moment, floor: Moment | None) -> Moment:
     if key not in SOON_AFTER_DEATH:
         return moment
     death = await mortal_floor(ctx.session, nodes)
-    if death is None or moment.year <= death.year + RITE_YEARS:
+    if death is None or moment.year <= death.year + RITE_YEARS or death.year < this_epoch_start(ctx):
         return moment
     first = min(nodes) if nodes else 0
     year = death.year + ctx.rng(f"rite_year.{key}.{first}.{death.year}").integer(0, RITE_YEARS)
@@ -36,7 +41,7 @@ async def first_death(ctx: TickContext, living: Sequence[int]) -> int | None:
 
 async def before_the_dead(ctx: TickContext, living: Sequence[int], nodes: Sequence[int], moment: Moment, floor: Moment | None) -> Moment:
     died = await first_death(ctx, living)
-    if died is None or moment.year <= died:
+    if died is None or moment.year <= died or died < this_epoch_start(ctx):
         return moment
     posthumous = [node for node in nodes if node not in living]
     low = latest(floor, await born_floor(ctx.session, nodes), await mortal_floor(ctx.session, posthumous))

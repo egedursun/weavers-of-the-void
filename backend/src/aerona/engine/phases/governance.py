@@ -39,6 +39,7 @@ async def file_failing(ctx: TickContext, tally: InsolvencyTally) -> None:
     "table.captives",
     "table.company_profiles",
     "table.company_shares",
+    "table.departures",
     "table.entities",
     "table.faction_memberships",
     "table.faction_profiles",

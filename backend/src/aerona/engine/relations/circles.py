@@ -29,7 +29,6 @@ from aerona.engine.phases.factions import found_faction
 from aerona.engine.primitives.numbers import clamp_int, scaled_cap
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.records import retire_in
-from aerona.engine.primitives.renames import rename_everywhere
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.relations.book import ensure_relation, shift
 from aerona.engine.relations.contests import Bout, ContestTally, hold_contest, pass_wealth
@@ -103,9 +102,7 @@ async def found_circle(ctx: TickContext, place: EntityRow, interest: Interest, m
     kind = kind_for_axis(axis) if axis is not None else kind_for_taste(taste_kind) if taste_kind is not None else None
     if kind is None:
         return None
-    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False)
-    label = CIRCLES[kind].label
-    await rename_everywhere(ctx.session, faction.id, f"The {label} of {place.name}", ctx.epoch, free=True)
+    faction = await found_faction(ctx, place, FactionKind.SOCIAL_CIRCLE, tell=False, name=f"The {CIRCLES[kind].label} of {place.name}")
     profile = await ctx.session.get(FactionProfileRow, faction.id)
     if profile is not None:
         profile.leader_entity_id = members[0]
