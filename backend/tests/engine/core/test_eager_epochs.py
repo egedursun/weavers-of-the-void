@@ -10,6 +10,7 @@ from aerona.db.session import Database
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.changes import StateChangeRow, StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
+from aerona.db.tables.cycles import GiftRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.evolution import TraitHistoryRow
@@ -17,10 +18,11 @@ from aerona.db.tables.faith import CultHoldingRow
 from aerona.db.tables.finance import EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
-from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.mind import MemoryRow, TraitRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
+from aerona.db.tables.works import PublicWorksRow
 from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.pipeline import simulate
@@ -67,6 +69,10 @@ HELD_BY: tuple[tuple[Any, Any], ...] = (
     (SiteProfitRow.owner_node_id, SiteProfitRow.epoch),
     (InjuryRow.bearer_node_id, InjuryRow.epoch),
     (CultHoldingRow.holding_entity_id, CultHoldingRow.since_epoch),
+    (TraitRow.node_id, TraitRow.epoch),
+    (PublicWorksRow.place_node_id, PublicWorksRow.begun_epoch),
+    (GiftRow.giver_node_id, GiftRow.epoch),
+    (GiftRow.receiver_node_id, GiftRow.epoch),
 )
 
 

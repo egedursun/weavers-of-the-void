@@ -45,6 +45,7 @@ from aerona.engine.mind.preferences import fit, prefs_of
 from aerona.engine.mortal.life import young
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.services.community_relations import end_blood_feud, relation
@@ -139,7 +140,7 @@ async def give(
     spec = OCCASIONS[occasion]
     if obliging is None:
         obliging = spec.debt(ctx.rules) > 0
-    if giver_id == receiver_id:
+    if giver_id == receiver_id or not await still_standing(ctx.session, giver_id) or not await still_standing(ctx.session, receiver_id):
         return None
     value = await gift_value(ctx, receiver_id, item_id, base)
     if pay and not await spend(ctx, giver_id, value):

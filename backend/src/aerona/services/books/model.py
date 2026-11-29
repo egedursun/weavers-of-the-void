@@ -143,7 +143,7 @@ MAX_HEADING_DEPTH = 6
 UNKNOWN_WORLD = "World unknown"
 CREATED_BY_GOD = "the god created"
 WORLD_COURSE = "from the world's course"
-LIFESPAN_WITH_CARE = "Lifespan with healing and renown"
+LIFESPAN_WITH_CARE = "Lifespan with medicine and care"
 ROMAN_STEPS = (
     (1000, "M"),
     (900, "CM"),

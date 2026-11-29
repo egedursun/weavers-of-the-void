@@ -11,6 +11,7 @@ from aerona.catalog.rarities import RARITY_LABELS
 from aerona.catalog.worlds import WORLD_TYPES
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
+from aerona.domain.enums.epoch import EpochPhase
 from aerona.prompts import PromptId, render
 from aerona.prompts.contexts.blocks import SummarySection
 from aerona.rules.registry import Rules
@@ -50,6 +51,7 @@ class AgentWorldBirth:
             parent_world_id=order.parent_world_id,
             new_star=order.new_star,
             son_id=order.son_id,
+            turn=EpochPhase.GODS,
         )
         world = await birth_world(self._runtime, plan)
         return BornWorld(world_id=world.id, name=world.name, type_label=WORLD_TYPES[world.world_type].label)

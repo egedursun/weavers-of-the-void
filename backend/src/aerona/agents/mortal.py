@@ -33,6 +33,7 @@ from aerona.domain.enums.agent import AgentKind, MessageIntent
 from aerona.domain.enums.body import Consciousness
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.epoch import EpochPhase
 from aerona.domain.enums.mind import TraitEffect, TraitKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.node import ActorKind
@@ -267,7 +268,7 @@ async def start_mortal_turn(runtime: AgentRuntime, entity_id: int) -> StartedMor
             raise NotFoundError("No such record.")
         if entity.status is not EntityStatus.CANON or entity.last_acted_epoch >= scope.epoch:
             raise ValidationFailedError(f"{entity.name} cannot act this epoch.")
-        ctx = await manual_context(session, "late_debts", rules)
+        ctx = await manual_context(session, "late_debts", rules, turn=EpochPhase.MORTALS)
         await late_debts(ctx)
         start = await begin_turn(session, entity.id, AgentKind.MORTAL, scope.epoch, rules.mortal_agents.action_points)
         messages = list(

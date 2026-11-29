@@ -7,6 +7,7 @@ from aerona.db.tables.cycles import CircuitRow, GiftRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.military import FeudRow
 from aerona.domain.enums.cycles import GiftOccasion, GiftState
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.military import FeudStatus
 from aerona.engine.cycles import gifts as gifts_module
 from aerona.engine.cycles.gifts import GiftTally, amends, give, owed_back, pass_circuit, release_gift_debt, return_gift, settle_due
@@ -144,3 +145,14 @@ async def test_a_gift_at_an_occasion_is_worth_a_share_of_what_its_giver_holds(se
     assert handsome.value == most
     assert modest.value == max(1, round(await coin_of(session, ctx.rules, poor) * ctx.rules.gifts.means_share_pct / 100))
     assert modest.value < handsome.value
+
+
+async def test_what_has_ended_neither_gives_nor_takes_a_gift(session: AsyncSession, world: CoreWorld) -> None:
+    living = await realm_of(session, world, await town_of(session, world, "Giftwell"), treasury=1000)
+    fallen = await realm_of(session, world, await town_of(session, world, "Gonewell", region=1), treasury=1000)
+    ctx = await context(session, reciprocity=OPEN_HANDED)
+    assert await give(ctx, living.id, fallen.id, 40, GiftOccasion.COURTESY, pay=False) is not None
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    await session.flush()
+    assert await give(ctx, fallen.id, living.id, 40, GiftOccasion.FUNERAL, pay=False) is None
+    assert await give(ctx, living.id, fallen.id, 40, GiftOccasion.COURTESY, pay=False) is None

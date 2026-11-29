@@ -30,13 +30,16 @@ from aerona.db.tables.cosmos import CosmosRow, CreatorRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.foreign_gods import ForeignGodRow
 from aerona.db.tables.lore import ChronicleRow, CouncilRow, FolkBeliefRow, HistorianViewRow, LexemeRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.epoch import EpochPhase
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.rarity import Rarity
 from aerona.domain.enums.world import LoreLanguage
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.stats import StatBlock
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.manual import manual_context
@@ -288,3 +291,16 @@ def test_network_repair_tolerates_bare_numeric_keys() -> None:
     assert node_key(" #3 ", known) == "s3"
     assert node_key("E12", known) == "e12"
     assert node_key("99", known) == "99"
+
+
+async def test_a_world_a_god_births_in_the_gods_turn_is_born_within_that_turn(
+    runtime: AgentRuntime, model: FakeModel, database: Database, world: AgentWorld, rules: Rules
+) -> None:
+    model.script(output_model(PromptId.NEW_WORLD_USER), payload(PromptId.NEW_WORLD_USER, star_id=None))
+    born = await birth_world(runtime, BirthPlan(inspiration="a world made early", turn=EpochPhase.GODS))
+    async with database.read() as session:
+        birth = await session.get(NodeBirthRow, born.id)
+        cosmos = await session.scalar(select(CosmosRow))
+    assert birth is not None and cosmos is not None
+    start = epoch_start_year(cosmos.epoch, rules.time.years_per_epoch)
+    assert birth.year is not None and start <= birth.year < start + rules.epoch_flow.year_gods

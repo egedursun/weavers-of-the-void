@@ -12,7 +12,7 @@ from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.db.tables.works import PublicWorksRow, StateEnterpriseRow
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.orders import OwnershipRegime
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
@@ -142,3 +142,13 @@ async def test_a_realm_whose_order_puts_a_sector_in_state_hands_founds_its_enter
     await session.delete(founded[0])
     await session.flush()
     assert (await keep_enterprises(ctx)).founded == 0
+
+
+async def test_a_town_that_has_ended_gets_no_works_from_its_old_infrastructure(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    _, town = await realm_with_town(session, world)
+    infrastructure = await session.get(SettlementInfrastructureRow, town.id)
+    assert infrastructure is not None
+    infrastructure.roads = 2
+    town.status, town.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    await session.flush()
+    assert await seed_works(ctx) == 0

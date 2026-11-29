@@ -5,9 +5,10 @@ from aerona.db.tables.belief_depth import SourceTrustRow
 from aerona.db.tables.intrigue import BeliefRow
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.intrigue import BeliefSource
-from aerona.domain.enums.mind import MemoryKind
+from aerona.domain.enums.mind import MemoryKind, TraitKind, TraitSource
 from aerona.engine.intrigue.belief_depth import judge_sources
 from aerona.engine.intrigue.beliefs import believe, fade_beliefs
+from aerona.engine.mind.book import add_trait
 from aerona.engine.mind.memories import remember
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, mortal, settlement
@@ -79,3 +80,13 @@ async def test_what_has_ended_takes_no_new_memory_unless_a_god_sets_one(session:
     assert await remember(session, ctx.rules, holder_id=gone.id, subject_id=living.id, kind=kept, magnitude=KNOWN, epoch=ctx.epoch) is None
     assert await remember(session, ctx.rules, holder_id=living.id, subject_id=gone.id, kind=kept, magnitude=KNOWN, epoch=ctx.epoch) is not None
     assert await remember(session, ctx.rules, holder_id=gone.id, subject_id=living.id, kind=kept, magnitude=KNOWN, epoch=ctx.epoch, forced=True) is not None
+
+
+async def test_what_has_ended_takes_no_new_trait_unless_a_god_gives_it(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Trait Town", world, world.regions[0])
+    gone = await mortal(session, "Trait Ender", world, town.id)
+    ctx = await manual_context(session, "traits_of_the_ended")
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    assert not await add_trait(session, gone.id, TraitKind.LOYAL, TraitSource.EXPERIENCE, ctx.epoch)
+    assert await add_trait(session, gone.id, TraitKind.LOYAL, TraitSource.PLAYER, ctx.epoch)

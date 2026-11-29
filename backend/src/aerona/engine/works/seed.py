@@ -6,6 +6,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.works import WorksKind, WorksStatus
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.book import realm_of
+from aerona.engine.primitives.standing import ended_ids
 
 LEVEL_KINDS: tuple[tuple[str, WorksKind], ...] = (
     ("roads", WorksKind.ROAD),
@@ -28,7 +29,8 @@ def legacy_kinds(row: SettlementInfrastructureRow) -> list[tuple[WorksKind, int]
 async def seed_works(ctx: TickContext) -> int:
     worked = set(await ctx.session.scalars(select(PublicWorksRow.place_node_id)))
     made = 0
-    for row in list(await ctx.session.scalars(select(SettlementInfrastructureRow).order_by(SettlementInfrastructureRow.settlement_entity_id))):
+    standing = select(SettlementInfrastructureRow).where(SettlementInfrastructureRow.settlement_entity_id.not_in(ended_ids()))
+    for row in list(await ctx.session.scalars(standing.order_by(SettlementInfrastructureRow.settlement_entity_id))):
         town_id = row.settlement_entity_id
         if town_id in worked or held(town_id):
             continue

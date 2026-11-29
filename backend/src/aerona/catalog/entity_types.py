@@ -156,7 +156,7 @@ ENTITY_TYPES: dict[EntityType, EntityTypeSpec] = {
                 StatField("intellect", "Intellect"),
                 StatField("charisma", "Charisma"),
                 StatField("age", "Age", 0, lambda rules: rules.deep_life.lifespan_cap),
-                StatField("lifespan", "Lifespan", 1, lambda rules: rules.deep_life.lifespan_cap),
+                StatField("lifespan", "Natural lifespan", 1, lambda rules: rules.deep_life.lifespan_cap),
             ),
             frozenset({EngineKind.MIRROR_BIRTH, EngineKind.APPRENTICE}),
         ),

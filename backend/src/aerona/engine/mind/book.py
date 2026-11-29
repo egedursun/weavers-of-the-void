@@ -34,6 +34,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.mortal.variants import strength, variants_by_id
 from aerona.engine.primitives.augment_bonus import bonus
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.standing import still_standing
 
 Holder = EntityRow | SonRow | ForeignGodRow
 
@@ -196,6 +197,8 @@ async def traits_of(session: AsyncSession, node_id: int) -> set[TraitKind]:
 
 async def add_trait(session: AsyncSession, node_id: int, trait: TraitKind, source: TraitSource, epoch: int, *, source_node_id: int | None = None) -> bool:
     if write_blocked(node_id, TRAITS_KEY) or await session.get(TraitRow, (node_id, trait)) is not None:
+        return False
+    if source is not TraitSource.PLAYER and not await still_standing(session, node_id):
         return False
     opposite = TRAITS[trait].opposite
     if opposite is not None:

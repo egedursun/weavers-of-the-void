@@ -22,7 +22,7 @@ from aerona.db.tables.foreign_gods import ForeignGodRow
 from aerona.db.tables.routes import HorizonIntuitionRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.entity import EntityType
-from aerona.domain.enums.epoch import DeferredStepKind, DeferredStepStatus
+from aerona.domain.enums.epoch import DeferredStepKind, DeferredStepStatus, EpochPhase
 from aerona.domain.enums.travel import HorizonStatus
 from aerona.domain.enums.world import StarType, WorldType
 from aerona.engine.cosmos.birth import BirthRequest, process_world_birth
@@ -54,6 +54,7 @@ class BirthPlan:
     son_id: int | None = None
     new_star_type: StarType | None = None
     galaxy_id: int | None = None
+    turn: EpochPhase = EpochPhase.TRANSITION
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> "BirthPlan":
@@ -160,7 +161,7 @@ async def birth_world(runtime: AgentRuntime, plan: BirthPlan) -> WorldRow:
         galaxy_id=plan.galaxy_id,
     )
     async with runtime.database.write() as session:
-        ctx = await manual_context(session, "world_birth", rules, runtime.publish)
+        ctx = await manual_context(session, "world_birth", rules, runtime.publish, turn=plan.turn)
         world = await process_world_birth(ctx, output, request)
         world_id, name = world.id, world.name
     runtime.publish(EventKind.WORLD_BORN, {"world_id": world_id, "name": name})
