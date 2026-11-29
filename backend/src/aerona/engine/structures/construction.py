@@ -9,6 +9,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import an, spoken
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.demography import LabourRow
+from aerona.db.tables.economy import CommunityStockRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
@@ -98,9 +99,22 @@ def completion_gift(rules: Rules, kind: StructureKind, host: EntityRow | None) -
         shift_stat(host, "defense", rules.deep_life.wall_defense_gain, rules.deep_life.wall_default_defense)
 
 
+async def held_units(ctx: TickContext, site_id: int, commodity: CommodityKind) -> int:
+    found = await ctx.session.scalar(
+        select(func.coalesce(func.sum(CommunityStockRow.quantity), 0)).where(
+            CommunityStockRow.community_entity_id == site_id, CommunityStockRow.commodity == commodity
+        )
+    )
+    return int(found or 0)
+
+
 async def default_material(ctx: TickContext, site: EntityRow, knowledge: KnowledgeMap | None = None) -> MaterialKind:
     knowledge = knowledge or await KnowledgeMap.load(ctx.session)
-    return MaterialKind.STONE if knowledge.level(site.id, KnowledgeBranch.ARCHITECTURE) >= ctx.rules.construction.stone_architecture else MaterialKind.WOOD
+    if knowledge.level(site.id, KnowledgeBranch.ARCHITECTURE) < ctx.rules.construction.stone_architecture:
+        return MaterialKind.WOOD
+    stone = await held_units(ctx, site.id, material_commodity(MaterialFamily.STONE))
+    timber = await held_units(ctx, site.id, material_commodity(MaterialFamily.ORGANIC))
+    return MaterialKind.STONE if stone >= timber else MaterialKind.WOOD
 
 
 async def best_architect(ctx: TickContext, site: EntityRow) -> EntityRow | None:
@@ -293,7 +307,8 @@ async def advance(ctx: TickContext, construction: ConstructionRow, *, active: in
         return 0
     workers = await builders_at(ctx, site.id, active)
     planned = await design_factor(ctx.session, ctx.rules, site.id, BlueprintKind.STRUCTURE, construction.kind.value)
-    wanted = round_half_up(workers * table.worker_output * await engineering(ctx, site.id, profile, knowledge) * planned)
+    capacity = round_half_up(workers * table.worker_output * await engineering(ctx, site.id, profile, knowledge) * planned)
+    wanted = min(capacity, max(0, construction.cost - construction.progress))
     props = await material_props(ctx.session, work)
     commodity = material_commodity(props.family if props is not None else None)
     needed = round_half_up(wanted * table.materials_per_100_work / PERCENT)

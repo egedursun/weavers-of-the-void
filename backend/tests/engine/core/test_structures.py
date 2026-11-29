@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import CohortRow, LabourRow
-from aerona.db.tables.economy import WorkshopRow
+from aerona.db.tables.economy import CommunityStockRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow, StructureStaffRow
@@ -329,3 +329,36 @@ async def test_a_full_town_still_raises_the_power_it_lacks_and_a_people_without_
     assert await works.plan_work(ctx, town, knowledge_map, await RegionAtlas.load(ctx.session)) is None
     lone = await entity(ctx.session, "Wanderers", EntityType.PEOPLE, PeopleStats(population=9000), world_id=world.world.id, location_id=world.regions[1].id)
     assert await site_of(ctx, lone) is lone
+
+
+async def test_a_small_work_with_many_builders_asks_only_for_what_it_still_needs_and_is_finished(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.FARMER, builders=BUILDERS)
+    profile_row = await surveyed(ctx, town)
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.GRANARY, material=MaterialKind.STONE))
+    table = ctx.rules.construction
+    profile_row.treasury = row.cost * table.funds_per_100_work // 100 + 1
+    await goods_of(ctx.session, ctx.epoch).add(town.id, CommodityKind.STONE, row.cost * table.materials_per_100_work // 100 + 1, GoodsFlow.PLAYER)
+    await ctx.session.flush()
+    added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    assert added == row.cost and row.status is ConstructionStatus.FINISHED
+    assert profile_row.treasury >= 0
+
+
+async def test_a_nearly_finished_work_takes_only_the_stone_its_last_stretch_needs(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.FARMER, builders=BUILDERS)
+    await surveyed(ctx, town)
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.GRANARY, material=MaterialKind.STONE))
+    remaining = 20
+    row.progress = row.cost - remaining
+    goods = goods_of(ctx.session, ctx.epoch)
+    plenty = 100000
+    await goods.add(town.id, CommodityKind.STONE, plenty, GoodsFlow.PLAYER)
+    await ctx.session.flush()
+    await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    left = sum(
+        await ctx.session.scalars(
+            select(CommunityStockRow.quantity).where(CommunityStockRow.community_entity_id == town.id, CommunityStockRow.commodity == CommodityKind.STONE)
+        )
+    )
+    needed = -(-remaining * ctx.rules.construction.materials_per_100_work // 100)
+    assert row.status is ConstructionStatus.FINISHED and plenty - left <= needed
