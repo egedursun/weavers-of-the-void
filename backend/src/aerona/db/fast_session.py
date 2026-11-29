@@ -11,7 +11,7 @@ from sqlalchemy.orm.session import _EntityBindKey, _PKIdentityArgument
 from sqlalchemy.sql.selectable import ForUpdateParameter
 from sqlalchemy.util import EMPTY_DICT
 
-from aerona.db.read_memo import KEEP_KEY, memo_of, pending_tables, read_tables, register_index, table_names, track_dirty
+from aerona.db.read_memo import KEEP_KEY, forget, memo_of, pending_tables, read_tables, register_index, table_names, track_dirty, with_parts
 from aerona.db.record_context import stamp_row
 
 PREFIX_KEYS = 2
@@ -200,6 +200,13 @@ async def prime_prefixes(session: AsyncSession, model: type[Any], values: Iterab
     if after is not None:
         for value, rows in found.items():
             after.setdefault(value, rows)
+
+
+def forget_raw_write(sync: Session, table: str) -> None:
+    known: dict[str, bool] | None = sync.info.get(WHOLE_KEY)
+    if known:
+        known.pop(table, None)
+    forget(sync, with_parts(table))
 
 
 def drop_whole_on_write(state: ORMExecuteState) -> None:

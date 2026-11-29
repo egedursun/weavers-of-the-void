@@ -35,9 +35,9 @@ from aerona.domain.enums.records import (
 )
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
-from aerona.engine.recording.births import born_floor, mark_born
+from aerona.engine.recording.births import birth_moments, born_floor, mark_born
 from aerona.engine.recording.chains import anchored, followed, happening_clock, principals
-from aerona.engine.recording.deaths import death_floor, mortal_floor
+from aerona.engine.recording.deaths import death_floor
 from aerona.engine.recording.moments import incident_moment, moment_for, next_after, step_moments
 from aerona.engine.recording.render import indexed, render_incident
 from aerona.engine.recording.rites import before_the_dead, near_the_dead
@@ -245,7 +245,7 @@ async def moment_of(
 ) -> Moment:
     scope = current_scope()
     if scope is not None and scope.key == spec.key and scope.incident_id is not None and scope.moment is not None:
-        floor = latest(await born_floor(ctx.session, nodes), await mortal_floor(ctx.session, nodes))
+        floor = await born_floor(ctx.session, nodes)
         if floor is not None and scope.moment.before(floor):
             scope.moment = floor
             incident = await ctx.session.get(IncidentRow, scope.incident_id)
@@ -299,6 +299,21 @@ async def placed(ctx: TickContext, spec: IncidentKindSpec, place: int | None, or
             raise ValidationFailedError(f"The {label} of {spec.key} must be a place on record, not node {node}.")
 
 
+async def present_at_scope(ctx: TickContext, spec: IncidentKindSpec, participants: list[tuple[int, IncidentRole]]) -> list[tuple[int, IncidentRole]]:
+    scope = current_scope()
+    if scope is None or scope.key != spec.key or scope.incident_id is None or scope.moment is None:
+        return participants
+    born = await birth_moments(ctx.session, [node for node, _ in participants])
+    kept: list[tuple[int, IncidentRole]] = []
+    for node, role in participants:
+        birth = born.get(node)
+        given = spec.role(role)
+        if birth is not None and scope.moment.before(birth) and given is not None and (given.many or not given.required):
+            continue
+        kept.append((node, role))
+    return kept
+
+
 async def record(
     ctx: TickContext,
     key: str,
@@ -330,7 +345,7 @@ async def record(
     if not spec.told:
         raise ValidationFailedError(f"The kind {key} keeps changes only and is never told as a happening.")
     given_facts = dict(facts or {})
-    participants = typed_roles(spec, roles or {}) if text is None else []
+    participants = await present_at_scope(ctx, spec, typed_roles(spec, roles or {})) if text is None else []
     fact_rows_found = typed_facts(spec, given_facts) if text is None else []
     checked_steps(spec, steps)
     known = await names_of(

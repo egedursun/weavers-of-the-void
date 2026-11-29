@@ -16,7 +16,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.communication import SignalKind, SignalState
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.made import (
     AugmentKind,
     AugmentMake,
@@ -33,7 +33,7 @@ from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.mind import MemoryKind, SkillKind, SkillSource
 from aerona.domain.enums.minds import MindOrigin, MindSeat, MindUpkeep, StateMedium
 from aerona.domain.enums.networks import NetworkCarrier, OutageCause
-from aerona.domain.models.entity_stats import FactionStats, PeopleStats, StructureStats
+from aerona.domain.models.entity_stats import FactionStats, PeopleStats, SpiritStats, StructureStats
 from aerona.engine.augments import install, keep_augments, seek_enhancements
 from aerona.engine.context import TickContext
 from aerona.engine.made import control
@@ -41,8 +41,8 @@ from aerona.engine.made.realms import keep_realms
 from aerona.engine.made.replicators import run_replicators
 from aerona.engine.mind.book import effective_skill
 from aerona.engine.minds.continuity import copy_mind, restore_mind, save_mind
-from aerona.engine.minds.phase import take_up_bodies
-from aerona.engine.minds.profiles import profile_of
+from aerona.engine.minds.phase import minds, take_up_bodies
+from aerona.engine.minds.profiles import profile_of, seed_missing
 from aerona.engine.networks.backfill import relay_backfill
 from aerona.engine.primitives.manual import manual_context
 from aerona.services.integrity.minds_links import mend_minds_links
@@ -238,3 +238,16 @@ async def test_a_mind_that_lives_in_a_made_hall_builds_a_realm_on_it_and_moves_i
     realm = await session.scalar(select(MadeRealmRow).where(MadeRealmRow.host_node_id == hall.id))
     assert realm is not None and realm.realm_purpose is RealmPurpose.DWELLING and realm.keeper_node_id == ward.id
     assert mind.seat is MindSeat.REALM and mind.seat_node_id == realm.dimension_id
+
+
+async def test_the_mind_of_one_that_has_ended_no_longer_runs(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "minds.ended")
+    kept = await entity(session, "Kept Spirit", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    gone = await entity(session, "Rested Spirit", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    await seed_missing(session, ctx.rules, ctx.epoch)
+    await session.flush()
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    await minds(ctx)
+    runs = {row.node_id: row.run_epochs for row in await session.scalars(select(MindProfileRow).where(MindProfileRow.node_id.in_([kept.id, gone.id])))}
+    assert runs[gone.id] == 0 and runs[kept.id] == 1

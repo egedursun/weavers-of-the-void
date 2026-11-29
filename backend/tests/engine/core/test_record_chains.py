@@ -1,12 +1,13 @@
 from dataclasses import replace
 
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.sequence import AFTER_KINDS, FOLLOWS, RITE_YEARS, SOON_AFTER_DEATH, matching
+from aerona.db.read_memo import KEEP_KEY
 from aerona.db.tables.changes import StateChangeRow
-from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.records import IncidentFactRow
@@ -49,6 +50,9 @@ ACT_SHARE = 0.1
 HERO_AGE = 17
 DIED_BEFORE = 8
 DEPARTURE_DRAWS = 5
+SCOPED_TELLINGS = 3
+AFFAIRS_CLOSED = "lifecycle.affairs_closed"
+FLOOD = "disasters.flood"
 YEAR_DAYS = 360
 SEASONS = 4
 DAY_HOURS = 24
@@ -386,3 +390,43 @@ async def test_a_head_never_retires_before_it_took_the_seat(session: AsyncSessio
             facts={"kind": DepartureKind.RETIREMENT, "seat": "head", "why": "custom retires those of that age"},
         )
         assert left.row.year is not None and left.row.year >= took
+
+
+async def test_a_happening_told_inside_its_own_scope_is_one_happening_even_with_its_table_kept_whole(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules)
+    ended = [await mortal(session, f"Closed Affairs {index}", world, world.regions[0].id) for index in range(SCOPED_TELLINGS)]
+    await session.flush()
+    session.sync_session.info[KEEP_KEY] = []
+    for one in ended:
+        async with recording(ctx, AFFAIRS_CLOSED, participants=[one.id]):
+            await record(ctx, AFFAIRS_CLOSED, roles={IncidentRole.SUBJECT: one.id}, facts={"affairs": 1, "ties": 0})
+    await session.flush()
+    told = list(await session.scalars(select(IncidentRow).where(IncidentRow.kind == AFFAIRS_CLOSED)))
+    assert len(told) == SCOPED_TELLINGS and all(row.chronicle_id is not None for row in told)
+
+
+async def test_one_born_after_a_scoped_happening_is_not_among_those_it_struck(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules)
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    there = await mortal(session, "Struck Elder", world, world.regions[0].id)
+    later = await mortal(session, "Later Born", world, world.regions[0].id)
+    session.add(NodeBirthRow(node_id=later.id, year=start + NEWCOMER_CAME + 1, season=None, day=None, hour=None, locked=[]))
+    await session.flush()
+    async with recording(ctx, FLOOD, place_id=world.regions[0].id, moment=Moment(start + NEWCOMER_CAME)) as scope:
+        await record(
+            ctx,
+            FLOOD,
+            roles={IncidentRole.PLACE: world.regions[0].id, IncidentRole.VICTIM: [there.id, later.id], IncidentRole.SUBJECT: world.regions[0].id},
+            facts={"disaster": Disaster.FLOOD, "severity": 10, "lost": 0, "dead": 0, "destroyed": 0},
+            place=world.regions[0].id,
+        )
+    struck = set(
+        await session.scalars(
+            select(IncidentParticipantRow.node_id).where(
+                IncidentParticipantRow.incident_id == scope.incident_id, IncidentParticipantRow.role == IncidentRole.VICTIM
+            )
+        )
+    )
+    assert struck == {there.id}

@@ -2,6 +2,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.kind_concepts.spec import ConceptSpec
@@ -19,6 +20,7 @@ from aerona.db.tables.finance import EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.mind import MemoryRow, TraitRow
+from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
@@ -73,6 +75,7 @@ HELD_BY: tuple[tuple[Any, Any], ...] = (
     (PublicWorksRow.place_node_id, PublicWorksRow.begun_epoch),
     (GiftRow.giver_node_id, GiftRow.epoch),
     (GiftRow.receiver_node_id, GiftRow.epoch),
+    (MindProfileRow.node_id, MindProfileRow.updated_epoch),
 )
 
 
@@ -105,6 +108,18 @@ async def kept_after_their_end(session: AsyncSession, before: int) -> list[str]:
         if kept:
             found.append(f"{holder.class_.__tablename__}: {kept}")
     return found
+
+
+async def twin_happenings(session: AsyncSession) -> list[str]:
+    told = aliased(IncidentRow)
+    rows = await session.execute(
+        select(IncidentRow.kind, func.count())
+        .join(told, (told.cause_incident_id == IncidentRow.id) & (told.kind == IncidentRow.kind))
+        .where(IncidentRow.chronicle_id.is_(None), told.chronicle_id.is_not(None))
+        .group_by(IncidentRow.kind)
+        .order_by(IncidentRow.kind)
+    )
+    return [f"{kind}: {count}" for kind, count in rows]
 
 
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
@@ -140,6 +155,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         ended_taking = await taken_after_their_end(session)
         unborn = await changed_before_birth(session, start)
         lingering = await kept_after_their_end(session, start + EPOCHS)
+        twins = await twin_happenings(session)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -154,6 +170,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "taken after their end": ended_taking,
         "changed before birth": unborn,
         "kept after their end": lingering,
+        "twin happenings": twins,
     }
     assert found == {
         "empty": [],
@@ -166,4 +183,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "taken after their end": [],
         "changed before birth": [],
         "kept after their end": [],
+        "twin happenings": [],
     }

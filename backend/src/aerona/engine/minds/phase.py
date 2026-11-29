@@ -38,6 +38,7 @@ from aerona.engine.networks.energy import starved
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import close
+from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.recording.record import record as record_incident
@@ -396,7 +397,8 @@ async def keep_remote_bodies(ctx: TickContext) -> int:
 @writes("table.memories", "table.mind_archives", "table.mind_profiles", "table.mind_states", "table.mind_will_changes", "table.remote_bodies")
 async def minds(ctx: TickContext) -> None:
     ctx.count("minds_seeded", await seed_missing(ctx.session, ctx.rules, ctx.epoch))
-    made = [row for row in await ctx.session.scalars(select(MindProfileRow).order_by(MindProfileRow.node_id)) if is_made(row) and not held(row.node_id)]
+    living = select(MindProfileRow).where(MindProfileRow.node_id.not_in(ended_ids())).order_by(MindProfileRow.node_id)
+    made = [row for row in await ctx.session.scalars(living) if is_made(row) and not held(row.node_id)]
     harms, cares = await memory_counts(ctx, [row.node_id for row in made])
     parts = Counter(part for part in await ctx.session.scalars(select(MindSeatRow.mind_node_id)))
     free_worlds = {await world_of(ctx.session, row.node_id) for row in made if row.will in {MindWill.FULL, MindWill.EXCEEDING}}

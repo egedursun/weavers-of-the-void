@@ -74,11 +74,10 @@ async def open_incident(session: AsyncSession, scope: RecordScope, place_id: int
         "day": moment.day if moment is not None else None,
         "hour": moment.hour if moment is not None else None,
     }
-    connection = await session.connection()
-    inserted = (await connection.execute(insert(IncidentRow).values(values))).inserted_primary_key
+    inserted = await session.scalar(insert(IncidentRow).values(values).returning(IncidentRow.id))
     if inserted is None:
         raise ValueError("A happening got no record.")
-    return int(inserted[0])
+    return int(inserted)
 
 
 @asynccontextmanager

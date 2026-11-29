@@ -20,6 +20,7 @@ from aerona.constants.schema import NAME_MAX_LENGTH
 from aerona.constants.team import AUTHOR_NAME_MAX_LENGTH
 from aerona.db.authorship import hand_of
 from aerona.db.base import Base
+from aerona.db.fast_session import forget_raw_write
 from aerona.db.record_context import COLUMN_STAMPS, ROW_STAMP, SCOPE, TERMS, UNCAPTURED, RecordScope, Stamp, Term, change_terms, current_scope, stamp, stamp_row
 from aerona.db.tables.agency import ActionRecordRow, AgentTurnRow, TurnCounterRow
 from aerona.db.tables.celestial import WorldRow
@@ -710,6 +711,7 @@ def phase_incident(session: Session, connection: Connection, scope: RecordScope,
         if inserted is None:
             raise ValueError("The phase incident got no id.")
         found = int(inserted[0])
+        forget_raw_write(session, "incidents")
         scope.phase_incidents[world_id] = found
     return found
 

@@ -6,10 +6,12 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow, LanguageProfileRow
 from aerona.db.tables.lore import ChronicleRow, LexemeRow
+from aerona.db.tables.sacred import GeniusLocusRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow
 from aerona.db.tables.warfare import WarRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, LegendCategory
+from aerona.domain.enums.sacred import GeniusLocusKind
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.war import WarCause, WarStatus
 from aerona.domain.enums.world import WorldType
@@ -107,11 +109,22 @@ async def test_spirits_rest_cross_and_haunt(session: AsyncSession, world: CoreWo
     calm = await entity(
         session, "Calm Shade", EntityType.SPIRIT, SpiritStats(unrest=10), world_id=world.world.id, location_id=world.regions[1].id, origin=EntityOrigin.ENGINE
     )
+    keeper = await entity(
+        session,
+        "Calm Strait Spirit",
+        EntityType.SPIRIT,
+        SpiritStats(unrest=10),
+        world_id=world.world.id,
+        location_id=world.regions[1].id,
+        origin=EntityOrigin.ENGINE,
+    )
+    session.add(GeniusLocusRow(spirit_entity_id=keeper.id, place_entity_id=world.regions[1].id, kind=GeniusLocusKind.SEA, locked=[]))
     town = await settlement(session, "Greenhold", world, world.regions[1], prosperity=50)
     wild = await entity(session, "Howling Shade", EntityType.SPIRIT, SpiritStats(unrest=95), world_id=world.world.id, location_id=world.regions[1].id)
     ctx = await manual_context(session, "spirits", tuned_rules(deep_world={"spirit_rest_chance": 100}, world_engine={"spirit_haunt_chance": 100}))
     await spirits_rest(ctx)
     assert calm.status is EntityStatus.DEAD
+    assert keeper.status is EntityStatus.CANON
     await hauntings(ctx)
     assert (stat(town, "prosperity") or 0) < 50
     assert (await lay_spirit_to_rest(ctx, wild.id)).status is EntityStatus.DEAD

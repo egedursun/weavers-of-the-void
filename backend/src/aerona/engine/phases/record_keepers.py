@@ -16,6 +16,7 @@ from aerona.engine.record_keepers.legacy import recover_keepers
     "table.galaxies",
     "table.galaxy_clusters",
     "table.historian_views",
+    "table.incidents",
     "table.node_births",
     "table.nodes",
     "table.record_keepers",

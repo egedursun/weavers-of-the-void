@@ -13,6 +13,7 @@ from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.culture import LegendProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import SpiritProfileRow
+from aerona.db.tables.sacred import GeniusLocusRow
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import LegendArchetype
@@ -45,7 +46,17 @@ async def lay_to_rest(ctx: TickContext, spirit: EntityRow, reason: str) -> None:
     await retire(ctx.session, spirit, ctx.epoch, f"Epoch {ctx.epoch}: {reason}.", close_bonds=True)
 
 
-@reads("spirit.unrest", "table.bonds", "table.deep_passages", "table.entities", "table.entity_flags", "table.nodes", "table.routes", "table.worlds")
+@reads(
+    "spirit.unrest",
+    "table.bonds",
+    "table.deep_passages",
+    "table.entities",
+    "table.entity_flags",
+    "table.genius_loci",
+    "table.nodes",
+    "table.routes",
+    "table.worlds",
+)
 @writes("spirit.unrest", "table.bonds", "table.chronicle", "table.entities", "table.entity_flags", "table.incident_facts", "table.incidents")
 async def spirits_rest(ctx: TickContext) -> None:
     rules = ctx.rules
@@ -57,8 +68,9 @@ async def spirits_rest(ctx: TickContext) -> None:
     rested = 0
     crossed = 0
     by_place: dict[int | None, list[EntityRow]] = defaultdict(list)
+    bound = set(await ctx.session.scalars(select(GeniusLocusRow.spirit_entity_id)))
     for spirit in await canon(ctx.session, [EntityType.SPIRIT]):
-        if spirit.origin is not EntityOrigin.ENGINE or spirit.engine_kind is EngineKind.GOD_SHADE:
+        if spirit.origin is not EntityOrigin.ENGINE or spirit.engine_kind is EngineKind.GOD_SHADE or spirit.id in bound:
             continue
         current = stat(spirit, "unrest")
         death = max(0, -await scale_here(ctx, spirit.id, DivineScale.GROWTH)) * rules.dominion.spirit_unrest_per_step
