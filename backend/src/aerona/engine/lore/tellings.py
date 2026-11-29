@@ -497,7 +497,16 @@ async def happening_label(session: AsyncSession, incident_id: int | None) -> str
     if collection is not None:
         return f"the {collection}"
     incident = await session.get(IncidentRow, incident_id)
-    return f"what happened in year {incident.year}" if incident is not None and incident.year is not None else "an earlier happening"
+    if incident is None or incident.year is None:
+        return "an earlier happening"
+    around = await session.scalar(
+        select(NodeRow.name)
+        .join(IncidentParticipantRow, IncidentParticipantRow.node_id == NodeRow.id)
+        .where(IncidentParticipantRow.incident_id == incident_id, IncidentParticipantRow.role != IncidentRole.WITNESS)
+        .order_by(IncidentParticipantRow.position, IncidentParticipantRow.node_id)
+        .limit(1)
+    )
+    return f"what happened around {around} in year {incident.year}" if around else f"what happened in year {incident.year}"
 
 
 async def node_names(session: AsyncSession, ids: Iterable[int | None]) -> dict[int, str]:

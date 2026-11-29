@@ -15,7 +15,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import IncidentTier, InstrumentKind, RumourDistortion, StepAction, StepLocus, StepOutcome, WitnessMode
 from aerona.engine.context import TickContext
 from aerona.engine.lore.rumours import plant
-from aerona.engine.lore.tellings import Telling, heard_again, told_version
+from aerona.engine.lore.tellings import Telling, happening_label, heard_again, told_version
 from aerona.engine.lore.witnesses import choose_witnesses
 from aerona.engine.notes import fold_tick_lines
 from aerona.engine.primitives.distance import RegionAtlas
@@ -225,3 +225,16 @@ async def test_a_ruined_town_hears_nothing_and_a_named_witness_says_how_it_knows
     assert ruin.id not in witnesses
     assert witnesses[near.id].witness_mode is WitnessMode.HEARD
     assert witnesses[named.id].witness_mode is WitnessMode.SAW and witnesses[named.id].fidelity == ctx.rules.records.fidelity_saw
+
+
+async def test_two_happenings_of_one_year_are_told_apart_by_whom_they_were_around(session: AsyncSession, world: CoreWorld) -> None:
+    labels = []
+    for name in ("Ford of Ash", "Hill of Rain"):
+        town = await settlement(session, name, world, world.regions[0])
+        incident = IncidentRow(kind="player.history", epoch=1, world_id=world.world.id, place_entity_id=town.id, year=44, locked=[])
+        session.add(incident)
+        await session.flush()
+        session.add(IncidentParticipantRow(incident_id=incident.id, node_id=town.id, role=IncidentRole.SUBJECT, position=0))
+        await session.flush()
+        labels.append(await happening_label(session, incident.id))
+    assert labels == ["what happened around Ford of Ash in year 44", "what happened around Hill of Rain in year 44"]

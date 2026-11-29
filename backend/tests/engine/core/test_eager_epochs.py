@@ -21,6 +21,7 @@ from aerona.db.tables.faith import CultHoldingRow
 from aerona.db.tables.finance import CreditProfileRow, EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import MemoryRow, TraitRow
 from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.node import NodeBirthRow
@@ -163,16 +164,31 @@ async def groups_of_ended_realms(session: AsyncSession, before: int) -> list[str
     found = []
     realm = aliased(EntityRow)
     for profile in (EstateProfileRow, MovementProfileRow):
-        kept = await session.scalar(
-            select(func.count())
+        rows = await session.execute(
+            select(EntityRow.id, EntityRow.birth_epoch, realm.id, realm.status, realm.end_epoch)
             .select_from(profile)
             .join(EntityRow, EntityRow.id == profile.faction_entity_id)
             .join(realm, realm.id == profile.polity_entity_id)
             .where(EntityRow.status == EntityStatus.CANON, realm.status.in_(sorted(ENDED_STATUSES)), realm.end_epoch < before)
+            .order_by(EntityRow.id)
         )
-        if kept:
-            found.append(f"{profile.__tablename__}: {kept}")
+        for faction, born, owner, status, ended in rows:
+            found.append(f"{profile.__tablename__} {faction} born {born} of realm {owner} {status} in {ended}")
     return found
+
+
+TOLD_ONCE = ("social.interaction", "gathering.wake", "gathering.mourning", "gathering.funeral")
+
+
+async def moments_told_twice(session: AsyncSession, since: int) -> list[str]:
+    rows = await session.execute(
+        select(ChronicleRow.template_key, ChronicleRow.year, ChronicleRow.text)
+        .where(ChronicleRow.template_key.in_(TOLD_ONCE), ChronicleRow.epoch > since)
+        .group_by(ChronicleRow.epoch, ChronicleRow.year, ChronicleRow.text, ChronicleRow.template_key)
+        .having(func.count() > 1)
+        .order_by(ChronicleRow.template_key, ChronicleRow.year)
+    )
+    return [f"{key} {year}: {text}" for key, year, text in rows]
 
 
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
@@ -211,7 +227,8 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         twins = await twin_happenings(session)
         retold = await tales_told_twice(session, start)
         group_sleep = await sleep_customs_of_groups(session, start)
-        orphaned_groups = await groups_of_ended_realms(session, start + EPOCHS)
+        orphaned_groups = await groups_of_ended_realms(session, max(run.epoch for run in runs))
+        retold_moments = await moments_told_twice(session, start)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -230,6 +247,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "tales told twice": retold,
         "sleep customs of groups": group_sleep,
         "groups of ended realms": orphaned_groups,
+        "moments told twice": retold_moments,
     }
     assert found == {
         "empty": [],
@@ -246,4 +264,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "tales told twice": [],
         "sleep customs of groups": 0,
         "groups of ended realms": [],
+        "moments told twice": [],
     }

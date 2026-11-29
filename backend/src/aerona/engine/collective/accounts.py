@@ -175,7 +175,7 @@ async def record(
     await tell_standing(ctx, row, stances)
     about = await account_subject(ctx, collection_id, subject_id)
     facts: dict[str, FactInput] = {"kind": kind, "medium": medium, "through": MEDIUM_PHRASES[medium], **({"about": about} if about else {})}
-    await record_incident(ctx, "account.made", roles={IncidentRole.SUBJECT: holder.id}, facts=facts)
+    await record_incident(ctx, "account.made" if revised_from is None else "account.revised", roles={IncidentRole.SUBJECT: holder.id}, facts=facts)
     return row
 
 

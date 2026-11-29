@@ -79,3 +79,14 @@ async def test_a_genealogy_glorifying_a_claimant_backs_its_claims(ctx: TickConte
     assert claim.strength == 40 + ctx.rules.historiography.genealogy_claim_weight
     stored = await session.scalar(select(AccountRow.kind).where(AccountRow.id == written.id))
     assert stored is AccountKind.GENEALOGY
+
+
+async def test_a_revised_account_is_told_as_revised_not_as_newly_kept(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    ruler = await mortal(session, "Mendel", world, None)
+    first = await record(ctx, world.people, AccountKind.SONG, fidelity=50, stances={}, subject_id=ruler.id, medium=AccountMedium.PERFORMANCE)
+    assert first is not None
+    again = await record(ctx, world.people, AccountKind.SONG, fidelity=70, stances={}, subject_id=ruler.id, medium=AccountMedium.BOOK, revised_from=first.id)
+    assert again is not None
+    kept = list(await session.scalars(select(ChronicleRow.text).where(ChronicleRow.template_key == "account.made")))
+    revised = await session.scalar(select(ChronicleRow.text).where(ChronicleRow.template_key == "account.revised"))
+    assert len(kept) == 1 and revised == f"{world.people.name} revised its song of Mendel, now told through writing in books."

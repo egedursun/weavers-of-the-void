@@ -234,6 +234,18 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         ),
     ),
     IncidentKindSpec(
+        "account.revised",
+        G.SOCIAL,
+        "{subject} revised its {kind}{about:? of #}, now told through {through}.",
+        roles=(RoleSpec(R.SUBJECT),),
+        facts=(
+            chosen("kind", AccountKind),
+            chosen("medium", AccountMedium),
+            FactSpec("through", FactValue.NAME),
+            FactSpec("about", FactValue.NAME, required=False),
+        ),
+    ),
+    IncidentKindSpec(
         "tools.mortal.compose_account",
         G.SOCIAL,
         "{actor} composed {kind:an} for {subject} (stance toward the doers: {stance}).",
