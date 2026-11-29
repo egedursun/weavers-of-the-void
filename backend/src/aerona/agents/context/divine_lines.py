@@ -38,7 +38,6 @@ from aerona.catalog.dominion import PRAYER_TONES, WORSHIP_MODES
 from aerona.catalog.life.divine import MOTION_LABELS, PENANCE_DEEDS, PUNISHMENTS, WOUND_CAUSES, WOUND_LABELS
 from aerona.catalog.outer_bargains import BARGAIN_GAINS, BARGAIN_PRICES
 from aerona.constants.units import PERCENT
-from aerona.core.grammar import several
 from aerona.db.tables.divine import AvatarRow, CouncilRulingRow, DivineStandingRow, DivineWoundRow, DomainActivityRow, GodGoalRow, WorldAttentionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.foreign_gods import OuterBargainRow
@@ -170,7 +169,7 @@ async def divine_lines(scope: Scope, son: SonRow) -> list[str]:
     if told:
         lines.append("Prayers that reached you: " + ", ".join(f"{PRAYER_TONES[tone].label.lower()} {count}" for tone, count in sorted(told.items())))
     for avatar in await session.scalars(select(AvatarRow).where(AvatarRow.god_node_id == son.id)):
-        lines.append(f"Your mortal form #{several(avatar.avatar_entity_id, 'walk', 'walks')} the world")
+        lines.append(f"Your mortal form #{avatar.avatar_entity_id} walks the world")
     attention = await session.get(WorldAttentionRow, son.current_world_id) if son.current_world_id is not None else None
     if attention is not None and attention.attention < scope.rules.creator.far_eye_below:
         lines.append("The Creator pays your world little attention")

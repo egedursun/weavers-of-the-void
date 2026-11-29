@@ -11,7 +11,7 @@ from aerona.catalog.mind import COMMAND_SKILLS
 from aerona.constants.units import PERCENT
 from aerona.constants.warfare import BATTLE_NAME_TEMPLATE, SIEGE_NAME_TEMPLATE
 from aerona.core.errors import ConflictError, NotFoundError, ValidationFailedError
-from aerona.core.grammar import several, spoken
+from aerona.core.grammar import ordinal_word, several, spoken
 from aerona.db.faction_kinds import kind_of
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.chronicle import ChronicleRepository, caused_by
@@ -803,7 +803,7 @@ async def _record(ctx: TickContext, report: BattleReport, place: EntityRow | Non
     bonds = BondRepository(ctx.session)
     if not besieged and report.gap < campaigns.battle_record_min_diff:
         where = place.name if place is not None else report.loser.name
-        event.description = f"{event.description} Epoch {ctx.epoch}, clash #{sequence} ({where}): {report.summary}."
+        event.description = f"{event.description} Epoch {ctx.epoch}, the {ordinal_word(sequence)} clash ({where}): {report.summary}."
         await bonds.connect(BondDraft(event.id, report.loser.id, BondKind.PARTY_TO, ctx.epoch, "loser", role=BondRole.LOSER, war_id=report.war.id))
         return
     named_after = place if place is not None and place.entity_type is EntityType.SETTLEMENT else report.loser
@@ -813,7 +813,7 @@ async def _record(ctx: TickContext, report: BattleReport, place: EntityRow | Non
     winner_soldiers = several(stat(winner_army, "size") or 0, "soldier", "soldiers")
     loser_soldiers = several(stat(loser_army, "size") or 0, "soldier", "soldiers")
     body = (
-        f"Clash #{sequence} of {event.name}. {winner_army.name} ({winner_soldiers}, morale {stat(winner_army, 'morale') or 0}) "
+        f"The {ordinal_word(sequence)} clash of {event.name}. {winner_army.name} ({winner_soldiers}, morale {stat(winner_army, 'morale') or 0}) "
         f"against {loser_army.name} ({loser_soldiers}, morale {stat(loser_army, 'morale') or 0}). {report.summary}."
     )
     made = await create_record(
