@@ -17,7 +17,7 @@ from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.evolution import TraitHistoryRow
 from aerona.db.tables.faith import CultHoldingRow
-from aerona.db.tables.finance import EconomicIndicatorRow
+from aerona.db.tables.finance import CreditProfileRow, EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.mind import MemoryRow, TraitRow
@@ -25,6 +25,7 @@ from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
+from aerona.db.tables.urban import ConvoyRow, FleetRow
 from aerona.db.tables.works import PublicWorksRow
 from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
@@ -77,6 +78,8 @@ HELD_BY: tuple[tuple[Any, Any], ...] = (
     (GiftRow.giver_node_id, GiftRow.epoch),
     (GiftRow.receiver_node_id, GiftRow.epoch),
     (MindProfileRow.node_id, MindProfileRow.updated_epoch),
+    (CreditProfileRow.subject_node_id, CreditProfileRow.epoch),
+    (ConvoyRow.owner_entity_id, ConvoyRow.departed_epoch),
 )
 
 
@@ -94,7 +97,7 @@ async def taken_after_their_end(session: AsyncSession) -> list[str]:
     return found
 
 
-ENDS_WITH: tuple[Any, ...] = (IndentureRow.community_entity_id,)
+ENDS_WITH: tuple[Any, ...] = (IndentureRow.community_entity_id, FleetRow.owner_entity_id)
 
 
 async def kept_after_their_end(session: AsyncSession, before: int) -> list[str]:

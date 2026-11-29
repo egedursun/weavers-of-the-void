@@ -37,7 +37,7 @@ from aerona.domain.enums.urban import (
     TribunalVerdict,
     UrbanService,
 )
-from aerona.domain.models.entity_stats import FactionStats, StructureStats, TradeRouteStats
+from aerona.domain.models.entity_stats import FactionStats, PolityStats, StructureStats, TradeRouteStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.cargo import carriage_factor, spoilage
 from aerona.engine.economy.convoys import ConvoyTally, convoys_wanted, dispatch, fate_of, fleet_capacity, split_cargo, split_evenly, wear_fleets
@@ -280,3 +280,32 @@ def test_privateers_raise_the_raid_on_enemy_convoys() -> None:
     roll = rules.crime_orgs.privateer_pct / 2
     assert fate_of(rules, convoy, profile, roll) is ConvoyStatus.ARRIVED
     assert fate_of(rules, convoy, profile, roll, privateers=True) is ConvoyStatus.RAIDED
+
+
+async def test_a_route_whose_controller_has_ended_sends_for_its_market_and_a_fallen_owner_fleet_passes_on(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    first = await town_with_districts(session, world, ctx)
+    second = await settlement(session, "Lowmere", world, world.regions[1])
+    fallen = await entity(session, "Fallen Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    route = await entity(session, "Old Road", EntityType.TRADE_ROUTE, TradeRouteStats(capacity=40), world_id=world.world.id)
+    profile = TradeRouteProfileRow(
+        route_entity_id=route.id,
+        first_market_id=first.id,
+        second_market_id=second.id,
+        controller_entity_id=fallen.id,
+        mode=TradeMode.ROAD,
+        status=TradeRouteStatus.OPEN,
+        length=2,
+        founded_epoch=0,
+        locked=[],
+    )
+    session.add_all([profile, FleetRow(owner_entity_id=fallen.id, kind=TransportKind.ANIMAL_CARTS, count=5, age=1, condition=90, locked=[])])
+    await session.flush()
+    await dispatch(ctx, route, profile, ConvoyTally())
+    await session.flush()
+    convoy = await session.scalar(select(ConvoyRow).where(ConvoyRow.route_entity_id == route.id))
+    assert convoy is not None and convoy.owner_entity_id == first.id
+    await wear_fleets(ctx, ConvoyTally())
+    await session.flush()
+    assert await session.get(FleetRow, (fallen.id, TransportKind.ANIMAL_CARTS)) is None

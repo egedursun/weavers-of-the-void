@@ -50,6 +50,9 @@ SLOW_START_AGE = 0
 SLOW_YEARS = 80
 SLOW_RATE = 0.5
 GODS_LATE = 0.9
+LATE_AGE = 16
+LATE_LAG = 4
+LATE_DIED_IN = 39
 
 
 async def sexed(session: AsyncSession, name: str, world: CoreWorld, sex: SexKind) -> EntityRow:
@@ -340,3 +343,14 @@ async def test_a_birth_among_the_gods_is_told_in_the_gods_turn_of_the_age(sessio
     cosmos = await CosmosRepository(session).require_cosmos()
     start = epoch_start_year(cosmos.epoch, rules.time.years_per_epoch)
     assert told is not None and told.year is not None and start <= told.year < start + rules.epoch_flow.year_gods
+
+
+async def test_one_who_came_late_in_the_last_age_and_dies_before_this_age_ages_them_dies_at_their_true_age(ctx: TickContext, world: CoreWorld) -> None:
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    late = await mortal(ctx.session, "Late Comer", world, world.regions[0].id, age=LATE_AGE)
+    late.birth_epoch = ctx.epoch - 1
+    ctx.session.add(NodeBirthRow(node_id=late.id, year=start - LATE_LAG - LATE_AGE, season=None, day=None, hour=None, locked=[]))
+    await ctx.session.flush()
+    before = in_phase(ctx, EpochPhase.ENGINE, AgingState(done=False))
+    died = start + LATE_DIED_IN
+    assert await age_at_death(before, late, died) == died - (start - LATE_LAG - LATE_AGE)

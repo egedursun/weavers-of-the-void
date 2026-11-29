@@ -24,7 +24,7 @@ from aerona.engine.economy.markets import elasticity_of, income_of
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.finance.access import access_pct, sold_share
 from aerona.engine.finance.contraband import smuggle_books, traffic
-from aerona.engine.finance.credit import CreditTally, interest_for, on_default, rate, rated_interest
+from aerona.engine.finance.credit import CreditTally, borrowers, interest_for, on_default, rate, rated_interest
 from aerona.engine.finance.indicators import IndicatorTally, record_indicators
 from aerona.engine.finance.policy import PolicyBook, PolicyTally, smuggle, tend_policies
 from aerona.engine.finance.speculation import SpeculationTally, open_hoard, settle_hoards
@@ -226,3 +226,13 @@ async def test_bans_on_magic_forbid_void_materials_and_outlaws_traffic_captives_
     assert {lot.material for lot in lawful} == {MaterialKind.IRON}
     before = profile.treasury
     assert await smuggle_books(ctx, profile) == 1 and profile.treasury > before
+
+
+async def test_a_realm_that_has_ended_is_rated_for_credit_no_more(realm: Realm) -> None:
+    ctx = context(realm.session)
+    standing = await realm_of(realm, "Standing Crown", await settlement(realm, "Stayford"))
+    fallen = await realm_of(realm, "Fallen Purse", await settlement(realm, "Goneford"))
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    await realm.session.flush()
+    rated = await borrowers(ctx)
+    assert standing.id in rated and fallen.id not in rated

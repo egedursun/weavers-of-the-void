@@ -38,6 +38,7 @@ from aerona.engine.lore.art_forms import practise
 from aerona.engine.lore.research import has_technique
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.records import heir_of
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import move_stat, shift_bounded, stat, stat_or
 from aerona.engine.recording.record import record
@@ -146,7 +147,8 @@ def convoys_wanted(rules: Rules, cargo: dict[str, int]) -> int:
 
 async def dispatch(ctx: TickContext, route: EntityRow, profile: TradeRouteProfileRow, tally: ConvoyTally, parts: int = 1) -> None:
     table = ctx.rules.convoys
-    owner_id = profile.controller_entity_id or profile.first_market_id
+    controller = profile.controller_entity_id
+    owner_id = controller if controller is not None and await still_standing(ctx.session, controller) else profile.first_market_id
     fleet = await fleet_of(ctx, owner_id, profile.mode, stat_or(route, "capacity", 0))
     capacity = fleet_capacity(ctx.rules, fleet)
     cargo = await load_cargo(ctx, route.id)
@@ -365,11 +367,25 @@ async def resolve(ctx: TickContext, convoy: ConvoyRow, tally: ConvoyTally, book:
         )
 
 
+async def pass_fleet(ctx: TickContext, fleet: FleetRow, owner: EntityRow) -> None:
+    heir = await heir_of(ctx.session, owner)
+    if heir is not None and not held(heir.id):
+        kept = await ctx.session.get(FleetRow, (heir.id, fleet.kind))
+        if kept is None:
+            ctx.session.add(FleetRow(owner_entity_id=heir.id, kind=fleet.kind, count=fleet.count, age=fleet.age, condition=fleet.condition, locked=[]))
+        elif "count" not in kept.locked:
+            kept.count += fleet.count
+    await ctx.session.delete(fleet)
+
+
 async def wear_fleets(ctx: TickContext, tally: ConvoyTally) -> None:
     table = ctx.rules.fleets
     for fleet in list(await ctx.session.scalars(select(FleetRow).order_by(FleetRow.owner_entity_id, FleetRow.kind))):
         owner = await ctx.session.get(EntityRow, fleet.owner_entity_id)
         if owner is None or held(owner.id):
+            continue
+        if not await still_standing(ctx.session, owner.id):
+            await pass_fleet(ctx, fleet, owner)
             continue
         if "age" not in fleet.locked:
             fleet.age += 1

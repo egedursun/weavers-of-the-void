@@ -22,6 +22,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.industry.owners import purse_value
 from aerona.engine.monetary.authorities import rate_shift
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.primitives.stats import headcount
 from aerona.engine.securities.holdings import default_premium
 from aerona.engine.services.war import declare_war
@@ -91,6 +92,7 @@ async def borrowers(ctx: TickContext) -> list[int]:
     found = set(await ctx.session.scalars(select(LoanRow.borrower_entity_id)))
     found |= set(await ctx.session.scalars(select(PolityProfileRow.polity_entity_id)))
     found |= set(await ctx.session.scalars(select(CreditProfileRow.subject_node_id)))
+    found -= set(await ctx.session.scalars(ended_ids().where(EntityRow.id.in_(sorted(found)))))
     return sorted(found)
 
 

@@ -278,7 +278,16 @@ async def convoys(ctx: TickContext) -> None:
     count(ctx, "convoy", tally)
 
 
-@reads("people.wealth", "settlement.wealth", "table.polity_members", "table.polity_profiles", "table.transport_fleets")
+@reads(
+    "people.wealth",
+    "settlement.wealth",
+    "table.kin_disownings",
+    "table.kin_group_members",
+    "table.polity_members",
+    "table.polity_profiles",
+    "table.relationships",
+    "table.transport_fleets",
+)
 @writes("people.wealth", "settlement.wealth", "table.entities", "table.transport_fleets")
 async def transport_fleets(ctx: TickContext) -> None:
     tally = ConvoyTally()
