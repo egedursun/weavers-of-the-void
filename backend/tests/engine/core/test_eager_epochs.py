@@ -8,7 +8,7 @@ from aerona.db.kind_concepts.spec import ConceptSpec
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.session import Database
 from aerona.db.tables.body import InjuryRow
-from aerona.db.tables.changes import StateCheckpointRow
+from aerona.db.tables.changes import StateChangeRow, StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
@@ -18,6 +18,7 @@ from aerona.db.tables.finance import EconomicIndicatorRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
 from aerona.domain.enums.entity import ENDED_STATUSES
@@ -83,6 +84,17 @@ async def taken_after_their_end(session: AsyncSession) -> list[str]:
     return found
 
 
+async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
+    rows = await session.execute(
+        select(StateChangeRow.table_name, StateChangeRow.phase, func.count())
+        .join(NodeBirthRow, NodeBirthRow.node_id == StateChangeRow.node_id)
+        .where(StateChangeRow.epoch > since, StateChangeRow.year.is_not(None), StateChangeRow.year < NodeBirthRow.year)
+        .group_by(StateChangeRow.table_name, StateChangeRow.phase)
+        .order_by(StateChangeRow.table_name, StateChangeRow.phase)
+    )
+    return [f"{table} in {phase}: {count}" for table, phase, count in rows]
+
+
 async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(database: Database) -> None:
     async with database.write() as session:
         await stir(session, await seed_rich_cosmos(session))
@@ -103,6 +115,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         unrebuilt = [checkpoint.table_name for checkpoint in taken if not await checkpoint_still_holds(session, checkpoint)]
         twice_made = await made_twice(session)
         ended_taking = await taken_after_their_end(session)
+        unborn = await changed_before_birth(session, start)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -115,6 +128,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "past not rebuilt": unrebuilt,
         "made twice": twice_made,
         "taken after their end": ended_taking,
+        "changed before birth": unborn,
     }
     assert found == {
         "empty": [],
@@ -125,4 +139,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "past not rebuilt": [],
         "made twice": [],
         "taken after their end": [],
+        "changed before birth": [],
     }

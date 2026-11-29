@@ -23,6 +23,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickEnvironment
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import stat, stat_or
+from aerona.engine.recording.births import birth_year
 from aerona.engine.recording.scope import phase_moment
 from aerona.rules.registry import Rules
 from aerona.rules.registry.mortal_life import AgingRules
@@ -198,7 +199,8 @@ async def young_through(session: AsyncSession, rules: Rules, epoch: int, mortals
         age = stat(mortal, "age")
         if mortal.entity_type is not EntityType.MORTAL or age is None:
             continue
-        born = (start + years if aged else start) - age
+        recorded = await birth_year(session, mortal.id)
+        born = recorded if recorded is not None else (start + years if aged else start) - age
         bounds = stage_bounds(rules, await biology_of(session, mortal), stat_or(mortal, "lifespan", rules.world_effects.default_lifespan))
         if born + bounds.child > start:
             found.add(mortal.id)

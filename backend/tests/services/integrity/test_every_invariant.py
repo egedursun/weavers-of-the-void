@@ -1055,6 +1055,30 @@ async def kin_of_a_fallen_house(session: AsyncSession, world: CoreWorld) -> None
     session.add(KinGroupRow(people_entity_id=world.people.id, name="Fallen Line", form=KinGroupForm.HOUSE, house_entity_id=house.id, locked=[]))
 
 
+async def muster_filed_as_a_war(session: AsyncSession, world: CoreWorld) -> None:
+    raiser = await mortal(session, "Banner Raiser", world, world.regions[0].id)
+    raised = await mortal(session, "Raised Spear", world, world.regions[0].id)
+    filed = CollectionRow(kind=CollectionKind.WAR, name=f"War of {raiser.name}", world_id=world.world.id, start_epoch=1, source_key="gathering.1", locked=[])
+    session.add(filed)
+    await session.flush()
+    session.add_all(
+        [
+            CollectionMemberRow(collection_id=filed.id, node_id=raiser.id, role=CollectionRole.HOST, since_epoch=1),
+            CollectionMemberRow(collection_id=filed.id, node_id=raised.id, role=CollectionRole.GUEST, since_epoch=1),
+            GatheringRow(
+                host_node_id=raiser.id,
+                kind=GatheringKind.MUSTER,
+                status=GatheringStatus.HELD,
+                world_id=world.world.id,
+                epoch=1,
+                year=10,
+                collection_id=filed.id,
+                locked=[],
+            ),
+        ]
+    )
+
+
 async def wound_dealt_after_its_death(session: AsyncSession, world: CoreWorld) -> None:
     fallen = await mortal(session, "Fallen Before", world, world.regions[0].id)
     fallen.status, fallen.end_epoch = EntityStatus.DEAD, 1
@@ -2546,6 +2570,7 @@ BREAKERS: dict[str, Breaker] = {
     "birth_kept_from_a_misread_age": birth_pulled_back_by_a_misread_age,
     "house_kin_of_a_standing_house": kin_of_a_fallen_house,
     "wound_dealt_before_death": wound_dealt_after_its_death,
+    "muster_not_a_war": muster_filed_as_a_war,
     "home_on_its_lived_orbit": planet_moved_by_an_old_repair,
     "peopled_world_habitable": planet_far_from_its_star,
     "rebuild_of_a_standing_town": rebuilding_a_ruin,

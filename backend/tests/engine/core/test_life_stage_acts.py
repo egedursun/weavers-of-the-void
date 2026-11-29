@@ -2,16 +2,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.faith import CultOfficeRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.faith import ClergyFunction
 from aerona.domain.enums.mortal import LifeStage, StressBreak
 from aerona.domain.enums.sacred import SacramentKind
 from aerona.domain.enums.society import SocialClass
+from aerona.domain.models.entity_stats import CultStats
 from aerona.engine.mortal.course import foster_orphan
 from aerona.engine.mortal.life import young
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.sacred.rites import due_rites
-from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 
 
 async def test_only_infants_children_and_youths_count_as_young() -> None:
@@ -63,3 +67,16 @@ async def test_a_withdrawn_noble_never_takes_in_an_orphan(session: AsyncSession,
     child_profile = await session.get(MortalProfileRow, child.id)
     assert child_profile is not None
     assert not await foster_orphan(ctx, child, child_profile)
+
+
+async def test_one_initiated_and_ordained_in_one_age_shares_the_meal_once(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "communion.once")
+    town = await settlement(session, "Twice Hallowed", world, world.regions[0])
+    cult = await entity(session, "Hallowed Rite", EntityType.CULT, CultStats(), world_id=world.world.id, location_id=town.id)
+    elder = await mortal(session, "Rendel", world, town.id, age=40)
+    elder.birth_epoch = ctx.epoch - 1
+    session.add(CultOfficeRow(cult_entity_id=cult.id, kind=ClergyFunction.CELEBRANT, holder_entity_id=elder.id))
+    await session.flush()
+    rites = [kind for row, kind in await due_rites(ctx) if row.id == elder.id]
+    assert SacramentKind.INITIATION in rites and SacramentKind.ORDINATION in rites
+    assert rites.count(SacramentKind.COMMUNION) == 1

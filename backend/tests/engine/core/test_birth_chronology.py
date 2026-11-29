@@ -3,8 +3,9 @@ from dataclasses import replace
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.agents.chronicle import EPOCH_CLOSE, record_line
+from aerona.agents.chronicle import EPOCH_CLOSE, ChroniclePhase, record_line
 from aerona.db.record_context import RecordScope, scoped
+from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.gatherings import CollectionMemberRow, CollectionRow, GatheringRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
@@ -20,19 +21,20 @@ from aerona.domain.enums.gathering import CollectionKind, CollectionRole, Gather
 from aerona.domain.enums.mind import GriefStage
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import LifeStage
-from aerona.domain.models.calendar import epoch_end_year
+from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import AgingState, TickContext
 from aerona.engine.cycles.lineage import breeds
 from aerona.engine.gatherings.hold import rite_floor, rites_already_kept
-from aerona.engine.lifecycle.mortal_death import age_at_death, death_moment
+from aerona.engine.lifecycle.mortal_death import AgeTrack, age_at_death, death_moment, die
 from aerona.engine.phases.births import bear_child
 from aerona.engine.phases.mortals import mortal_aging, years_lived
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal
+from tests.engine.gods.factories import make_son
 
 LIVED_BEFORE_END = 3
 DEATH_DRAWS = 5
@@ -43,6 +45,11 @@ AGE_SLACK = 2
 LATE_AGE = 30
 MISSED_YEARS = 4
 LONG_LIFESPAN = 400
+
+SLOW_START_AGE = 0
+SLOW_YEARS = 80
+SLOW_RATE = 0.5
+GODS_LATE = 0.9
 
 
 async def sexed(session: AsyncSession, name: str, world: CoreWorld, sex: SexKind) -> EntityRow:
@@ -297,3 +304,39 @@ async def test_a_newcomer_who_came_after_last_epochs_aging_is_aged_for_the_years
     await mortal_aging(in_phase(ctx, EpochPhase.ENGINE, AgingState()))
     assert late.status is not EntityStatus.DEAD
     assert stat_or(late, "age", 0) == LATE_AGE + MISSED_YEARS + years
+
+
+async def test_one_who_aged_slower_than_the_years_dies_told_by_both_their_years_and_their_bodily_age(ctx: TickContext, world: CoreWorld) -> None:
+    end = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    slow = await mortal(ctx.session, "Slow Ager", world, world.regions[0].id, age=SLOW_START_AGE)
+    ctx.session.add(NodeBirthRow(node_id=slow.id, year=end - SLOW_YEARS, season=None, day=None, hour=None, locked=[]))
+    await ctx.session.flush()
+    await die(ctx, slow, natural=True, year=end, track=AgeTrack(SLOW_START_AGE, end - SLOW_YEARS, SLOW_RATE))
+    told = await ctx.session.scalar(
+        select(ChronicleRow.text)
+        .join(IncidentRow, IncidentRow.chronicle_id == ChronicleRow.id)
+        .join(IncidentParticipantRow, IncidentParticipantRow.incident_id == IncidentRow.id)
+        .where(IncidentRow.kind.like("mortal.death.%"), IncidentParticipantRow.node_id == slow.id)
+    )
+    bodily = SLOW_START_AGE + round(SLOW_YEARS * SLOW_RATE)
+    assert told == f"Slow Ager died {SLOW_YEARS} years after their birth, at a bodily age of {bodily}."
+
+
+async def test_a_birth_among_the_gods_is_told_in_the_gods_turn_of_the_age(session: AsyncSession, world: CoreWorld) -> None:
+    rules = Rules()
+    child = await make_son(session, "Late Child God", world.world.id)
+    await record_line(
+        session,
+        rules,
+        "son.born",
+        roles={IncidentRole.PARENT: [world.son.id], IncidentRole.CHILD: child.id},
+        facts={"label": "Late Child God"},
+        phase=ChroniclePhase.GODS,
+        kind=ChronicleKind.BIRTH,
+        son_id=world.son.id,
+        progress=GODS_LATE,
+    )
+    told = await session.scalar(select(IncidentRow).where(IncidentRow.kind == "son.born").order_by(IncidentRow.id.desc()))
+    cosmos = await CosmosRepository(session).require_cosmos()
+    start = epoch_start_year(cosmos.epoch, rules.time.years_per_epoch)
+    assert told is not None and told.year is not None and start <= told.year < start + rules.epoch_flow.year_gods

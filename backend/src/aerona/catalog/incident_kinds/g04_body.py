@@ -657,7 +657,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
             f"mortal.death.{ending}",
             template,
             roles=(role(R.VICTIM), role(R.HEIR, required=False), role(R.ACTOR, required=ending == "slain")),
-            facts=(chosen("manner", DeathCause), number("age", U.YEARS), number("year", U.YEARS), chosen("reading", DeathReading, required=False)),
+            facts=(
+                chosen("manner", DeathCause),
+                number("age", U.YEARS),
+                number("year", U.YEARS),
+                chosen("reading", DeathReading, required=False),
+                *((number("years", U.YEARS),) if ending == "natural_aged" else ()),
+            ),
             steps=frozenset({A.DIE}),
             clock=ProcessClock.INSTANT,
             feed=F.LIFE,
@@ -665,6 +671,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         )
         for ending, template in (
             ("natural", "{victim} died at the age of {age}."),
+            ("natural_aged", "{victim} died {years} years after their birth, at a bodily age of {age}."),
             ("cause", "{victim} died; the cause was {manner}."),
             ("slain", "{victim} was killed by {actor}; the cause was {manner}."),
         )

@@ -6,20 +6,28 @@ from sqlalchemy.orm.attributes import flag_modified
 
 from aerona.db.ledger_capture import finish_rebuilds
 from aerona.db.record_context import RecordScope, acting, scoped, stepping
+from aerona.db.repositories.entities import EntityDraft, EntityRepository
 from aerona.db.tables.changes import StateChangeRow, StateChangeTermRow, StateCheckpointRow
 from aerona.db.tables.interconnect import IncidentRow, ModifierRow
+from aerona.db.tables.node import NodeBirthRow
+from aerona.domain.enums.entity import EntityOrigin, EntityType
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import ModifierOp, ModifierSource
 from aerona.domain.enums.node import ActorKind
+from aerona.domain.models.entity_stats import MortalStats
 from aerona.domain.models.moment import Moment
 from aerona.engine.recording.checkpoints import checkpoint_holds, take_checkpoint
 from aerona.engine.recording.past import state_at, value_at
 from aerona.engine.recording.terms import explaining, term
 from tests.db.factories import seed_world
+from tests.engine.core.factories import seed_core_world
 
 MANY_REASONS = 300
 MANY_SETS = 20_001
 MANY_SETS_SECONDS = 20
+
+BORN_YEAR = 40
+EARLY_BY = 10
 
 
 async def changes(session: AsyncSession, *conditions: ColumnElement[bool]) -> list[StateChangeRow]:
@@ -195,3 +203,32 @@ async def test_a_value_set_many_times_in_one_happening_keeps_each_reason_once_an
     changed = await changes(session, StateChangeRow.table_name == "worlds", StateChangeRow.field == "magnetism")
     told = list(await session.scalars(select(StateChangeTermRow.term).where(StateChangeTermRow.change_id == changed[-1].id)))
     assert len(told) == len(set(told)) == MANY_REASONS
+
+
+async def test_a_change_to_a_thing_is_never_dated_before_its_birth(session: AsyncSession) -> None:
+    world_id = (await seed_core_world(session)).world.id
+    newborn = await EntityRepository(session).create(
+        EntityDraft(
+            name="Late Born",
+            entity_type=EntityType.MORTAL,
+            description="A mortal.",
+            stats=MortalStats(age=0),
+            power_level=1,
+            origin=EntityOrigin.ENGINE,
+            birth_epoch=1,
+            world_id=world_id,
+        )
+    )
+    session.add(NodeBirthRow(node_id=newborn.id, year=BORN_YEAR, season=None, day=None, hour=None, locked=[]))
+    await session.flush()
+    with scoped(RecordScope(key="phase.test", epoch=1, phase="test", moment=Moment(BORN_YEAR - EARLY_BY))):
+        newborn.description = "A mortal, now known."
+        await session.flush()
+    years = list(
+        await session.scalars(
+            select(StateChangeRow.year).where(
+                StateChangeRow.node_id == newborn.id, StateChangeRow.table_name == "entities", StateChangeRow.field == "description"
+            )
+        )
+    )
+    assert years == [BORN_YEAR]

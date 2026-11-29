@@ -465,6 +465,10 @@ class PendingChange:
 
 INCIDENT_AT = CHANGE_COLUMNS.index("incident_id")
 EPOCH_AT = CHANGE_COLUMNS.index("epoch")
+YEAR_AT = CHANGE_COLUMNS.index("year")
+CLOCK_AT = (YEAR_AT, CHANGE_COLUMNS.index("season"), CHANGE_COLUMNS.index("day"), CHANGE_COLUMNS.index("hour"))
+BIRTHS_CHUNK = 500
+BIRTHS_SQL = "SELECT node_id, year, season, day, hour FROM node_births WHERE year IS NOT NULL AND node_id IN ({})"
 PRESENT_EPOCH_SQL = "SELECT epoch FROM cosmos ORDER BY id LIMIT 1"
 SYSTEM_ACTOR = ActorKind.SYSTEM.value
 
@@ -710,6 +714,21 @@ def phase_incident(session: Session, connection: Connection, scope: RecordScope,
     return found
 
 
+def after_birth(connection: Connection, rows: list[PendingChange]) -> None:
+    owners = sorted({row.owner for row in rows if row.owner is not None and row.values[YEAR_AT] is not None})
+    if not owners:
+        return
+    births: dict[int, list[Any]] = {}
+    for first in range(0, len(owners), BIRTHS_CHUNK):
+        chunk = owners[first : first + BIRTHS_CHUNK]
+        births.update((node, clock) for node, *clock in connection.exec_driver_sql(BIRTHS_SQL.format(",".join("?" * len(chunk))), tuple(chunk)).all())
+    for row in rows:
+        clock = births.get(row.owner) if row.owner is not None else None
+        if clock is not None and row.values[YEAR_AT] < clock[0]:
+            for at, value in zip(CLOCK_AT, clock, strict=True):
+                row.values[at] = value
+
+
 def write_pending(session: Session, connection: Connection) -> None:
     rows = session.info.pop(PENDING_CHANGES, None)
     if not rows:
@@ -719,6 +738,7 @@ def write_pending(session: Session, connection: Connection) -> None:
         for row in rows:
             if row.scope is None and present is not None:
                 row.values[EPOCH_AT] = int(present)
+    after_birth(connection, rows)
     for row in rows:
         scope = row.scope
         if scope is not None and row.values[INCIDENT_AT] is None:

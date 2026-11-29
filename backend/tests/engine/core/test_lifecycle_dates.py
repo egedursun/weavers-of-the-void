@@ -52,6 +52,9 @@ NEWCOMER_AGE = 29
 NEWCOMER_ARRIVES = 31
 NEWCOMER_SPAN = 400
 
+APPEARED_AGE = 13
+APPEARED_IN = 39
+
 
 async def folk_town(session: AsyncSession, world: CoreWorld) -> int:
     if "folk_town" not in world.extra:
@@ -237,3 +240,12 @@ async def test_a_grown_newcomer_of_this_epoch_ages_from_when_it_came_not_from_it
     await session.flush()
     await mortal_aging(ctx)
     assert stat(newcomer, "age") == NEWCOMER_AGE + (start + YEARS - came)
+
+
+async def test_one_who_appears_young_in_the_middle_of_the_age_stays_out_of_grown_acts(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    await biology(session, world)
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    newcomer = await mortal(session, "Young Newcomer", world, await folk_town(session, world), age=APPEARED_AGE)
+    date_born(session, newcomer.id, Moment(start + APPEARED_IN - APPEARED_AGE))
+    await session.flush()
+    assert await young_through(session, ctx.rules, ctx.epoch, [newcomer], aged=False) == {newcomer.id}

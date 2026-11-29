@@ -8,7 +8,7 @@ Edges come from declared couplings, from the `@reads`/`@writes` annotations (a w
 | from ↓ / to → | core | body | mind | social | household | demography | economy | polity | law | intrigue | communication | war | faith | magic | knowledge | culture | language | ecology | environment | gods | cosmos |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | core | — | 193 | 189 | 213 | 118 | 195 | 216 | 187 | 162 | 167 | 145 | 185 | 166 | 155 | 242 | 217 | 163 | 129 | 198 | 179 | 192 |
-| body | 211 | — | 221 | 240 | 142 | 236 | 250 | 206 | 178 | 182 | 152 | 215 | 206 | 186 | 269 | 229 | 188 | 163 | 233 | 216 | 217 |
+| body | 212 | — | 222 | 241 | 142 | 237 | 251 | 207 | 179 | 183 | 153 | 216 | 207 | 187 | 270 | 230 | 189 | 163 | 234 | 217 | 218 |
 | mind | 205 | 221 | — | 256 | 130 | 204 | 247 | 229 | 201 | 206 | 178 | 232 | 208 | 185 | 264 | 227 | 202 | 151 | 220 | 214 | 216 |
 | social | 238 | 260 | 287 | — | 161 | 247 | 339 | 295 | 246 | 222 | 202 | 250 | 234 | 212 | 372 | 294 | 210 | 170 | 280 | 234 | 254 |
 | household | 103 | 108 | 106 | 114 | — | 108 | 121 | 94 | 86 | 92 | 77 | 91 | 87 | 74 | 134 | 108 | 77 | 89 | 99 | 92 | 99 |
@@ -33,7 +33,7 @@ Edges come from declared couplings, from the `@reads`/`@writes` annotations (a w
 
 - modifier: 44544
 - rule_switch: 2981
-- flow: 44848836
+- flow: 44898167
 - trigger: 568
 
 ## Feedback cycles between subsystems (length ≤ 3 listed)

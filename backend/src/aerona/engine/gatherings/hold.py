@@ -6,6 +6,7 @@ from sqlalchemy import select
 from aerona.catalog.commodities import FOOD_KINDS
 from aerona.catalog.gatherings import (
     CONTEST_KINDS,
+    FILED_UNDER_WAR,
     FOR_THE_DEAD,
     GATHERING_COLLECTIONS,
     GATHERING_THOUGHTS,
@@ -13,6 +14,7 @@ from aerona.catalog.gatherings import (
     HONOURED_ROLES,
     HOST_ROLES,
     HOSTED_FEASTS,
+    RANKED_GUESTS,
 )
 from aerona.catalog.kinds.gathering_outcomes import GATHERING_RESULTS
 from aerona.catalog.life.gatherings import HOLD_GATHERING_KINDS
@@ -42,7 +44,7 @@ from aerona.domain.enums.collective import CrowdFeeling
 from aerona.domain.enums.culture import TraditionFunction
 from aerona.domain.enums.economy import GoodsFlow
 from aerona.domain.enums.entity import ALIVE_STATUSES, EntityStatus, EntityType, MortalRole
-from aerona.domain.enums.gathering import AttendanceReason, CollectionRole, GatheringKind, GatheringOutcome, GatheringStatus, GuestRole
+from aerona.domain.enums.gathering import AttendanceReason, CollectionKind, CollectionRole, GatheringKind, GatheringOutcome, GatheringStatus, GuestRole
 from aerona.domain.enums.intrigue import PlotKind, SchemePhase
 from aerona.domain.enums.mind import ActKind, EthicalStance, MemoryKind, ThoughtKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -787,7 +789,21 @@ def collection_role(holding: Holding, node: int) -> CollectionRole:
     if node == holding.row.host_node_id:
         return HOST_ROLES.get(holding.row.kind, CollectionRole.HOST)
     guest = holding.guests.get(node)
+    if holding.row.kind in RANKED_GUESTS and (guest is None or GUEST_ROLES[guest.role] is CollectionRole.GUEST):
+        return RANKED_GUESTS[holding.row.kind]
     return GUEST_ROLES[guest.role] if guest is not None else CollectionRole.GUEST
+
+
+async def war_of(ctx: TickContext, row: GatheringRow) -> CollectionRow | None:
+    if row.kind not in FILED_UNDER_WAR:
+        return None
+    sides = select(CollectionMemberRow.collection_id).where(CollectionMemberRow.node_id == row.host_node_id)
+    return await ctx.session.scalar(
+        select(CollectionRow)
+        .where(CollectionRow.kind == CollectionKind.WAR, CollectionRow.end_epoch.is_(None), CollectionRow.id.in_(sides))
+        .order_by(CollectionRow.id.desc())
+        .limit(1)
+    )
 
 
 async def rites_already_kept(ctx: TickContext, row: GatheringRow) -> CollectionRow | None:
@@ -812,7 +828,7 @@ async def chronicle(ctx: TickContext, holding: Holding) -> None:
     holding.attendees = [node for node in holding.attendees if (birth := born.get(node)) is None or not moment.before(birth)]
     members = {node: collection_role(holding, node) for node in holding.attendees}
     places = [row.place_entity_id] if row.place_entity_id is not None else []
-    collection = await rites_already_kept(ctx, row)
+    collection = await rites_already_kept(ctx, row) or await war_of(ctx, row)
     if collection is not None:
         await add_members(ctx, collection, members)
         await add_places(ctx, collection, places)

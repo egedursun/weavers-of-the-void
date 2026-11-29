@@ -465,6 +465,7 @@ async def run_networks(ctx: TickContext) -> None:
 
 
 @reads(
+    "army.size",
     "cult.influence",
     "cult.zeal",
     "faction.sway",
@@ -484,6 +485,7 @@ async def run_networks(ctx: TickContext) -> None:
     "people.wealth",
     "settlement.defense",
     "table.applied_fixups",
+    "table.armies",
     "table.army_officers",
     "table.augment_effects",
     "table.augments",
@@ -572,6 +574,7 @@ async def run_networks(ctx: TickContext) -> None:
     "table.army_officers",
     "table.battle_casualties",
     "table.battle_stacks",
+    "table.beliefs",
     "table.bodies",
     "table.body_customs",
     "table.bonds",

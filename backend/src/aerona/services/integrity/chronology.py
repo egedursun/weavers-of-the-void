@@ -28,7 +28,7 @@ from aerona.rules.registry import Rules
 from aerona.services.integrity.record_links import WITNESS_KEY, witness_key
 
 JUDGMENT_FAMILY = "fate."
-DEATH_KINDS = ("mortal.death.natural", "mortal.death.cause", "mortal.death.slain", "mortals.ghost")
+DEATH_KINDS = ("mortal.death.natural", "mortal.death.natural_aged", "mortal.death.cause", "mortal.death.slain", "mortals.ghost")
 AGE_FACT = "age"
 AGE_PHRASE = r"(\bat age |\(age ){}\b"
 

@@ -131,7 +131,8 @@ async def due_rites(ctx: TickContext) -> list[tuple[EntityRow, SacramentKind]]:
         (row, SacramentKind.PENANCE)
         for row in await ctx.session.scalars(mortals.where(EntityRow.id.in_(shamed), EntityRow.id.not_in(penitent)).order_by(EntityRow.id))
     )
-    found.extend((row, SacramentKind.COMMUNION) for row, kind in list(found) if kind in SHARED_MEAL_AFTER)
+    sharing = {row.id: row for row, kind in found if kind in SHARED_MEAL_AFTER}
+    found.extend((row, SacramentKind.COMMUNION) for row in sharing.values())
     return found
 
 

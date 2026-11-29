@@ -907,6 +907,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the kin group of a house that died out is closed with it",
     ),
     InvariantSpec(
+        "muster_not_a_war",
+        "incident_collections",
+        "the raising of an army is filed under a war only when one is fought, with its raiser as leader and the raised as members",
+        Remedy.REPAIR,
+        "a muster filed as a war of its own becomes a ceremony, its guests members and its host the leader",
+    ),
+    InvariantSpec(
         "wound_dealt_before_death",
         "injuries",
         "a wound of one who has ended is dealt no later than the epoch they ended in",

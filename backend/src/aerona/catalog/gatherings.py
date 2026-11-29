@@ -55,7 +55,7 @@ GATHERING_COLLECTIONS = total(
         G.INITIATION: C.CEREMONY,
         G.SPORT_MATCH: C.COMPETITION,
         G.COMMEMORATION: C.CEREMONY,
-        G.MUSTER: C.WAR,
+        G.MUSTER: C.CEREMONY,
         G.REUNION: C.FEAST,
         G.GIFT_EXCHANGE: C.FEAST,
     },
@@ -266,7 +266,11 @@ GUEST_ROLES = total(
     },
 )
 
-HOST_ROLES: Mapping[GatheringKind, CollectionRole] = MappingProxyType({G.WEDDING: CollectionRole.LEADER, G.CORONATION: CollectionRole.LEADER})
+HOST_ROLES: Mapping[GatheringKind, CollectionRole] = MappingProxyType(
+    {G.WEDDING: CollectionRole.LEADER, G.CORONATION: CollectionRole.LEADER, G.MUSTER: CollectionRole.LEADER}
+)
+RANKED_GUESTS: Mapping[GatheringKind, CollectionRole] = MappingProxyType({G.MUSTER: CollectionRole.MEMBER})
+FILED_UNDER_WAR = frozenset({G.MUSTER})
 
 CR = CollectionRole
 LEADS = frozenset({CR.LEADER})

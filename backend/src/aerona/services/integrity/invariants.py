@@ -182,6 +182,7 @@ from aerona.services.integrity.memory_causes import causes_without_their_subject
 from aerona.services.integrity.monetary_links import align_issuer, bad_pegs, clear_peg, stray_issuers
 from aerona.services.integrity.money_links import clear_metal, clear_source, metal_paper, stray_sources
 from aerona.services.integrity.mood_links import mend_mood, odd_moods, retell_mood_line, stray_mood_lines
+from aerona.services.integrity.muster_collections import file_muster_as_its_own, musters_filed_as_wars
 from aerona.services.integrity.nature_links import (
     balance_will,
     drop_aims,
@@ -764,6 +765,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "birth_kept_from_a_misread_age": (pulled_births, restore_pulled_birth),
     "house_kin_of_a_standing_house": (kin_of_ended_houses, close_kin_of_ended_house),
     "wound_dealt_before_death": (wounds_dealt_after_death, wound_at_its_death),
+    "muster_not_a_war": (musters_filed_as_wars, file_muster_as_its_own),
     "star_lit_by_its_kind": (stars_lit_astray, light_star_by_its_kind),
     "remembrance_names_its_past": (remembrances_forgetting, remember_what_it_tells),
     "star_clock_follows_its_age": (clocks_past_their_age, wind_clock_to_age),

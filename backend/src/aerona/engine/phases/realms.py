@@ -174,6 +174,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "table.stars",
     "table.state_changes",
     "table.structure_profiles",
+    "table.thoughts",
     "table.title_holders",
     "table.title_profiles",
     "table.traits",

@@ -177,6 +177,51 @@ async def death_facts(ctx: TickContext, mortal: EntityRow, manner: DeathCause, a
     return {"manner": manner, "age": age, "year": year, "reading": await reading_for(ctx.session, ctx.rules, mortal, manner)}
 
 
+AGED_APART_DEATH = "mortal.death.natural_aged"
+
+
+async def years_since_birth(session: AsyncSession, mortal: EntityRow, death_year: int) -> int | None:
+    born = await birth_year(session, mortal.id)
+    return death_year - born if born is not None else None
+
+
+def bodily_apart(age: int | None, years: int | None) -> bool:
+    return age is not None and years is not None and years != age
+
+
+def told_age(age: int | None, years: int | None) -> str:
+    if age is None:
+        return "unknown"
+    return f"{age} in body, {years} years after their birth" if bodily_apart(age, years) else str(age)
+
+
+def death_key(*, natural: bool, slain: bool, aged_apart: bool) -> str:
+    if natural:
+        return AGED_APART_DEATH if aged_apart else "mortal.death.natural"
+    return "mortal.death.slain" if slain else "mortal.death.cause"
+
+
+async def mark_dead(ctx: TickContext, mortal: EntityRow, age_text: str, death_year: int, cause: str, *, natural: bool) -> None:
+    fate = (
+        f"Epoch {ctx.epoch}, world year {death_year}: died at age {age_text}."
+        if natural
+        else f"Epoch {ctx.epoch}, world year {death_year}: {cause} (age {age_text})."
+    )
+    ending = f"Died in epoch {ctx.epoch}, at age {age_text}." if natural else f"In epoch {ctx.epoch} {cause} (age {age_text})."
+    mortal.description = append_sentence(mortal.description, ending)
+    await EntityRepository(ctx.session).set_status(mortal, EntityStatus.DEAD, ctx.epoch, append_sentence(mortal.fate_note, fate))
+
+
+async def settle_estate(ctx: TickContext, mortal: EntityRow) -> EntityRow | None:
+    heir = await pass_rule(ctx, mortal)
+    if heir is not None:
+        await inherit_memories(ctx.session, ctx.rules, mortal, [heir.id], ctx.epoch)
+        ctx.count("rights_inherited", await pass_rights(ctx.session, mortal.id, heir.id, ctx.epoch))
+    if await claim(ctx.session, mortal.id, InsuranceCover.LIFE, ctx.rules.insurance.life_payout):
+        ctx.count("lives_insured_paid")
+    return heir
+
+
 async def die(
     ctx: TickContext,
     mortal: EntityRow,
@@ -202,15 +247,8 @@ async def die(
     moment = await death_moment(ctx, mortal, killer_id, cause_id, year)
     death_year = moment.year
     age = await dated_death(ctx, mortal, death_year, track)
-    age_text = str(age) if age is not None else "unknown"
-    fate = (
-        f"Epoch {ctx.epoch}, world year {death_year}: died at age {age_text}."
-        if natural
-        else f"Epoch {ctx.epoch}, world year {death_year}: {cause} (age {age_text})."
-    )
-    ending = f"Died in epoch {ctx.epoch}, at age {age_text}." if natural else f"In epoch {ctx.epoch} {cause} (age {age_text})."
-    mortal.description = append_sentence(mortal.description, ending)
-    await EntityRepository(session).set_status(mortal, EntityStatus.DEAD, ctx.epoch, append_sentence(mortal.fate_note, fate))
+    years = await years_since_birth(session, mortal, death_year)
+    await mark_dead(ctx, mortal, told_age(age, years), death_year, cause, natural=natural)
     if event_id is not None:
         mortal.death_event_entity_id = event_id
     killer_kind = await NodeRepository(session).kind_of(killer_id) if killer_id is not None else None
@@ -224,18 +262,15 @@ async def die(
     act = await killing_act(session, mortal, killer_id, manner)
     if act is not None:
         await judged(ctx, killer_id or mortal.id, mortal.id, act)
-    heir = await pass_rule(ctx, mortal)
-    if heir is not None:
-        await inherit_memories(session, ctx.rules, mortal, [heir.id], ctx.epoch)
-        ctx.count("rights_inherited", await pass_rights(session, mortal.id, heir.id, ctx.epoch))
-    if await claim(session, mortal.id, InsuranceCover.LIFE, ctx.rules.insurance.life_payout):
-        ctx.count("lives_insured_paid")
+    heir = await settle_estate(ctx, mortal)
     son_id = killer_id if killer_kind is NodeKind.SON else mortal.creator_son_id
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id, IncidentRole.HEIR: heir.id if heir is not None else None}
     if killer_id is not None and killer_kind is not None:
         roles[IncidentRole.ACTOR] = killer_id
-    key = "mortal.death.natural" if natural else "mortal.death.slain" if IncidentRole.ACTOR in roles else "mortal.death.cause"
+    key = death_key(natural=natural, slain=IncidentRole.ACTOR in roles, aged_apart=bodily_apart(age, years))
     facts = await death_facts(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN), age or 0, death_year)
+    if key == AGED_APART_DEATH and years is not None:
+        facts["years"] = years
     steps = (
         StepDraft(
             StepAction.DIE,
