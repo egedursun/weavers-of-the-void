@@ -32,7 +32,7 @@ from aerona.epoch.ports import EpochHooks
 from aerona.epoch.resume import begin_run, requeue_intuitions, stale_runs
 from aerona.epoch.state import require_run
 from aerona.events.kinds import EventKind
-from aerona.jobs.context import JobContext
+from aerona.jobs.context import JOB_LABEL_KEY, JobContext, JobPart
 from aerona.jobs.manager import JobManager
 
 
@@ -45,6 +45,10 @@ class EpochReport:
 
     def as_result(self) -> dict[str, Any]:
         return {"epoch": self.epoch, "stopped": self.stopped, "phase": self.phase, "summary": self.summary}
+
+
+EPOCHS_KEY = "epochs"
+MOST_EPOCHS_IN_A_RUN = 100
 
 
 class EpochOrchestrator:
@@ -66,12 +70,15 @@ class EpochOrchestrator:
         self.runtime.publish(EventKind.EPOCH_STOP_REQUESTED, {})
         self.runtime.note("The epoch will be stopped once the current step finishes; it can be resumed afterwards.")
 
-    async def submit(self) -> str:
+    async def submit(self, epochs: int = 1) -> str:
         if self.jobs is None:
             raise ValidationFailedError("No job manager is available.")
+        if not 1 <= epochs <= MOST_EPOCHS_IN_A_RUN:
+            raise ValidationFailedError(f"A run holds from 1 to {MOST_EPOCHS_IN_A_RUN} epochs.")
         await self.require_world()
         kind = JobKind.EPOCH if self.runtime.llm_enabled else JobKind.SIMULATION
-        return await self.jobs.submit(kind, self.handler, exclusive_group=WORLD_GROUP)
+        params: dict[str, Any] = {EPOCHS_KEY: epochs, JOB_LABEL_KEY: f"{several(epochs, 'epoch', 'epochs')} in a row"} if epochs > 1 else {}
+        return await self.jobs.submit(kind, self.handler, params, exclusive_group=WORLD_GROUP)
 
     async def submit_son_turn(self, son_id: int) -> str:
         if self.jobs is None:
@@ -97,10 +104,28 @@ class EpochOrchestrator:
         return await run_son_turn(self.runtime, son_id)
 
     async def handler(self, job: JobContext) -> dict[str, Any]:
+        epochs = int(job.params.get(EPOCHS_KEY, 1))
         if self.slots is None:
-            return (await self.run(job)).as_result()
+            return await self.run_series(job, epochs)
         async with self.slots:
-            return (await self.run(job)).as_result()
+            return await self.run_series(job, epochs)
+
+    async def run_series(self, job: JobContext | None, epochs: int) -> dict[str, Any]:
+        finished = 0
+        last: EpochReport | None = None
+        for index in range(epochs):
+            if index > 0 and self.stop.requested:
+                self.stop.clear()
+                break
+            part = JobPart(job, index, epochs, "Epoch") if job is not None and epochs > 1 else job
+            if isinstance(part, JobPart):
+                part.report(0.0)
+            last = await self.run(part)
+            if last.stopped:
+                break
+            finished += 1
+        result = last.as_result() if last is not None else {}
+        return result | {"epochs_planned": epochs, "epochs_finished": finished}
 
     async def require_world(self) -> None:
         async with self.runtime.database.read() as session:

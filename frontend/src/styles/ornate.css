@@ -579,6 +579,28 @@
   border-radius: var(--radius-md);
 }
 
+.joined-controls > .gilded-control:not(:last-child)::before,
+.joined-controls > .gilded-control:not(:last-child)::after {
+  clip-path: polygon(
+    var(--chamfer) 0,
+    100% 0,
+    100% 100%,
+    var(--chamfer) 100%,
+    0 50%
+  );
+}
+
+.joined-controls > .gilded-control:not(:first-child)::before,
+.joined-controls > .gilded-control:not(:first-child)::after {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--chamfer)) 0,
+    100% 50%,
+    calc(100% - var(--chamfer)) 100%,
+    0 100%
+  );
+}
+
 .gilded-control::before {
   inset: 0;
   background: linear-gradient(

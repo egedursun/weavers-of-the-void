@@ -38,6 +38,16 @@ export function useCompleteEpoch() {
   })
 }
 
+export function useRunEpochs() {
+  const invalidate = useInvalidateRun()
+  return useMutation({
+    writes: [{ method: 'POST', path: '/api/epochs/run' }],
+    mutationFn: (epochs: number) =>
+      unwrap(api.POST('/api/epochs/run', { body: { epochs } })),
+    onSuccess: invalidate,
+  })
+}
+
 export function useStopEpoch() {
   const invalidate = useInvalidateRun()
   return useMutation({

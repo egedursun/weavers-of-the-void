@@ -1,15 +1,18 @@
-import { Hourglass, LoaderCircle, Play } from 'lucide-react'
+import { ChevronDown, Hourglass, LoaderCircle, Play } from 'lucide-react'
 import { toast } from 'sonner'
 import { agree, formatDuration, plural } from '@/lib/units'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { useWorldState } from '@/features/overview/api'
-import { useCompleteEpoch, useEpochEstimate } from './api'
+import { RunSeveralEpochs } from './RunSeveralEpochs'
+import { useCompleteEpoch, useEpochEstimate, useRunningJobs } from './api'
+import { seriesPlace } from './epochRun'
 import { epochScopeText } from './epochText'
 import { useEpochRun } from './runStore'
 
@@ -28,34 +31,42 @@ export function CompleteEpochButton({
   const running = Boolean(state.data?.epoch_running) || complete.isPending
   const half = state.data?.half_epoch ?? null
   const waiting = state.data?.pending_son_ids.length ?? 0
+  const series = useRunningJobs()
+    .map(seriesPlace)
+    .find((place) => place !== null)
 
-  if (!world)
+  if (!world) {
+    const reason = state.isPending
+      ? 'Reading the state of the world'
+      : 'Create a world before completing an epoch'
     return (
-      <Button
-        size={size}
-        disabled
-        disabledReason={
-          state.isPending
-            ? 'Reading the state of the world'
-            : 'Create a world before completing an epoch'
-        }
-      >
-        <Hourglass />
-        Complete the epoch
-      </Button>
+      <ButtonGroup aria-label='Epoch controls'>
+        <Button size={size} disabled disabledReason={reason}>
+          <Hourglass />
+          Complete the epoch
+        </Button>
+        <SeveralBlocked size={size} reason={reason} />
+      </ButtonGroup>
     )
+  }
 
-  if (running)
+  if (running) {
+    const reason = series
+      ? `${series} is running; Stop ends the run at a safe point`
+      : 'An epoch is running; follow it in the live feed and the progress strip'
     return (
-      <Button
-        size={size}
-        disabled
-        disabledReason='An epoch is running; follow it in the live feed and the progress strip'
-      >
-        <LoaderCircle className='animate-spin' />
-        Running
-      </Button>
+      <ButtonGroup aria-label='Epoch controls'>
+        <Button size={size} disabled disabledReason={reason}>
+          <LoaderCircle className='animate-spin' />
+          {series ? `Running · ${series}` : 'Running'}
+        </Button>
+        <SeveralBlocked
+          size={size}
+          reason='Wait until the running epoch ends'
+        />
+      </ButtonGroup>
     )
+  }
 
   const label = half
     ? `Resume epoch ${half.epoch} from phase ${half.phase}`
@@ -78,34 +89,62 @@ export function CompleteEpochButton({
   ].filter((line) => line !== null)
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          act={complete}
-          size={size}
-          aria-description={lines.join(' ')}
-          onClick={() =>
-            complete.mutate(undefined, {
-              onSuccess: () =>
-                toast.success(half ? 'The epoch resumes' : 'The epoch begins'),
-              onError: (error) => toast.error(error.message),
-            })
-          }
-        >
-          {half ? <Play /> : <Hourglass />}
-          {label}
-          {!half && waiting > 0 && (
-            <Badge size='sm' variant='secondary'>
-              {waiting}
-            </Badge>
-          )}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent className='flex max-w-xs flex-col gap-1'>
-        {lines.map((line) => (
-          <span key={line}>{line}</span>
-        ))}
-      </TooltipContent>
-    </Tooltip>
+    <ButtonGroup aria-label='Epoch controls'>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            act={complete}
+            size={size}
+            aria-description={lines.join(' ')}
+            onClick={() =>
+              complete.mutate(undefined, {
+                onSuccess: () =>
+                  toast.success(
+                    half ? 'The epoch resumes' : 'The epoch begins'
+                  ),
+                onError: (error) => toast.error(error.message),
+              })
+            }
+          >
+            {half ? <Play /> : <Hourglass />}
+            {label}
+            {!half && waiting > 0 && (
+              <Badge size='sm' variant='secondary'>
+                {waiting}
+              </Badge>
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className='flex max-w-xs flex-col gap-1'>
+          {lines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
+        </TooltipContent>
+      </Tooltip>
+      <RunSeveralEpochs
+        size={size}
+        halfEpoch={half?.epoch ?? null}
+        averageSeconds={averageSeconds}
+      />
+    </ButtonGroup>
+  )
+}
+
+function SeveralBlocked({
+  size,
+  reason,
+}: {
+  size: 'sm' | 'default'
+  reason: string
+}) {
+  return (
+    <Button
+      size={size === 'sm' ? 'icon-sm' : 'icon'}
+      aria-label='Run several epochs'
+      disabled
+      disabledReason={reason}
+    >
+      <ChevronDown />
+    </Button>
   )
 }

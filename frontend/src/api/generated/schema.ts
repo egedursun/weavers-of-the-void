@@ -1327,6 +1327,22 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/epochs/run': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    post: operations['run_epochs_api_epochs_run_post']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/epochs/current/stop': {
     parameters: {
       query?: never
@@ -63748,6 +63764,9 @@ export interface components {
     } & {
       [key: string]: unknown
     }
+    EpochRunRequest: {
+      epochs: number
+    }
     EpochStarEntry: {
       epoch: number
       entity_id: number | null
@@ -102942,6 +102961,37 @@ export interface operations {
       cookie?: never
     }
     requestBody?: never
+    responses: {
+      202: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['JobAccepted']
+        }
+      }
+      default: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['ErrorResponse']
+        }
+      }
+    }
+  }
+  run_epochs_api_epochs_run_post: {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EpochRunRequest']
+      }
+    }
     responses: {
       202: {
         headers: {

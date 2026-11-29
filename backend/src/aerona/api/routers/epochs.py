@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from aerona.api.dependencies import ServicesDep, reader, world_rules
 from aerona.api.schemas.common import Done, JobAccepted
-from aerona.api.schemas.epochs import EpochListItem, WorldNarrative
+from aerona.api.schemas.epochs import EpochListItem, EpochRunRequest, WorldNarrative
 from aerona.core.errors import ConflictError, NotFoundError
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.celestial import WorldRow
@@ -22,6 +22,11 @@ NO_STATISTICS = "No statistics for this epoch."
 @router.post("/epochs/current/complete", response_model=JobAccepted, status_code=status.HTTP_202_ACCEPTED)
 async def complete_epoch(services: ServicesDep) -> JobAccepted:
     return JobAccepted(job_id=await services.orchestrator.submit())
+
+
+@router.post("/epochs/run", response_model=JobAccepted, status_code=status.HTTP_202_ACCEPTED)
+async def run_epochs(request: EpochRunRequest, services: ServicesDep) -> JobAccepted:
+    return JobAccepted(job_id=await services.orchestrator.submit(request.epochs))
 
 
 @router.post("/epochs/current/stop", response_model=Done)

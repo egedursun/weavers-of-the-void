@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from sqlalchemy import func, select
 
@@ -12,16 +14,20 @@ from aerona.db.tables.entities import CreationVerdictRow
 from aerona.db.tables.epochs import EpochEnginePhaseRow, EpochRunRow, EpochStepRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.domain.enums.epoch import EngineStage, EpochPhase, EpochStepKind, EpochStepStatus
+from aerona.domain.enums.job import JobKind
 from aerona.domain.enums.world import FateMode
 from aerona.engine.context import TickContext, phase_window
 from aerona.engine.phase import Phase
+from aerona.epoch.context import EpochContext
 from aerona.epoch.eta import estimate
-from aerona.epoch.orchestrator import EpochOrchestrator
+from aerona.epoch.orchestrator import EPOCHS_KEY, MOST_EPOCHS_IN_A_RUN, EpochOrchestrator
 from aerona.epoch.phases import engine_tick as engine_tick_module
 from aerona.epoch.ports import EpochHooks
 from aerona.epoch.resume import half_epoch
 from aerona.events.bus import EventBus
 from aerona.events.kinds import EventKind
+from aerona.jobs.context import JobContext
+from aerona.jobs.manager import JobManager
 from aerona.rules.registry import Rules
 from aerona.rules.snapshot import with_value
 from tests.agents.fakes import FakeModel
@@ -164,3 +170,58 @@ async def test_an_epoch_without_its_backup_does_not_start(database: Database, wo
     async with database.read() as session:
         run = await session.scalar(select(EpochRunRow).where(EpochRunRow.epoch == 1))
     assert run is not None and not run.started
+
+
+async def test_a_series_runs_each_epoch_in_turn_and_reports_its_progress(database: Database, bus: EventBus, world: AgentWorld) -> None:
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False), publish=bus_publisher(bus))
+    heard: list[dict[str, Any]] = []
+    bus.add_listener(lambda event: heard.append(event.payload) if event.kind is EventKind.JOB_PROGRESS else None)
+    job = JobContext("series", JobKind.SIMULATION, {EPOCHS_KEY: 3}, bus)
+    result = await EpochOrchestrator(runtime).handler(job)
+    assert await cosmos_epoch(database) == 4
+    assert result["epochs_planned"] == 3 and result["epochs_finished"] == 3 and result["epoch"] == 3
+    reports = [report for report in heard if report.get("job_id") == "series"]
+    stages = [str(report["stage"]) for report in reports]
+    progress = [float(report["progress"]) for report in reports]
+    assert stages[0] == "Epoch 1 of 3" and all(stage.startswith(("Epoch 1 of 3", "Epoch 2 of 3", "Epoch 3 of 3")) for stage in stages)
+    assert {"Epoch 2 of 3", "Epoch 3 of 3"} <= set(stages) and any(" · " in stage for stage in stages)
+    assert progress == sorted(progress) and progress[0] >= 0.0 and progress[-1] <= 1.0 and progress[-1] >= 2 / 3
+    assert job.progress == progress[-1] and job.stage == stages[-1]
+
+
+async def test_a_stop_within_an_epoch_ends_the_series_there_and_leaves_it_to_resume(database: Database, bus: EventBus, world: AgentWorld) -> None:
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False), publish=bus_publisher(bus))
+    orchestrator: EpochOrchestrator
+
+    async def stop_after_tick(epoch: int, since: int) -> None:
+        orchestrator.request_stop()
+
+    orchestrator = EpochOrchestrator(runtime, hooks=EpochHooks(after_tick=stop_after_tick))
+    result = await orchestrator.handler(JobContext("series", JobKind.SIMULATION, {EPOCHS_KEY: 4}, bus))
+    assert result["stopped"] and result["epochs_finished"] == 0
+    assert await cosmos_epoch(database) == 1
+    async with database.read() as session:
+        assert await half_epoch(session) is not None
+
+
+async def test_a_stop_between_epochs_starts_no_further_epoch(database: Database, bus: EventBus, world: AgentWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False), publish=bus_publisher(bus))
+    orchestrator = EpochOrchestrator(runtime)
+    settle = orchestrator.after_transition
+
+    async def settle_then_stop(ec: EpochContext) -> None:
+        await settle(ec)
+        orchestrator.request_stop()
+
+    monkeypatch.setattr(orchestrator, "after_transition", settle_then_stop)
+    result = await orchestrator.handler(JobContext("series", JobKind.SIMULATION, {EPOCHS_KEY: 5}, bus))
+    assert result["epochs_finished"] == 1 and await cosmos_epoch(database) == 2
+    assert not orchestrator.stop.requested
+
+
+@pytest.mark.parametrize("epochs", [0, MOST_EPOCHS_IN_A_RUN + 1])
+async def test_a_run_outside_one_to_a_hundred_epochs_is_refused(database: Database, world: AgentWorld, epochs: int) -> None:
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False))
+    orchestrator = EpochOrchestrator(runtime, jobs=JobManager(database, EventBus()))
+    with pytest.raises(ValidationFailedError):
+        await orchestrator.submit(epochs)

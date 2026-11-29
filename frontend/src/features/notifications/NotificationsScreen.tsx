@@ -28,12 +28,12 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import { Label as FieldLabel } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import {
   AsideLayout,
   EmptyState,
+  FieldTile,
   Medallion,
   MiniStat,
   Paged,
@@ -542,16 +542,18 @@ export function NotificationsScreen() {
           surface='card'
           actions={
             <div className='flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2'>
-              <div className='flex items-center gap-2'>
+              <FieldTile
+                id='only-unread'
+                label='Only unread'
+                framed={false}
+                className='flex-row items-center gap-2'
+              >
                 <Switch
                   id='only-unread'
                   checked={unreadOnly}
                   onCheckedChange={setUnreadOnly}
                 />
-                <FieldLabel htmlFor='only-unread' className='whitespace-nowrap'>
-                  Only unread
-                </FieldLabel>
-              </div>
+              </FieldTile>
               <Button
                 act={mark}
                 variant='outline'

@@ -36,3 +36,20 @@ async def test_epoch_needs_a_world(empty_api: ApiWorld) -> None:
     assert response.status_code == 400
     assert (await empty_api.http.get("/api/stats/epochs")).json() == []
     assert (await empty_api.http.get("/api/stats/lore")).json()["records"] == 0
+
+
+async def test_several_epochs_run_as_one_job_that_names_its_count(api: ApiWorld) -> None:
+    started = await api.http.post("/api/epochs/run", json={"epochs": 2})
+    assert started.status_code == 202, started.text
+    job = await api.wait_job(started.json()["job_id"])
+    assert job["status"] == JobStatus.SUCCEEDED.value, job
+    assert job["label"] == "2 epochs in a row" and job["params"]["epochs"] == 2
+    assert job["result"]["epochs_finished"] == 2
+    assert (await api.http.get("/api/state")).json()["world"]["epoch"] == 3
+
+
+async def test_a_run_of_epochs_outside_one_to_a_hundred_is_refused(api: ApiWorld) -> None:
+    for epochs in (0, 101, -3):
+        assert (await api.http.post("/api/epochs/run", json={"epochs": epochs})).status_code == 400
+    assert (await api.http.post("/api/epochs/run", json={})).status_code == 400
+    assert (await api.http.get("/api/state")).json()["world"]["epoch"] == 1

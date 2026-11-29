@@ -149,6 +149,7 @@ export const WRITE_PERMISSIONS: {
   '/api/genesis': { POST: 'edit_world' },
   '/api/epochs/current/complete': { POST: 'start_ages' },
   '/api/epochs/current/stop': { POST: 'start_ages' },
+  '/api/epochs/run': { POST: 'start_ages' },
   '/api/creator': { PATCH: { lever: 'creator:edit' } },
   '/api/creator/note': { PUT: { lever: 'creator:note' } },
   '/api/creator/mood': { PUT: { lever: 'creator:mood' } },
