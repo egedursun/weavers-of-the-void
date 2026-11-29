@@ -166,3 +166,38 @@ async def test_only_those_who_saw_a_happening_carry_its_first_word(realm: Realm)
     assert await rumours.seed(context(session, SURE, epoch=3), await RegionAtlas.load(session)) == 1
     heard = await carried(session, incident.id)
     assert home.id in heard and distant.id not in heard
+
+
+async def test_a_second_tale_of_the_same_subject_feeds_the_first_instead_of_founding_another(realm: Realm) -> None:
+    session = realm.session
+    first = await settlement(realm, "Ashford")
+    second = await settlement(realm, "Brindle")
+    third = await settlement(realm, "Corrow")
+    earlier = await happening(session, "monsters.raid", 1, first.id)
+    later = await happening(session, "monsters.raid", 2, first.id)
+    for carrier in (first, second):
+        session.add(RumourRow(incident_id=earlier.id, carrier_entity_id=carrier.id, channel=RumourChannel.ROUTE, fidelity=20, hops=2, epoch=1, lingered=3))
+    await session.flush()
+    made = await rumours.legends(context(session, SURE, epoch=5))
+    assert len(made) == 1
+    for carrier in (second, third):
+        session.add(RumourRow(incident_id=later.id, carrier_entity_id=carrier.id, channel=RumourChannel.ROUTE, fidelity=20, hops=2, epoch=2, lingered=3))
+    await session.flush()
+    assert await rumours.legends(context(session, SURE, epoch=6)) == []
+    profile = await session.get(LegendProfileRow, made[0].id)
+    assert profile is not None and sorted(profile.tellers) == sorted([first.id, second.id, third.id])
+    assert all(row.legend_entity_id == made[0].id for row in (await carried(session, later.id)).values())
+
+
+async def test_two_tales_of_one_subject_hardening_together_become_one_tale(realm: Realm) -> None:
+    session = realm.session
+    first = await settlement(realm, "Ashford")
+    second = await settlement(realm, "Brindle")
+    for epoch in (1, 2):
+        incident = await happening(session, "monsters.raid", epoch, first.id)
+        for carrier in (first, second):
+            session.add(
+                RumourRow(incident_id=incident.id, carrier_entity_id=carrier.id, channel=RumourChannel.ROUTE, fidelity=20, hops=2, epoch=epoch, lingered=3)
+            )
+    await session.flush()
+    assert len(await rumours.legends(context(session, SURE, epoch=5))) == 1

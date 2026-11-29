@@ -577,6 +577,32 @@ async def subject_of(ctx: TickContext, incident: IncidentRow) -> EntityRow | Non
     return await ctx.session.get(EntityRow, incident.place_entity_id) if incident.place_entity_id is not None else None
 
 
+async def told_already(ctx: TickContext, subject: EntityRow | None) -> LegendProfileRow | None:
+    if subject is None:
+        return None
+    return await ctx.session.scalar(
+        select(LegendProfileRow)
+        .join(EntityRow, EntityRow.id == LegendProfileRow.legend_entity_id)
+        .where(LegendProfileRow.subject_node_id == subject.id, EntityRow.status == EntityStatus.CANON)
+        .order_by(LegendProfileRow.legend_entity_id)
+        .limit(1)
+    )
+
+
+async def feed_the_tale(ctx: TickContext, told: LegendProfileRow, tellers: list[int], rumours: list[RumourRow]) -> None:
+    fresh = [teller for teller in tellers if teller not in told.tellers]
+    if not held(told.legend_entity_id):
+        if "tellers" not in told.locked:
+            told.tellers = sorted({*told.tellers, *fresh})
+        if "credence" not in told.locked:
+            told.credence = clamp_int(told.credence + len(fresh) * ctx.rules.belief.credence_per_teller, 0, PERCENT)
+        told.updated_epoch = ctx.epoch
+        for teller in fresh:
+            await connect(ctx.session, teller, told.legend_entity_id, BondKind.CELEBRATES, ctx.epoch, description="tells the tale")
+    for row in rumours:
+        row.legend_entity_id = told.legend_entity_id
+
+
 async def harden(ctx: TickContext, incident: IncidentRow, rumours: list[RumourRow]) -> EntityRow | None:
     table = ctx.rules.rumours
     garbled = [row for row in rumours if row.fidelity <= table.legend_fidelity and row.lingered >= table.legend_epochs]
@@ -588,6 +614,10 @@ async def harden(ctx: TickContext, incident: IncidentRow, rumours: list[RumourRo
         return None
     subject = await subject_of(ctx, incident)
     archetype = legend_archetype(incident.kind)
+    told = await told_already(ctx, subject)
+    if told is not None:
+        await feed_the_tale(ctx, told, tellers, rumours)
+        return None
     title = subject.name if subject is not None else home.name
     legend = await create_record(
         ctx,

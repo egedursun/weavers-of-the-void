@@ -11,6 +11,7 @@ from aerona.db.session import Database
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.changes import StateChangeRow, StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
+from aerona.db.tables.culture import LegendProfileRow, RumourRow
 from aerona.db.tables.cycles import GiftRow, IndentureRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
@@ -25,7 +26,7 @@ from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
 from aerona.db.tables.works import PublicWorksRow
-from aerona.domain.enums.entity import ENDED_STATUSES
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.pipeline import simulate
 from aerona.engine.recording.checkpoints import take_checkpoint
@@ -122,6 +123,18 @@ async def twin_happenings(session: AsyncSession) -> list[str]:
     return [f"{kind}: {count}" for kind, count in rows]
 
 
+async def tales_told_twice(session: AsyncSession, since: int) -> list[str]:
+    rows = await session.execute(
+        select(LegendProfileRow.subject_node_id, func.count())
+        .join(EntityRow, EntityRow.id == LegendProfileRow.legend_entity_id)
+        .join(RumourRow, RumourRow.legend_entity_id == LegendProfileRow.legend_entity_id)
+        .where(EntityRow.status == EntityStatus.CANON, EntityRow.birth_epoch > since, LegendProfileRow.subject_node_id.is_not(None))
+        .group_by(LegendProfileRow.subject_node_id)
+        .having(func.count(func.distinct(LegendProfileRow.legend_entity_id)) > 1)
+    )
+    return [f"{subject}: {count}" for subject, count in rows]
+
+
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
     rows = await session.execute(
         select(StateChangeRow.table_name, StateChangeRow.phase, func.count())
@@ -156,6 +169,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         unborn = await changed_before_birth(session, start)
         lingering = await kept_after_their_end(session, start + EPOCHS)
         twins = await twin_happenings(session)
+        retold = await tales_told_twice(session, start)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -171,6 +185,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "changed before birth": unborn,
         "kept after their end": lingering,
         "twin happenings": twins,
+        "tales told twice": retold,
     }
     assert found == {
         "empty": [],
@@ -184,4 +199,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "changed before birth": [],
         "kept after their end": [],
         "twin happenings": [],
+        "tales told twice": [],
     }

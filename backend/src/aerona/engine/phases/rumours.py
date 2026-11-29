@@ -43,6 +43,7 @@ register_profile_table("rumours", "carrier_entity_id")
     "table.language_intelligibility",
     "table.language_profiles",
     "table.language_standing",
+    "table.legend_profiles",
     "table.lexemes",
     "table.minds",
     "table.name_registry",
