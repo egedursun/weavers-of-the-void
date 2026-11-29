@@ -10,7 +10,7 @@ from aerona.db.session import Database
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.changes import StateChangeRow, StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
-from aerona.db.tables.cycles import GiftRow
+from aerona.db.tables.cycles import GiftRow, IndentureRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.evolution import TraitHistoryRow
@@ -90,6 +90,23 @@ async def taken_after_their_end(session: AsyncSession) -> list[str]:
     return found
 
 
+ENDS_WITH: tuple[Any, ...] = (IndentureRow.community_entity_id,)
+
+
+async def kept_after_their_end(session: AsyncSession, before: int) -> list[str]:
+    found = []
+    for holder in ENDS_WITH:
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(holder.class_)
+            .join(EntityRow, EntityRow.id == holder)
+            .where(EntityRow.status.in_(sorted(ENDED_STATUSES)), EntityRow.end_epoch < before)
+        )
+        if kept:
+            found.append(f"{holder.class_.__tablename__}: {kept}")
+    return found
+
+
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
     rows = await session.execute(
         select(StateChangeRow.table_name, StateChangeRow.phase, func.count())
@@ -122,6 +139,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         twice_made = await made_twice(session)
         ended_taking = await taken_after_their_end(session)
         unborn = await changed_before_birth(session, start)
+        lingering = await kept_after_their_end(session, start + EPOCHS)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -135,6 +153,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "made twice": twice_made,
         "taken after their end": ended_taking,
         "changed before birth": unborn,
+        "kept after their end": lingering,
     }
     assert found == {
         "empty": [],
@@ -146,4 +165,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "made twice": [],
         "taken after their end": [],
         "changed before birth": [],
+        "kept after their end": [],
     }

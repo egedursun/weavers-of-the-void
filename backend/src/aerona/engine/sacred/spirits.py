@@ -424,7 +424,7 @@ async def tend_spirit(ctx: TickContext, row: GeniusLocusRow, tally: SpiritTally)
         row.last_offering_epoch = ctx.epoch
         tally.offerings += given
     if "owed" not in row.locked:
-        row.owed += expected(ctx, row)
+        row.owed = row.owed + expected(ctx, row) if community is not None else 0
     paid = min(row.offerings, row.owed)
     row.offerings -= paid
     if "owed" not in row.locked:

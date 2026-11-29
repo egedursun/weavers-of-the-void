@@ -146,6 +146,9 @@ def society(town_id: int, food: int) -> CommunitySocietyRow:
     )
 
 
+UNKEPT_DEBT = 40
+
+
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
     cosmos = await CosmosRepository(session).require_cosmos()
     cosmos.epoch = epoch
@@ -661,3 +664,14 @@ async def test_a_doom_near_its_end_stirs_the_faithful_to_await_it(session: Async
 def test_afterlife_strata_take_plain_names_from_their_kind() -> None:
     assert all("Blessed" not in name and "Pits" not in name for name in STRATUM_NAMES.values())
     assert STRATUM_NAMES[StratumKind.REWARD] == "the realm of reward"
+
+
+async def test_a_spirit_no_people_keeps_is_owed_no_offerings_and_takes_no_offence_for_them(session: AsyncSession, world: CoreWorld) -> None:
+    wild = await entity(session, "Lonely Mere", EntityType.PLACE, PlaceStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    spirit = await entity(session, "Spirit of the Lonely Mere", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id, location_id=wild.id)
+    row = GeniusLocusRow(spirit_entity_id=spirit.id, place_entity_id=wild.id, kind=GeniusLocusKind.SPRING, owed=UNKEPT_DEBT, locked=[])
+    session.add(row)
+    await session.flush()
+    for epoch in (3, 4):
+        await keep_place_spirits(await at(session, epoch), SpiritTally())
+    assert row.owed == 0 and row.offended is None

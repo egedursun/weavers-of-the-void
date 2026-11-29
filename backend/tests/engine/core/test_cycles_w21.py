@@ -996,3 +996,16 @@ async def test_raiders_who_find_no_coin_are_told_so_plainly_never_as_carrying_of
     await keep_nomads(ctx, tally)
     kinds = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind.like("nomads.raid%"))))
     assert tally.raids >= 1 and kinds and set(kinds) == {"nomads.raid_empty"}
+
+
+async def test_an_indenture_to_a_town_that_has_ended_ends_with_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await town_of(session, world, "Fallen Docks")
+    bond = IndentureRow(community_entity_id=town.id, count=40, origin_entity_id=world.people.id, debt=400, term_epochs=3, locked=[])
+    session.add(bond)
+    town.status, town.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    await session.flush()
+    bond_id = bond.id
+    await serve_terms(ctx, BondageTally())
+    await session.flush()
+    assert await session.get(IndentureRow, bond_id) is None

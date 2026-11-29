@@ -48,6 +48,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.regard import value_distance
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import StepDraft
@@ -314,6 +315,9 @@ async def serve_terms(ctx: TickContext, tally: BondageTally) -> None:
         if held(row.community_entity_id) or (row.employer_node_id is not None and held(row.employer_node_id)):
             continue
         town = await ctx.session.get(EntityRow, row.community_entity_id)
+        if not await still_standing(ctx.session, row.community_entity_id):
+            await ctx.session.delete(row)
+            continue
         if "debt" not in row.locked:
             repaid = round_half_up(row.count * table.repay_per_head * (PERCENT - row.exploitation) / PERCENT)
             row.debt = max(0, row.debt - repaid)
