@@ -236,6 +236,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
     ),
     IncidentKindSpec(
+        "labour.body_dissolved",
+        G.SOCIAL,
+        "With only {workers:worker|workers} of its trades left at {place}, {subject} dissolved.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.PLACE)),
+        facts=(FactSpec("workers", FactValue.NUMBER, FactUnit.COUNT),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=C.SEASON,
+    ),
+    IncidentKindSpec(
         "labour.body_banned",
         G.SOCIAL,
         "The law at {place} stood against {subject}, now {standing}, and {seized} coin of its fund was seized.",

@@ -48,6 +48,7 @@ class VeteranRules(Spanned):
     title_cost: int = rule(20, 0, 100, W, "Coin raising a veteran into a lesser title costs the treasury")
     tax_exemption_cost: int = rule(2, 0, 100, W, "Coin each tax-free veteran costs the treasury in lost revenue once")
     association_from: int = rule(30, 0, 100000, W, "Veterans of a town from which they band into an association")
+    association_lapse_below: int = rule(5, 0, 100000, W, "Veterans a town must keep for its association to stand; below this it lapses")
 
     @property
     def pension_years(self) -> int:

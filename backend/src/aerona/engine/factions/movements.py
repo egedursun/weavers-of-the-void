@@ -38,6 +38,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.customs.revival import rule_push
 from aerona.engine.cycles.book import stress_factor
 from aerona.engine.cycles.indenture import indentured_share, revolts_in
+from aerona.engine.factions.realm_ends import dissolve_with_realm
 from aerona.engine.labour.founding import found_body
 from aerona.engine.mind.book import values_for
 from aerona.engine.polity.book import Realm, RealmBook
@@ -64,6 +65,7 @@ POWER = 2
 @dataclass
 class MovementTally:
     founded: int = 0
+    ended_with_realm: int = 0
     parties: int = 0
     protests: int = 0
     revolts: int = 0
@@ -453,6 +455,9 @@ async def tend_movements(ctx: TickContext, tally: MovementTally) -> None:
     book = await RealmBook.load(ctx.session)
     laws = await LawBook.load(ctx.session)
     movements = await movements_by_cause(ctx)
+    for movement in list(movements.values()):
+        if await dissolve_with_realm(ctx, movement.faction_entity_id, movement.polity_entity_id):
+            tally.ended_with_realm += 1
     for realm in list(book.realms.values()):
         if not held(realm.entity.id) and realm.members:
             await tend_realm(ctx, realm, laws, book, tally, movements=movements)

@@ -56,7 +56,7 @@ from aerona.db.tables.endowments import EndowmentRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow, LanguageProfileRow
 from aerona.db.tables.environment import RegionEnvironmentRow, WorldSeasonRow
 from aerona.db.tables.epochs import EpochEnginePhaseRow, EpochRunRow
-from aerona.db.tables.estates import MovementProfileRow
+from aerona.db.tables.estates import EstateProfileRow, MovementProfileRow
 from aerona.db.tables.facets import FacetPracticeRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.faith import ReincarnationRow
@@ -1554,6 +1554,29 @@ async def body_of_unknown_trades(session: AsyncSession, world: CoreWorld) -> Non
     session.add(WorkerBodyRow(faction_node_id=guild.id, trades=["crafting", "nothing_known"], locked=[]))
 
 
+async def body_whose_trade_left(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Emptyforge", world, world.regions[0])
+    body = await entity(session, "The Last Smiths", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(LabourRow(community_entity_id=town.id, job=Job.CRAFTING, workers=1, output_pct=100, epoch=0, held=False))
+    session.add(
+        FactionProfileRow(faction_entity_id=body.id, kind=FactionKind.WORKER_BODY, home_entity_id=town.id, influence_over={}, cohort_share={}, locked=[])
+    )
+    session.add(WorkerBodyRow(faction_node_id=body.id, trades=["crafting"], locked=[]))
+
+
+async def association_whose_veterans_passed(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Quietbarrow", world, world.regions[0])
+    band = await entity(session, "The Old Shields", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=band.id, kind=FactionKind.VETERANS, home_entity_id=town.id, influence_over={}, cohort_share={}, locked=[]))
+
+
+async def estate_of_a_fallen_realm(session: AsyncSession, world: CoreWorld) -> None:
+    fallen = await entity(session, "The Fallen Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, 1
+    estate = await entity(session, "The Lords of the Fallen Crown", EntityType.FACTION, FactionStats(), world_id=world.world.id)
+    session.add(EstateProfileRow(faction_entity_id=estate.id, polity_entity_id=fallen.id, social_class=SocialClass.NOBLE, locked=[]))
+
+
 async def shares_that_miss_a_hundred(session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Shortmarket", world, world.regions[0])
     guild, _head = await governed_guild(session, world, "The Short Seller")
@@ -2571,6 +2594,9 @@ BREAKERS: dict[str, Breaker] = {
     "house_kin_of_a_standing_house": kin_of_a_fallen_house,
     "wound_dealt_before_death": wound_dealt_after_its_death,
     "muster_not_a_war": muster_filed_as_a_war,
+    "worker_body_keeps_its_trade": body_whose_trade_left,
+    "realm_group_of_a_standing_realm": estate_of_a_fallen_realm,
+    "veterans_association_keeps_its_veterans": association_whose_veterans_passed,
     "home_on_its_lived_orbit": planet_moved_by_an_old_repair,
     "peopled_world_habitable": planet_far_from_its_star,
     "rebuild_of_a_standing_town": rebuilding_a_ruin,

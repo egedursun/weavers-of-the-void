@@ -95,6 +95,7 @@ class LabourRules(Spanned):
     banned_body_prosecution_pct: int = rule(20, 0, 100, S, "Chance in an epoch that a banned worker body is prosecuted (%)")
     found_chance_pct: int = rule(8, 0, 100, S, "Chance in an epoch that the bitter workers of a trade found a worker body (%)")
     found_min_workers: int = rule(80, 1, 1000000, S, "Workers a trade must hold in a town before they found a worker body")
+    dissolve_below_workers: int = rule(20, 0, 1000000, S, "Workers a body's trades must keep in its town; below this the body dissolves")
     strike_pay: int = rule(1, 0, 100, S, "Coin a worker body's fund pays each worker out in an epoch")
     wage_per_strength: int = rule(50, 0, 200, S, "How far wages move from the customary for each hundred points of difference in strength (%)")
     dispute_gap: int = rule(15, 0, 100, S, "Strength a hirer must hold over a worker body before the body takes to a dispute rather than agree")

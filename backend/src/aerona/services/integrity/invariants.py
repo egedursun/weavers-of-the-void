@@ -132,6 +132,7 @@ from aerona.services.integrity.labour_links import (
     trim_out,
     unknown_trades,
 )
+from aerona.services.integrity.lapsed_associations import associations_without_veterans, lapse_association
 from aerona.services.integrity.law_names import laws_named_twice, name_law_once
 from aerona.services.integrity.league_links import back_union, give_organ, non_polity_members, organless_decisions, strike_member, unbacked_unions
 from aerona.services.integrity.league_names import leagues_without_article, name_league_properly, name_offshoot_after_its_leader, offshoots_named_after_a_clique
@@ -216,6 +217,7 @@ from aerona.services.integrity.occupation_links import (
 from aerona.services.integrity.order_links import bad_axes, clean_axes, doubled_orders, drop_order, fail_transition, orphan_transitions
 from aerona.services.integrity.package_links import aimless_charms, end_aimless_charm, formless_changes, mend_formless_change, sign_fortune, unsigned_fortunes
 from aerona.services.integrity.polity_mirror import mirror_polity_stats, polity_stats_astray
+from aerona.services.integrity.realm_groups import dissolve_with_its_realm, groups_of_ended_realms
 from aerona.services.integrity.reckoning_links import align_measure, keep_recorded, mend_fall, reckonings_before_the_fall, stray_measures, unrecorded_acts
 from aerona.services.integrity.record_links import (
     absent_witnesses,
@@ -271,6 +273,7 @@ from aerona.services.integrity.star_clocks import clocks_past_their_age, wind_cl
 from aerona.services.integrity.strain_names import name_strain_once, stacked_strains
 from aerona.services.integrity.tenures import bound_tenure, tenures_beyond_presence
 from aerona.services.integrity.title_names import rank_worded_titles, rename_by_rank
+from aerona.services.integrity.tradeless_bodies import bodies_without_their_trades, dissolve_tradeless_body
 from aerona.services.integrity.tradition_kinds import give_tradition_its_kind, traditions_unlike_their_kind
 from aerona.services.integrity.tradition_slots import misfit_traditions, refit_tradition
 from aerona.services.integrity.untimely_keepings import keepings_told_as_timely, tell_keeping_out_of_time
@@ -766,6 +769,9 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "house_kin_of_a_standing_house": (kin_of_ended_houses, close_kin_of_ended_house),
     "wound_dealt_before_death": (wounds_dealt_after_death, wound_at_its_death),
     "muster_not_a_war": (musters_filed_as_wars, file_muster_as_its_own),
+    "worker_body_keeps_its_trade": (bodies_without_their_trades, dissolve_tradeless_body),
+    "realm_group_of_a_standing_realm": (groups_of_ended_realms, dissolve_with_its_realm),
+    "veterans_association_keeps_its_veterans": (associations_without_veterans, lapse_association),
     "star_lit_by_its_kind": (stars_lit_astray, light_star_by_its_kind),
     "remembrance_names_its_past": (remembrances_forgetting, remember_what_it_tells),
     "star_clock_follows_its_age": (clocks_past_their_age, wind_clock_to_age),

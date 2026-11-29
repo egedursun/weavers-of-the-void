@@ -13,7 +13,7 @@ from aerona.engine.labour.founding import maybe_found
 from aerona.engine.labour.hirers import hirer_of, own_side
 from aerona.engine.labour.legacy import apply_legacy
 from aerona.engine.labour.spread import spread_from
-from aerona.engine.primitives.standing import ended_ids
+from aerona.engine.primitives.standing import ended_ids, still_standing
 
 SETTLED_STATUSES = frozenset({ContractStatus.AGREED})
 
@@ -37,10 +37,12 @@ async def tend_labour(ctx: TickContext) -> LabourTally:
     await apply_legacy(ctx)
     await ensure_rows(ctx)
     standing = select(WorkerBodyRow).where(WorkerBodyRow.faction_node_id.not_in(ended_ids())).order_by(WorkerBodyRow.faction_node_id)
-    bodies = list(await ctx.session.scalars(standing))
-    for body in bodies:
+    bodies = []
+    for body in list(await ctx.session.scalars(standing)):
         await tend_body(ctx, body, tally)
-        await tend_works(ctx, body, tally)
+        if await still_standing(ctx.session, body.faction_node_id):
+            bodies.append(body)
+            await tend_works(ctx, body, tally)
     contracts = await ctx.session.scalars(select(LabourContractRow).where(LabourContractRow.status == ContractStatus.AGREED).order_by(LabourContractRow.id))
     for contract in list(contracts):
         await tend_contract(ctx, contract, tally)

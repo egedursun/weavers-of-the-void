@@ -224,21 +224,31 @@ async def injury_year(ctx: TickContext, incident_id: int | None, bearer_id: int)
 MEMBER_SEVERITY = 3
 
 
+async def tell_wound(ctx: TickContext, row: InjuryRow, key: str, bearer_id: int, facts: dict[str, FactInput], *, after: int | None) -> int:
+    told = await record(ctx, key, roles={IncidentRole.SUBJECT: bearer_id}, facts=facts, cause=after if after is not None else row.incident_id)
+    if after is None:
+        year = await ctx.session.scalar(select(IncidentRow.year).where(IncidentRow.id == told.incident_id))
+        if year is not None:
+            row.year = int(year)
+    return told.incident_id
+
+
 async def body_plan_harm(ctx: TickContext, bearer: Bearer, body: BodyRow, hit: Hit, row: InjuryRow, *, rng_key: str) -> None:
+    told: int | None = None
     if hit.kind is InjuryKind.DISLOCATION:
         row.function_loss = ctx.rules.injuries.dislocation_disable
     if hit.kind is InjuryKind.INTERNAL_BLEEDING:
         row.visible = not ctx.rng(seed_of("hidden", rng_key)).chance(ctx.rules.injuries.internal_bleed_hidden_pct)
     if INJURIES[hit.kind].noted:
-        await record(ctx, "body.injured", roles={IncidentRole.SUBJECT: bearer.id}, facts={"injury": hit.kind, "part": hit.part.key, "severity": hit.severity})
+        told = await tell_wound(ctx, row, "body.injured", bearer.id, {"injury": hit.kind, "part": hit.part.key, "severity": hit.severity}, after=told)
     if hit.part.paralyses and ctx.rng(seed_of("spine", rng_key)).chance(ctx.rules.body.spine_paralysis_pct):
         row.function_loss = PERCENT
-        await record(ctx, "body.paralysed", roles={IncidentRole.SUBJECT: bearer.id}, facts={"severity": hit.severity})
+        told = await tell_wound(ctx, row, "body.paralysed", bearer.id, {"severity": hit.severity}, after=told)
         await gain_condition(ctx, bearer, ConditionKind.PARALYSIS, row.cause_kind, severity=hit.severity, part=hit.part.key, source_node_id=row.cause_node_id)
     if hit.damage_type is DamageType.ASPHYXIA:
-        await record(ctx, "body.asphyxiated", roles={IncidentRole.SUBJECT: bearer.id}, facts={"severity": hit.severity})
+        told = await tell_wound(ctx, row, "body.asphyxiated", bearer.id, {"severity": hit.severity}, after=told)
     if anatomy_for(body).colonial and hit.part.shared and hit.severity >= MEMBER_SEVERITY:
-        await record(ctx, "body.member_lost", roles={IncidentRole.SUBJECT: bearer.id}, facts={"severity": hit.severity, "vitality": body.vital})
+        await tell_wound(ctx, row, "body.member_lost", bearer.id, {"severity": hit.severity, "vitality": body.vital}, after=told)
 
 
 BLINDING = injuries_where(lambda spec: spec.blinding)

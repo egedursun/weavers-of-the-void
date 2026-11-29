@@ -19,6 +19,7 @@ from aerona.domain.enums.polity import LegitimacyBasis
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.context import TickContext
+from aerona.engine.factions.realm_ends import dissolve_with_realm
 from aerona.engine.lore.civics import polity_allows
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.enactment import propose
@@ -40,6 +41,7 @@ TEN = 10
 @dataclass
 class EstateTally:
     founded: int = 0
+    ended_with_realm: int = 0
     granted: int = 0
     revoked: int = 0
     rents: int = 0
@@ -178,6 +180,9 @@ async def tend_estates(ctx: TickContext, tally: EstateTally) -> None:
     table = ctx.rules.estates
     book = await RealmBook.load(ctx.session)
     estates = await estates_by_class(ctx)
+    for estate in list(estates.values()):
+        if await dissolve_with_realm(ctx, estate.faction_entity_id, estate.polity_entity_id):
+            tally.ended_with_realm += 1
     for realm in book.realms.values():
         if held(realm.entity.id) or not realm.members:
             continue

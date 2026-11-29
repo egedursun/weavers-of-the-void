@@ -15,6 +15,7 @@ from aerona.db.tables.culture import LegendProfileRow, RumourRow, TraditionProfi
 from aerona.db.tables.cycles import GiftRow, IndentureRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.estates import EstateProfileRow, MovementProfileRow
 from aerona.db.tables.evolution import TraitHistoryRow
 from aerona.db.tables.faith import CultHoldingRow
 from aerona.db.tables.finance import CreditProfileRow, EconomicIndicatorRow
@@ -158,6 +159,22 @@ async def sleep_customs_of_groups(session: AsyncSession, since: int) -> int:
     )
 
 
+async def groups_of_ended_realms(session: AsyncSession, before: int) -> list[str]:
+    found = []
+    realm = aliased(EntityRow)
+    for profile in (EstateProfileRow, MovementProfileRow):
+        kept = await session.scalar(
+            select(func.count())
+            .select_from(profile)
+            .join(EntityRow, EntityRow.id == profile.faction_entity_id)
+            .join(realm, realm.id == profile.polity_entity_id)
+            .where(EntityRow.status == EntityStatus.CANON, realm.status.in_(sorted(ENDED_STATUSES)), realm.end_epoch < before)
+        )
+        if kept:
+            found.append(f"{profile.__tablename__}: {kept}")
+    return found
+
+
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
     rows = await session.execute(
         select(StateChangeRow.table_name, StateChangeRow.phase, func.count())
@@ -194,6 +211,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         twins = await twin_happenings(session)
         retold = await tales_told_twice(session, start)
         group_sleep = await sleep_customs_of_groups(session, start)
+        orphaned_groups = await groups_of_ended_realms(session, start + EPOCHS)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -211,6 +229,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "twin happenings": twins,
         "tales told twice": retold,
         "sleep customs of groups": group_sleep,
+        "groups of ended realms": orphaned_groups,
     }
     assert found == {
         "empty": [],
@@ -226,4 +245,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "twin happenings": [],
         "tales told twice": [],
         "sleep customs of groups": 0,
+        "groups of ended realms": [],
     }

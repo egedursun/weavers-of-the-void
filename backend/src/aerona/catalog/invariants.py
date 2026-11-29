@@ -914,6 +914,27 @@ TYPED: tuple[InvariantSpec, ...] = (
         "a muster filed as a war of its own becomes a ceremony, its guests members and its host the leader",
     ),
     InvariantSpec(
+        "worker_body_keeps_its_trade",
+        "worker_bodies",
+        "a workers' body stands only while its trades keep enough workers in its town",
+        Remedy.REPAIR,
+        "a body whose trades have left its town dissolves",
+    ),
+    InvariantSpec(
+        "veterans_association_keeps_its_veterans",
+        "faction_profiles",
+        "a veterans' association stands only while its town keeps enough veterans",
+        Remedy.REPAIR,
+        "an association whose veterans have passed lapses",
+    ),
+    InvariantSpec(
+        "realm_group_of_a_standing_realm",
+        "estate_profiles",
+        "an estate or a movement of a realm stands only while its realm stands",
+        Remedy.REPAIR,
+        "an estate or a movement whose realm has ended dissolves",
+    ),
+    InvariantSpec(
         "wound_dealt_before_death",
         "injuries",
         "a wound of one who has ended is dealt no later than the epoch they ended in",

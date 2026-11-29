@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.war_w52 import VETERAN_GRANTS, VETERAN_ROLES
 from aerona.db.tables.demography import CohortRow
@@ -30,7 +31,7 @@ from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.queries import connect
-from aerona.engine.primitives.records import RecordSpec, open_record
+from aerona.engine.primitives.records import RecordSpec, open_record, retire_in
 from aerona.engine.recording.record import FactInput, record
 from aerona.engine.services.community_relations import change_relation
 from aerona.engine.services.war import every_side, realms_of_side
@@ -44,6 +45,7 @@ class VeteranTally:
     pensions_paid: int = 0
     unpaid: int = 0
     associations: int = 0
+    lapsed: int = 0
 
 
 async def veterans_in(ctx: TickContext, towns: list[int]) -> int:
@@ -206,6 +208,37 @@ async def band_veterans(ctx: TickContext, tally: VeteranTally) -> None:
         await record(ctx, "veterans.association", roles={IncidentRole.ACTOR: town.id, IncidentRole.PRODUCT: faction.id}, place=town.id)
 
 
+async def associations_standing(session: AsyncSession) -> list[tuple[EntityRow, int]]:
+    rows = await session.execute(
+        select(EntityRow, FactionProfileRow.home_entity_id)
+        .join(FactionProfileRow, FactionProfileRow.faction_entity_id == EntityRow.id)
+        .where(FactionProfileRow.kind == FactionKind.VETERANS, EntityRow.status == EntityStatus.CANON, FactionProfileRow.home_entity_id.is_not(None))
+        .order_by(EntityRow.id)
+    )
+    return [(faction, home) for faction, home in rows if home is not None]
+
+
+async def veterans_at(session: AsyncSession, town_id: int) -> int:
+    found = await session.scalar(
+        select(func.coalesce(func.sum(CohortRow.count), 0)).where(CohortRow.community_entity_id == town_id, CohortRow.condition == CohortCondition.VETERAN)
+    )
+    return int(found or 0)
+
+
+async def lapse_associations(ctx: TickContext, tally: VeteranTally) -> None:
+    for faction, town_id in await associations_standing(ctx.session):
+        if held(faction.id):
+            continue
+        left = await veterans_at(ctx.session, town_id)
+        if left >= ctx.rules.veterans.association_lapse_below:
+            continue
+        await retire_in(ctx, faction, "its veterans had passed, and the association lapsed", close_bonds=True)
+        tally.lapsed += 1
+        await record(
+            ctx, "veterans.association_lapsed", roles={IncidentRole.SUBJECT: faction.id, IncidentRole.PLACE: town_id}, facts={"veterans": left}, place=town_id
+        )
+
+
 async def bitter_veterans(ctx: TickContext, tally: VeteranTally) -> None:
     table = ctx.rules.veterans
     unpaid = select(VeteranGrantRow).where(VeteranGrantRow.kind == VeteranGrant.NONE, VeteranGrantRow.epoch >= ctx.epoch - table.pension_years)
@@ -221,6 +254,7 @@ async def keep_veterans(ctx: TickContext, tally: VeteranTally) -> None:
     await grant_after_wars(ctx, tally)
     await pay_pensions(ctx, tally)
     await bitter_veterans(ctx, tally)
+    await lapse_associations(ctx, tally)
     await band_veterans(ctx, tally)
     await ctx.session.flush()
 

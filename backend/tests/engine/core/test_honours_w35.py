@@ -10,13 +10,15 @@ from aerona.db.tables.demography import CohortRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.honours import NamedUnitRow, UnitHonourRow, VeteranGrantRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.military import ArmyUnitRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.warfare import ArmyRow, WarRow, WarSideRow
+from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import ItemClass, ItemDeed
 from aerona.domain.enums.demography import AgeBand, CohortCondition, SexKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.honours import UnitHonourKind, VeteranGrant
 from aerona.domain.enums.military import UnitKind
@@ -203,3 +205,35 @@ async def test_a_realm_that_ended_two_wars_rewards_its_veterans_once(session: As
     await keep_veterans(await at(session, 2), tally)
     grants = list(await session.scalars(select(VeteranGrantRow).where(VeteranGrantRow.polity_entity_id == realm.id)))
     assert len(grants) == 1 and tally.granted == 1
+
+
+async def test_an_association_whose_veterans_have_passed_lapses_while_a_held_one_stands(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Fadingguard", world, world.regions[0])
+    cohort = CohortRow(
+        community_entity_id=town.id,
+        age_band=AgeBand.ADULT,
+        sex_kind=SexKind.BEGETTER,
+        social_class=SocialClass.WARRIOR,
+        condition=CohortCondition.VETERAN,
+        count=60,
+    )
+    session.add(cohort)
+    await session.flush()
+    tally = VeteranTally()
+    await keep_veterans(await at(session, 2, veterans={"association_from": 30}), tally)
+    association = await session.scalar(select(FactionProfileRow).where(FactionProfileRow.kind == FactionKind.VETERANS))
+    assert association is not None and tally.associations == 1
+    band = await session.get(EntityRow, association.faction_entity_id)
+    assert band is not None
+    cohort.count = 2
+    await session.flush()
+    token = HELD_SCOPE.set(HeldScope(None, frozenset({band.id})))
+    try:
+        await keep_veterans(await at(session, 3), tally)
+    finally:
+        HELD_SCOPE.reset(token)
+    assert band.status is EntityStatus.CANON and tally.lapsed == 0
+    await keep_veterans(await at(session, 4), tally)
+    assert band.status is not EntityStatus.CANON and tally.lapsed == 1 and tally.associations == 1
+    told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind == "veterans.association_lapsed")))
+    assert told == ["veterans.association_lapsed"]

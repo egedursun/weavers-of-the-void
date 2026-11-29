@@ -365,6 +365,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CIVILIZATION,
     ),
     IncidentKindSpec(
+        "faction.ended_with_realm",
+        G.PEOPLES,
+        "With the end of {authority}, {subject} dissolved.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.AUTHORITY)),
+        facts=(),
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
         "faction.exposed",
         G.PEOPLES,
         "It came out that {accused} had tried to {deed}.",

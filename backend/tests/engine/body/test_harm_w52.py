@@ -4,9 +4,13 @@ from aerona.catalog.kinds.harm import HARM_CAUSES, HARM_DEATHS
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.domain.enums.body import DamageType, HarmCause, InjuryKind
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause
+from aerona.domain.models.calendar import epoch_end_year
+from aerona.domain.models.moment import Moment
 from aerona.engine.body.hits import Harm
 from aerona.engine.lifecycle.wounds import apply_hits
+from aerona.engine.recording.record import record
 from tests.engine.society.factories import Realm, context, mortal
 
 
@@ -40,3 +44,23 @@ async def test_a_part_already_wholly_lost_takes_no_new_wound(realm: Realm) -> No
     await apply_hits(ctx, victim, smothering, lethal=False)
     parts = list(await realm.session.scalars(select(InjuryRow.part).where(InjuryRow.bearer_node_id == victim.id)))
     assert sorted(parts) == sorted(row.part for row in first.injuries)
+
+
+async def test_a_wound_and_the_lines_told_of_it_share_one_year_after_its_cause(realm: Realm) -> None:
+    ctx = context(realm.session)
+    victim = await mortal(realm, "Late Breath")
+    dealt = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch) - ctx.rules.time.years_per_epoch + 2
+    cause = await record(ctx, "body.harmed", roles={IncidentRole.SUBJECT: victim.id}, facts={"cause": HarmCause.DISASTER, "wounds": 1}, at_moment=Moment(dealt))
+    smothering = Harm(SMOTHERING_DAMAGE, HarmCause.DISASTER, "smothered by a fall of earth", damage_type=DamageType.ASPHYXIA, incident_id=cause.incident_id)
+    struck = await apply_hits(ctx, victim, smothering, lethal=False)
+    await realm.session.flush()
+    years = {row.year for row in struck.injuries if row.year is not None}
+    told = set(await realm.session.scalars(select(IncidentRow.year).where(IncidentRow.kind == "body.asphyxiated")))
+    lines = {
+        year
+        for row in struck.injuries
+        for year in await realm.session.scalars(
+            select(IncidentRow.year).where(IncidentRow.kind.in_(("body.asphyxiated", "body.injured")), IncidentRow.year == row.year)
+        )
+    }
+    assert told <= years and lines == years and min(years) >= dealt

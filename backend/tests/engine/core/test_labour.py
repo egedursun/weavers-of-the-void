@@ -8,9 +8,10 @@ from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.labour import LabourContractRow, LabourDisputeRow, WorkerBodyRow
 from aerona.db.tables.society import CommunitySocietyRow
+from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.economy import WorkshopKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.labour import ContractStatus, DisputeAct, DisputeOutcome, LabourDemand, LegalStanding, WorkerBodyForm
 from aerona.domain.enums.modifier import IncidentRole
@@ -245,3 +246,26 @@ async def test_a_body_never_bargains_with_a_hirer_who_heads_it(session: AsyncSes
     await session.flush()
     await bargain_round(ctx, body, LabourTally())
     assert await session.scalar(select(LabourContractRow).where(LabourContractRow.body_node_id == body.faction_node_id)) is None
+
+
+async def test_a_body_whose_trade_left_its_town_dissolves_while_a_held_one_stands(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "dissolve")
+    town = await works_town(session, world)
+    body = await found_body(ctx, town, [CRAFT], WorkerBodyForm.CRAFT_UNION)
+    tally = LabourTally()
+    await tend_body(ctx, body, tally)
+    faction = await session.get(EntityRow, body.faction_node_id)
+    assert faction is not None and faction.status is EntityStatus.CANON and tally.dissolved == 0
+    labour = await session.get(LabourRow, (town.id, CRAFT))
+    assert labour is not None
+    labour.workers = ctx.rules.labour.dissolve_below_workers - 1
+    token = HELD_SCOPE.set(HeldScope(None, frozenset({faction.id})))
+    try:
+        await tend_body(ctx, body, tally)
+    finally:
+        HELD_SCOPE.reset(token)
+    assert faction.status is EntityStatus.CANON and tally.dissolved == 0
+    await tend_body(ctx, body, tally)
+    assert faction.status is not EntityStatus.CANON and tally.dissolved == 1
+    told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind == "labour.body_dissolved")))
+    assert told == ["labour.body_dissolved"]

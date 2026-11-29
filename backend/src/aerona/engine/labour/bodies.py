@@ -24,6 +24,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.records import retire_in
 from aerona.engine.recording.record import record
 
 BODY_KINDS = having(FACTION_KIND_TRAITS, FactionKindTrait.BODY_KINDS)
@@ -42,6 +43,7 @@ class Parties:
 @dataclass
 class LabourTally:
     founded: int = 0
+    dissolved: int = 0
     banned: int = 0
     prosecuted: int = 0
     agreed: int = 0
@@ -180,6 +182,21 @@ async def discontent(session: AsyncSession, community_id: int) -> int:
     return clamp_int(round_half_up(PERCENT - content), 0, PERCENT)
 
 
+async def dissolve(ctx: TickContext, body: WorkerBodyRow, home: EntityRow, workers: int, tally: LabourTally) -> None:
+    faction = await ctx.session.get(EntityRow, body.faction_node_id)
+    if faction is None:
+        return
+    await retire_in(ctx, faction, "its trades left the town, and the workers' body dissolved", close_bonds=True)
+    tally.dissolved += 1
+    await record(
+        ctx,
+        "labour.body_dissolved",
+        roles={IncidentRole.SUBJECT: faction.id, IncidentRole.PLACE: home.id},
+        facts={"workers": workers},
+        place=home.id,
+    )
+
+
 async def tend_body(ctx: TickContext, body: WorkerBodyRow, tally: LabourTally) -> None:
     home = await home_of(ctx.session, body)
     if home is None or held(body.faction_node_id) or held(home.id):
@@ -198,6 +215,9 @@ async def tend_body(ctx: TickContext, body: WorkerBodyRow, tally: LabourTally) -
                 place=home.id,
             )
     workers = await trade_workers(ctx.session, home.id, trades_of(body))
+    if workers < ctx.rules.labour.dissolve_below_workers:
+        await dissolve(ctx, body, home, workers, tally)
+        return
     coverage = PERCENT if body.standing is LegalStanding.COMPULSORY else STANDING_COVERAGE_PCT[body.standing] + (body.solidarity - SOLIDARITY_REST) // 2
     if "members" not in locked:
         body.members = round_half_up(workers * clamp_int(coverage, 0, PERCENT) / PERCENT)

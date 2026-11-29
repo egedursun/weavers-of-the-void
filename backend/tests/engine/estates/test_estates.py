@@ -5,8 +5,9 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import EstatePrivilegeRow, EstateProfileRow, MovementProfileRow, MovementSupportRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
+from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import EstatePrivilege, FactionKind, FactionRank, MovementCause
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.enums.society import SocialClass
@@ -89,3 +90,34 @@ async def test_guild_members_rank_by_their_craft(realm: Realm) -> None:
     await rank_members(ctx, guild, tally)
     member = await realm.session.get(FactionMembershipRow, (guild.id, smith.id))
     assert member is not None and member.rank is FactionRank.NOVICE and tally.promoted == 1
+
+
+async def test_the_estates_and_movements_of_an_ended_realm_dissolve_with_it_unless_held(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(estates={"found_share": 0, "found_pct": 100}))
+    town = await settlement(realm, "Fallmarrow")
+    ruler = await mortal(realm, "Vey", location_id=town.id)
+    polity = await realm_with(realm, town, ruler)
+    await tend_estates(ctx, EstateTally())
+    estates = list(await realm.session.scalars(select(EstateProfileRow).where(EstateProfileRow.polity_entity_id == polity.id)))
+    assert len(estates) >= 2
+    movement = await make(realm.session, "the Fallmarrow movement", EntityType.FACTION, FactionStats(), world_id=realm.world.id)
+    realm.session.add(
+        MovementProfileRow(faction_entity_id=movement.id, cause=MovementCause.LEARNING, polity_entity_id=polity.id, support=10, founded_epoch=1, locked=[])
+    )
+    polity.status, polity.end_epoch = EntityStatus.DESTROYED, 1
+    await realm.session.flush()
+    kept = estates[0].faction_entity_id
+    tally = EstateTally()
+    token = HELD_SCOPE.set(HeldScope(None, frozenset({kept})))
+    try:
+        await tend_estates(ctx, tally)
+    finally:
+        HELD_SCOPE.reset(token)
+    bodies = {row.faction_entity_id: await realm.session.get(EntityRow, row.faction_entity_id) for row in estates}
+    statuses = {faction: body.status for faction, body in bodies.items() if body is not None}
+    assert statuses[kept] is EntityStatus.CANON
+    assert all(status is not EntityStatus.CANON for faction, status in statuses.items() if faction != kept)
+    assert tally.ended_with_realm == len(estates) - 1
+    moved = MovementTally()
+    await tend_movements(ctx, moved)
+    assert movement.status is not EntityStatus.CANON and moved.ended_with_realm == 1
