@@ -181,7 +181,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "{actor} overcame {opponent} in the battle between {subject[0]} and {subject[1]}; the help {opponent} gave {victim} failed.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.OPPONENT), RoleSpec(R.SUBJECT, many=True), RoleSpec(R.VICTIM)),
         place=PlaceRule.WHEN_KNOWN,
-        clock=ProcessClock.PHASE,
+        clock=ProcessClock.ROUNDS,
         chronicle_kind=K.CHALLENGE,
     ),
     IncidentKindSpec(
@@ -191,7 +191,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.BENEFICIARY)),
         facts=(FactSpec("deed", FactValue.NAME),),
         place=PlaceRule.WHEN_KNOWN,
-        clock=ProcessClock.PHASE,
+        clock=ProcessClock.ROUNDS,
         chronicle_kind=K.CHALLENGE,
     ),
     *per_value(

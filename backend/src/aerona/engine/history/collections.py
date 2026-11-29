@@ -252,7 +252,10 @@ async def own_name(ctx: TickContext, kind: CollectionKind, incident: IncidentRow
             .order_by(EntityRow.id)
             .limit(1)
         )
-        return f"{spoken(kind).capitalize()} of {sickness}" if sickness is not None else None
+        if sickness is None:
+            return None
+        named = spoken(kind)
+        return sickness if named.lower() in sickness.lower().split() else f"{named.capitalize()} of {sickness}"
     if kind not in NAMED_BY_FACT:
         return None
     named = await ctx.session.scalar(

@@ -25,6 +25,7 @@ from aerona.engine.divine import control
 from aerona.engine.divine.battles import honour, prepare, withdraw
 from aerona.engine.divine.wounds import heal_wounds, inflict
 from aerona.engine.military.battle import Side, divine_hand, make_stacks
+from aerona.engine.recording.record import kind_of
 from aerona.rules.registry import Rules
 from aerona.tools.mortal.registry import SPIRIT_TOOLS
 from tests.engine.divine.pantheon import foreign, god, worship
@@ -174,3 +175,8 @@ async def test_a_battle_not_given_takes_no_divine_hand_and_returns_its_cost(real
     withdraw(ctx, plan)
     told = await realm.session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "divine.battle_hand"))
     assert war.essence == 50 and told is None
+
+
+def test_a_god_s_deeds_in_a_battle_are_told_at_the_battle_s_own_precision() -> None:
+    battle = kind_of("war.battle.great_victory").clock
+    assert {kind_of(key).clock for key in ("divine.battle_hand", "divine.battle_contest")} == {battle}
