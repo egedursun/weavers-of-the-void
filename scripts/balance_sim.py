@@ -6,6 +6,11 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from alembic import command
+from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import InstrumentedAttribute
+
 from aerona.db import tables
 from aerona.db.base import Base
 from aerona.db.migrations import build_config
@@ -55,6 +60,7 @@ from aerona.db.tables.restoration import RestorationRow
 from aerona.db.tables.rule_override import RuleOverrideRow
 from aerona.db.tables.sea_waves import SeaWaveRow
 from aerona.db.tables.securities import IssuedSecurityRow, SecurityHoldingRow
+from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.society import CommunityRelationRow
 from aerona.db.tables.space_weather import WorldFieldRow
 from aerona.db.tables.speech import SpeechRow
@@ -71,10 +77,6 @@ from aerona.engine.pipeline import simulate
 from aerona.engine.primitives.stats import base_stat
 from aerona.rules.registry import Rules
 from aerona.rules.snapshot import apply_overrides
-from alembic import command
-from sqlalchemy import ColumnElement, func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute
 from tests.engine.integration.factories import seed_rich_cosmos
 
 assert tables
@@ -94,23 +96,14 @@ class Band:
 
 def load_bands() -> list[Band]:
     data = json.loads(BANDS.read_text(encoding="utf-8"))
-    return [
-        Band(item["metric"], item["low"], item["high"], item["meaning"])
-        for item in data["bands"]
-    ]
+    return [Band(item["metric"], item["low"], item["high"], item["meaning"]) for item in data["bands"]]
 
 
-async def count(
-    session: AsyncSession, model: type[Base], *where: ColumnElement[bool]
-) -> int:
-    return int(
-        await session.scalar(select(func.count()).select_from(model).where(*where)) or 0
-    )
+async def count(session: AsyncSession, model: type[Base], *where: ColumnElement[bool]) -> int:
+    return int(await session.scalar(select(func.count()).select_from(model).where(*where)) or 0)
 
 
-async def mean(
-    session: AsyncSession, column: InstrumentedAttribute[int], otherwise: float = 0.0
-) -> float:
+async def mean(session: AsyncSession, column: InstrumentedAttribute[int], otherwise: float = 0.0) -> float:
     found = await session.scalar(select(func.avg(column)))
     return float(found) if found is not None else otherwise
 
@@ -143,14 +136,11 @@ async def family_measures(session: AsyncSession, epochs: int) -> dict[str, float
     groups = await count(session, YouthGroupRow)
     plants = await count(session, PlantAnatomyRow)
     return {
-        "population_policies_per_polity": await count(session, PopulationPolicyRow)
-        / max(1, polities),
+        "population_policies_per_polity": await count(session, PopulationPolicyRow) / max(1, polities),
         "outlet_mean_trust": await mean(session, MediaOutletRow.trust, 50.0),
         "shops_per_town": await count(session, ShopRow) / max(1, towns),
         "failed_works_share_pct": share(
-            await count(
-                session, PublicWorksRow, PublicWorksRow.status == WorksStatus.FAILED
-            ),
+            await count(session, PublicWorksRow, PublicWorksRow.status == WorksStatus.FAILED),
             await count(session, PublicWorksRow),
         ),
         "household_mean_servants": await mean(session, HouseholdRow.servants),
@@ -159,14 +149,11 @@ async def family_measures(session: AsyncSession, epochs: int) -> dict[str, float
             await count(session, FolkClassRow, FolkClassRow.misclassified.is_(True)),
             await count(session, FolkClassRow),
         ),
-        "restraint_customs_per_people": await count(session, RestraintCustomRow)
-        / max(1, peoples),
+        "restraint_customs_per_people": await count(session, RestraintCustomRow) / max(1, peoples),
         "pedagogies_per_people": await count(session, PedagogyRow) / max(1, peoples),
         "endowments_per_town": await count(session, EndowmentRow) / max(1, towns),
-        "youth_group_mean_size": await count(session, YouthGroupMemberRow)
-        / max(1, groups),
-        "death_work_roles_per_people": await count(session, DeathWorkRow)
-        / max(1, peoples),
+        "youth_group_mean_size": await count(session, YouthGroupMemberRow) / max(1, groups),
+        "death_work_roles_per_people": await count(session, DeathWorkRow) / max(1, peoples),
         "speeches_per_epoch": await count(session, SpeechRow) / max(1, epochs),
         "world_mean_surface_dose": await mean(session, WorldFieldRow.surface_dose),
         "coast_mean_silting": await mean(session, CoastRow.harbour_silting),
@@ -177,12 +164,9 @@ async def family_measures(session: AsyncSession, epochs: int) -> dict[str, float
         ),
         "plant_parts_per_plant": await count(session, PlantPartRow) / max(1, plants),
         "fossil_beds_per_region": await count(session, FossilBedRow) / max(1, regions),
-        "weather_works_per_region": await count(session, WeatherWorkRow)
-        / max(1, regions),
+        "weather_works_per_region": await count(session, WeatherWorkRow) / max(1, regions),
         "professions_exposed_share_pct": share(
-            await count(
-                session, ProfessionOfValueRow, ProfessionOfValueRow.exposed.is_(True)
-            ),
+            await count(session, ProfessionOfValueRow, ProfessionOfValueRow.exposed.is_(True)),
             await count(session, ProfessionOfValueRow),
         ),
     }
@@ -207,8 +191,7 @@ async def order_measures(session: AsyncSession, epochs: int) -> dict[str, float]
     )
     per_epoch = max(1, epochs)
     return {
-        "economic_orders_per_polity": await count(session, EconomicOrderRow)
-        / max(1, polities),
+        "economic_orders_per_polity": await count(session, EconomicOrderRow) / max(1, polities),
         "governed_share_of_factions_pct": share(
             await count(
                 session,
@@ -222,33 +205,24 @@ async def order_measures(session: AsyncSession, epochs: int) -> dict[str, float]
             ),
             factions,
         ),
-        "cartels_per_market": await count(session, CartelRow)
-        / max(1, await count(session, MarketStructureRow)),
+        "cartels_per_market": await count(session, CartelRow) / max(1, await count(session, MarketStructureRow)),
         "labour_disputes_per_epoch": await count(session, LabourDisputeRow) / per_epoch,
-        "monetary_authorities_per_polity": await count(session, MonetaryAuthorityRow)
-        / max(1, polities),
-        "holdings_per_security": await count(session, SecurityHoldingRow)
-        / max(1, await count(session, IssuedSecurityRow)),
+        "monetary_authorities_per_polity": await count(session, MonetaryAuthorityRow) / max(1, polities),
+        "holdings_per_security": await count(session, SecurityHoldingRow) / max(1, await count(session, IssuedSecurityRow)),
         "leagues_per_polity": await count(session, PolityLeagueRow) / max(1, polities),
         "conurbations_per_town": await count(session, ConurbationRow) / max(1, towns),
         "protected_regions_share_pct": share(
-            await count(
-                session, ProtectedAreaRow, ProtectedAreaRow.lifted_epoch.is_(None)
-            ),
+            await count(session, ProtectedAreaRow, ProtectedAreaRow.lifted_epoch.is_(None)),
             regions,
         ),
         "departures_per_epoch": await count(session, DepartureRow) / per_epoch,
         "referendums_per_epoch": await count(session, ReferendumRow) / per_epoch,
         "reckonings_per_epoch": await count(session, ReckoningRow) / per_epoch,
-        "leader_cults_per_polity": await count(session, LeaderCultRow)
-        / max(1, polities),
+        "leader_cults_per_polity": await count(session, LeaderCultRow) / max(1, polities),
         "restorations_per_epoch": await count(session, RestorationRow) / per_epoch,
-        "occupation_regimes_per_epoch": await count(session, OccupationRegimeRow)
-        / per_epoch,
-        "mass_weapons_per_polity": await count(session, MassWeaponRow)
-        / max(1, polities),
-        "interworld_campaigns_per_epoch": await count(session, InterworldCampaignRow)
-        / per_epoch,
+        "occupation_regimes_per_epoch": await count(session, OccupationRegimeRow) / per_epoch,
+        "mass_weapons_per_polity": await count(session, MassWeaponRow) / max(1, polities),
+        "interworld_campaigns_per_epoch": await count(session, InterworldCampaignRow) / per_epoch,
         "kin_dynamics_per_house": await count(session, KinDynamicRow) / max(1, houses),
         "moods_per_town": await count(
             session,
@@ -265,22 +239,14 @@ async def order_measures(session: AsyncSession, epochs: int) -> dict[str, float]
             await count(session, InterpretationRow),
         ),
         "robbed_graves_share_pct": share(
-            await count(
-                session, GraveGoodsRow, GraveGoodsRow.robbed_epoch.is_not(None)
-            ),
+            await count(session, GraveGoodsRow, GraveGoodsRow.robbed_epoch.is_not(None)),
             await count(session, GraveGoodsRow),
         ),
-        "agentless_conditions_per_hundred_mortals": 100
-        * await count(session, ConditionRow, ConditionRow.kind_id.is_not(None))
-        / max(1, mortals),
-        "fertility_means_per_people": await count(session, FertilityMeansRow)
-        / max(1, peoples),
-        "honours_held_per_hundred_mortals": 100
-        * await count(session, HonourHeldRow, HonourHeldRow.revoked_epoch.is_(None))
-        / max(1, mortals),
+        "agentless_conditions_per_hundred_mortals": 100 * await count(session, ConditionRow, ConditionRow.kind_id.is_not(None)) / max(1, mortals),
+        "fertility_means_per_people": await count(session, FertilityMeansRow) / max(1, peoples),
+        "honours_held_per_hundred_mortals": 100 * await count(session, HonourHeldRow, HonourHeldRow.revoked_epoch.is_(None)) / max(1, mortals),
         "sea_waves_per_epoch": await count(session, SeaWaveRow) / per_epoch,
-        "creature_groups_per_region": await count(session, CreatureGroupRow)
-        / max(1, regions),
+        "creature_groups_per_region": await count(session, CreatureGroupRow) / max(1, regions),
         "conceptions_per_faith": await count(
             session,
             DivineConceptionRow,
@@ -319,20 +285,10 @@ async def measure(
 ) -> dict[str, float]:
     async with database.read() as session:
         wars = int(await session.scalar(select(func.count()).select_from(WarRow)) or 0)
-        mortals = list(
-            await session.scalars(
-                select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL)
-            )
-        )
-        dead = [
-            row
-            for row in mortals
-            if row.status is EntityStatus.DEAD and base_stat(row, "age") is not None
-        ]
+        mortals = list(await session.scalars(select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL)))
+        dead = [row for row in mortals if row.status is EntityStatus.DEAD and base_stat(row, "age") is not None]
         living = [row for row in mortals if row.status is EntityStatus.CANON]
-        maimed = set(
-            await session.scalars(select(InjuryRow.bearer_node_id).where(marked()))
-        )
+        maimed = set(await session.scalars(select(InjuryRow.bearer_node_id).where(marked())))
         communities = int(
             await session.scalar(
                 select(func.count())
@@ -345,35 +301,28 @@ async def measure(
             or 0
         )
         relations = list(await session.scalars(select(CommunityRelationRow.value)))
-        cosmos = await session.get(CosmosRow, 1)
-        families = await family_measures(session, epochs) | await order_measures(
-            session, epochs
+        towns = list(
+            await session.execute(
+                select(SettlementProfileRow.crime, SettlementProfileRow.public_order)
+                .join(EntityRow, EntityRow.id == SettlementProfileRow.settlement_entity_id)
+                .where(EntityRow.status == EntityStatus.CANON)
+            )
         )
+        cosmos = await session.get(CosmosRow, 1)
+        families = await family_measures(session, epochs) | await order_measures(session, epochs)
     return families | {
         "wars_per_epoch": wars / max(1, epochs),
-        "mean_age_at_death": sum(base_stat(row, "age") or 0 for row in dead) / len(dead)
-        if dead
-        else 0.0,
-        "maimed_share_pct": 100
-        * sum(1 for row in living if row.id in maimed)
-        / max(1, len(living)),
-        "community_growth_per_epoch_pct": 100
-        * (communities - settled_communities)
-        / max(1, settled_communities)
-        / max(1, settled_epochs),
-        "hostile_pair_share_pct": 100
-        * sum(1 for value in relations if value <= HOSTILE_BELOW)
-        / max(1, len(relations)),
-        "doom_per_epoch": (
-            (cosmos.doom_clock if cosmos is not None else 0) - start_doom
-        )
-        / max(1, epochs),
+        "mean_age_at_death": sum(base_stat(row, "age") or 0 for row in dead) / len(dead) if dead else 0.0,
+        "maimed_share_pct": 100 * sum(1 for row in living if row.id in maimed) / max(1, len(living)),
+        "community_growth_per_epoch_pct": 100 * (communities - settled_communities) / max(1, settled_communities) / max(1, settled_epochs),
+        "town_crime_mean": sum(crime for crime, _ in towns) / max(1, len(towns)),
+        "town_order_mean": sum(order for _, order in towns) / max(1, len(towns)),
+        "hostile_pair_share_pct": 100 * sum(1 for value in relations if value <= HOSTILE_BELOW) / max(1, len(relations)),
+        "doom_per_epoch": ((cosmos.doom_clock if cosmos is not None else 0) - start_doom) / max(1, epochs),
     }
 
 
-async def run(
-    epochs: int, overrides: dict[str, float] | None = None
-) -> dict[str, float]:
+async def run(epochs: int, overrides: dict[str, float] | None = None) -> dict[str, float]:
     with tempfile.TemporaryDirectory() as folder:
         url = f"sqlite+aiosqlite:///{folder}/balance.db"
         database = Database(url)
@@ -385,25 +334,18 @@ async def run(
                 await seed_rich_cosmos(session)
                 for name, value in sorted((overrides or {}).items()):
                     namespace, key = name.split(".", 1)
-                    session.add(
-                        RuleOverrideRow(namespace=namespace, key=key, value=value)
-                    )
+                    session.add(RuleOverrideRow(namespace=namespace, key=key, value=value))
                 cosmos = await session.get(CosmosRow, 1)
                 start_doom = cosmos.doom_clock if cosmos is not None else 0
             settled = epochs // 2
             rules = apply_overrides(
                 Rules(),
-                {
-                    tuple(name.split(".", 1)): value
-                    for name, value in (overrides or {}).items()
-                },
+                {tuple(name.split(".", 1)): value for name, value in (overrides or {}).items()},
             )
             await simulate(database, settled, rules=rules)
             settled_communities = await community_count(database)
             await simulate(database, epochs - settled, rules=rules)
-            return await measure(
-                database, epochs, start_doom, settled_communities, epochs - settled
-            )
+            return await measure(database, epochs, start_doom, settled_communities, epochs - settled)
         finally:
             await database.dispose()
 

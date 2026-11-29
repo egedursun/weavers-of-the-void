@@ -102,6 +102,7 @@ class Scene:
     skills: dict[int, dict[str, int]] = field(default_factory=dict)
     hungry: set[int] = field(default_factory=set)
     grieving: set[int] = field(default_factory=set)
+    told: set[tuple[int, int, InteractionKind]] = field(default_factory=set)
     war: bool = False
     met: set[tuple[int, int]] = field(default_factory=set)
     norms: dict[int, Norms] = field(default_factory=dict)
@@ -574,7 +575,8 @@ async def interact(scene: Scene, actor: int, target: int, kind: InteractionKind,
         effect = EFFECTS.get(kind)
         if effect is not None:
             await effect(scene, actor, target)
-        if kind in NOTABLE_INTERACTIONS:
+        if kind in NOTABLE_INTERACTIONS and (actor, target, kind) not in scene.told:
+            scene.told.add((actor, target, kind))
             await record(
                 ctx, "social.interaction", roles={IncidentRole.ACTOR: actor, IncidentRole.TARGET: target}, facts={"interaction": kind}, place=scene.place_id
             )

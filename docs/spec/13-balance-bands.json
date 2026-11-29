@@ -325,6 +325,18 @@
       "low": 0,
       "high": 1,
       "meaning": "each faith holds one conception of the divine"
+    },
+    {
+      "metric": "town_crime_mean",
+      "low": 10,
+      "high": 65,
+      "meaning": "towns keep some crime but do not all slide to lawlessness: robber bands strike by their strength and share their raids among the towns of their land, and a watch counts by how many keep it for each thousand people"
+    },
+    {
+      "metric": "town_order_mean",
+      "low": 25,
+      "high": 90,
+      "meaning": "public order holds in most towns, so taxes reach the treasury and towns can pay for their works, walls and watch"
     }
   ],
   "record_bands": {

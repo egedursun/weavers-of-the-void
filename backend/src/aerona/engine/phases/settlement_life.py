@@ -45,6 +45,7 @@ from aerona.engine.settlement.life import (
     retier,
     sanitation,
     stir_unrest,
+    towns_by_region,
     urban_drift,
     warded,
     wear,
@@ -219,7 +220,8 @@ async def settlement_life(ctx: TickContext) -> None:
     statutes = await LawBook.load(ctx.session)
     weather = await EnvironmentBook.load(ctx.session, ctx.rules, ctx.epoch, atlas)
     ctx.count("camps_backfilled", await backfill_camps(ctx))
-    for settlement in unheld(await canon(ctx.session, [EntityType.SETTLEMENT])):
+    prey = towns_by_region(atlas, settlements := await canon(ctx.session, [EntityType.SETTLEMENT]))
+    for settlement in unheld(settlements):
         town = await town_of(ctx, settlement, knowledge)
         region = atlas.top_region(settlement.id)
         ground = await ctx.session.get(RegionEnvironmentRow, region) if region is not None else None
@@ -240,7 +242,7 @@ async def settlement_life(ctx: TickContext) -> None:
         ctx.count("quarters", await keep_quarters(ctx, town))
         justice = max(community.justice_values(settlement.id), default=0) / JUSTICE_FULL
         bands = await bandits_near(ctx, atlas, town)
-        pressure = band_pressure(ctx.rules, atlas, town, bands)
+        pressure = band_pressure(ctx.rules, atlas, town, bands, prey)
         await keep_order(ctx, town, justice=justice, bands=bands, hierarchy=values.get(ValueAxis.HIERARCHY, 0), pressure=pressure)
         ctx.count("punished", 1 if await punish(ctx, town, statutes) else 0)
         festival = festivals_and_alms(ctx, town, society)

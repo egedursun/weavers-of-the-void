@@ -1,6 +1,9 @@
+import pytest
 from sqlalchemy import select
 
+from aerona.catalog.relations import INTERACTIONS, NOTABLE_INTERACTIONS
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import ThoughtRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.db.tables.warfare import CaptiveRow
@@ -14,9 +17,10 @@ from aerona.engine.mortal.kinship import marry
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.stats import stat
+from aerona.engine.relations import interactions
 from aerona.engine.relations.book import ensure_relation
 from aerona.engine.relations.contests import STAKES, Bout, best_kind
-from aerona.engine.relations.interactions import EFFECTS, load_scene
+from aerona.engine.relations.interactions import EFFECTS, SocialTally, interact, load_scene
 from tests.engine.society.factories import Realm, context, make, mortal, settlement, son, tuned
 
 K = InteractionKind
@@ -81,3 +85,20 @@ async def test_contest_stakes_move_wealth_free_captives_and_swell_a_gods_cult(re
     await connect(realm.session, cult.id, god.id, BondKind.WORSHIPS, 1)
     await STAKES[ContestStake.DIVINE_FAVOUR](ctx, Bout(kind, ContestStake.DIVINE_FAVOUR, winner, loser), winner, loser)
     assert (stat(cult, "followers") or 0) > 100
+
+
+async def test_one_pair_sharing_the_same_notable_moment_twice_in_a_scene_is_told_once(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Hollin")
+    host, guest = await mortal(realm, "Sela", location_id=town.id), await mortal(realm, "Tor", location_id=town.id)
+    scene = await load_scene(ctx, town.id, [host, guest])
+
+    async def always(*_: object) -> bool:
+        return True
+
+    monkeypatch.setattr(interactions, "lands", always)
+    notable = next(kind for kind in sorted(NOTABLE_INTERACTIONS) if not INTERACTIONS[kind].romantic and kind not in EFFECTS)
+    for _ in range(2):
+        await interact(scene, host.id, guest.id, notable, rng=ctx.rng("twice"), tally=SocialTally())
+    told = list(await realm.session.scalars(select(IncidentRow.id).where(IncidentRow.kind == "social.interaction")))
+    assert len(told) == 1

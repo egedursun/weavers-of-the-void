@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import select
 
 from aerona.catalog.life.museums import GARDEN_WILD, PIECE_OF_CLASS, PIECE_PRESTIGE
@@ -8,8 +9,10 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.garden import GardenKind
 from aerona.domain.enums.museum import HoardKind, PieceKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
-from aerona.domain.models.entity_stats import PolityStats
-from aerona.engine.museums.hoards import loot, return_trophies, weigh
+from aerona.domain.models.entity_stats import ArtworkStats, PolityStats
+from aerona.engine.museums import hoards
+from aerona.engine.museums.hoards import HoardTally, gather, loot, return_trophies, weigh
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, chronicle_keys, context, make, settlement
 
@@ -45,3 +48,20 @@ async def test_war_carries_treasures_to_a_trophy_hall_and_peace_returns_them(rea
     assert hall.prestige == RULES.museums.trophy_prestige + RULES.museums.prestige_per_piece
     assert "collection.trophy_taken" in await chronicle_keys(realm.session)
     assert await return_trophies(ctx, sacker.id, victim.id) == 2
+
+
+async def test_a_treasure_offered_twice_in_one_gathering_is_taken_once(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    keeper = await settlement(realm, "Twice Shown")
+    treasure = await make(realm.session, "Shown Twice", EntityType.ARTWORK, ArtworkStats(), world_id=realm.world.id, location_id=keeper.id)
+    hoard = MuseumCollectionRow(keeper_entity_id=keeper.id, kind=HoardKind.CABINET, founded_epoch=1, locked=[])
+    realm.session.add(hoard)
+    await realm.session.flush()
+
+    async def twice(*_: object) -> list[tuple[int | None, int | None, PieceKind]]:
+        return [(treasure.id, None, PieceKind.ART), (treasure.id, None, PieceKind.ARTIFACT)]
+
+    monkeypatch.setattr(hoards, "offered", twice)
+    tally = HoardTally()
+    await gather(context(realm.session, RULES), await RegionAtlas.load(realm.session), hoard, tally)
+    pieces = list(await realm.session.scalars(select(MuseumPieceRow.item_entity_id).where(MuseumPieceRow.collection_id == hoard.id)))
+    assert pieces == [treasure.id] and tally.gathered == 1

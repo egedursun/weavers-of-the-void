@@ -1,4 +1,5 @@
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -584,9 +585,18 @@ async def bandits_near(ctx: TickContext, atlas: RegionAtlas, town: Town) -> list
     return [band for band in found if atlas.top_region(band.id) in near]
 
 
-def band_pressure(rules: Rules, atlas: RegionAtlas, town: Town, bands: list[EntityRow]) -> float:
+def towns_by_region(atlas: RegionAtlas, towns: Iterable[EntityRow]) -> Counter[int | None]:
+    return Counter(atlas.top_region(town.id) for town in towns)
+
+
+def band_pressure(rules: Rules, atlas: RegionAtlas, town: Town, bands: list[EntityRow], prey: Mapping[int | None, int]) -> float:
     home = atlas.top_region(town.entity.id)
-    return sum(1.0 if atlas.top_region(band.id) == home else rules.crime.neighbour_band_pct / PERCENT for band in bands)
+    pressure = 0.0
+    for band in bands:
+        land = atlas.top_region(band.id)
+        reach = 1.0 if land == home else rules.crime.neighbour_band_pct / PERCENT
+        pressure += stat_or(band, "strength", rules.society.default_stat) / PERCENT * reach / max(1, prey.get(land, 0))
+    return pressure
 
 
 async def keep_order(ctx: TickContext, town: Town, *, justice: float, bands: list[EntityRow], hierarchy: int, pressure: float) -> None:
@@ -597,13 +607,14 @@ async def keep_order(ctx: TickContext, town: Town, *, justice: float, bands: lis
     soldiers = profile.militia + ((stat(garrison, "size") or 0) if garrison is not None else 0)
     effects = town.effects(ctx.rules)
     urban = town.urban
-    policing = soldiers / PERCENT * table.policing_per_100 + effects.policing + urban.covered(UrbanService.WATCH) * ctx.rules.prevention.watch_policing
+    watched = soldiers * PER_MILLE / max(1, stat_or(town.entity, "population", 0))
+    policing = watched * table.policing_per_mille + effects.policing + urban.covered(UrbanService.WATCH) * ctx.rules.prevention.watch_policing
     wealth = stat(town.entity, "prosperity") or 0
     rule = await scale_here(ctx, town.entity.id, DivineScale.ORDER)
     if "public_order" not in profile.locked:
         charter = ctx.rules.urban.charter_order if profile.charter_entity_id is not None else 0
         office_seat = effects.order + rule * ctx.rules.dominion.order_per_step
-        profile.public_order = clamp_int(table.order_base + soldiers / PERCENT * table.order_per_100 + charter + office_seat - profile.crime / HALF, 0, PERCENT)
+        profile.public_order = clamp_int(table.order_base + watched * table.order_per_mille + charter + office_seat - profile.crime / HALF, 0, PERCENT)
     if "crime" not in profile.locked:
         crime = (
             (PERCENT - wealth) * table.poverty_pct / PERCENT

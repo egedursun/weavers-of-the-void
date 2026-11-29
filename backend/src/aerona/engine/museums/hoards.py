@@ -161,6 +161,8 @@ async def gather(ctx: TickContext, atlas: RegionAtlas, hoard: MuseumCollectionRo
                 collection_id=hoard.id, kind=kind, item_entity_id=item_id, fossil_bed_id=bed_id, polity_entity_id=polity, acquired_epoch=ctx.epoch, locked=[]
             )
         )
+        taken_items.update({item_id} - {None})
+        taken_beds.update({bed_id} - {None})
         tally.gathered += 1
     await ctx.session.flush()
 

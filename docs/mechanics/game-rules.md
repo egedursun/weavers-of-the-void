@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,740 |
+| Rules | 20,742 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -24,7 +24,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Fate and chronicle](#g-fate-and-chronicle) (221)
    - [Environment and seasons](#g-environment-and-seasons) (2,038)
    - [Exploration](#g-exploration) (175)
-   - [War and diplomacy](#g-war-and-diplomacy) (1,852)
+   - [War and diplomacy](#g-war-and-diplomacy) (1,853)
    - [Minds, values and memory](#g-minds-values-and-memory) (1,078)
    - [Reputation](#g-reputation) (226)
    - [Population and growth](#g-population-and-growth) (537)
@@ -34,7 +34,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Religion and language](#g-religion-and-language) (809)
    - [Realms, law and treaties](#g-realms-law-and-treaties) (867)
    - [Civilization](#g-civilization) (1,235)
-   - [Economy](#g-economy) (1,079)
+   - [Economy](#g-economy) (1,080)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
    - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (248)
@@ -113,7 +113,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Fate and chronicle](#g-fate-and-chronicle) | 11 | 221 |
 | [Environment and seasons](#g-environment-and-seasons) | 67 | 2,038 |
 | [Exploration](#g-exploration) | 6 | 175 |
-| [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,852 |
+| [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,853 |
 | [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,078 |
 | [Reputation](#g-reputation) | 11 | 226 |
 | [Population and growth](#g-population-and-growth) | 39 | 537 |
@@ -123,7 +123,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Religion and language](#g-religion-and-language) | 56 | 809 |
 | [Realms, law and treaties](#g-realms-law-and-treaties) | 67 | 867 |
 | [Civilization](#g-civilization) | 75 | 1,235 |
-| [Economy](#g-economy) | 45 | 1,079 |
+| [Economy](#g-economy) | 45 | 1,080 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
 | [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 248 |
@@ -3708,7 +3708,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### War and diplomacy
 
-1,852 rules in 103 topics: council of worlds, dispatches, envoys, signals, eras, programmes, thermoregulation, senses, communication, battle depth, army depth, scale, historiography, designs, spy depth, mole hunts, defections, forensics, war conduct, asabiyya, reproduction systems, nomadism, slave markets, armament, vehicles, integrity, unit types, cuisine, order of battle, supply network, culmination, theatres, lanchester, age of sail, engagement, statecraft, casualties, navigation instruments, unit honours, veterans, field diplomacy, campaigns, core rules, crisis, diplomacy, military units, logistics, attrition, morale, terrain effects, weather battle effects, tactics, battle terrain, battle weather, tactic matchups, battle magic, levies, campaign depth, war finance, siege depth, captive depth, seafaring, son military, leagues, departures, referendums, reckoning, leader cults, restoration, mass weapons, interworld, crews, captives, deepened, campaign, armies, siege, sack, war grounds, siegecraft, naval, duels, captivity, war aims, occupation, war weariness, peace, vendetta, espionage, incitement, factions, intrigue, mercenaries, banditry, limits, mortal tools, society, son relations, trade, wonders, world effects, world engine, world war strength.
+1,853 rules in 103 topics: council of worlds, dispatches, envoys, signals, eras, programmes, thermoregulation, senses, communication, battle depth, army depth, scale, historiography, designs, spy depth, mole hunts, defections, forensics, war conduct, asabiyya, reproduction systems, nomadism, slave markets, armament, vehicles, integrity, unit types, cuisine, order of battle, supply network, culmination, theatres, lanchester, age of sail, engagement, statecraft, casualties, navigation instruments, unit honours, veterans, field diplomacy, campaigns, core rules, crisis, diplomacy, military units, logistics, attrition, morale, terrain effects, weather battle effects, tactics, battle terrain, battle weather, tactic matchups, battle magic, levies, campaign depth, war finance, siege depth, captive depth, seafaring, son military, leagues, departures, referendums, reckoning, leader cults, restoration, mass weapons, interworld, crews, captives, deepened, campaign, armies, siege, sack, war grounds, siegecraft, naval, duels, captivity, war aims, occupation, war weariness, peace, vendetta, espionage, incitement, factions, intrigue, mercenaries, banditry, limits, mortal tools, society, son relations, trade, wonders, world effects, world engine, world war strength.
 
 #### Council of worlds
 
@@ -4457,6 +4457,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-veterans-title_cost"></a>Coin raising a veteran into a lesser title costs the treasury | 20 | 0 to 100 | — |
 | <a id="r-veterans-tax_exemption_cost"></a>Coin each tax-free veteran costs the treasury in lost revenue once | 2 | 0 to 100 | — |
 | <a id="r-veterans-association_from"></a>Veterans of a town from which they band into an association | 30 | 0 to 100,000 | Veterans after war: realms grant their veterans land in a colony on the frontier or pensions from the treasury, unpaid pensions breed grievance, and veterans band into associations that press for their due and back their old commanders |
+| <a id="r-veterans-association_lapse_below"></a>Veterans a town must keep for its association to stand; below this it lapses | 5 | 0 to 100,000 | — |
 | <a id="r-veterans-office_loyalty"></a>Relation each town of a realm gains with it when it raises a veteran into an office | 12 | 0 to 100 | — |
 | <a id="r-veterans-office_cost"></a>Coin a realm spends to place one veteran in an office | 40 | 0 to 10,000 | — |
 
@@ -14290,7 +14291,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Economy
 
-1,079 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
+1,080 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
 
 #### Grounds
 
@@ -15291,6 +15292,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-labour-banned_body_prosecution_pct"></a>Chance in an epoch that a banned worker body is prosecuted (%) | 20% | 0% to 100% | Organised labour: worker bodies with members, dues and funds, contracts that set wages and conditions, strikes, lockouts and cooperatives |
 | <a id="r-labour-found_chance_pct"></a>Chance in an epoch that the bitter workers of a trade found a worker body (%) | 8% | 0% to 100% | — |
 | <a id="r-labour-found_min_workers"></a>Workers a trade must hold in a town before they found a worker body | 80 | 1 to 1,000,000 | — |
+| <a id="r-labour-dissolve_below_workers"></a>Workers a body's trades must keep in its town; below this the body dissolves | 20 | 0 to 1,000,000 | — |
 | <a id="r-labour-strike_pay"></a>Coin a worker body's fund pays each worker out in an epoch | 1 | 0 to 100 | — |
 | <a id="r-labour-wage_per_strength"></a>How far wages move from the customary for each hundred points of difference in strength (%) | 50 | 0 to 200 | Organised labour: worker bodies with members, dues and funds, contracts that set wages and conditions, strikes, lockouts and cooperatives |
 | <a id="r-labour-dispute_gap"></a>Strength a hirer must hold over a worker body before the body takes to a dispute rather than agree | 15 | 0 to 100 | — |
@@ -19927,11 +19929,11 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-crime-disorder_pct"></a>Crime from a lack of order (%) | 30% | 0% to 300% | — |
 | <a id="r-crime-bandit_crime"></a>Crime added by each bandit or rebel band in the land of a settlement | 10 | 0 to 100 | — |
 | <a id="r-crime-neighbour_band_pct"></a>Share of a band's crime it brings to a settlement in a neighbouring land (%) | 30% | 0% to 100% | — |
-| <a id="r-crime-policing_per_100"></a>Crime suppressed per hundred militia or garrison soldiers | 3 | 0 to 100 | — |
+| <a id="r-crime-policing_per_mille"></a>Crime suppressed for each militia or garrison soldier per thousand people of the settlement | 3 | 0 to 100 | — |
 | <a id="r-crime-citadel_policing"></a>Crime suppressed by a citadel district per level | 8 | 0 to 100 | — |
 | <a id="r-crime-justice_pct"></a>Crime suppressed by just laws at full justice (%) | 20% | 0% to 300% | — |
 | <a id="r-crime-order_base"></a>Order of a settlement with no policing | 50 | 0 to 100 | — |
-| <a id="r-crime-order_per_100"></a>Order per hundred militia or garrison soldiers | 4 | 0 to 100 | — |
+| <a id="r-crime-order_per_mille"></a>Order for each militia or garrison soldier per thousand people of the settlement | 4 | 0 to 100 | — |
 | <a id="r-crime-prosperity_loss"></a>Prosperity lost per epoch at the worst crime | 5 | 0 to 100 | — |
 | <a id="r-crime-bandit_feed_pct"></a>Strength a bandit band nearby gains from the worst crime (%) | 20% | 0% to 300% | Settlement tiers, districts, treasury, order, fire and sieges |
 | <a id="r-crime-punishment_chance"></a>A criminal of the settlement is punished in an epoch at the worst crime (%) | 20 | 0 to 100 | — |

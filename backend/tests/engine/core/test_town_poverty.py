@@ -11,9 +11,9 @@ from aerona.domain.models.entity_stats import FactionStats, PeopleStats, Structu
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.manual import manual_context
-from aerona.engine.primitives.stats import set_stats
+from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.settlement.book import town_of
-from aerona.engine.settlement.life import band_pressure, collect_taxes, keep_order, prestige
+from aerona.engine.settlement.life import band_pressure, collect_taxes, keep_order, prestige, towns_by_region
 from tests.engine.core.factories import CoreWorld, entity, settlement
 
 
@@ -43,8 +43,25 @@ async def test_a_band_preys_hardest_on_its_own_land_and_only_in_part_on_its_neig
     ctx = await manual_context(session, "bands")
     town = await town_of(ctx, town_row, await KnowledgeMap.load(session))
     atlas = await RegionAtlas.load(session)
-    pressure = band_pressure(ctx.rules, atlas, town, [near, far])
-    assert pressure == 1 + ctx.rules.crime.neighbour_band_pct / 100 and pressure < 2
+    prey = towns_by_region(atlas, [town_row])
+    pressure = band_pressure(ctx.rules, atlas, town, [near, far], prey)
+    might = stat_or(near, "strength", ctx.rules.society.default_stat) / 100
+    assert pressure == might * (1 + ctx.rules.crime.neighbour_band_pct / 100) and pressure < 2
+
+
+async def test_a_band_shares_its_raids_among_the_towns_of_its_land_and_strikes_by_its_strength(session: AsyncSession, world: CoreWorld) -> None:
+    towns = [await settlement(session, name, world, world.regions[0]) for name in ("Firstford", "Secondford", "Thirdford")]
+    weak = await entity(session, "Few Robbers", EntityType.FACTION, FactionStats(strength=20), world_id=world.world.id, location_id=world.regions[0].id)
+    strong = await entity(session, "Many Robbers", EntityType.FACTION, FactionStats(strength=80), world_id=world.world.id, location_id=world.regions[0].id)
+    for row in towns:
+        session.add(SettlementProfileRow(settlement_entity_id=row.id, size_tier=SizeTier.TOWN, locked=[]))
+    await session.flush()
+    ctx = await manual_context(session, "shared")
+    atlas = await RegionAtlas.load(session)
+    prey = towns_by_region(atlas, towns)
+    town = await town_of(ctx, towns[0], await KnowledgeMap.load(session))
+    assert band_pressure(ctx.rules, atlas, town, [weak], prey) < band_pressure(ctx.rules, atlas, town, [strong], prey)
+    assert band_pressure(ctx.rules, atlas, town, [strong], prey) == 0.8 / len(towns)
 
 
 async def test_a_town_taxes_a_whole_epoch_of_years_and_the_people_that_draw_on_it(session: AsyncSession, world: CoreWorld) -> None:
