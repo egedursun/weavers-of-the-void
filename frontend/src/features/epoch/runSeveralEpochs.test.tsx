@@ -77,6 +77,9 @@ describe('run several epochs', () => {
     await expect
       .element(screen.getByText('Run several epochs'))
       .toBeInTheDocument()
+    await expect
+      .element(screen.getByText('A whole number from 2 to 100.'))
+      .toBeInTheDocument()
     for (const count of [3, 5, 10])
       await expect
         .element(screen.getByRole('radio', { name: `${count} epochs` }))

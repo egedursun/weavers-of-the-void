@@ -20,7 +20,9 @@ import {
   epochCount,
 } from './epochRun'
 
-const RANGE_TEXT = `a whole number from ${FEWEST_EPOCHS_IN_A_RUN} to ${MOST_EPOCHS_IN_A_RUN}`
+const WHOLE_RANGE = `whole number from ${FEWEST_EPOCHS_IN_A_RUN} to ${MOST_EPOCHS_IN_A_RUN}`
+const RANGE_HINT = `A ${WHOLE_RANGE}.`
+const RANGE_REFUSAL = `Choose a ${WHOLE_RANGE}`
 
 type RunSeveralEpochsProps = {
   size?: 'sm' | 'default'
@@ -117,7 +119,7 @@ export function RunSeveralEpochs({
             tone={invalid ? 'destructive' : 'muted'}
             role={invalid ? 'alert' : undefined}
           >
-            {invalid ? `Choose ${RANGE_TEXT}.` : `Any ${RANGE_TEXT}.`}
+            {invalid ? `${RANGE_REFUSAL}.` : RANGE_HINT}
           </Text>
         </FieldTile>
         {halfEpoch !== null && (
@@ -128,7 +130,7 @@ export function RunSeveralEpochs({
         <Button
           act={run}
           disabled={count === null}
-          disabledReason={`Choose ${RANGE_TEXT}`}
+          disabledReason={RANGE_REFUSAL}
           onClick={start}
         >
           <FastForward />
