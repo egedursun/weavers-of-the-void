@@ -63,4 +63,5 @@ async def test_a_wound_and_the_lines_told_of_it_share_one_year_after_its_cause(r
             select(IncidentRow.year).where(IncidentRow.kind.in_(("body.asphyxiated", "body.injured")), IncidentRow.year == row.year)
         )
     }
-    assert told <= years and lines == years and min(years) >= dealt
+    assert told == years and lines == years and min(years) >= dealt
+

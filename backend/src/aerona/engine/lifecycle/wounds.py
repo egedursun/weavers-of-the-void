@@ -60,6 +60,7 @@ from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.records import retire_in
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.births import birth_year
+from aerona.engine.recording.moments import incident_moment
 from aerona.engine.recording.record import FactInput, RoleValue, record
 from aerona.engine.recording.scope import phase_moment
 
@@ -225,7 +226,8 @@ MEMBER_SEVERITY = 3
 
 
 async def tell_wound(ctx: TickContext, row: InjuryRow, key: str, bearer_id: int, facts: dict[str, FactInput], *, after: int | None) -> int:
-    told = await record(ctx, key, roles={IncidentRole.SUBJECT: bearer_id}, facts=facts, cause=after if after is not None else row.incident_id)
+    moment = await incident_moment(ctx.session, after) if after is not None else None
+    told = await record(ctx, key, roles={IncidentRole.SUBJECT: bearer_id}, facts=facts, cause=after if after is not None else row.incident_id, at_moment=moment)
     if after is None:
         year = await ctx.session.scalar(select(IncidentRow.year).where(IncidentRow.id == told.incident_id))
         if year is not None:
