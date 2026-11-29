@@ -1,3 +1,4 @@
+from aerona.core.errors import ValidationFailedError
 from aerona.domain.enums.epoch import EpochStepKind, EpochStepStatus
 from aerona.epoch.context import EpochContext
 from aerona.epoch.state import require_run
@@ -23,5 +24,6 @@ async def take_backup(ec: EpochContext) -> None:
         except Exception as error:
             ec.runtime.error(f"Backup could not be taken: {error}")
             await ec.mark(EpochStepKind.BACKUP, EpochStepStatus.FAILED, str(error))
+            raise ValidationFailedError(f"Epoch {ec.epoch} did not start: the backup before it could not be taken ({error}).") from error
     async with ec.database.write() as session:
         (await require_run(session, ec.epoch)).started = True

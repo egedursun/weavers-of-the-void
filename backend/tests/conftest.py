@@ -38,6 +38,7 @@ type OpenDatabase = Callable[[Path], Database]
 
 
 TOOL_RUNTIME_LOGGER = "aerona.tools.framework.runtime"
+ENGINE_STAGE_LOGGER = "aerona.epoch.engine_stage"
 
 
 class SwallowedFailures(logging.Handler):
@@ -82,6 +83,20 @@ def no_swallowed_tool_failures(request: pytest.FixtureRequest) -> Iterator[None]
         first = handler.records[0]
         assert first.exc_info is not None
         pytest.fail(f"a tool call crashed inside the runtime: {first.exc_info[0].__name__ if first.exc_info[0] else ''}: {first.exc_info[1]}")
+
+
+@pytest.fixture(autouse=True)
+def no_skipped_engine_steps(request: pytest.FixtureRequest) -> Iterator[None]:
+    handler = SwallowedFailures()
+    logger = logging.getLogger(ENGINE_STAGE_LOGGER)
+    logger.addHandler(handler)
+    try:
+        yield
+    finally:
+        logger.removeHandler(handler)
+    if handler.records and request.node.get_closest_marker("engine_step_failure_expected") is None:
+        first = handler.records[0]
+        pytest.fail(f"an engine step failed and the epoch skipped it: {first.getMessage()}: {first.exc_info[1] if first.exc_info else ''}")
 
 
 @pytest.fixture(autouse=True)

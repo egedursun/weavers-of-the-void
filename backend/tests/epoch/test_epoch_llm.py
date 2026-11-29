@@ -33,6 +33,10 @@ from tests.epoch.scripts import script_full_epoch
 JOB_WAIT_SECONDS = 120
 
 
+class SimulatedDeathError(BaseException):
+    pass
+
+
 class SimulatedCrashError(RuntimeError):
     pass
 
@@ -137,7 +141,7 @@ async def test_crash_between_verdict_and_chronicle_keeps_the_verdict_once(
     assert age is not None and age.narrative
 
 
-async def test_engine_crash_mid_tick_resumes_from_the_failed_phase(database: Database, world: AgentWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_an_engine_that_dies_mid_tick_resumes_from_the_failed_phase(database: Database, world: AgentWorld, monkeypatch: pytest.MonkeyPatch) -> None:
     failing_index = 3
     target = TICK_ORDER[failing_index]
     attempts: list[int] = []
@@ -145,14 +149,14 @@ async def test_engine_crash_mid_tick_resumes_from_the_failed_phase(database: Dat
     async def flaky(ctx: TickContext) -> None:
         attempts.append(1)
         if len(attempts) == 1:
-            raise SimulatedCrashError("engine")
+            raise SimulatedDeathError("engine")
         await target.run(ctx)
 
     phases = (*TICK_ORDER[:failing_index], Phase(target.name, flaky), *TICK_ORDER[failing_index + 1 :])
     monkeypatch.setattr(engine_tick_module, "TICK_ORDER", phases)
     runtime = AgentRuntime(database=database, model=FakeModel(enabled=False))
     orchestrator = EpochOrchestrator(runtime)
-    with pytest.raises(Exception, match="engine"):
+    with pytest.raises(SimulatedDeathError, match="engine"):
         await orchestrator.run()
     async with database.read() as session:
         done = int(await session.scalar(select(func.count()).select_from(EpochEnginePhaseRow).where(EpochEnginePhaseRow.epoch == 1)) or 0)

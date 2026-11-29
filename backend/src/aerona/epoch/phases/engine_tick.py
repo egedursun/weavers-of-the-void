@@ -15,7 +15,7 @@ from aerona.domain.enums.foreign_god import ForeignGodStatus
 from aerona.engine.context import TickEnvironment
 from aerona.engine.notes import fold_tick_lines, last_chronicle_id
 from aerona.engine.phase import Phase
-from aerona.engine.pipeline import TICK_ORDER, current_environment, warn_over_budget
+from aerona.engine.pipeline import ESSENTIAL_PHASES, TICK_ORDER, current_environment, warn_over_budget
 from aerona.epoch.context import EpochContext
 from aerona.epoch.engine_process import StageOrder, portable, stage_in_process
 from aerona.epoch.engine_stage import StageRun, engine_stage
@@ -46,6 +46,10 @@ async def run_engine_stage(
     await off_loop(ec.database, work, ENGINE_THREADS)
 
 
+def skippable(order: Sequence[Phase]) -> frozenset[str]:
+    return frozenset(phase.name for phase in order) - ESSENTIAL_PHASES
+
+
 async def engine_tick(ec: EpochContext, phases: Sequence[Phase] | None = None) -> None:
     async with ec.database.write() as session:
         run = await require_run(session, ec.epoch)
@@ -60,7 +64,8 @@ async def engine_tick(ec: EpochContext, phases: Sequence[Phase] | None = None) -
     await ec.enter_phase(EpochPhase.ENGINE)
     ec.publish(EventKind.ENGINE_STARTED, {})
     environment = await current_environment(ec.database, ec.runtime.publish, phase=EpochPhase.ENGINE)
-    await run_engine_stage(ec, EngineStage.TICK, phases if phases is not None else TICK_ORDER, environment)
+    order = tuple(phases if phases is not None else TICK_ORDER)
+    await run_engine_stage(ec, EngineStage.TICK, order, environment, skippable(order))
     over = warn_over_budget(environment)
     if over is not None:
         target = environment.rules.engine_budget.tick_target_seconds

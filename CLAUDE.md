@@ -53,6 +53,7 @@
    - Add a mechanical guard (a check script, a pre-commit gate, a warning turned into an error, a type rule) so the same defect cannot come back. Then look for its siblings, defects that share the cause, and close them too.
    - Every agent tool (each son and mortal tool) has a case in `backend/tests/tools/every_son_tool.py` or `every_mortal_tool.py`. That case reaches the tool's success path through the real tool runtime. `tests/tools/test_every_tool.py` fails when a tool has no case or when its case is rejected. A new tool is unfinished until its case passes.
    - A tool call that crashes inside the runtime fails every test where it happens. Only a test that crashes a tool on purpose may say so with `@pytest.mark.tool_failure_expected`.
+   - A player's epoch skips an engine step that breaks (its writes rolled back, the player told which step), so one rare bug never locks a world; the essential steps still stop the epoch. In tests the skip is a failure: any test in which an engine step is skipped fails, and only a test that breaks a step on purpose may say so with `@pytest.mark.engine_step_failure_expected`. An epoch whose backup could not be taken does not start.
    - Deprecated library APIs are never used. SQLAlchemy and our own deprecation warnings are errors in tests, mypy reports deprecated calls, and `scripts/check_deprecated_apis.py` scans the code.
 
 ## Enforcement

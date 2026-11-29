@@ -1,7 +1,9 @@
+import pytest
 from sqlalchemy import func, select
 
 from aerona.agents.ports import bus_publisher
 from aerona.agents.runtime import AgentRuntime
+from aerona.core.errors import ValidationFailedError
 from aerona.db.record_context import PHASE_FAMILY
 from aerona.db.repositories.cosmos import snapshot_rules
 from aerona.db.session import Database
@@ -11,9 +13,11 @@ from aerona.db.tables.epochs import EpochEnginePhaseRow, EpochRunRow, EpochStepR
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.domain.enums.epoch import EngineStage, EpochPhase, EpochStepKind, EpochStepStatus
 from aerona.domain.enums.world import FateMode
-from aerona.engine.context import phase_window
+from aerona.engine.context import TickContext, phase_window
+from aerona.engine.phase import Phase
 from aerona.epoch.eta import estimate
 from aerona.epoch.orchestrator import EpochOrchestrator
+from aerona.epoch.phases import engine_tick as engine_tick_module
 from aerona.epoch.ports import EpochHooks
 from aerona.epoch.resume import half_epoch
 from aerona.events.bus import EventBus
@@ -127,3 +131,36 @@ async def test_an_epoch_run_spreads_its_engine_steps_over_the_years_in_step_orde
         years = [year for year in await session.scalars(steps.order_by(IncidentRow.id)) if year is not None]
     assert years == sorted(years)
     assert len(set(years)) >= min(MIN_STEP_YEARS, engine.end - engine.start)
+
+
+@pytest.mark.engine_step_failure_expected
+async def test_a_broken_body_step_is_skipped_and_named_while_the_epoch_completes(
+    database: Database, bus: EventBus, world: AgentWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ran: list[int] = []
+
+    async def broken(ctx: TickContext) -> None:
+        raise RuntimeError("a step that always breaks")
+
+    async def sound(ctx: TickContext) -> None:
+        ran.append(ctx.epoch)
+
+    monkeypatch.setattr(engine_tick_module, "TICK_ORDER", (Phase("broken_step", broken), Phase("sound_step", sound)))
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False), publish=bus_publisher(bus))
+    report = await EpochOrchestrator(runtime).run()
+    assert report.epoch == 1 and await cosmos_epoch(database) == 2 and ran == [1]
+    errors = [event.payload.get("text", "") for event in bus.replay_after(0) if event.kind is EventKind.SYSTEM_ERROR]
+    assert any("broken_step" in str(text) for text in errors)
+
+
+async def test_an_epoch_without_its_backup_does_not_start(database: Database, world: AgentWorld) -> None:
+    async def failing(label: str) -> str:
+        raise OSError("no space left on the disk")
+
+    runtime = AgentRuntime(database=database, model=FakeModel(enabled=False))
+    with pytest.raises(ValidationFailedError):
+        await EpochOrchestrator(runtime, hooks=EpochHooks(backup=failing)).run()
+    assert await cosmos_epoch(database) == 1
+    async with database.read() as session:
+        run = await session.scalar(select(EpochRunRow).where(EpochRunRow.epoch == 1))
+    assert run is not None and not run.started
