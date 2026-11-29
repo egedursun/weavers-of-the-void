@@ -49,6 +49,10 @@ async def fixup_due(session: AsyncSession, key: str) -> bool:
     return not await born_current(session)
 
 
+async def layout_due(session: AsyncSession, key: str) -> bool:
+    return await session.get(AppliedFixupRow, key) is None
+
+
 async def marker(session: AsyncSession, key: str) -> AppliedFixupRow | None:
     return await session.get(AppliedFixupRow, marker_key(key))
 

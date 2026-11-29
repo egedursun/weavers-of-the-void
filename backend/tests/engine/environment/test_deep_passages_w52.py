@@ -1,6 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.couplings import DeepSealRow
 from aerona.db.tables.geology import DeepPassageRow, RegionStratumRow
 from aerona.db.tables.interconnect import IncidentRow
@@ -67,3 +68,23 @@ async def test_a_passage_already_open_between_two_ends_is_kept_and_never_doubled
         select(func.count()).select_from(DeepPassageRow).where(DeepPassageRow.first_stratum == U.CAVERN_UPPER, DeepPassageRow.second_stratum == U.CAVERN_UPPER)
     )
     assert total == 1
+
+
+async def test_a_universe_born_current_lays_its_natural_passages_once(session: AsyncSession) -> None:
+    world = await seed_core_world(session)
+    await surveyed(session, world)
+    await settle(session, BORN_CURRENT, {})
+    first, second = world.regions[0], world.regions[1]
+    for region in (first, second):
+        session.add(RegionStratumRow(region_entity_id=region.id, stratum=U.CAVERN_UPPER, volume=0, pressure=0, locked=[]))
+    await session.flush()
+    ctx = await manual_context(session, "test", tuned_rules(underground={"natural_level_pct": 100, "natural_opening_pct": 100}))
+    tally = DeepTally()
+    await lay_natural_passages(ctx, tally)
+    laid = await session.scalar(select(func.count()).select_from(DeepPassageRow).where(DeepPassageRow.origin == DeepPassageOrigin.NATURAL))
+    assert tally.passages >= 1 and laid == tally.passages
+    for row in list(await session.scalars(select(DeepPassageRow))):
+        await session.delete(row)
+    await session.flush()
+    await lay_natural_passages(ctx, DeepTally())
+    assert await session.scalar(select(func.count()).select_from(DeepPassageRow)) == 0

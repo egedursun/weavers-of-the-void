@@ -8,7 +8,7 @@ from sqlalchemy.orm import aliased
 from aerona.catalog.movement import FOOT_WAYS
 from aerona.catalog.strata import STRATA
 from aerona.constants.units import PERCENT
-from aerona.db.fixups import fixup_due
+from aerona.db.fixups import fixup_due, layout_due
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.biology import BiologyRow
 from aerona.db.tables.cosmos import AppliedFixupRow
@@ -177,7 +177,7 @@ def shallowest_dwelling(cells: dict[UndergroundStratum, RegionStratumRow]) -> Re
 
 
 async def lay_natural_passages(ctx: TickContext, tally: DeepTally) -> None:
-    if not await fixup_due(ctx.session, PASSAGES_FIXUP):
+    if not await layout_due(ctx.session, PASSAGES_FIXUP):
         return
     table = ctx.rules.underground
     atlas = await RegionAtlas.load(ctx.session)

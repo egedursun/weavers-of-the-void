@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.cosmography import BARRED_GALAXIES, SPIRAL_GALAXIES
 from aerona.constants.units import PERCENT
 from aerona.core.random import SeededRandom
-from aerona.db.fixups import fixup_due, marker
+from aerona.db.fixups import fixup_due, layout_due, marker
 from aerona.db.repositories.base import Repository
 from aerona.db.repositories.names import NameRepository
 from aerona.db.tables.celestial import StarRow, WorldRow
@@ -329,7 +329,7 @@ async def name_home_galaxy(session: AsyncSession) -> int:
 
 
 async def ensure_ladder(session: AsyncSession, rules: Rules) -> int:
-    if not await fixup_due(session, LADDER_FIXUP):
+    if not await layout_due(session, LADDER_FIXUP):
         return 0
     cosmos = await session.scalar(select(CosmosRow))
     if cosmos is None:

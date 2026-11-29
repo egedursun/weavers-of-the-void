@@ -1,5 +1,6 @@
 from sqlalchemy import func, select
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.session import Database
 from aerona.db.tables.cosmography import ClusterRow, DimensionRow, GalaxyRow
 from aerona.db.tables.sons import SonRow
@@ -112,3 +113,20 @@ async def test_a_son_below_the_gate_cannot_stir_a_galaxy(database: Database) -> 
     toolkit = await son_toolkit(database, son_id, action_points=10)
     assert not toolkit.runtime.has("stir_galaxy")
     await rejected(toolkit, "stir_galaxy", {"galaxy_id": galaxy, "kind": "starburst", "reason": "the stars should burn brighter"})
+
+
+async def test_a_universe_born_current_lays_its_dimension_group_and_home_galaxy_once(database: Database) -> None:
+    await seed_realm(database)
+    async with database.write() as session:
+        await settle(session, BORN_CURRENT, {})
+        await ensure_ladder(session, Rules())
+    assert (await count(database, DimensionRow), await count(database, ClusterRow), await count(database, GalaxyRow)) == (1, 1, 1)
+    async with database.write() as session:
+        await ensure_ladder(session, Rules())
+    assert (await count(database, DimensionRow), await count(database, ClusterRow), await count(database, GalaxyRow)) == (1, 1, 1)
+    async with database.write() as session:
+        for galaxy in list(await session.scalars(select(GalaxyRow))):
+            await session.delete(galaxy)
+    async with database.write() as session:
+        await ensure_ladder(session, Rules())
+    assert await count(database, GalaxyRow) == 0

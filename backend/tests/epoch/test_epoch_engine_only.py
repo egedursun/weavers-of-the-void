@@ -6,9 +6,12 @@ from sqlalchemy import func, select
 from aerona.agents.ports import bus_publisher
 from aerona.agents.runtime import AgentRuntime
 from aerona.core.errors import ValidationFailedError
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.record_context import PHASE_FAMILY
 from aerona.db.repositories.cosmos import snapshot_rules
 from aerona.db.session import Database
+from aerona.db.tables.celestial import StarRow
+from aerona.db.tables.cosmography import ClusterRow, DimensionRow, GalaxyRow
 from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.entities import CreationVerdictRow
 from aerona.db.tables.epochs import EpochEnginePhaseRow, EpochRunRow, EpochStepRow
@@ -225,3 +228,15 @@ async def test_a_run_outside_one_to_a_hundred_epochs_is_refused(database: Databa
     orchestrator = EpochOrchestrator(runtime, jobs=JobManager(database, EventBus()))
     with pytest.raises(ValidationFailedError):
         await orchestrator.submit(epochs)
+
+
+async def test_a_universe_born_current_has_its_heavens_after_its_first_epoch(database: Database, world: AgentWorld) -> None:
+    async with database.write() as session:
+        await settle(session, BORN_CURRENT, {})
+    await EpochOrchestrator(AgentRuntime(database=database, model=FakeModel(enabled=False))).run()
+    async with database.read() as session:
+        dimensions = int(await session.scalar(select(func.count()).select_from(DimensionRow)) or 0)
+        clusters = int(await session.scalar(select(func.count()).select_from(ClusterRow)) or 0)
+        galaxies = int(await session.scalar(select(func.count()).select_from(GalaxyRow)) or 0)
+        homeless = int(await session.scalar(select(func.count()).select_from(StarRow).where(StarRow.galaxy_id.is_(None))) or 0)
+    assert (dimensions, clusters, galaxies, homeless) == (1, 1, 1, 0)
