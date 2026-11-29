@@ -26,7 +26,7 @@ async def file_muster_as_its_own(session: AsyncSession, collection_id: int) -> N
     await session.execute(
         update(CollectionMemberRow)
         .where(CollectionMemberRow.collection_id == collection_id, CollectionMemberRow.role == CollectionRole.GUEST)
-        .values(role=RANKED_GUESTS[gathering.kind])
+        .values(role=RANKED_GUESTS.get(gathering.kind, CollectionRole.MEMBER))
     )
     await session.execute(
         update(CollectionMemberRow)

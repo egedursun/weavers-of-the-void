@@ -52,12 +52,22 @@ HOLDING_KIND = total(
         ),
         HoldingKind.LAND: Defined(
             "Land",
-            checked_by=("api.routers.faith.doctrine", "api.routers.map.holy_marks", "engine.faith.works.land_holders"),
+            checked_by=(
+                "api.routers.faith.doctrine",
+                "api.routers.map.holy_marks",
+                "engine.faith.control.set_holding",
+                "engine.faith.works.land_holders",
+                "engine.faith.works.release_lapsed",
+            ),
             used_by=("engine.faith.works.survey_holdings", "engine.faith.works.tithe_base", "services.player.faith.SetHolding"),
         ),
-        HoldingKind.RELIC: Defined("Relic", checked_by=(), used_by=("engine.faith.backfill.relic_bones", "engine.faith.works.canonise")),
+        HoldingKind.RELIC: Defined(
+            "Relic", checked_by=(), used_by=("catalog.life.faith.KEPT_WHEN_ENDED", "engine.faith.backfill.relic_bones", "engine.faith.works.canonise")
+        ),
         HoldingKind.HOLY_PLACE: Defined(
-            "Holy place", checked_by=("engine.faith.zealotry.holy_place",), used_by=("engine.dominion.sites.reveal", "engine.faith.works.survey_holdings")
+            "Holy place",
+            checked_by=("engine.faith.zealotry.holy_place",),
+            used_by=("catalog.life.faith.KEPT_WHEN_ENDED", "engine.dominion.sites.reveal", "engine.faith.works.survey_holdings"),
         ),
         HoldingKind.MONASTERY: Defined(
             "Monastery", checked_by=("engine.couplings.registers.silent_cults", "engine.faith.zealotry.monastery_keeps"), used_by=("engine.faith.works.spend",)

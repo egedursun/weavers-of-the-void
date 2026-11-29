@@ -324,6 +324,14 @@ STATECRAFT: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
     ),
     IncidentKindSpec(
+        "court.foretold_unheeded",
+        G.FAITH,
+        "{actor} read the signs for the court of {authority}, but no one heeded them.",
+        roles=(RoleSpec(R.ACTOR, frozenset({E.MORTAL})), RoleSpec(R.AUTHORITY)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=C.SEASON,
+    ),
+    IncidentKindSpec(
         "court.foretold",
         G.FAITH,
         "{actor} read the signs for the court of {authority}, and the realm's standing moved by {sway}.",

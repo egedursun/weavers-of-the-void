@@ -14,7 +14,8 @@ from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.statecraft import CourtPosition
 from aerona.domain.models.entity_stats import PolityStats
-from aerona.engine.polity.court import CourtTally, tend_courts
+from aerona.engine.polity.book import RealmBook
+from aerona.engine.polity.court import CourtTally, Seat, seer, tend_courts
 from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.society.factories import Realm, context, make, mortal, settlement, tuned
 
@@ -127,3 +128,17 @@ async def test_a_shining_court_draws_the_most_important_mortal_of_its_other_town
     await tend_courts(ctx, tally)
     assert tally.drawn == 1 and gifted.location_id == town.id and plain.location_id == second.id
     assert await realm.session.scalar(select(ChronicleRow).where(ChronicleRow.template_key == "affairs.court_talent")) is not None
+
+
+async def test_a_seer_with_no_renown_is_told_unheeded_and_not_as_moving_the_realm_by_nothing(realm: Realm) -> None:
+    ctx = context(realm.session, QUIET)
+    polity, town, ruler = await court_of(realm, "Ombel")
+    unknown = await courtier(realm, "Unknown Seer", town, ruler, wisdom=85)
+    realm.session.add(MortalProfileRow(entity_id=unknown.id, renown=0, locked=[]))
+    await realm.session.flush()
+    book = await RealmBook.load(realm.session)
+    held_realm = book.realms[polity.id]
+    await seer(ctx, Seat(held_realm, ruler, unknown))
+    await realm.session.flush()
+    told = list(await realm.session.scalars(select(ChronicleRow.text).where(ChronicleRow.template_key.like("court.foretold%"))))
+    assert told == [f"Unknown Seer read the signs for the court of {polity.name}, but no one heeded them."]

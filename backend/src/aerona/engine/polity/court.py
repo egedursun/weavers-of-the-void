@@ -217,9 +217,9 @@ async def seer(ctx: TickContext, seat: Seat) -> None:
         seat.realm.profile.legitimacy = clamp_int(seat.realm.profile.legitimacy + sway, 0, PERCENT)
     await record(
         ctx,
-        "court.foretold",
+        "court.foretold" if sway > 0 else "court.foretold_unheeded",
         roles={IncidentRole.ACTOR: seat.holder.id, IncidentRole.AUTHORITY: seat.realm.entity.id},
-        facts={"sway": sway},
+        facts={"sway": sway} if sway > 0 else {},
         place=seat.realm.profile.capital_entity_id,
     )
 

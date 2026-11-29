@@ -671,7 +671,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         )
         for ending, template in (
             ("natural", "{victim} died at the age of {age}."),
-            ("natural_aged", "{victim} died {years} years after their birth, at a bodily age of {age}."),
+            ("natural_aged", "{victim} died {years:year|years} after their birth, at a bodily age of {age}."),
             ("cause", "{victim} died; the cause was {manner}."),
             ("slain", "{victim} was killed by {actor}; the cause was {manner}."),
         )

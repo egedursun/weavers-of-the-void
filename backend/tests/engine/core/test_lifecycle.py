@@ -41,6 +41,7 @@ HEIR_WANTED = 20
 RULER_LIFESPAN = 80
 
 
+
 async def test_single_death_path_records_fate_killer_and_heir(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
     town = await settlement(session, "Brookhold", world, world.regions[1])
     king = await mortal(session, "Hadric", world, town.id, age=60)
@@ -280,3 +281,4 @@ async def test_the_heir_of_a_ruler_far_past_their_years_is_of_their_line_and_you
     assert not late.child and late.age < room
     early = heir_age(ctx.rules, young, HEIR_WANTED, RULER_LIFESPAN)
     assert early.child and early.age < room
+

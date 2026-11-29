@@ -412,6 +412,7 @@ ENTITY_FLAG = total(
                 "engine.phases.migration.migrate",
                 "engine.phases.travel._found_colony",
                 "engine.phases.warfare._record",
+                "engine.polity.houses.kin_of_line",
                 "engine.services.war.raise_army",
             ),
         ),

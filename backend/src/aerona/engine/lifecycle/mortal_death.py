@@ -9,6 +9,7 @@ from aerona.catalog.worlds import WORLD_TYPES
 from aerona.constants.schema import SINGLETON_ID
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
+from aerona.core.grammar import several
 from aerona.db.repositories.chronicle import CAUSE_SCOPE
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.nodes import NodeRepository
@@ -179,9 +180,6 @@ async def death_facts(ctx: TickContext, mortal: EntityRow, manner: DeathCause, a
     return {"manner": manner, "age": age, "year": year, "reading": await reading_for(ctx.session, ctx.rules, mortal, manner)}
 
 
-AGED_APART_DEATH = "mortal.death.natural_aged"
-
-
 async def years_since_birth(session: AsyncSession, mortal: EntityRow, death_year: int) -> int | None:
     born = await birth_year(session, mortal.id)
     return death_year - born if born is not None else None
@@ -194,12 +192,12 @@ def bodily_apart(age: int | None, years: int | None) -> bool:
 def told_age(age: int | None, years: int | None) -> str:
     if age is None:
         return "unknown"
-    return f"{age} in body, {years} years after their birth" if bodily_apart(age, years) else str(age)
+    return f"{age} in body, {several(years or 0, 'year', 'years')} after their birth" if bodily_apart(age, years) else str(age)
 
 
 def death_key(*, natural: bool, slain: bool, aged_apart: bool) -> str:
     if natural:
-        return AGED_APART_DEATH if aged_apart else "mortal.death.natural"
+        return "mortal.death.natural_aged" if aged_apart else "mortal.death.natural"
     return "mortal.death.slain" if slain else "mortal.death.cause"
 
 
@@ -271,7 +269,7 @@ async def die(
         roles[IncidentRole.ACTOR] = killer_id
     key = death_key(natural=natural, slain=IncidentRole.ACTOR in roles, aged_apart=bodily_apart(age, years))
     facts = await death_facts(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN), age or 0, death_year)
-    if key == AGED_APART_DEATH and years is not None:
+    if natural and bodily_apart(age, years) and years is not None:
         facts["years"] = years
     steps = (
         StepDraft(
