@@ -33,7 +33,7 @@ Edges come from declared couplings, from the `@reads`/`@writes` annotations (a w
 
 - modifier: 44544
 - rule_switch: 2981
-- flow: 44899608
+- flow: 44908181
 - trigger: 568
 
 ## Feedback cycles between subsystems (length ≤ 3 listed)

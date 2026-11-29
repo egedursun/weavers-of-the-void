@@ -16,7 +16,7 @@ from aerona.domain.enums.environment import NotableYearKind, RiverClass, Weather
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.war import BattleOutcome, WarCause, WarStatus
 from aerona.domain.enums.world import WorldType
-from aerona.domain.models.entity_stats import StructureStats, TraditionStats
+from aerona.domain.models.entity_stats import FactionStats, StructureStats, TraditionStats
 from aerona.engine.disease.seasons import region_factor
 from aerona.engine.economy.markets import swing_of
 from aerona.engine.environment.battles import backfill_battle_ground
@@ -264,3 +264,17 @@ async def test_an_attuned_work_on_a_line_is_recorded(realm: Realm) -> None:
     row.attuned = True
     await ley_lines(context(realm.session, epoch=4))
     assert row.updated_epoch == 4
+
+
+async def test_a_sleep_custom_belongs_to_a_people_or_a_town_and_not_to_a_guild_within_it(realm: Realm) -> None:
+    await surveyed(realm)
+    world = await realm.session.get(WorldRow, realm.world.id)
+    assert world is not None
+    world.day_length_hours = 40
+    town = await settlement(realm, "Lantern Hold")
+    guild = await make(realm.session, "Lantern Makers", EntityType.FACTION, FactionStats(), world_id=realm.world.id, location_id=town.id)
+    await realm.session.flush()
+    ctx = context(realm.session, tuned(seasonal={"sleep_custom_chance": 100}))
+    await found_sleep_customs(ctx, await RegionAtlas.load(realm.session))
+    keepers = set(await realm.session.scalars(select(BondRow.source_node_id).where(BondRow.kind == BondKind.CELEBRATES)))
+    assert town.id in keepers and guild.id not in keepers

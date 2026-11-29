@@ -309,3 +309,9 @@ async def test_a_route_whose_controller_has_ended_sends_for_its_market_and_a_fal
     await wear_fleets(ctx, ConvoyTally())
     await session.flush()
     assert await session.get(FleetRow, (fallen.id, TransportKind.ANIMAL_CARTS)) is None
+    first.status, first.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
+    await session.flush()
+    await dispatch(ctx, route, profile, ConvoyTally())
+    await session.flush()
+    sent = list(await session.scalars(select(ConvoyRow).where(ConvoyRow.route_entity_id == route.id)))
+    assert len(sent) == 1

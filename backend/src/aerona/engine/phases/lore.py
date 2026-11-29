@@ -262,6 +262,7 @@ async def scribes(ctx: TickContext) -> tuple[int, int]:
     "table.region_environment",
     "table.relationships",
     "table.reputations",
+    "table.ruler_currencies",
     "table.skills",
     "table.speaker_cohorts",
     "table.structure_profiles",

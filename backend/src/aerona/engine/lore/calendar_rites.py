@@ -18,7 +18,7 @@ from aerona.db.tables.environment import CalendarRow, NotableYearRow, RegionEnvi
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import TraditionFunction
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.environment import TemperatureBand
 from aerona.domain.models.entity_stats import TraditionStats
 from aerona.engine.context import TickContext
@@ -230,7 +230,7 @@ async def found_sleep_customs(ctx: TickContext, atlas: RegionAtlas) -> int:
     grounds = {row.entity_id: row for row in await ctx.session.scalars(select(RegionEnvironmentRow))}
     founded = 0
     communities = await ctx.session.scalars(
-        select(EntityRow).where(EntityRow.entity_type.in_(list(COMMUNITY_TYPES)), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+        select(EntityRow).where(EntityRow.entity_type.in_(sorted(SOCIETY_TYPES)), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
     )
     for community in unheld(communities):
         world = worlds.get(community.world_id or 0)

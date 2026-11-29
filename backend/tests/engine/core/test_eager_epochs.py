@@ -11,7 +11,7 @@ from aerona.db.session import Database
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.changes import StateChangeRow, StateCheckpointRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow
-from aerona.db.tables.culture import LegendProfileRow, RumourRow
+from aerona.db.tables.culture import LegendProfileRow, RumourRow, TraditionProfileRow
 from aerona.db.tables.cycles import GiftRow, IndentureRow
 from aerona.db.tables.divine_powers import DivinePowerRow
 from aerona.db.tables.entities import EntityRow
@@ -27,7 +27,8 @@ from aerona.db.tables.ownership import SiteProfitRow
 from aerona.db.tables.pantheon import PantheonStructureRow, PantheonTieRow, SyncretismRow
 from aerona.db.tables.urban import ConvoyRow, FleetRow
 from aerona.db.tables.works import PublicWorksRow
-from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus
+from aerona.domain.enums.culture import TraditionFunction
+from aerona.domain.enums.entity import ENDED_STATUSES, SOCIETY_TYPES, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.pipeline import simulate
 from aerona.engine.recording.checkpoints import take_checkpoint
@@ -37,6 +38,7 @@ from tests.engine.core.stirring import eager, stir
 from tests.engine.integration.factories import seed_rich_cosmos
 
 EPOCHS = 5
+SLEEP_FUNCTIONS = frozenset({TraditionFunction.VIGIL, TraditionFunction.REST_CUSTOM})
 LIVED_DIVINE = (DivinePowerRow, PantheonStructureRow, PantheonTieRow, SyncretismRow, CovenantRow, CreatorChosenRow)
 LIVED_STEPS = ("ways_of_life", "foodways", "crafts_of_life", "traits_and_works", "culture_kinds", "society_kinds")
 
@@ -138,6 +140,24 @@ async def tales_told_twice(session: AsyncSession, since: int) -> list[str]:
     return [f"{subject}: {count}" for subject, count in rows]
 
 
+async def sleep_customs_of_groups(session: AsyncSession, since: int) -> int:
+    custom = aliased(EntityRow)
+    return int(
+        await session.scalar(
+            select(func.count())
+            .select_from(TraditionProfileRow)
+            .join(custom, custom.id == TraditionProfileRow.tradition_entity_id)
+            .join(EntityRow, EntityRow.id == custom.location_id)
+            .where(
+                TraditionProfileRow.kind.in_(sorted(SLEEP_FUNCTIONS)),
+                custom.birth_epoch > since,
+                EntityRow.entity_type.not_in(sorted(SOCIETY_TYPES)),
+            )
+        )
+        or 0
+    )
+
+
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
     rows = await session.execute(
         select(StateChangeRow.table_name, StateChangeRow.phase, func.count())
@@ -173,6 +193,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         lingering = await kept_after_their_end(session, start + EPOCHS)
         twins = await twin_happenings(session)
         retold = await tales_told_twice(session, start)
+        group_sleep = await sleep_customs_of_groups(session, start)
     work = {step: sum(value for run in runs for key, value in run.tick.stats.counters.items() if key.startswith(f"{step}.")) for step in LIVED_STEPS}
     idle = [step for step, done in work.items() if done <= 0]
     grown = (holdings_after or 0) > (holdings_before or 0)
@@ -189,6 +210,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "kept after their end": lingering,
         "twin happenings": twins,
         "tales told twice": retold,
+        "sleep customs of groups": group_sleep,
     }
     assert found == {
         "empty": [],
@@ -203,4 +225,5 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "kept after their end": [],
         "twin happenings": [],
         "tales told twice": [],
+        "sleep customs of groups": 0,
     }

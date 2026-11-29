@@ -149,6 +149,8 @@ async def dispatch(ctx: TickContext, route: EntityRow, profile: TradeRouteProfil
     table = ctx.rules.convoys
     controller = profile.controller_entity_id
     owner_id = controller if controller is not None and await still_standing(ctx.session, controller) else profile.first_market_id
+    if not await still_standing(ctx.session, owner_id):
+        return
     fleet = await fleet_of(ctx, owner_id, profile.mode, stat_or(route, "capacity", 0))
     capacity = fleet_capacity(ctx.rules, fleet)
     cargo = await load_cargo(ctx, route.id)

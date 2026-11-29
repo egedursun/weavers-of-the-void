@@ -75,6 +75,7 @@ async def geomorphology(ctx: TickContext) -> None:
     "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.offices",
     "table.outbreaks",
     "table.personality_values",
     "table.plague_responses",
