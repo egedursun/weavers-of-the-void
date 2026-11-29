@@ -28,9 +28,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         CORRECTED,
         ProcessGroup.KNOWLEDGE,
-        "{subject} corrected its account of an earlier happening after {teller} told it more truly; {dropped:changed detail|changed details} fell away.",
+        "{subject} corrected its account of {happening} after {teller} told it more truly; {dropped:changed detail|changed details} fell away.",
         roles=(RoleSpec(IncidentRole.SUBJECT), RoleSpec(IncidentRole.TELLER)),
-        facts=(FactSpec("dropped", FactValue.NUMBER, FactUnit.COUNT), FactSpec("fidelity", FactValue.NUMBER, FactUnit.PERCENT)),
+        facts=(
+            FactSpec("happening", FactValue.NAME),
+            FactSpec("dropped", FactValue.NUMBER, FactUnit.COUNT),
+            FactSpec("fidelity", FactValue.NUMBER, FactUnit.PERCENT),
+        ),
         place=PlaceRule.WHEN_KNOWN,
         clock=ProcessClock.INSTANT,
         chronicle_kind=ChronicleKind.KNOWLEDGE,

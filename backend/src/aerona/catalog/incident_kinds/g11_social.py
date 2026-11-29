@@ -522,7 +522,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "gathering.",
             G.SOCIAL,
-            "{host} held {gathering:an}, and {guests:guest|guests} came.",
+            "{host} held {gathering:an}{subject:? for #}, and {guests:guest|guests} came.",
             roles=(
                 RoleSpec(R.HOST),
                 RoleSpec(R.PLACE, required=False),

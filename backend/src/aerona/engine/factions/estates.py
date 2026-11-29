@@ -180,7 +180,7 @@ async def tend_estates(ctx: TickContext, tally: EstateTally) -> None:
     table = ctx.rules.estates
     book = await RealmBook.load(ctx.session)
     estates = await estates_by_class(ctx)
-    for estate in list(estates.values()):
+    for estate in list(await ctx.session.scalars(select(EstateProfileRow).order_by(EstateProfileRow.faction_entity_id))):
         if await dissolve_with_realm(ctx, estate.faction_entity_id, estate.polity_entity_id):
             tally.ended_with_realm += 1
     for realm in book.realms.values():

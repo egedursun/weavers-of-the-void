@@ -153,6 +153,8 @@ async def test_a_truer_telling_corrects_a_garbled_one_and_a_contrary_one_costs_t
     await session.flush()
     assert await heard_again(ctx, truer, held, [], [garbled]) == "rumour.corrected"
     await session.flush()
+    corrected = await session.scalar(select(ChronicleRow.text).where(ChronicleRow.template_key == "rumour.corrected"))
+    assert corrected is not None and "what happened in year 40" in corrected
     assert held.fidelity == 80
     assert not list(await session.scalars(select(RumourDistortionRow).where(RumourDistortionRow.rumour_id == held.id)))
     contrary = RumourDistortionRow(rumour_id=truer.id, position=0, distortion=RumourDistortion.PLACE_CHANGED, told_node_id=other.id, epoch=1, locked=[])

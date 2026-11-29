@@ -17,7 +17,7 @@ from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.epoch import EpochPhase
-from aerona.domain.enums.gathering import CollectionKind, CollectionRole, GatheringKind, GatheringStatus
+from aerona.domain.enums.gathering import CollectionKind, CollectionRole, GatheringKind, GatheringOutcome, GatheringStatus
 from aerona.domain.enums.mind import GriefStage
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import LifeStage
@@ -354,3 +354,21 @@ async def test_one_who_came_late_in_the_last_age_and_dies_before_this_age_ages_t
     before = in_phase(ctx, EpochPhase.ENGINE, AgingState(done=False))
     died = start + LATE_DIED_IN
     assert await age_at_death(before, late, died) == died - (start - LATE_LAG - LATE_AGE)
+
+
+async def test_two_wakes_of_one_host_name_whom_each_mourns(ctx: TickContext, world: CoreWorld) -> None:
+    host = await mortal(ctx.session, "Twice Bereaved", world, world.regions[0].id)
+    first = await mortal(ctx.session, "Elder Lost", world, world.regions[0].id)
+    second = await mortal(ctx.session, "Younger Lost", world, world.regions[0].id)
+    told = [
+        (
+            await record(
+                ctx,
+                "gathering.wake",
+                roles={IncidentRole.HOST: host.id, IncidentRole.SUBJECT: [mourned.id]},
+                facts={"gathering": GatheringKind.WAKE, "guests": 7, "outcome": next(iter(GatheringOutcome)), "cost": 0, "food": 0, "prestige": 0},
+            )
+        ).text
+        for mourned in (first, second)
+    ]
+    assert told[0] != told[1] and "Elder Lost" in told[0] and "Younger Lost" in told[1]

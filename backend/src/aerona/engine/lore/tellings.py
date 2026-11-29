@@ -462,7 +462,7 @@ async def heard_again(
             ctx,
             "rumour.corrected",
             roles={IncidentRole.SUBJECT: holder.carrier_entity_id, IncidentRole.TELLER: teller},
-            facts={"dropped": len(dropped), "fidelity": holder.fidelity},
+            facts={"happening": await happening_label(ctx.session, holder.incident_id), "dropped": len(dropped), "fidelity": holder.fidelity},
             cause=holder.incident_id,
         )
         return CORRECTED

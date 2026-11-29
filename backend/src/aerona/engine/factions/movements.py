@@ -455,7 +455,7 @@ async def tend_movements(ctx: TickContext, tally: MovementTally) -> None:
     book = await RealmBook.load(ctx.session)
     laws = await LawBook.load(ctx.session)
     movements = await movements_by_cause(ctx)
-    for movement in list(movements.values()):
+    for movement in list(await ctx.session.scalars(select(MovementProfileRow).order_by(MovementProfileRow.faction_entity_id))):
         if await dissolve_with_realm(ctx, movement.faction_entity_id, movement.polity_entity_id):
             tally.ended_with_realm += 1
     for realm in list(book.realms.values()):
