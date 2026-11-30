@@ -1,6 +1,10 @@
+from types import SimpleNamespace
+
+import pytest
 from sqlalchemy import select
 
 from aerona.catalog.life.domain import REVOLT_CAUSES
+from aerona.core.random import SeededRandom
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.mind import MemoryRow
@@ -11,11 +15,12 @@ from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.mortal import CrimeKind
-from aerona.domain.enums.polity import HouseEnd, OathBreach, OathKind, OathStatus, OfficeKind
+from aerona.domain.enums.polity import DecisionRule, HouseEnd, LawKind, OathBreach, OathKind, OathStatus, OfficeKind
 from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.phases.warfare import incite_uprising
+from aerona.engine.polity import governance
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
 from aerona.engine.polity.governance import collect
@@ -193,3 +198,38 @@ async def test_a_noble_whose_parent_holds_a_house_joins_it_and_one_without_found
     assert homes[heir.id] == house.id
     assert homes[stranger.id] != house.id
     assert founded == 1
+
+
+async def test_a_ruler_argues_with_the_council_once_a_sitting_whatever_the_agenda(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+
+    async def council(_ctx: object, _speaker: int, polity_id: int) -> float:
+        calls.append(polity_id)
+        return 1.0
+
+    async def wants(*_args: object, **_kwargs: object) -> list[tuple[LawKind, dict[str, str]]]:
+        return [(LawKind.TAX_RATE, {}), (LawKind.LAND_TENURE, {}), (LawKind.SERFDOM, {})]
+
+    async def plain(*_args: object, **_kwargs: object) -> object:
+        return {}
+
+    async def no_war(*_args: object, **_kwargs: object) -> tuple[int, int, bool]:
+        return 0, 0, False
+
+    async def full(*_args: object, **_kwargs: object) -> float:
+        return 1.0
+
+    async def plain_list(*_args: object, **_kwargs: object) -> list[str]:
+        return []
+
+    monkeypatch.setattr(governance, "council_lift", council)
+    monkeypatch.setattr(governance, "wanted_laws", wants)
+    monkeypatch.setattr(governance, "will", plain)
+    monkeypatch.setattr(governance, "war_record", no_war)
+    monkeypatch.setattr(governance, "spend_prestige", full)
+    for after in ("taxes", "temples", "works"):
+        monkeypatch.setattr(governance, after, plain_list)
+    realm = SimpleNamespace(entity=SimpleNamespace(id=7), ruler_id=3, profile=SimpleNamespace(decision_rule=DecisionRule.COUNCIL))
+    ctx = SimpleNamespace(rules=tuned_rules(legislation={"enact_chance": 0}), epoch=2, rng=lambda key: SeededRandom.for_epoch(1, 2, key))
+    await governance.agenda(ctx, None, realm, SimpleNamespace(in_force=lambda *_args: None))
+    assert calls == [7]

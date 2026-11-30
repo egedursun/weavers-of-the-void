@@ -8,6 +8,7 @@ from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.son import PowerEffect
+from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext
 from aerona.engine.divine.gods import God, alive, god_of
 from aerona.engine.divine.politics import god_grudge
@@ -143,7 +144,7 @@ def withdraw(ctx: TickContext, plan: Intervention | None) -> None:
         refund(ctx, hand.god)
 
 
-async def honour(ctx: TickContext, plan: Intervention | None) -> int:
+async def honour(ctx: TickContext, plan: Intervention | None, moment: Moment | None = None) -> int:
     if plan is None:
         return 0
     if plan.winner is not None and plan.loser is not None:
@@ -164,6 +165,7 @@ async def honour(ctx: TickContext, plan: Intervention | None) -> int:
             kind=ChronicleKind.CHALLENGE,
             son_id=plan.son,
             world_id=plan.first.entity.world_id,
+            at_moment=moment,
         )
         return 2
     for hand in plan.hands:
@@ -176,5 +178,6 @@ async def honour(ctx: TickContext, plan: Intervention | None) -> int:
             son_id=hand.god.id if isinstance(hand.god, SonRow) else None,
             kind=ChronicleKind.CHALLENGE,
             world_id=hand.side.entity.world_id,
+            at_moment=moment,
         )
     return len(plan.hands)

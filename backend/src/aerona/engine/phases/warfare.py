@@ -1395,9 +1395,10 @@ async def _engage(
     *,
     powers: tuple[float, float],
     column: Field,
+    moment: Moment | None = None,
 ) -> tuple[int, BattleResult]:
     sequence = await engagements(ctx.session, war.id) + 1
-    return sequence, await clash(ctx, war.id, sequence, forces, sides, powers=powers, ground=column)
+    return sequence, await clash(ctx, war.id, sequence, forces, sides, powers=powers, ground=column, moment=moment)
 
 
 async def _turned_away(
@@ -1453,7 +1454,8 @@ async def fight_battle(
     attacker_power, defender_power = await _powers(ctx, theatre, war, (attacker, defender), armies, ground=ground, besieged=besieged)
     column = battle_field(ctx.rules, ground)
     forces = {side.id: [armies[side.id], *await allied_armies(ctx, war, side.id)] for side in (attacker, defender)}
-    sequence, result = await _engage(ctx, war, forces, (attacker, defender), powers=(attacker_power, defender_power), column=column)
+    moment = await battle_moment(ctx, ground, None)
+    sequence, result = await _engage(ctx, war, forces, (attacker, defender), powers=(attacker_power, defender_power), column=column, moment=moment)
     assert result.winner is not None and result.loser is not None
     winner, loser = result.winner.entity, result.loser.entity
     gap = result.gap / PERCENT * max(attacker_power, defender_power)

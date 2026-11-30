@@ -304,11 +304,13 @@ async def agenda(ctx: TickContext, book: RealmBook, realm: Realm, laws: LawBook)
     taken: list[str] = []
     _, lost, fighting = await war_record(ctx, realm)
     wants = await wanted_laws(ctx, realm, laws, values, lost=bool(lost), fighting=fighting)
+    council = (
+        await council_lift(ctx, realm.ruler_id, polity.id) if wants and realm.ruler_id and realm.profile.decision_rule is not DecisionRule.AUTOCRATIC else 1.0
+    )
     for kind, params in wants:
         if len(taken) >= ctx.rules.government.decision_cap:
             break
-        swayed = await council_lift(ctx, realm.ruler_id, polity.id) if realm.ruler_id and realm.profile.decision_rule is not DecisionRule.AUTOCRATIC else 1.0
-        swayed *= await spend_prestige(ctx, realm.ruler_id) if kind not in BASELINE_LAWS else 1.0
+        swayed = council * (await spend_prestige(ctx, realm.ruler_id) if kind not in BASELINE_LAWS else 1.0)
         if kind not in {LawKind.SUCCESSION_RULE, LawKind.SLAVERY, LawKind.RELIGIOUS_TOLERANCE} and not rng.chance(
             table.over_epoch(table.enact_chance * 3 * swayed)
         ):

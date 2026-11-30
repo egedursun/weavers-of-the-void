@@ -19,7 +19,9 @@ from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.society import NaturalLaw
 from aerona.domain.enums.son import ExistenceMode
 from aerona.domain.enums.world import LoreLanguage
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import SpiritStats
+from aerona.domain.models.moment import Moment
 from aerona.domain.models.profiles import ExistenceProfile
 from aerona.engine.divine import control
 from aerona.engine.divine.battles import honour, prepare, withdraw
@@ -82,6 +84,18 @@ async def test_a_patron_god_strikes_for_its_faithful_and_pays_essence(realm: Rea
     assert standing is not None and standing.awe > 0
     before = second.standing
     assert divine_hand(ctx.rules, first, second) > 0 and second.standing < before
+
+
+async def test_a_god_s_hand_in_battle_is_told_at_the_battle_s_moment(realm: Realm) -> None:
+    war = await god(realm, "Vask", Domain.WAR, Domain.BLOOD)
+    war.essence, war.wrath, war.mercy = 50, 80, 10
+    town = await settlement(realm, "Ashgate")
+    await worship(realm, town, war.id)
+    ctx = context(realm.session, tuned(domains=CERTAIN))
+    first, second = side_for(town), side_for(await settlement(realm, "Reedmarch"))
+    await honour(ctx, await prepare(ctx, 1, 4, first, second), Moment(epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch) + 7, 2))
+    hand = await realm.session.scalar(select(IncidentRow).where(IncidentRow.kind == "divine.battle_hand"))
+    assert hand is not None and hand.year == epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch) + 7 and hand.season == 2
 
 
 async def test_a_merciful_god_steadies_its_faithful_instead(realm: Realm) -> None:

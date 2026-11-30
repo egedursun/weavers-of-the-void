@@ -42,6 +42,7 @@ from aerona.domain.enums.mind import Attribute, SkillKind, TraitEffect, ValueAxi
 from aerona.domain.enums.renown import ReputationAxis
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.transform import TransformKind
+from aerona.domain.models.moment import Moment
 from aerona.engine.body.book import perception_of
 from aerona.engine.body.cohorts import shooting_factor
 from aerona.engine.body.hits import Harm
@@ -396,6 +397,7 @@ async def clash(
     *,
     powers: tuple[float, float],
     ground: Field,
+    moment: Moment | None = None,
 ) -> BattleResult:
     attacker, defender = sides
     knowledge = await KnowledgeMap.load(ctx.session)
@@ -410,7 +412,7 @@ async def clash(
     if result.refused:
         withdraw(ctx, plan)
     else:
-        ctx.count("battle_gods", await honour(ctx, plan))
+        ctx.count("battle_gods", await honour(ctx, plan, moment))
     await battlefield_scar(ctx, first.army.location_id, sum(phase.attacker_losses + phase.defender_losses for phase in result.phases))
     for side in (first, second):
         for army, _ in armies[side.entity.id]:
