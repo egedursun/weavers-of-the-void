@@ -64,6 +64,7 @@ from aerona.engine.regime.rule import RegimeTally, keep_regimes
     "table.secrets",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.tradition_profiles",
     "table.traits",
     "table.vassalages",

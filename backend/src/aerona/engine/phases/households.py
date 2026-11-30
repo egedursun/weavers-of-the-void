@@ -114,6 +114,7 @@ async def household_survey(ctx: TickContext) -> None:
     "table.chronicle_entities",
     "table.deed_claims",
     "table.deeds",
+    "table.domestic_service",
     "table.dwelling_furnishings",
     "table.dwelling_kinds",
     "table.dwellings",

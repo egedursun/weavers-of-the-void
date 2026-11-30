@@ -26,6 +26,7 @@ from aerona.engine.mind.dreams import dream, visitations
 from aerona.engine.mind.feelings import feel
 from aerona.engine.mind.grief import GriefTally, advance, bereave
 from aerona.engine.mind.memories import remember
+from aerona.engine.mind.needs import mortal_needs
 from aerona.engine.mind.split import write_facets
 from aerona.engine.mind.thoughts import need_importance, settle_mood, think
 from aerona.engine.mortal.kinship import marry
@@ -140,3 +141,37 @@ async def test_nightmares_recur_into_a_condition_and_god_messages_become_visitat
     assert visit is not None and visit.sender_node_id == foe.id
     awe = await realm.session.scalar(select(ThoughtRow).where(ThoughtRow.holder_node_id == haunted.id, ThoughtRow.kind == ThoughtKind.RECEIVED_VISITATION))
     assert awe is not None and awe.emotion is Emotion.AWE
+
+
+async def test_an_ordinary_life_leaves_the_quiet_needs_between_wanting_and_content(realm: Realm) -> None:
+    ctx = context(realm.session)
+    someone = await mortal(realm, "Ulla")
+    await ensure_mind_row(realm.session, someone, ctx.epoch)
+    needs = await mortal_needs(realm.session, RULES, someone, values={}, traits=set(), epoch=ctx.epoch)
+    quiet = (NeedKind.FAMILY, NeedKind.FRIENDS, NeedKind.LEARNING, NeedKind.CREATING, NeedKind.BEAUTY, NeedKind.ADVENTURE, NeedKind.PURPOSE, NeedKind.KNOWLEDGE)
+    low = {need: needs[need] for need in quiet if needs.get(need, RULES.thoughts.need_unmet_below) < RULES.thoughts.need_unmet_below}
+    assert low == {}
+
+
+async def test_a_need_met_to_the_full_is_felt_more_than_one_barely_met(realm: Realm) -> None:
+    ctx = context(realm.session)
+    sizes = []
+    for name, level in (("Vey", RULES.thoughts.need_met_above), ("Wyn", 100)):
+        one = await mortal(realm, name)
+        await ensure_mind_row(realm.session, one, ctx.epoch)
+        await write_values(realm.session, ValueHolder.PERSONAL, one.id, {ValueAxis.KNOWLEDGE: 80})
+        await write_needs(realm.session, one.id, {NeedKind.LEARNING: level})
+        await feel(ctx, one)
+        sizes.append(
+            await realm.session.scalar(
+                select(ThoughtRow.intensity).where(ThoughtRow.holder_node_id == one.id, ThoughtRow.kind == ThoughtKind.LEARNED_SOMETHING)
+            )
+        )
+    assert sizes[0] is not None and sizes[1] is not None and sizes[1] > sizes[0]
+
+
+def test_no_need_starts_below_the_line_where_it_is_felt_as_unmet() -> None:
+    line = RULES.thoughts.need_unmet_below
+    tables = [name for name in vars(RULES) if name.startswith("needs")]
+    starts = {f"{table}.{name}": value for table in tables for name, value in vars(getattr(RULES, table)).items() if name.endswith("_base")}
+    assert starts and {name: value for name, value in starts.items() if value < line} == {}

@@ -5,6 +5,7 @@ from aerona.engine.lifecycle.affairs import AffairTally, close_affairs
 from aerona.engine.lifecycle.ends import EndTally, keep_ends
 from aerona.engine.phase import Phase
 from aerona.engine.phases.dominion import count
+from aerona.engine.polity.crowning import fill_empty_thrones
 from aerona.engine.polity.formation import close_landless_realms
 from aerona.engine.polity.houses import close_emptied_houses, head_ended_houses, settle_house_stats
 from aerona.engine.polity.offices import fill_ended_seats
@@ -271,6 +272,10 @@ async def world_ends(ctx: TickContext) -> None:
     "house.members",
     "house.prestige",
     "house.wealth",
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.intellect",
+    "mortal.strength",
     "table.armies",
     "table.bonds",
     "table.chronicle",
@@ -317,6 +322,7 @@ async def affairs_of_the_ended(ctx: TickContext) -> None:
     succeeded, refilled = await fill_ended_seats(ctx)
     ctx.count("rulers_succeeded", succeeded)
     ctx.count("seats_refilled", refilled)
+    ctx.count("thrones_held", await fill_empty_thrones(ctx))
     ctx.count("houses_headed", await head_ended_houses(ctx))
     await close_affairs(ctx, closed)
     ctx.count("house_stats_settled", await settle_house_stats(ctx))

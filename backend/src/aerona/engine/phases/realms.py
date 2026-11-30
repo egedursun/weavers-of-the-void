@@ -5,6 +5,7 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.polity.accords import Clause, sign
 from aerona.engine.polity.book import RealmBook
+from aerona.engine.polity.crowning import crown_from_the_core
 from aerona.engine.polity.formation import refresh_realms
 from aerona.engine.polity.governance import agenda, collect, conquest_conflict, cult_laws, enforce, law_effects, proposals, repeal_discord
 from aerona.engine.polity.houses import HouseBook, arrange_marriages, conquest_claims, dynasty_backfill, fabricate_claims, gather_kin, seed_houses, tend
@@ -13,7 +14,7 @@ from aerona.engine.polity.laws import LawBook, backfill_kinds, ensure_profile
 from aerona.engine.polity.mediation import keep_neutrality
 from aerona.engine.polity.oath_terms import releases
 from aerona.engine.polity.oaths import lapse, pledges, vows
-from aerona.engine.polity.offices import coups, name_heir, office_effects, press_claims, purge, regency, staff, succession_line
+from aerona.engine.polity.offices import coups, name_heir, office_effects, press_claims, purge, regency, seat_ruler, staff, succession_line
 from aerona.engine.polity.pacts import outer_pacts
 from aerona.engine.polity.standing import administration, legitimacy, overreach, rank, realm_tier, secede, settle, stability
 from aerona.engine.polity.treaties import adopt_bonds, answer_proposals, hostilities, keep_clauses, tribute_ledger, vassal_duties
@@ -31,10 +32,14 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
+    "mortal.creativity",
+    "mortal.endurance",
     "mortal.importance",
     "mortal.intellect",
     "mortal.lifespan",
+    "mortal.perception",
     "mortal.strength",
+    "mortal.willpower",
     "mortal.wisdom",
     "people.piety",
     "people.population",
@@ -126,6 +131,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "table.memberships",
     "table.memories",
     "table.mercenary_contracts",
+    "table.mind_attributes",
     "table.mind_facets",
     "table.mind_profiles",
     "table.mind_states",
@@ -199,6 +205,10 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "faction.sway",
     "faction.wealth",
     "law.justice",
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.lifespan",
+    "mortal.strength",
     "people.piety",
     "people.population",
     "people.prosperity",
@@ -233,6 +243,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "table.entities",
     "table.entity_flags",
     "table.feuds",
+    "table.genomes",
     "table.goods",
     "table.hooks",
     "table.house_members",
@@ -301,6 +312,8 @@ async def polity_cycles(ctx: TickContext) -> None:
         for member in await overreach(ctx, book, realm, capacity, need):
             await secede(ctx, book, realm, member)
             ctx.count("secessions")
+        if await seat_ruler(ctx, realm, laws) is not None or await crown_from_the_core(ctx, realm, laws) is not None:
+            ctx.count("thrones_filled")
         held: set[int] = set()
         regent = await regency(ctx, realm, held)
         if regent is not None:

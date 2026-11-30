@@ -8,6 +8,7 @@ from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.economy import TradeFlowRow, TradeRouteTollRow
 from aerona.db.tables.military import WarAimRow
 from aerona.db.tables.warfare import WarRow, WarSideRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.military import WarAimKind
 from aerona.domain.enums.war import WarCause, WarSide, WarStatus
 from aerona.engine.context import TickContext
@@ -57,6 +58,8 @@ async def aim_route_wars(ctx: TickContext) -> int:
         if aimed is not None:
             continue
         attacker, defender = min(attackers), min(defenders)
+        if held(attacker, defender):
+            continue
         target = await contested_route(ctx.session, attacker, defender)
         ctx.session.add(WarAimRow(war_id=war.id, side_entity_id=attacker, kind=WarAimKind.SEIZE_ROUTE, target_entity_id=target, params={}, achieved=0))
         made += 1
@@ -64,9 +67,10 @@ async def aim_route_wars(ctx: TickContext) -> int:
 
 
 async def route_backfill(ctx: TickContext, realms: Realms) -> dict[str, int]:
+    aims = await aim_route_wars(ctx)
     if not await fixup_due(ctx.session, ROUTE_FIXUP):
-        return {}
-    result = {"polity_tolls": await ledger_past_tolls(ctx, realms), "route_aims": await aim_route_wars(ctx)}
+        return {"route_aims": aims}
+    result = {"polity_tolls": await ledger_past_tolls(ctx, realms), "route_aims": aims}
     ctx.session.add(AppliedFixupRow(key=ROUTE_FIXUP, result=result))
     await ctx.session.flush()
     return result

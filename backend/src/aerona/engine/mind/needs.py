@@ -30,7 +30,7 @@ from aerona.domain.enums.society import Commodity
 from aerona.domain.enums.society_depth import ShortfallEffect
 from aerona.engine.context import TickContext
 from aerona.engine.customs.relief import beggars, poverty_relief
-from aerona.engine.demography.basket import effect_shortfalls, fed_index, poverty_of
+from aerona.engine.demography.basket import effect_shortfalls, fed_index, goods_in_world, poverty_of
 from aerona.engine.gods.queries import community_of
 from aerona.engine.households.forms import home_comfort
 from aerona.engine.households.homes import home_of
@@ -109,7 +109,7 @@ async def community_pressures(ctx: TickContext, community: EntityRow, culture: V
     fed = await fed_index(session, community.id)
     eaten = fed if fed is not None and fed > stocked else 0
     food = max(stocked, eaten)
-    basket = await effect_shortfalls(session, community.id)
+    basket = await effect_shortfalls(session, community.id, within=await goods_in_world(session, community.world_id))
     plenty = ctx.rules.consumption
     hunger = max(
         gap_pct(table.hunger_food, food),

@@ -77,6 +77,7 @@ async def file_failing(ctx: TickContext, tally: InsolvencyTally) -> None:
     "table.entities",
     "table.faction_memberships",
     "table.faction_profiles",
+    "table.holder_techniques",
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
@@ -85,6 +86,7 @@ async def file_failing(ctx: TickContext, tally: InsolvencyTally) -> None:
     "table.org_cliques",
     "table.org_governance",
     "table.org_mergers",
+    "table.org_research",
     "table.org_seats",
 )
 async def governance(ctx: TickContext) -> None:

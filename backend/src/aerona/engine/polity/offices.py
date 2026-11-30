@@ -839,7 +839,14 @@ async def usurper_for(ctx: TickContext, realm: Realm) -> tuple[EntityRow | None,
 
 
 async def court_choice(ctx: TickContext, realm: Realm) -> EntityRow | None:
-    people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal)]
+    rulers = set(
+        await ctx.session.scalars(
+            select(OfficeRow.holder_entity_id).where(
+                OfficeRow.kind == OfficeKind.RULER, OfficeRow.holder_entity_id.is_not(None), OfficeRow.polity_entity_id != realm.entity.id
+            )
+        )
+    )
+    people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal) and mortal.id not in rulers]
     if not people:
         return None
     scores = {mortal.id: await skill_score(ctx, mortal, OfficeKind.REGENT) for mortal in people}

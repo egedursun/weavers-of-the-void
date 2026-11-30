@@ -423,6 +423,7 @@ async def mark_duel_dead(ctx: TickContext, clashes: list[Clash]) -> int:
     "table.body_customs",
     "table.bonds",
     "table.captives",
+    "table.charms",
     "table.commander_traits",
     "table.community_societies",
     "table.conditions",

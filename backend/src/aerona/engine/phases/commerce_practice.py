@@ -6,6 +6,7 @@ from aerona.engine.phase import Phase
 
 
 @reads(
+    "house.wealth",
     "people.wealth",
     "settlement.wealth",
     "table.applied_fixups",
@@ -38,6 +39,7 @@ from aerona.engine.phase import Phase
     "table.worlds",
 )
 @writes(
+    "house.wealth",
     "people.wealth",
     "settlement.prosperity",
     "settlement.wealth",

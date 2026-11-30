@@ -14,6 +14,7 @@ from aerona.engine.phase import Phase
 
 @reads(
     "faction.wealth",
+    "house.wealth",
     "people.wealth",
     "settlement.population",
     "settlement.wealth",

@@ -525,6 +525,8 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.holder_techniques",
     "table.house_members",
     "table.house_profiles",
+    "table.incident_participants",
+    "table.incidents",
     "table.injuries",
     "table.irregular_seasons",
     "table.law_profiles",
@@ -604,6 +606,8 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.captive_cohorts",
     "table.captives",
     "table.casus_belli",
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.claims",
     "table.community_cohorts",
     "table.community_stocks",
@@ -616,6 +620,9 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.goods",
     "table.house_members",
     "table.house_profiles",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
     "table.learned_tactics",
     "table.loans",
     "table.maimed_cohorts",
@@ -639,6 +646,7 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.vessel_profiles",
     "table.war_production",
     "table.war_sides",
+    "table.wars",
 )
 async def war_upkeep(ctx: TickContext) -> None:
     ctx.count("army_sizes_backfilled", await backfill_army_sizes(ctx))

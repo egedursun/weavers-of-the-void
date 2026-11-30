@@ -218,6 +218,7 @@ async def magical_orders(ctx: TickContext) -> None:
     "settlement.wealth",
     "table.art_form_practitioners",
     "table.community_cohorts",
+    "table.community_dishes",
     "table.convoys",
     "table.creator",
     "table.crime_stances",

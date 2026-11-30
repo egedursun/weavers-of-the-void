@@ -204,8 +204,6 @@ DEFAULT_SHAPE = (30, 0, 1, 10, 20)
 
 
 async def shape_legacy_games(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, LEGACY_SHAPES):
-        return 0
     shaped_count = 0
     for game in list(await ctx.session.scalars(select(GameRow).order_by(GameRow.id))):
         if (game.chance_share, game.violence, game.team_size, game.betting, game.spectators) != DEFAULT_SHAPE or game.locked:
@@ -214,7 +212,8 @@ async def shape_legacy_games(ctx: TickContext) -> int:
         game.skill, game.chance_share, game.violence = shape.skill, shape.chance_share, shape.violence
         game.team_size, game.betting, game.spectators = shape.team_size, shape.betting, shape.spectators
         shaped_count += 1
-    ctx.session.add(AppliedFixupRow(key=LEGACY_SHAPES, result={"shaped": shaped_count}))
+    if await fixup_due(ctx.session, LEGACY_SHAPES):
+        ctx.session.add(AppliedFixupRow(key=LEGACY_SHAPES, result={"shaped": shaped_count}))
     await ctx.session.flush()
     return shaped_count
 

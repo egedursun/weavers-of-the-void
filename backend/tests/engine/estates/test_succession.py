@@ -2,11 +2,15 @@ from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
-from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow
+from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.polity import OfficeKind
-from aerona.domain.models.entity_stats import HouseStats
+from aerona.domain.models.entity_stats import HouseStats, PolityStats
+from aerona.engine.phases.realms import polity_cycles
+from aerona.engine.polity.book import RealmBook
+from aerona.engine.polity.crowning import fill_empty_thrones
+from aerona.engine.polity.formation import refresh_realms
 from aerona.engine.polity.houses import head_ended_houses
 from aerona.engine.polity.offices import fill_ended_seats
 from tests.engine.estates.test_estates import realm_with
@@ -88,3 +92,60 @@ async def test_a_house_whose_head_died_is_headed_by_its_eldest_living_member(rea
     assert await head_ended_houses(context(realm.session)) == 1
     profile = await realm.session.get(HouseProfileRow, house.id)
     assert profile is not None and profile.head_entity_id == old.id
+
+
+async def test_the_court_never_chooses_one_who_already_rules_another_realm(realm: Realm) -> None:
+    home = await settlement(realm, "Twinmark")
+    other = await settlement(realm, "Farmark")
+    sitting = await mortal(realm, "Lio", location_id=home.id, age=60)
+    neighbour = await make(realm.session, "Realm of Farmark", EntityType.POLITY, PolityStats(), world_id=realm.world.id)
+    realm.session.add(OfficeRow(polity_entity_id=neighbour.id, kind=OfficeKind.RULER, holder_entity_id=sitting.id, powers=[]))
+    realm.session.add(PolityMemberRow(polity_entity_id=neighbour.id, member_entity_id=other.id))
+    commoner = await mortal(realm, "Mara", location_id=home.id, age=30)
+    polity = await realm_with(realm, home, sitting)
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None
+    throne.holder_entity_id = None
+    await realm.session.flush()
+    await fill_ended_seats(context(realm.session))
+    assert throne.holder_entity_id == commoner.id
+
+
+async def test_shaping_the_realms_keeps_a_seated_ruler_whom_no_community_bond_names(realm: Realm) -> None:
+    town = await settlement(realm, "Steadhold")
+    ruler = await mortal(realm, "Nim", location_id=town.id, age=50)
+    polity = await realm_with(realm, town, ruler)
+    profile = await realm.session.get(PolityProfileRow, polity.id)
+    assert profile is not None
+    profile.core_entity_id = town.id
+    await realm.session.flush()
+    await refresh_realms(context(realm.session), await RealmBook.load(realm.session))
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None and throne.holder_entity_id == ruler.id
+
+
+async def test_a_realm_founded_this_epoch_has_a_ruler_before_the_epoch_ends(realm: Realm) -> None:
+    town = await settlement(realm, "Newcrown")
+    founder = await mortal(realm, "Oro", location_id=town.id, age=40)
+    await polity_cycles(context(realm.session))
+    polity_id = await realm.session.scalar(select(PolityProfileRow.polity_entity_id).where(PolityProfileRow.core_entity_id == town.id))
+    assert polity_id is not None
+    throne = await seat_of(realm, polity_id, OfficeKind.RULER)
+    assert throne is not None and throne.holder_entity_id == founder.id
+
+
+async def test_a_realm_with_no_one_of_note_raises_a_ruler_from_its_core(realm: Realm) -> None:
+    town = await settlement(realm, "Quietmark")
+    polity = await realm_with(realm, town, await mortal(realm, "Pell", location_id=town.id, age=60))
+    profile = await realm.session.get(PolityProfileRow, polity.id)
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert profile is not None and throne is not None
+    profile.core_entity_id = town.id
+    first = await realm.session.get(EntityRow, throne.holder_entity_id)
+    assert first is not None
+    first.location_id = None
+    throne.holder_entity_id = None
+    await realm.session.flush()
+    assert await fill_empty_thrones(context(realm.session)) == 1
+    ruler = await realm.session.get(EntityRow, throne.holder_entity_id)
+    assert ruler is not None and ruler.location_id == town.id and ruler.id != first.id

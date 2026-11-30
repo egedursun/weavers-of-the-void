@@ -8,7 +8,7 @@ from aerona.catalog.needs import JOB_GOODS, OUTER_SHORTFALLS, SERVE_ORDER, SHORT
 from aerona.db.repositories.cosmos import rules_from_snapshot, snapshot_differences
 from aerona.db.tables.culture import IdeologyAdherentRow, IdeologyProfileRow
 from aerona.db.tables.demography import LabourRow, PeopleCultureRow
-from aerona.db.tables.economy import WorkshopRow
+from aerona.db.tables.economy import CommunityStockRow, WorkshopRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.military import CaptiveCohortRow
 from aerona.db.tables.mind import MemoryRow
@@ -32,6 +32,7 @@ from aerona.engine.demography.basket import (
     build_basket,
     class_need_penalty,
     effect_shortfalls,
+    goods_in_world,
     serve,
     serve_order,
     split,
@@ -453,3 +454,16 @@ async def test_member_loyalty_counts_grievances_benefits_and_satisfaction(realm:
     row.locked = ["loyalty"]
     row.loyalty = 90
     assert (await member_loyalty(ctx, held, town, 0)).loyalty == 90
+
+
+async def test_a_good_no_one_in_the_world_has_is_not_missed_while_one_held_nearby_is(realm: Realm) -> None:
+    town = await settlement(realm, "Bareford")
+    neighbour = await settlement(realm, "Smithford")
+    realm.session.add(CommunityNeedRow(community_entity_id=town.id, social_class=SocialClass.WARRIOR, commodity=CommodityKind.WEAPONS, wanted=100, got=0))
+    await realm.session.flush()
+    unseen = await effect_shortfalls(realm.session, town.id, within=await goods_in_world(realm.session, town.world_id))
+    assert unseen.get(ShortfallEffect.INSECURITY, 0) == 0
+    realm.session.add(CommunityStockRow(community_entity_id=neighbour.id, commodity=CommodityKind.WEAPONS, quantity=5, quality=50))
+    await realm.session.flush()
+    seen = await effect_shortfalls(realm.session, town.id, within=await goods_in_world(realm.session, town.world_id))
+    assert seen.get(ShortfallEffect.INSECURITY, 0) == 100

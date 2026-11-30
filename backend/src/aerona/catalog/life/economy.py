@@ -7,6 +7,7 @@ from aerona.domain.enums.demography import Job
 from aerona.domain.enums.economy import ExtractionKind, HazardKind, MoneyForm, TradeLoss, TradeRouteStatus
 from aerona.domain.enums.environment import WeatherEffect
 from aerona.domain.enums.evolution import PlagueResponse
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.urban import ConvoyStatus
 from aerona.rules.registry import Rules
@@ -175,3 +176,5 @@ EFFECT_WEIGHT: Mapping[WeatherEffect, Callable[[Rules], int]] = total(
 CRAFT_FACTOR_EXTRACTION_KINDS = (ExtractionKind.FARMING, ExtractionKind.HERDING)
 ROLL_HAZARDS_HAZARD_KINDS = (HazardKind.CAVE_IN, HazardKind.FLOODED_SHAFT)
 REFORM_MONEY_FORMS = (MoneyForm.COIN, MoneyForm.COMMODITY)
+
+ROBBING_FACTION_KINDS = frozenset({FactionKind.BANDITS, FactionKind.ROUTE_RAIDERS, FactionKind.REBELS})

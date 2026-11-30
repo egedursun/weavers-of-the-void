@@ -297,7 +297,7 @@ async def test_the_backfill_ledgers_past_tolls_and_aims_old_route_wars(session: 
     result = await route_backfill(ctx, await Realms.load(session))
     assert result == {"polity_tolls": 50, "route_aims": 1}
     assert await session.get(AppliedFixupRow, ROUTE_FIXUP) is not None
-    assert await route_backfill(ctx, await Realms.load(session)) == {}
+    assert await route_backfill(ctx, await Realms.load(session)) == {"route_aims": 0}
 
 
 async def test_beasts_carry_cargo_to_their_hoard(session: AsyncSession, world: CoreWorld) -> None:

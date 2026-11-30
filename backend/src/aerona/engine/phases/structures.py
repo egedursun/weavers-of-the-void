@@ -66,6 +66,7 @@ async def structure_survey(ctx: TickContext) -> None:
     "table.deep_passages",
     "table.entities",
     "table.entity_flags",
+    "table.goods_flows",
     "table.name_registry",
     "table.node_births",
     "table.node_materials",

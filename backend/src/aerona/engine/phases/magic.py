@@ -227,6 +227,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

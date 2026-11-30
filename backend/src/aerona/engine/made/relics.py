@@ -15,7 +15,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import give_coin
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lore.research import raise_holder
-from aerona.engine.made.backfill import keep_made_kinds, legacy_backfill
+from aerona.engine.made.backfill import keep_made_kinds
 from aerona.engine.made.doctrine import doctrine_here
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.stats import shift_stat
@@ -184,9 +184,11 @@ async def salvage(ctx: TickContext) -> int:
     "table.law_profiles",
     "table.made_relics",
     "table.network_profiles",
+    "table.node_births",
     "table.nodes",
     "table.people_substrates",
     "table.place_profiles",
+    "table.polity_members",
     "table.powers",
     "table.prostheses",
     "table.replicator_lines",
@@ -213,7 +215,6 @@ async def salvage(ctx: TickContext) -> int:
     "table.settlement_profiles",
 )
 async def keep_relics(ctx: TickContext) -> None:
-    ctx.count("made_world_backfilled", await legacy_backfill(ctx))
     ctx.count("made_kinds_kept", await keep_made_kinds(ctx))
     ctx.count("augments_sought", await seek_enhancements(ctx))
     ctx.count("relics_marked", await mark_collapse(ctx))

@@ -13,6 +13,22 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("events", "plague_peak_death_pct"): (25.0, 15.0),
     ("logistics", "forage_scar"): (6.0, 25.0),
     ("siege", "flood_field_harm"): (15.0, 40.0),
+    ("aging", "hazard_base_pct"): (25.0, 12.0),
+    ("gifts", "occasion_value"): (10.0, 40.0),
+    ("reciprocity", "courtesy_value"): (10.0, 40.0),
+    ("rites", "spellcraft_xp"): (4.0, 600.0),
+    ("powers", "emerge_chance"): (8.0, 40.0),
+    ("powers", "settle_chance"): (20.0, 50.0),
+    ("needs", "belonging_base"): (30.0, 40.0),
+    ("needs", "purpose_base"): (25.0, 40.0),
+    ("needs_depth", "family_base"): (20.0, 40.0),
+    ("needs_depth", "friends_base"): (20.0, 40.0),
+    ("needs_depth", "romance_alone"): (30.0, 40.0),
+    ("needs_depth", "learning_base"): (20.0, 40.0),
+    ("needs_depth", "creating_base"): (15.0, 40.0),
+    ("needs_depth", "beauty_base"): (20.0, 40.0),
+    ("needs_depth", "adventure_base"): (20.0, 40.0),
+    ("needs_wider", "stimulation_base"): (30.0, 40.0),
 }
 
 

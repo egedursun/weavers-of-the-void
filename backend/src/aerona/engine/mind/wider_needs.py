@@ -57,7 +57,11 @@ async def wider_needs(
     autonomy = FULL - (table.captive_autonomy if captive else 0) - (table.serf_autonomy if mortal.social_class is SocialClass.SERF_OR_SLAVE else 0)
     autonomy -= pressures.get(PressureKind.OPPRESSION, 0) * table.oppression_autonomy_pct // PERCENT
     networked = await session.scalar(select(NetworkNodeRow.id).where(NetworkNodeRow.member_node_id == mortal.id).limit(1)) is not None
-    knowledge = (culture.literacy if culture is not None else 0) * table.literacy_knowledge_pct // PERCENT + (table.network_knowledge if networked else 0)
+    knowledge = (
+        table.knowledge_base
+        + (culture.literacy if culture is not None else 0) * table.literacy_knowledge_pct // PERCENT
+        + (table.network_knowledge if networked else 0)
+    )
     gathered = await recent_gatherings(session, mortal.id, epoch - table.stimulation_epochs)
     stimulation = table.stimulation_base + gathered * table.stimulation_per_gathering
     if made:

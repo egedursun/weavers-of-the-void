@@ -22,7 +22,6 @@ from aerona.engine.living.kin import remove_symbiont
 from aerona.engine.living.production import heal_living_links, seed_dues
 from aerona.engine.living.profiles import keep_profiles
 from aerona.engine.made.backfill import keep_made_kinds
-from aerona.engine.made.backfill import legacy_backfill as made_backfill
 from aerona.engine.powers.backfill import systems
 from aerona.engine.primitives.stats import stat_or
 from aerona.services.integrity.living_links import mend_living_links
@@ -122,7 +121,7 @@ async def test_a_species_bred_after_the_backfill_still_gains_a_line_and_only_onc
 
 async def test_a_ruin_that_appears_after_the_backfill_still_becomes_a_salvage_site(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await at(session, 2)
-    await made_backfill(ctx)
+    await keep_made_kinds(ctx)
     wreck = await entity(session, "the fallen span", EntityType.PLACE, PlaceStats(), world_id=world.world.id, location_id=world.regions[0].id)
     session.add(PlaceProfileRow(entity_id=wreck.id, kind=PlaceKind.MEGASTRUCTURE_RUIN))
     await session.flush()

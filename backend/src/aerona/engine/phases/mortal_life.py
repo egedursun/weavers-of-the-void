@@ -462,6 +462,7 @@ async def mortal_standing(ctx: TickContext) -> None:
     "table.mind_facets",
     "table.mortal_profiles",
     "table.needs",
+    "table.node_births",
     "table.offices",
     "table.org_governance",
     "table.passions",

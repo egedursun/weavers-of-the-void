@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,748 |
+| Rules | 20,749 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -25,7 +25,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Environment and seasons](#g-environment-and-seasons) (2,038)
    - [Exploration](#g-exploration) (175)
    - [War and diplomacy](#g-war-and-diplomacy) (1,853)
-   - [Minds, values and memory](#g-minds-values-and-memory) (1,078)
+   - [Minds, values and memory](#g-minds-values-and-memory) (1,079)
    - [Reputation](#g-reputation) (226)
    - [Population and growth](#g-population-and-growth) (539)
    - [Engine phases](#g-engine-phases) (509)
@@ -114,7 +114,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Environment and seasons](#g-environment-and-seasons) | 67 | 2,038 |
 | [Exploration](#g-exploration) | 6 | 175 |
 | [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,853 |
-| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,078 |
+| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,079 |
 | [Reputation](#g-reputation) | 11 | 226 |
 | [Population and growth](#g-population-and-growth) | 39 | 539 |
 | [Engine phases](#g-engine-phases) | 2 | 509 |
@@ -6108,7 +6108,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Minds, values and memory
 
-1,078 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
+1,079 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
 
 #### Opinion subjects
 
@@ -6396,23 +6396,23 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-needs_depth-comfort_sanitation_pct"></a>How much the sanitation of home adds to comfort (%) | 30% | 0% to 200% | — |
 | <a id="r-needs_depth-health_wound"></a>Health each open wound takes from how hale a mortal feels | 15 | 0 to 100 | — |
 | <a id="r-needs_depth-health_condition"></a>Health each lasting condition or affliction takes from how hale a mortal feels | 15 | 0 to 100 | — |
-| <a id="r-needs_depth-family_base"></a>Family every mortal feels | 20 | 0 to 100 | — |
+| <a id="r-needs_depth-family_base"></a>Family every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-family_per_kin"></a>Family each living close kin adds | 15 | 0 to 100 | — |
-| <a id="r-needs_depth-friends_base"></a>Friendship every mortal feels | 20 | 0 to 100 | — |
+| <a id="r-needs_depth-friends_base"></a>Friendship every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-friends_per_tie"></a>Friendship each companion or warm memory adds | 15 | 0 to 100 | — |
 | <a id="r-needs_depth-romance_loved"></a>Romance a mortal who loves and is loved feels | 85 | 0 to 100 | — |
-| <a id="r-needs_depth-romance_alone"></a>Romance a mortal without a love feels | 30 | 0 to 100 | — |
+| <a id="r-needs_depth-romance_alone"></a>Romance a mortal without a love feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-solitude_crowd"></a>Population of home at which a mortal finds no solitude at all | 5,000 | 1 to 1,000,000 | — |
-| <a id="r-needs_depth-learning_base"></a>Learning every mortal feels | 20 | 0 to 100 | — |
+| <a id="r-needs_depth-learning_base"></a>Learning every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-learning_skill_pct"></a>How much skill in lore and letters adds to learning (%) | 60% | 0% to 200% | — |
 | <a id="r-needs_depth-learning_branch"></a>Learning each branch of knowledge known at home adds | 4 | 0 to 50 | — |
-| <a id="r-needs_depth-creating_base"></a>Creation every mortal feels | 15 | 0 to 100 | — |
+| <a id="r-needs_depth-creating_base"></a>Creation every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-creating_skill_pct"></a>How much craft skill adds to creation (%) | 70% | 0% to 200% | — |
 | <a id="r-needs_depth-creating_practised"></a>Creation a mortal feels when they practised a craft this epoch | 30 | 0 to 100 | — |
-| <a id="r-needs_depth-beauty_base"></a>Beauty every mortal sees | 20 | 0 to 100 | — |
+| <a id="r-needs_depth-beauty_base"></a>Beauty every mortal sees | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-beauty_per_work"></a>Beauty each artwork or masterwork at home adds | 12 | 0 to 100 | — |
 | <a id="r-needs_depth-nature_fertility_pct"></a>How much the fertility of the land around adds to nature (%) | 80% | 0% to 200% | — |
-| <a id="r-needs_depth-adventure_base"></a>Adventure every mortal feels | 20 | 0 to 100 | — |
+| <a id="r-needs_depth-adventure_base"></a>Adventure every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-adventure_travelled"></a>Adventure a mortal feels when they travelled or explored this epoch | 60 | 0 to 100 | — |
 | <a id="r-needs_depth-fighting_base"></a>Combat a mortal who did not fight feels | 40 | 0 to 100 | — |
 | <a id="r-needs_depth-fighting_fought"></a>Combat a mortal feels when they fought this epoch | 60 | 0 to 100 | — |
@@ -6429,9 +6429,10 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-needs_wider-captive_autonomy"></a>Autonomy a captive loses | 60 | 0 to 100 | — |
 | <a id="r-needs_wider-serf_autonomy"></a>Autonomy a serf or slave loses | 40 | 0 to 100 | — |
 | <a id="r-needs_wider-oppression_autonomy_pct"></a>How much the oppression of a community takes from its members' autonomy (%) | 50% | 0% to 200% | — |
+| <a id="r-needs_wider-knowledge_base"></a>Knowledge every mortal has from what their people tell and show before letters and networks | 40 | 0 to 100 | — |
 | <a id="r-needs_wider-literacy_knowledge_pct"></a>How much the literacy of a people feeds the need for knowledge (%) | 70% | 0% to 200% | — |
 | <a id="r-needs_wider-network_knowledge"></a>Knowledge a member of a network gains | 25 | 0 to 100 | — |
-| <a id="r-needs_wider-stimulation_base"></a>Stimulation everyone has before what they do and attend | 30 | 0 to 100 | — |
+| <a id="r-needs_wider-stimulation_base"></a>Stimulation everyone has before what they do and attend | 40 | 0 to 100 | — |
 | <a id="r-needs_wider-stimulation_per_gathering"></a>Stimulation each gathering attended lately gives | 15 | 0 to 100 | Autonomy, knowledge, stimulation, continuity and upkeep join the needs, fed by typed sources and by how the day is spent |
 | <a id="r-needs_wider-stimulation_years"></a>Years over which gatherings attended count toward stimulation | 3 years | 1 year to 1,250 years | — |
 | <a id="r-needs_wider-upkeep_wealth_pct"></a>How much the wealth of a made being feeds its upkeep (%) | 100% | 0% to 500% | — |
@@ -7249,11 +7250,11 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-needs-knowledge_relief"></a>Stagnation each known level of knowledge relieves | 2 | 0 to 50 | — |
 | <a id="r-needs-wound_safety"></a>Safety each open wound takes from a mortal | 12 | 0 to 100 | — |
 | <a id="r-needs-captive_safety"></a>Safety captivity takes from a mortal | 50 | 0 to 100 | — |
-| <a id="r-needs-belonging_base"></a>Belonging every mortal feels | 30 | 0 to 100 | — |
+| <a id="r-needs-belonging_base"></a>Belonging every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs-belonging_per_tie"></a>Belonging each bond of kin, love or fellowship adds | 12 | 0 to 100 | — |
 | <a id="r-needs-trait_demand"></a>How much a demanding temperament lowers a need's satisfaction | 15 | 0 to 100 | — |
 | <a id="r-needs-office_status"></a>Status ruling adds | 20 | 0 to 100 | — |
-| <a id="r-needs-purpose_base"></a>Purpose every mortal feels | 25 | 0 to 100 | — |
+| <a id="r-needs-purpose_base"></a>Purpose every mortal feels | 40 | 0 to 100 | — |
 | <a id="r-needs-purpose_skill_pct"></a>How much skill in their calling adds to purpose (%) | 80% | 0% to 200% | — |
 | <a id="r-needs-career_loss_purpose"></a>Purpose a mortal loses when a wound ends their calling | 40 | 0 to 100 | — |
 | <a id="r-needs-career_loss_years"></a>Years the loss of a calling weighs on purpose | 3 years | 0 years to 1,250 years | — |

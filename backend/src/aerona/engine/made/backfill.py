@@ -1,8 +1,6 @@
 from sqlalchemy import select
 
-from aerona.db.fixups import fixup_due
 from aerona.db.tables.body import ProsthesisRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import CultDoctrineRow
 from aerona.db.tables.made import AugmentRow, FabricationRow, PeopleSubstrateRow, ReplicatorLineRow, ReplicatorPresenceRow, SalvageSiteRow
@@ -33,7 +31,6 @@ from aerona.engine.context import TickContext
 from aerona.engine.mind.book import values_for
 from aerona.engine.minds.profiles import profile_of
 
-LEGACY_FIXUP = "made.legacy_backfill"
 FULL = 100
 LEAN = 25
 FARM_SHARE = 10
@@ -216,21 +213,5 @@ async def substrates(ctx: TickContext) -> int:
 
 
 async def keep_made_kinds(ctx: TickContext) -> int:
-    keepers = (prostheses, terraformers, farms, ruins, cores, doctrines, substrates)
-    return sum([await keeper(ctx) for keeper in keepers])
-
-
-async def legacy_backfill(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, LEGACY_FIXUP):
-        return 0
-    result = {
-        "prostheses": await prostheses(ctx),
-        "terraformers": await terraformers(ctx),
-        "farms": await farms(ctx),
-        "ruins": await ruins(ctx),
-        "cores": await cores(ctx),
-        "doctrines": await doctrines(ctx),
-    }
-    ctx.session.add(AppliedFixupRow(key=LEGACY_FIXUP, result=result))
-    await ctx.session.flush()
-    return sum(result.values())
+    made = await prostheses(ctx) + await terraformers(ctx) + await farms(ctx) + await ruins(ctx)
+    return made + await cores(ctx) + await doctrines(ctx) + await substrates(ctx)

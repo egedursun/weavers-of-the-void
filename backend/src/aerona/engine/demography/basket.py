@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified, instance_state
 
@@ -8,7 +9,9 @@ from aerona.catalog.commodities import COMMODITIES, FOOD_KINDS
 from aerona.catalog.life.demography import APPLY_SHORTFALLS_SHORTFALL_EFFECTS, GROWN_BANDS
 from aerona.catalog.needs import OUTER_SHORTFALLS, SERVE_ORDER, SHORTFALL_EFFECTS, basket_weight
 from aerona.constants.units import PERCENT
+from aerona.db.read_memo import memoized
 from aerona.db.tables.demography import PeopleBiologyRow, PeopleCultureRow
+from aerona.db.tables.economy import CommunityStockRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.industry import CommunityIndustryRow
 from aerona.db.tables.society import CommunitySocietyRow
@@ -422,9 +425,22 @@ async def apply_shortfalls(
     return done
 
 
-async def effect_shortfalls(session: AsyncSession, community_id: int) -> dict[ShortfallEffect, int]:
+@memoized(CommunityStockRow, EntityRow)
+async def goods_in_world(session: AsyncSession, world_id: int | None) -> frozenset[CommodityKind]:
+    held_here = (
+        select(CommunityStockRow.commodity)
+        .join(EntityRow, EntityRow.id == CommunityStockRow.community_entity_id)
+        .where(CommunityStockRow.quantity > 0, EntityRow.world_id == world_id)
+        .distinct()
+    )
+    return frozenset(await session.scalars(held_here))
+
+
+async def effect_shortfalls(session: AsyncSession, community_id: int, *, within: frozenset[CommodityKind] | None = None) -> dict[ShortfallEffect, int]:
     totals: dict[ShortfallEffect, tuple[int, int]] = {}
     for row in (await needs_of(session, community_id)).values():
+        if within is not None and row.commodity not in FOOD_KINDS and row.commodity not in within:
+            continue
         effect = SHORTFALL_EFFECTS[row.commodity]
         got = held_got(row.wanted, row.got, row.held_pct)
         before = totals.get(effect, (0, 0))

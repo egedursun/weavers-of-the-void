@@ -59,6 +59,7 @@ async def thrones(ctx: TickContext) -> None:
     "place.danger",
     "table.community_stocks",
     "table.creator",
+    "table.deep_passages",
     "table.dimensions",
     "table.entities",
     "table.foreign_gods",

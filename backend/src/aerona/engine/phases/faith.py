@@ -325,6 +325,7 @@ async def faith_cycles(ctx: TickContext) -> None:
 
 
 @reads(
+    "item.protection",
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
@@ -357,6 +358,7 @@ async def faith_cycles(ctx: TickContext) -> None:
     "table.divine_wounds",
     "table.doctrine_sacraments",
     "table.entities",
+    "table.entity_tags",
     "table.entity_traits",
     "table.foreign_gods",
     "table.galactic_structures",
