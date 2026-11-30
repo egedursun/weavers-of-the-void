@@ -14,7 +14,7 @@ from aerona.db.tables.warfare import ArmyRow
 from aerona.domain.enums.arcana import SpellForm, SpellTechnique
 from aerona.domain.enums.concealment import BreachCause, ConcealScope, HiddenTruthKind, KeeperRole
 from aerona.domain.enums.culture import MagicSource
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.military import UnitKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.mortal import CrimeKind
@@ -27,7 +27,7 @@ from aerona.engine.polity.laws import enact
 from aerona.engine.powers import control
 from aerona.engine.powers.backfill import built_in_source, legacy_backfill
 from aerona.engine.powers.phase import keep_powers
-from aerona.engine.powers.society import keep_registries
+from aerona.engine.powers.society import at_death, keep_registries
 from aerona.engine.powers.sources import density_row, keep_density
 from aerona.engine.powers.systems import keep_systems
 from aerona.engine.powers.use import use
@@ -208,3 +208,15 @@ async def test_an_overt_system_of_costly_common_powers_stirs_its_towns_and_a_sub
     system.visibility = PowerVisibility.OVERT
     await keep_systems(await at(session, 3, magic_systems={"overt_cost_unrest": 5, "drift": 0, "theory_gain": 0}))
     assert profile.unrest == 15
+
+
+async def test_a_power_held_by_the_long_dead_is_lost_once_whenever_they_died(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Gravehold", world, world.regions[0])
+    gone = await mortal(session, "Old Seer", world, town.id)
+    gone.status, gone.end_epoch = EntityStatus.DEAD, 1
+    power = power_for(gone.id)
+    session.add(power)
+    await session.flush()
+    ctx = await at(session, 8)
+    assert await at_death(ctx) == 1 and power.state is PowerState.LOST
+    assert await at_death(ctx) == 0

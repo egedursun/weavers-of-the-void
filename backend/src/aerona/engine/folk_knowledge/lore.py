@@ -295,7 +295,7 @@ async def lose(ctx: TickContext, people: EntityRow, rows: dict[FolkDomain, FolkK
     dead = await ctx.session.scalar(
         select(func.count())
         .select_from(EntityRow)
-        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.end_epoch == ctx.epoch, await folk_among(ctx.session, towns))
+        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.end_epoch == ctx.epoch - 1, await folk_among(ctx.session, towns))
     )
     if not dead:
         return

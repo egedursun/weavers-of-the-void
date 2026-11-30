@@ -519,7 +519,7 @@ async def suffering_of(ctx: TickContext, town: EntityRow, signs: tuple[set[int],
 async def ruler_fell(ctx: TickContext, town: EntityRow) -> bool:
     fallen = await ctx.session.scalar(
         select(EntityRow.id)
-        .where(EntityRow.mortal_role == MortalRole.RULER, EntityRow.end_epoch == ctx.epoch, await present_among(ctx.session, [town.id]))
+        .where(EntityRow.mortal_role == MortalRole.RULER, EntityRow.end_epoch == ctx.epoch - 1, await present_among(ctx.session, [town.id]))
         .order_by(EntityRow.id)
         .limit(1)
     )

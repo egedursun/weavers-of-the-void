@@ -137,7 +137,7 @@ async def deaths_in(ctx: TickContext, town: EntityRow) -> list[Befell]:
     rows = await ctx.session.execute(
         select(EntityRow.id, MortalProfileRow.cause_of_death, MortalProfileRow.life_stage)
         .join(MortalProfileRow, MortalProfileRow.entity_id == EntityRow.id)
-        .where(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch, MortalProfileRow.death_place_id == town.id)
+        .where(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch - 1, MortalProfileRow.death_place_id == town.id)
         .order_by(EntityRow.id)
     )
     for mortal_id, cause, stage in rows:

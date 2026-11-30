@@ -100,7 +100,7 @@ async def keep_the_dead(ctx: TickContext) -> int:
     dead = (
         select(EntityRow)
         .join(MindProfileRow, MindProfileRow.node_id == EntityRow.id)
-        .where(EntityRow.status != EntityStatus.CANON, EntityRow.end_epoch == ctx.epoch)
+        .where(EntityRow.status != EntityStatus.CANON, EntityRow.end_epoch == ctx.epoch - 1)
     )
     for entity in list(await ctx.session.scalars(dead)):
         row = await ctx.session.get(MindProfileRow, entity.id)

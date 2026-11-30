@@ -78,7 +78,7 @@ async def test_a_people_treats_its_dead_by_its_custom_at_a_cost_and_it_cleans_or
     session: AsyncSession, world: CoreWorld, ctx: TickContext
 ) -> None:
     town, _culture = await folk_town(session, world, RemainsTreatment.EXPOSURE, FuneralCustom.SKY_BURIAL)
-    dead = [await died(session, world, town, f"Elder {index}", ctx.epoch) for index in range(5)]
+    dead = [await died(session, world, town, f"Elder {index}", ctx.epoch - 1) for index in range(5)]
     tally = DeathTally()
     await keep_death_work(tuned(ctx, treatment_cost=10, sanitation_per_ten_dead=10), tally)
     profile = await session.get(SettlementProfileRow, town.id)
@@ -92,8 +92,8 @@ async def test_a_people_treats_its_dead_by_its_custom_at_a_cost_and_it_cleans_or
 async def test_the_funeral_count_leaves_out_the_dead_given_their_own_treatment(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
     town, _culture = await folk_town(session, world, RemainsTreatment.EXPOSURE, FuneralCustom.SKY_BURIAL)
     for index in range(3):
-        await died(session, world, town, f"Elder {index}", ctx.epoch)
-    made = await died(session, world, town, "Made Hand", ctx.epoch)
+        await died(session, world, town, f"Elder {index}", ctx.epoch - 1)
+    made = await died(session, world, town, "Made Hand", ctx.epoch - 1)
     session.add(made_profile(made.id, made.id))
     await session.flush()
     tally = DeathTally()

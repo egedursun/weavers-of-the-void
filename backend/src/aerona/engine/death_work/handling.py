@@ -124,7 +124,7 @@ async def treat_the_dead(ctx: TickContext, people: EntityRow, towns: list[int], 
             select(EntityRow)
             .where(
                 EntityRow.status == EntityStatus.DEAD,
-                EntityRow.end_epoch == ctx.epoch,
+                EntityRow.end_epoch == ctx.epoch - 1,
                 EntityRow.entity_type.in_(sorted(LEAVES_REMAINS)),
                 await folk_among(ctx.session, towns),
             )

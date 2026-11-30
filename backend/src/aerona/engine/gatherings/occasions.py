@@ -103,7 +103,7 @@ async def deaths(ctx: TickContext) -> list[Occasion]:
     rows = await ctx.session.execute(
         select(EntityRow, MortalProfileRow.renown)
         .join(MortalProfileRow, MortalProfileRow.entity_id == EntityRow.id)
-        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch)
+        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch - 1)
         .order_by(EntityRow.id)
     )
     for dead, renown in rows:

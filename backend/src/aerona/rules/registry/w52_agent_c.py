@@ -20,6 +20,8 @@ class RenownAxisRules:
 class InheritanceRules:
     will_contest_pct: int = rule(20, 0, 100, H, "Chance kin left out of a will contest it when it is read (%)")
     seniority_dispute_pct: int = rule(15, 0, 100, H, "Chance the children of the dead dispute an inheritance passed to the eldest of the line (%)")
+    will_age: int = rule(50, 0, 1000, H, "Age from which a mortal with living children may write a will")
+    will_pct: int = rule(30, 0, 100, H, "Chance each epoch a mortal of that age with living children and no will writes one (%)")
 
 
 @dataclass(frozen=True)

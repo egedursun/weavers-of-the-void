@@ -23,7 +23,7 @@ from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, PolityMembe
 from aerona.db.tables.powers import GiftedAttitudeRow, PowerRegistryRow, PowerRestrictionRow, PowerRow, SourceLawRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.intrigue import IdentityReason, IntrigueSecret
 from aerona.domain.enums.life_traits import PowerOriginTrait
 from aerona.domain.enums.military import UnitKind
@@ -407,7 +407,7 @@ async def pass_from_elders(ctx: TickContext, parents: Select[int], child: Entity
 
 async def at_death(ctx: TickContext) -> int:
     ended = 0
-    gone = select(EntityRow.id).where(EntityRow.status != EntityStatus.CANON, EntityRow.end_epoch == ctx.epoch)
+    gone = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
     for power in list(await ctx.session.scalars(select(PowerRow).where(PowerRow.holder_node_id.in_(gone), PowerRow.state != PowerState.LOST))):
         if held(power.holder_node_id) or "state" in power.locked:
             continue

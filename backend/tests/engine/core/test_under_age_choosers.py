@@ -82,7 +82,7 @@ async def test_a_wake_is_hosted_by_grown_kin_and_the_children_mourn_as_guests(se
     await bond(session, dead.id, child.id, BondKind.PARENT_OF)
     await bond(session, dead.id, spouse.id, BondKind.SPOUSE_OF)
     dead.status = EntityStatus.DEAD
-    dead.end_epoch = ctx.epoch
+    dead.end_epoch = ctx.epoch - 1
     await session.flush()
     wakes = [occasion for occasion in await deaths(ctx) if occasion.honoured_id == dead.id]
     assert [(occasion.kind in {GatheringKind.WAKE, GatheringKind.FUNERAL}, occasion.host_id) for occasion in wakes] == [(True, spouse.id)]

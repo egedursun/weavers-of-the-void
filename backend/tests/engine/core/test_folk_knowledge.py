@@ -135,7 +135,7 @@ async def test_neighbours_teach_theories_pull_and_holders_take_knowledge_to_the_
     await knowing(session, other, FolkDomain.WEATHER, depth=40, accuracy=90, holders=LoreHolders.EVERYONE)
     elders = await knowing(session, other, FolkDomain.TIME, depth=50, accuracy=50, holders=LoreHolders.ELDERS, transmission=LoreTransmission.ORAL)
     dead = await mortal(session, "Old Teller", world, town.id)
-    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
     await session.flush()
     tally = FolkTally()
     await keep_folk_knowledge(tuned(ctx, contact_gain=5, loss_on_holder_death_pct=100, class_span=10), tally)

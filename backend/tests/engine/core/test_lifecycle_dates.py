@@ -194,7 +194,7 @@ async def test_a_name_given_after_death_is_held_in_the_register(session: AsyncSe
     town = await settlement(session, "Grave Town", world, world.regions[0])
     await bond(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
     dead = await mortal(session, "Living Name", world, town.id)
-    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
     custom = NamingCustomRow(people_entity_id=world.people.id, posthumous_names=True, taboo_epochs=1, locked=[])
     await session.flush()
     await name_the_dead(ctx, Namer(session, ctx.rules), world.people, custom, NamingTally())

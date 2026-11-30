@@ -326,12 +326,12 @@ async def carry_by_journeys(ctx: TickContext, book: DiseaseBook) -> int:
     table = ctx.rules.epidemiology
     carried = 0
     rows = await ctx.session.scalars(
-        select(JourneyRow).where(JourneyRow.status == JourneyStatus.ARRIVED, JourneyRow.end_epoch == ctx.epoch, JourneyRow.result_entity_id.is_not(None))
+        select(JourneyRow).where(JourneyRow.status == JourneyStatus.ARRIVED, JourneyRow.end_epoch == ctx.epoch - 1, JourneyRow.result_entity_id.is_not(None))
     )
     for journey in rows:
         traveller = await living_entity(ctx.session, journey.traveller_entity_id)
         landed = await living_entity(ctx.session, journey.result_entity_id) if journey.result_entity_id is not None else None
-        if traveller is None or landed is None:
+        if traveller is None or landed is None or held(landed.id):
             continue
         origin = book.atlas.top_region(traveller.id)
         for outbreak in book.outbreaks_in(origin):

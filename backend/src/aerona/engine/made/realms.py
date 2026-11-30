@@ -155,7 +155,7 @@ async def admit_by_entry(ctx: TickContext, realm: MadeRealmRow, keeper: EntityRo
     if realm.entry is RealmEntry.BIRTH:
         found = select(EntityRow.id).where(*kin, EntityRow.birth_epoch == ctx.epoch, EntityRow.status == EntityStatus.CANON)
     else:
-        found = select(EntityRow.id).where(*kin, EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch)
+        found = select(EntityRow.id).where(*kin, EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch - 1)
     admitted = 0
     for being in list(await ctx.session.scalars(found)):
         if held(being):

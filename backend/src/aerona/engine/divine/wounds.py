@@ -283,7 +283,7 @@ async def worship_wounds(ctx: TickContext) -> int:
         splitter = worship[-1].source_node_id if worship else None
         temples = select(CultHoldingRow.holding_entity_id).where(CultHoldingRow.cult_entity_id.in_(cults), CultHoldingRow.kind == HoldingKind.TEMPLE)
         ruined = await ctx.session.scalar(
-            select(EntityRow.id).where(EntityRow.id.in_(temples), EntityRow.status != EntityStatus.CANON, EntityRow.end_epoch == ctx.epoch).limit(1)
+            select(EntityRow.id).where(EntityRow.id.in_(temples), EntityRow.status != EntityStatus.CANON, EntityRow.end_epoch == ctx.epoch - 1).limit(1)
         )
         found = (
             (ruined is not None, W.DESECRATED_SEAT, WoundCause.NEGLECT),

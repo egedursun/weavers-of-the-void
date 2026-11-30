@@ -14,6 +14,7 @@ from aerona.engine.body.afflictions import has_role_near
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.demography.promotion import dormant_ids
+from aerona.engine.demography.wills import write_wills
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.mortal.acts import accumulate_stress, blasphemy, bribe, choose_path, come_back, convert, plot, repay, stress_break, update_loyalty, withdrawn
 from aerona.engine.mortal.course import (
@@ -75,6 +76,7 @@ async def living_mortals(ctx: TickContext) -> list[EntityRow]:
     "table.mortal_profiles",
     "table.nodes",
     "table.people_biology",
+    "table.wills",
 )
 @writes(
     "mortal.age",
@@ -106,6 +108,7 @@ async def mortal_survey(ctx: TickContext) -> None:
         await auto_equip(ctx.session, mortal.id)
     ctx.count("profiles", created)
     ctx.count("deaths_recorded", await backfill_deaths(ctx))
+    ctx.count("wills_written", await write_wills(ctx))
 
 
 @reads(

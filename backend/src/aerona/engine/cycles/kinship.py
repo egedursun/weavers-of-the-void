@@ -211,7 +211,7 @@ async def keep_kinship(ctx: TickContext, tally: KinshipTally) -> None:
         await reside(ctx, marriage, tally)
         await ally_lines(ctx, marriage, tally)
     ended = await ctx.session.scalars(
-        select(MarriageRow).where(MarriageRow.end_epoch == ctx.epoch, MarriageRow.cause_end == MarriageEnd.DEATH).order_by(MarriageRow.id)
+        select(MarriageRow).where(MarriageRow.end_epoch == ctx.epoch - 1, MarriageRow.cause_end == MarriageEnd.DEATH).order_by(MarriageRow.id)
     )
     for marriage in list(ended):
         await remarry(ctx, marriage, tally)

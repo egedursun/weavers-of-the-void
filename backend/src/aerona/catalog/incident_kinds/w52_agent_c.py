@@ -42,6 +42,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
     ),
     IncidentKindSpec(
+        "inheritance.will_written",
+        G.SOCIAL,
+        "{actor} wrote a will naming {heirs:heir|heirs}:{heir:? #}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.HEIR, required=False, many=True)),
+        facts=(FactSpec("heirs", FactValue.NUMBER, FactUnit.COUNT),),
+        place=PlaceRule.NONE,
+        clock=C.SEASON,
+    ),
+    IncidentKindSpec(
         "inheritance.will_read",
         G.SOCIAL,
         "The will of {predecessor} was read, naming {heirs:heir|heirs}:{heir:? #}.",

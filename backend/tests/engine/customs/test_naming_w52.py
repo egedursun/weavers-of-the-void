@@ -21,7 +21,7 @@ async def test_the_dead_take_their_new_name_and_keep_the_living_one_on_record(se
     town = await settlement(session, "Old Hearth", world, world.regions[0])
     await bond(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
     dead = await mortal(session, "Orsolya", world, town.id)
-    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
     await session.flush()
     tally = NamingTally()
     await name_the_dead(ctx, Namer(session, ctx.rules), world.people, custom, tally)

@@ -437,7 +437,7 @@ async def test_a_first_side_sibling_union_weds_the_widow_to_a_sibling_of_the_dea
     marriage = await marry(session, dead, widow, 1)
     dead.status = EntityStatus.DEAD
     dead.end_epoch = 1
-    marriage.end_epoch = ctx.epoch
+    marriage.end_epoch = ctx.epoch - 1
     marriage.cause_end = MarriageEnd.DEATH
     await session.flush()
     tally = KinshipTally()

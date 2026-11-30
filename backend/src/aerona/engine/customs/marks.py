@@ -109,7 +109,7 @@ async def happened(ctx: TickContext, mortal: EntityRow, meaning: MarkMeaning) ->
         return await ctx.session.scalar(joined.limit(1)) is not None
     if spec.mourns:
         kin = await close_kin_of(ctx.session, mortal.id)
-        dead = select(EntityRow.id).where(EntityRow.id.in_(kin), EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch)
+        dead = select(EntityRow.id).where(EntityRow.id.in_(kin), EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch - 1)
         return bool(kin) and await ctx.session.scalar(dead.limit(1)) is not None
     return False
 

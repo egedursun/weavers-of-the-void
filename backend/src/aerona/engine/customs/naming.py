@@ -207,7 +207,7 @@ async def name_the_dead(ctx: TickContext, namer: Namer, people: EntityRow, custo
             await present_among(ctx.session, [people.id]),
             EntityRow.entity_type == EntityType.MORTAL,
             EntityRow.status == EntityStatus.DEAD,
-            EntityRow.end_epoch == ctx.epoch,
+            EntityRow.end_epoch == ctx.epoch - 1,
         )
         .order_by(EntityRow.id)
     )

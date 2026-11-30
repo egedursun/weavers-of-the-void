@@ -5,7 +5,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.kin import WillHeirRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import InheritanceCustom
-from aerona.engine.demography.wills import allot, make_will, read_will, remove_will, senior_heirs
+from aerona.engine.demography.wills import allot, heirs_of_will, make_will, read_will, remove_will, senior_heirs, will_of, write_wills
 from aerona.engine.primitives.queries import connect
 from tests.engine.society.factories import Realm, context, mortal, tuned
 
@@ -37,3 +37,18 @@ async def test_seniority_passes_to_the_eldest_of_the_line(realm: Realm) -> None:
     await connect(realm.session, dead.id, child.id, BondKind.PARENT_OF, ctx.epoch)
     await realm.session.flush()
     assert [row.id for row in await senior_heirs(ctx, dead, [child])] == [brother.id]
+
+
+async def test_an_elder_with_living_children_writes_a_will_once(realm: Realm) -> None:
+    elder = await mortal(realm, "Ossa", age=70)
+    first = await mortal(realm, "Pell", age=40)
+    second = await mortal(realm, "Quin", age=35)
+    for child in (first, second):
+        await connect(realm.session, elder.id, child.id, BondKind.PARENT_OF, 1)
+    ctx = context(realm.session, tuned(inheritance={"will_pct": 100, "will_age": 60}))
+    assert await write_wills(ctx) == 1
+    will = await will_of(realm.session, elder.id)
+    assert will is not None
+    heirs = await heirs_of_will(realm.session, will.id)
+    assert sorted(row.heir_node_id for row in heirs) == sorted([first.id, second.id]) and sum(row.share for row in heirs) == 100
+    assert await write_wills(ctx) == 0

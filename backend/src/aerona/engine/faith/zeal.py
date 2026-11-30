@@ -124,13 +124,13 @@ async def martyrs(ctx: TickContext, church: Church) -> int:
     homes = [member.id for member in church.members]
     if not homes:
         return 0
-    killed = select(BondRow.target_node_id).where(BondRow.kind == BondKind.KILLED, BondRow.epoch == ctx.epoch)
+    killed = select(BondRow.target_node_id).where(BondRow.kind == BondKind.KILLED, BondRow.epoch == ctx.epoch - 1)
     found = await ctx.session.scalar(
         select(func.count(EntityRow.id)).where(
             EntityRow.entity_type == EntityType.MORTAL,
             await present_among(ctx.session, homes),
             EntityRow.mortal_role.in_([MortalRole.PRIEST, MortalRole.SAINT]),
-            EntityRow.end_epoch == ctx.epoch,
+            EntityRow.end_epoch == ctx.epoch - 1,
             EntityRow.id.in_(killed),
         )
     )

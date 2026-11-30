@@ -7,9 +7,12 @@ from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kin import WillHeirRow, WillRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.demography import InheritanceCustom
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
+from aerona.engine.demography.kinship import inheritance_of
 from aerona.engine.mortal.kin import children_of, parents_of
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.queries import living_entity
@@ -135,3 +138,43 @@ def allot(count: int, shares: Sequence[int]) -> list[int]:
         given[index] += 1
         order.append(index)
     return order
+
+
+def split_shares(weights: Sequence[int]) -> list[int]:
+    total = max(1, sum(weights))
+    shares = [max(1, weight * PERCENT // total) for weight in weights]
+    shares[0] += PERCENT - sum(shares)
+    return shares
+
+
+async def write_wills(ctx: TickContext) -> int:
+    table = ctx.rules.inheritance
+    willed = set(await ctx.session.scalars(select(WillRow.testator_node_id)))
+    written = 0
+    elders = await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+    )
+    for mortal in list(elders):
+        if mortal.id in willed or held(mortal.id) or stat_or(mortal, "age", 0) < table.will_age:
+            continue
+        children = [
+            row for child in await children_of(ctx.session, mortal.id) if (row := await living_entity(ctx.session, child)) is not None and not held(row.id)
+        ]
+        rng = ctx.rng(seed_of("will.write", mortal.id, ctx.epoch))
+        if not children or not rng.chance(table.will_pct):
+            continue
+        heirs = eldest_first(children)
+        custom = await inheritance_of(ctx.session, mortal)
+        weights = [rng.die(PERCENT) for _ in heirs] if custom is InheritanceCustom.DESIGNATED else [1 for _ in heirs]
+        shares = split_shares(weights) if len(heirs) <= PERCENT else []
+        if len(shares) != len(heirs) or any(share <= 0 for share in shares):
+            continue
+        await make_will(ctx, mortal, [(heir.id, share) for heir, share in zip(heirs, shares, strict=True)])
+        await record(
+            ctx,
+            "inheritance.will_written",
+            roles={IncidentRole.ACTOR: mortal.id, IncidentRole.HEIR: [heir.id for heir in heirs]},
+            facts={"heirs": len(heirs)},
+        )
+        written += 1
+    return written
