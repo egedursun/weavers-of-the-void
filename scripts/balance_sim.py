@@ -69,7 +69,7 @@ from aerona.db.tables.warfare import WarRow
 from aerona.db.tables.water import CoastRow
 from aerona.db.tables.works import PublicWorksRow
 from aerona.db.tables.youth import YouthGroupMemberRow, YouthGroupRow
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import SOCIETY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.interpretation import InterpretationFault
 from aerona.domain.enums.works import WorksStatus
 from aerona.engine.body.marks import marked
@@ -268,7 +268,7 @@ async def community_count(database: Database) -> int:
                 select(func.count())
                 .select_from(EntityRow)
                 .where(
-                    EntityRow.entity_type.in_(list(COMMUNITY_TYPES)),
+                    EntityRow.entity_type.in_(sorted(SOCIETY_TYPES)),
                     EntityRow.status == EntityStatus.CANON,
                 )
             )
@@ -294,7 +294,7 @@ async def measure(
                 select(func.count())
                 .select_from(EntityRow)
                 .where(
-                    EntityRow.entity_type.in_(list(COMMUNITY_TYPES)),
+                    EntityRow.entity_type.in_(sorted(SOCIETY_TYPES)),
                     EntityRow.status == EntityStatus.CANON,
                 )
             )
@@ -340,7 +340,7 @@ async def run(epochs: int, overrides: dict[str, float] | None = None) -> dict[st
             settled = epochs // 2
             rules = apply_overrides(
                 Rules(),
-                {tuple(name.split(".", 1)): value for name, value in (overrides or {}).items()},
+                {(name.split(".", 1)[0], name.split(".", 1)[1]): value for name, value in (overrides or {}).items()},
             )
             await simulate(database, settled, rules=rules)
             settled_communities = await community_count(database)
