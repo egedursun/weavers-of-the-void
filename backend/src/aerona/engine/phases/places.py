@@ -15,7 +15,7 @@ from aerona.db.tables.place import PlaceProfileRow, PlaceSecretRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.tables.warfare import BattleRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.military import VesselStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.place import DiscoveryMode, PlaceKind, SecretKind, SecretOrigin
@@ -96,7 +96,7 @@ async def battles_at(ctx: TickContext, place_ids: list[int]) -> Counter[int]:
 
 async def region_people(ctx: TickContext, atlas: RegionAtlas) -> Counter[int]:
     people: Counter[int] = Counter()
-    for community in await canon(ctx.session, COMMUNITY_TYPES):
+    for community in await canon(ctx.session, SOCIETY_TYPES):
         region_id = atlas.top_region(community.id)
         if region_id is not None:
             people[region_id] += stat_or(community, "population", 0)
