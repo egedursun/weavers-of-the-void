@@ -187,6 +187,51 @@ def leveled_options(
     return found
 
 
+async def teachers_of(session: AsyncSession, community_id: int) -> list[int]:
+    bonds = await session.execute(
+        select(BondRow.source_node_id, BondRow.target_node_id).where(
+            (BondRow.source_node_id == community_id) | (BondRow.target_node_id == community_id),
+            BondRow.kind.in_([BondKind.TRADES_WITH, BondKind.ALLY]),
+            BondRow.state == BondState.ACTIVE,
+        )
+    )
+    return sorted({target if source == community_id else source for source, target in bonds.all()} - {community_id})
+
+
+async def learn_from_partners(ctx: TickContext, scene: KnowledgeScene) -> int:
+    table = ctx.rules.knowledge
+    levels = await holder_levels(ctx.session)
+    of_branch = branch_knowledge(scene)
+    learned = 0
+    for community in unheld(scene.communities):
+        mine = levels.get(community.id, {})
+        teachers = [teacher for teacher in await teachers_of(ctx.session, community.id) if not frozen(teacher)] if mine else []
+        for branch, level in sorted(mine.items(), key=lambda item: item[0].value):
+            known = {teacher: levels.get(teacher, {}).get(branch, 0) for teacher in teachers}
+            best = max(known.values(), default=0)
+            subject = of_branch.get((community.world_id, branch))
+            row = await ctx.session.get(HolderLevelRow, (community.id, branch))
+            if best <= level or subject is None or row is None or "progress" in row.locked:
+                continue
+            row.progress = clamp_int(row.progress + table.learn_from_pct, 0, PERCENT)
+            if row.progress < PERCENT or not gate_open(BRANCH_GRAPH.get(branch, Gate()), mine):
+                continue
+            row.progress = 0
+            reached = await raise_holder(ctx, community.id, branch, min(best, table.level_cap))
+            if reached is None:
+                continue
+            mine[branch] = reached
+            teacher = min(holder for holder, value in known.items() if value == best)
+            learned += 1
+            await record_incident(
+                ctx,
+                "knowledge.learned",
+                roles={IncidentRole.ACTOR: community.id, IncidentRole.TEACHER: teacher, IncidentRole.SUBJECT: subject.id},
+                facts={"level": reached},
+            )
+    return learned
+
+
 async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     table = ctx.rules.knowledge
     deepened = 0
@@ -419,6 +464,7 @@ async def decline_round(ctx: TickContext, scene: KnowledgeScene) -> int:
 async def knowledge_levels(ctx: TickContext) -> None:
     scene = await KnowledgeScene.load(ctx)
     ctx.count("deepened", await deepen_round(ctx, scene))
+    ctx.count("learned", await learn_from_partners(ctx, scene))
     ctx.count("discovered", await discovery_round(ctx, scene))
     ctx.count("declined", await decline_round(ctx, scene))
 

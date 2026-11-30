@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,801 |
+| Rules | 20,802 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -33,7 +33,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Bodies and wounds](#g-bodies-and-wounds) (592)
    - [Religion and language](#g-religion-and-language) (809)
    - [Realms, law and treaties](#g-realms-law-and-treaties) (867)
-   - [Civilization](#g-civilization) (1,244)
+   - [Civilization](#g-civilization) (1,245)
    - [Economy](#g-economy) (1,089)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
@@ -122,7 +122,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Bodies and wounds](#g-bodies-and-wounds) | 19 | 592 |
 | [Religion and language](#g-religion-and-language) | 56 | 809 |
 | [Realms, law and treaties](#g-realms-law-and-treaties) | 67 | 867 |
-| [Civilization](#g-civilization) | 75 | 1,244 |
+| [Civilization](#g-civilization) | 75 | 1,245 |
 | [Economy](#g-economy) | 45 | 1,089 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
@@ -12662,7 +12662,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Civilization
 
-1,244 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
+1,245 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
 
 #### Revival
 
@@ -14181,6 +14181,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-knowledge-craft_level_bonus"></a>Extra level for a strongly crafting community when it develops a knowledge | 1 | 0 to 10 | — |
 | <a id="r-knowledge-deepen_chance"></a>Engine: base chance a knowing community deepens one of its knowledges per epoch (%) | 40 | 0 to 100 | — |
 | <a id="r-knowledge-deepen_scribe_divisor"></a>Engine: scribe share (%) divided by this is added to the deepening chance (%) | 4 | 1 to 1,000 | — |
+| <a id="r-knowledge-learn_from_pct"></a>Engine: progress each epoch a community makes toward a level of a branch its trade partners or allies already hold (%) | 34% | 0% to 100% | — |
 | <a id="r-knowledge-deepen_min_prosperity"></a>Engine: communities below this prosperity cannot deepen their knowledge | 35 | 0 to 100 | — |
 | <a id="r-knowledge-deepen_cap"></a>Engine: most knowledges deepened per epoch (0 for no limit beyond each community's own progress) | 0 | 0 to 100,000 | — |
 | <a id="r-knowledge-discovery_chance"></a>Engine: chance per world and epoch that a branch nobody knows there is discovered (%) | 50 | 0 to 100 | — |

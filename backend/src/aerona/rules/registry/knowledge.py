@@ -65,6 +65,13 @@ class KnowledgeRules:
     craft_level_bonus: int = rule(1, 0, 10, RuleGroup.CIVILIZATION, "Extra level for a strongly crafting community when it develops a knowledge")
     deepen_chance: int = rule(40, 0, 100, RuleGroup.CIVILIZATION, "Engine: base chance a knowing community deepens one of its knowledges per epoch (%)")
     deepen_scribe_divisor: int = rule(4, 1, 1000, RuleGroup.CIVILIZATION, "Engine: scribe share (%) divided by this is added to the deepening chance (%)")
+    learn_from_pct: int = rule(
+        34,
+        0,
+        100,
+        RuleGroup.CIVILIZATION,
+        "Engine: progress each epoch a community makes toward a level of a branch its trade partners or allies already hold (%)",
+    )
     deepen_min_prosperity: int = rule(35, 0, 100, RuleGroup.CIVILIZATION, "Engine: communities below this prosperity cannot deepen their knowledge")
     deepen_cap: int = rule(
         0, 0, 100000, RuleGroup.CIVILIZATION, "Engine: most knowledges deepened per epoch (0 for no limit beyond each community's own progress)"

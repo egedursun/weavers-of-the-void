@@ -10,6 +10,7 @@ from aerona.db.tables.ecology import SpeciesProfileRow
 from aerona.db.tables.economy import ProductionRunRow, TradeRouteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.orders import BillOfExchangeRow, ChainHoldingRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
@@ -309,3 +310,24 @@ async def test_a_way_a_mortal_devises_is_kept_by_its_town(ctx: TickContext, worl
     kind = await create_kind(ctx, CustomCatalog.TECHNIQUE, next(iter(Technique)).value, "Slow Kiln Working", params={}, world_id=world.world.id)
     await hold_devised(ctx, maker, kind)
     assert await session.get(HolderCustomTechniqueRow, (town.id, kind.id)) is not None
+
+
+async def test_a_town_learns_from_its_trade_partner_what_the_partner_already_knows_and_no_more(ctx: TickContext, world: CoreWorld) -> None:
+    pupil = await settlement(ctx.session, "Lowford", world, world.regions[0], population=3000, prosperity=10)
+    teacher = await settlement(ctx.session, "Highford", world, world.regions[1], population=3000, prosperity=10)
+    lore = await entity(ctx.session, "Lore of Tallies", EntityType.KNOWLEDGE, KnowledgeStats(level=3, spread=20), world_id=world.world.id)
+    lore.knowledge_branch = KnowledgeBranch.TRADE
+    ctx.session.add_all(
+        [
+            HolderLevelRow(holder_entity_id=pupil.id, branch=KnowledgeBranch.TRADE, level=1, progress=0),
+            HolderLevelRow(holder_entity_id=teacher.id, branch=KnowledgeBranch.TRADE, level=2, progress=0),
+        ]
+    )
+    await link(ctx.session, pupil.id, teacher.id, BondKind.TRADES_WITH)
+    sure = await manual_context(ctx.session, "learn", tuned_rules(knowledge={"learn_from_pct": 100}))
+    assert await knowledge_levels.learn_from_partners(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 1
+    assert await knowledge_levels.learn_from_partners(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 0
+    row = await ctx.session.get(HolderLevelRow, (pupil.id, KnowledgeBranch.TRADE))
+    assert row is not None and row.level == 2
+    told = await ctx.session.scalar(select(IncidentRow).where(IncidentRow.kind == "knowledge.learned"))
+    assert told is not None

@@ -370,6 +370,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.KNOWLEDGE,
     ),
     IncidentKindSpec(
+        "knowledge.learned",
+        G.KNOWLEDGE,
+        "{actor} learned from {teacher} what they knew of {subject}; they now stand at level {level}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.TEACHER), RoleSpec(R.SUBJECT)),
+        facts=(FactSpec("level", FactValue.NUMBER, FactUnit.NONE),),
+        chronicle_kind=K.KNOWLEDGE,
+    ),
+    IncidentKindSpec(
         "knowledge.deepened",
         G.KNOWLEDGE,
         "The masters of {actor} deepened their knowledge of {subject}; they now stand at level {level}.",
