@@ -321,7 +321,8 @@ async def advance(ctx: TickContext, construction: ConstructionRow, *, active: in
         bought = await pay(ctx, construction, int(buying * afford), f"materials for {work.name}") // table.funds_buy_materials
         delivered += bought
     paid = await pay(ctx, construction, int(coin * afford) if buying > 0 else coin, f"wages for {work.name}") if coin else 0
-    supplied = min(delivered / needed if needed else 1.0, max(paid / coin, table.unpaid_work_pct / PERCENT) if coin else 1.0)
+    communal = table.unpaid_work_pct / PERCENT
+    supplied = min(max(delivered / needed, communal) if needed else 1.0, max(paid / coin, communal) if coin else 1.0)
     added = round_half_up(wanted * supplied)
     construction.workers = workers
     construction.materials_pct = clamp_int(supplied * PERCENT, 0, PERCENT)

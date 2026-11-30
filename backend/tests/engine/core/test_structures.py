@@ -104,13 +104,14 @@ async def test_construction_takes_ages_and_progress_follows_workers_engineering_
     assert (stat(work, "splendor") or 0) > 0
 
 
-async def test_without_materials_or_coin_the_work_stalls_and_is_abandoned_into_a_legend(ctx: TickContext, world: CoreWorld) -> None:
+async def test_without_materials_coin_or_communal_labour_the_work_stalls_and_is_abandoned_into_a_legend(ctx: TickContext, world: CoreWorld) -> None:
     town = await staffed_town(ctx.session, world)
     profile = await surveyed(ctx, town)
     profile.treasury = 0
     work, row = await begin(ctx, Commission(site=town, kind=StructureKind.WONDER))
     knowledge_map = await KnowledgeMap.load(ctx.session)
-    assert await advance(ctx, row, active=1, knowledge=knowledge_map) == 0
+    unpaid = await manual_context(ctx.session, "unpaid", tuned_rules(construction={"unpaid_work_pct": 0}))
+    assert await advance(unpaid, row, active=1, knowledge=knowledge_map) == 0
     assert row.stalled_epochs == 1
     await abandon(ctx, row, AbandonCause.STOOD_STILL)
     assert row.status is ConstructionStatus.ABANDONED
@@ -398,3 +399,12 @@ async def test_a_poorer_town_begins_works_more_rarely_rather_than_never(ctx: Tic
     rich = await settlement(ctx.session, "Fullfield", world, world.regions[1], population=2000, prosperity=floor + 20)
     assert can_build(ctx.rules, poor) and can_build(ctx.rules, rich)
     assert 0 < building_means(ctx.rules, poor) < building_means(ctx.rules, rich) == 1.0
+
+
+async def test_a_poor_town_without_stone_or_coin_hauls_its_own_and_builds_slowly(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.PRIEST, builders=FEW_BUILDERS)
+    profile = await surveyed(ctx, town)
+    profile.treasury = 0
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.TEMPLE, material=MaterialKind.STONE))
+    added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    assert added > 0 and row.stalled_epochs == 0 and row.status is ConstructionStatus.ACTIVE
