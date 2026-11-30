@@ -12,6 +12,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.models.entity_stats import StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.demography.care import shelter_displaced
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.phases.ruins import abandon
 from aerona.engine.primitives.distance import RegionAtlas
@@ -116,6 +117,7 @@ async def abandon_town(ctx: TickContext, row: ReconstructionRow, town: EntityRow
         with flowing(FlowCategory.MIGRATION):
             set_stats(host, population=stat_or(host, "population", 0) + people)
             set_stats(town, population=0)
+        await take_in(ctx, town, host, people)
         sent = await shelter_displaced(ctx, host, people)
     row.finished_epoch = ctx.epoch
     await record(

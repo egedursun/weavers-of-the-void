@@ -114,6 +114,7 @@ async def belonging(ctx: TickContext) -> None:
     "table.outlaws",
     "table.personality_values",
     "table.polity_members",
+    "table.polity_profiles",
     "table.prisoners",
     "table.registries",
     "table.relationships",
@@ -121,6 +122,7 @@ async def belonging(ctx: TickContext) -> None:
     "table.sanctuaries",
     "table.sanctuary_laws",
     "table.social_norms",
+    "table.state_changes",
     "table.structure_profiles",
     "table.thoughts",
     "table.traits",
@@ -144,7 +146,9 @@ async def belonging(ctx: TickContext) -> None:
     "table.mind_facets",
     "table.mortal_profiles",
     "table.personality_values",
+    "table.polity_profiles",
     "table.sanctuaries",
+    "table.sanctuary_laws",
     "table.thoughts",
 )
 async def sanctuary(ctx: TickContext) -> None:

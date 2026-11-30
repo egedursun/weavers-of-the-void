@@ -39,6 +39,7 @@ from aerona.engine.primitives.numbers import clamp_percent, round_half_up
 from aerona.engine.recording.record import StepDraft
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation
+from aerona.engine.services.war import ongoing_wars
 from aerona.engine.technology.profiles import family_level
 
 
@@ -307,6 +308,13 @@ async def target_owned_by(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, 
     return None
 
 
+async def foes_of(ctx: TickContext) -> set[tuple[int, int]]:
+    pairs = set(await enemies_of(ctx))
+    for war in await ongoing_wars(ctx.session):
+        pairs |= {war.sides, (war.defender_id, war.attacker_id)}
+    return pairs
+
+
 @reads(
     "polity.subjects",
     "table.bonds",
@@ -340,7 +348,7 @@ async def target_owned_by(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, 
 async def foes_intrude(ctx: TickContext) -> None:
     table = ctx.rules.intrusion
     ctx.count("rolls_opened", await keep_rolls(ctx))
-    for actor, foe in sorted(await enemies_of(ctx)):
+    for actor, foe in sorted(await foes_of(ctx)):
         if held(actor) or held(foe) or await best_level(ctx.session, actor) <= 0:
             continue
         if not ctx.rng(f"intrusion.try.{actor}.{foe}.{ctx.epoch}").chance(table.detection_base // 3):

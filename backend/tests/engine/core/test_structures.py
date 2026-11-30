@@ -119,6 +119,19 @@ async def test_without_materials_or_coin_the_work_stalls_and_is_abandoned_into_a
     assert any("Unfinished" in legend.name for legend in legends)
 
 
+async def test_a_town_with_stone_but_no_coin_still_builds_by_communal_labour(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.PRIEST, builders=FEW_BUILDERS)
+    profile = await surveyed(ctx, town)
+    profile.treasury = 0
+    await stocked(ctx, town, CommodityKind.STONE)
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.TEMPLE, material=MaterialKind.STONE))
+    table = ctx.rules.construction
+    workers = max(table.builder_floor, round(FEW_BUILDERS * table.worker_share_pct / 100))
+    added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    assert added == round(min(row.cost, workers * table.worker_output) * table.unpaid_work_pct / 100)
+    assert row.stalled_epochs == 0 and row.status is ConstructionStatus.ACTIVE
+
+
 async def test_no_staff_means_no_function_and_a_plague_on_scribes_closes_the_library(ctx: TickContext, world: CoreWorld) -> None:
     town = await staffed_town(ctx.session, world, SocialClass.SCRIBE)
     await surveyed(ctx, town)

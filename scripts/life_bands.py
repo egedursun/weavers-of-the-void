@@ -49,6 +49,7 @@ def measure(path, epoch):
         "factions_per_town": one(c, f"select count(*) from entities where entity_type='faction' and {canon}") / towns,
         "schemes_per_epoch": one(c, "select count(*) from schemes") / per_epoch,
         "designs_per_epoch": one(c, "select count(*) from workshop_designs") / per_epoch,
+        "works_abandoned_share_pct": 100 * one(c, "select count(*) from structure_profiles where construction_state = 'abandoned'") / max(1, one(c, "select count(*) from structure_profiles")),
         "learned_per_epoch": one(c, "select count(*) from incidents where kind = 'knowledge.learned'") / per_epoch,
     }
     if not one(c, "select count(*) from holder_levels where branch='magic' and level > 0"):

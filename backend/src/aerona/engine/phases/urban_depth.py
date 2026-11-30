@@ -212,7 +212,20 @@ async def trading_posts(ctx: TickContext) -> None:
     count(ctx, "trading_post", tally)
 
 
-@reads("table.bonds", "table.entities", "table.faction_profiles", "table.law_jurisdictions", "table.law_profiles", "table.nodes", "table.polity_members")
+@reads(
+    "table.bonds",
+    "table.entities",
+    "table.faction_memberships",
+    "table.faction_profiles",
+    "table.law_jurisdictions",
+    "table.law_profiles",
+    "table.nodes",
+    "table.order_laws",
+    "table.polity_members",
+    "table.powers",
+    "table.structure_profiles",
+)
+@writes("table.order_laws")
 async def magical_orders(ctx: TickContext) -> None:
     tally = OrderTally()
     await keep_orders(ctx, tally)

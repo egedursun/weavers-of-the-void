@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life_traits import CARRYING_ROUTES
+from aerona.catalog.mythic import SKILL_DOMAINS
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.culture import HolderCustomTechniqueRow, HolderLevelRow
 from aerona.db.tables.cycles import IndentureRow
@@ -15,6 +16,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.orders import BillOfExchangeRow, ChainHoldingRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
+from aerona.db.tables.renown import ReputationRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.culture import CustomCatalog, Technique
@@ -22,6 +24,7 @@ from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, TradeMode
 from aerona.domain.enums.entity import CivilizationTier, EngineKind, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
+from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.powers import SourceLocus, SourceRenewal
 from aerona.domain.enums.settlement import SizeTier
@@ -44,6 +47,7 @@ from aerona.engine.orders.putting_out import PuttingOutTally, buy_in
 from aerona.engine.phases import factions, knowledge_levels
 from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
+from aerona.engine.phases.warfare import hail_victor
 from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import canon, partners_of
@@ -135,6 +139,36 @@ async def test_a_community_founds_a_kind_of_faction_it_lacks(ctx: TickContext, w
     sure = await manual_context(ctx.session, "found", tuned_rules(factions={"faction_chance": 100, "faction_min_population": 1}))
     await factions.found_factions(sure)
     assert founded == [FactionKind.SCHOLARS_ACADEMY]
+
+
+async def test_circles_and_estates_leave_a_town_room_for_a_guild(ctx: TickContext, world: CoreWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    town = await settlement(ctx.session, "Crowdmoot", world, world.regions[0], population=6000)
+    for index, kind in enumerate((FactionKind.SOCIAL_CIRCLE, FactionKind.SOCIAL_CIRCLE, FactionKind.ESTATE, FactionKind.MOVEMENT)):
+        held_group = await entity(ctx.session, f"Group {index}", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+        ctx.session.add(
+            FactionProfileRow(faction_entity_id=held_group.id, kind=kind, home_entity_id=town.id, treasury=0, influence_over={}, cohort_share={}, locked=[])
+        )
+    await ctx.session.flush()
+
+    async def eligible(_ctx: TickContext, _community: object) -> list[FactionKind]:
+        return [FactionKind.MERCHANT_GUILD]
+
+    founded: list[FactionKind] = []
+
+    async def found(_ctx: TickContext, _community: object, kind: FactionKind) -> None:
+        founded.append(kind)
+
+    async def certain(*_args: object, **_kwargs: object) -> float:
+        return 1.0
+
+    monkeypatch.setattr(factions, "eligible_kinds", eligible)
+    monkeypatch.setattr(factions, "found_faction", found)
+    monkeypatch.setattr(factions, "canon", lambda *_args, **_kwargs: _towns(town))
+    for name in ("faction_drive", "founding_factor", "stress_factor"):
+        monkeypatch.setattr(factions, name, certain)
+    sure = await manual_context(ctx.session, "found", tuned_rules(factions={"faction_chance": 100, "faction_min_population": 1}))
+    await factions.found_factions(sure)
+    assert founded == [FactionKind.MERCHANT_GUILD]
 
 
 async def _towns(town: object) -> list[object]:
@@ -372,3 +406,11 @@ async def test_a_town_that_holds_knowledge_rises_to_a_city(ctx: TickContext, wor
     await ctx.session.flush()
     scene = await TierScene.load(ctx.session, ctx.rules)
     assert compute_tier(scene, scene.entities[town.id], [scene.entities[town.id]]) is CivilizationTier.CITY_STATE
+
+
+async def test_a_victorious_commander_is_known_for_strategy_and_so_walks_a_war_god_s_path(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Winhold", world, world.regions[0])
+    commander = await mortal(ctx.session, "Tarse", world, town.id)
+    await hail_victor(ctx, town, commander.id)
+    skills = set(await ctx.session.scalars(select(ReputationRow.skill).where(ReputationRow.subject_node_id == commander.id)))
+    assert SkillKind.STRATEGY in skills and SKILL_DOMAINS[SkillKind.STRATEGY]

@@ -45,13 +45,14 @@ from aerona.engine.arcana.grammar import ensure_grammar, reaches
 from aerona.engine.body.state import refresh
 from aerona.engine.context import TickContext
 from aerona.engine.lore.rites import Working, beyond_reach, bind_by_geas, devise
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.mythic.control import set_party
 from aerona.engine.mythic.geas_acts import geas_acted
 from aerona.engine.mythic.geasa import GeasTally, birth_geas, lay_geas, tend_geasa
 from aerona.engine.mythic.heroquests import QuestTally, advance, begin_quest, fellows, realm_of, trial_of
 from aerona.engine.mythic.mantling import MantleTally, gather_cult, replace, replacement_for, weigh
 from aerona.engine.mythic.offices import OfficeTally, appoint, conquer_offices, tend_offices, vacant_office
-from aerona.engine.mythic.servitors import ServitorTally, fall, host_of, make_servitor, raise_saints, shake_host, turned_back, wear
+from aerona.engine.mythic.servitors import ServitorTally, fall, host_of, make_servitor, raise_heroes, raise_saints, shake_host, turned_back, wear
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
@@ -487,3 +488,21 @@ async def test_only_mortals_standing_with_the_quester_may_walk_beside_it(ctx: Ti
 def test_a_renowned_and_faithful_mortal_is_likely_to_undertake_a_heroquest_within_a_lifetime_of_two_epochs() -> None:
     chance = Rules().heroquests.chance_pct / 100
     assert 1 - (1 - chance) ** 2 >= 0.4
+
+
+async def test_a_renowned_ruler_s_shade_may_rise_to_serve_its_patron(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await tuned(session, servitors={"raise_pct": 100})
+    ruler = await mortal(session, "Ortha", world, world.regions[0].id)
+    ruler.mortal_role = MortalRole.RULER
+    plain = await mortal(session, "Ebb", world, world.regions[0].id)
+    shades = []
+    for dead, renown in ((ruler, 90), (plain, 5)):
+        profile, _ = await ensure_profile(session, dead.id, ctx.epoch)
+        profile.renown = renown
+        shade = await entity(session, f"{dead.name}'s shade", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id)
+        session.add(SpiritProfileRow(spirit_entity_id=shade.id, origin_mortal_id=dead.id, patron_son_id=world.son.id, locked=[]))
+        shades.append(shade)
+    await session.flush()
+    await raise_heroes(ctx, ServitorTally())
+    assert await session.get(ServitorRow, shades[0].id) is not None
+    assert await session.get(ServitorRow, shades[1].id) is None

@@ -70,6 +70,23 @@ async def test_fertile_kinds_grow_their_herds_faster_and_graze_the_land(ctx: Tic
     assert grazing[region.id] == rows[0].head + rows[1].head
 
 
+async def test_a_newly_kept_herd_grazes_the_open_land_when_no_fodder_is_stored(ctx: TickContext, cosmos: Cosmos, rules: Rules) -> None:
+    region = await make_region(ctx.session, "Open Steppe", cosmos.home.id)
+    hold = await town(ctx.session, cosmos, region.id, "Bare Hold")
+    grazer = await kind(ctx, cosmos, region.id, "Plain Grazer", SpeciesSpec(size_class=SizeClass.MEDIUM, diet=Diet.HERBIVORE))
+    row = herd(hold, grazer, head=rules.domestication.starting_head, stage=DomesticationStage.TAMED)
+    ctx.session.add(row)
+    await ctx.session.flush()
+    assert await feed(ctx, row)
+    assert row.head >= rules.domestication.starting_head
+    big = herd(hold, grazer, head=rules.domestication.graze_head * 3)
+    big.species_entity_id = await kind(ctx, cosmos, region.id, "Heavy Grazer", SpeciesSpec(size_class=SizeClass.LARGE, diet=Diet.HERBIVORE))
+    ctx.session.add(big)
+    await ctx.session.flush()
+    assert not await feed(ctx, big)
+    assert rules.domestication.graze_head <= big.head < rules.domestication.graze_head * 3
+
+
 async def test_milk_wool_and_eggs_follow_the_keepers_method(ctx: TickContext, cosmos: Cosmos) -> None:
     region = await make_region(ctx.session, "Dairy Vale", cosmos.home.id)
     hand = await town(ctx.session, cosmos, region.id, "Hand Hold")

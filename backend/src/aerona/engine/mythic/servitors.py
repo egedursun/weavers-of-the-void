@@ -13,6 +13,7 @@ from aerona.db.tables.divine import DivineStandingRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import AfterlifeStratumRow, SpiritProfileRow
 from aerona.db.tables.lore import FolkBeliefRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.mythic import ServitorRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.sons import SonRow
@@ -311,7 +312,8 @@ async def raise_offspring(ctx: TickContext, tally: ServitorTally) -> None:
 async def raise_heroes(ctx: TickContext, tally: ServitorTally) -> None:
     table = ctx.rules.servitors
     serving = set(await ctx.session.scalars(select(ServitorRow.spirit_entity_id)))
-    heroes = select(EntityRow.id).where(EntityRow.mortal_role == MortalRole.HERO)
+    renowned = select(MortalProfileRow.entity_id).where(MortalProfileRow.renown >= table.ascend_renown)
+    heroes = select(EntityRow.id).where((EntityRow.mortal_role == MortalRole.HERO) | EntityRow.id.in_(renowned))
     rows = await ctx.session.scalars(select(SpiritProfileRow).where(SpiritProfileRow.origin_mortal_id.in_(heroes)).order_by(SpiritProfileRow.spirit_entity_id))
     for spirit in list(rows):
         if spirit.spirit_entity_id in serving or held(spirit.spirit_entity_id) or spirit.patron_son_id is None or held(spirit.patron_son_id):

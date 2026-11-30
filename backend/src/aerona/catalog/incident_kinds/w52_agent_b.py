@@ -291,7 +291,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "credit.repudiated",
         G.EXCHANGE,
         "{subject} declared debts of {voided} void{victim:?, a loss to #}.",
-        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.VICTIM, required=False), RoleSpec(R.ACTOR, required=False)),
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.VICTIM, required=False, many=True), RoleSpec(R.ACTOR, required=False)),
         facts=(number("voided", FactUnit.COIN),),
     ),
     IncidentKindSpec(

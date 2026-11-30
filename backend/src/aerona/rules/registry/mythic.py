@@ -70,6 +70,7 @@ class ServitorRules:
     defected_loyalty: int = rule(40, 0, 100, D, "Loyalty a servitor that left another god's service starts with under its new master")
     defected_fall_pct: int = rule(150, 100, 400, D, "How much readier a servitor that has defected once is to fall again (%)")
     born_rise_pct: int = rule(25, 0, 100, D, "Chance the soul of a god's own child rises into its parent's service each epoch (%)")
+    ascend_renown: int = rule(60, 0, 100, D, "Renown a mortal must have died with before its soul may rise into the service of its patron god")
     guard_pct: int = rule(50, 0, 100, D, "Chance a guarding servitor turns back a desecrator of its post (%)")
     host_strength: int = rule(5, 0, 1000, D, "Strength a servitor of the host adds to its god in a divine war")
     herald_dream_pct: int = rule(5, 0, 100, D, "Extra chance each herald gives its god's dreams to win a mortal (%)")

@@ -141,6 +141,7 @@ async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow, *
     "table.bonds",
     "table.deep_passages",
     "table.entities",
+    "table.entity_flags",
     "table.entity_traits",
     "table.lexemes",
     "table.name_registry",

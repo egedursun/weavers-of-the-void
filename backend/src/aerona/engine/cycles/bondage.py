@@ -38,6 +38,7 @@ from aerona.engine.cycles.indenture import record_manumission
 from aerona.engine.demography.bound import BOUND, move_people, sync_bound_share
 from aerona.engine.demography.cohorts import cohorts_of, row_for
 from aerona.engine.demography.events import captive_origins
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.economy.purse import coin_of, held_coin, receive_coin, take_coin
 from aerona.engine.genetics.genome import genome_of
 from aerona.engine.interconnect.flows import FlowCategory, flowing
@@ -434,6 +435,7 @@ async def sell(ctx: TickContext, town: EntityRow, row: SlaveMarketRow, markets: 
     with flowing(FlowCategory.MIGRATION):
         set_stats(town, population=max(0, population_of(town) - moved))
         set_stats(buyer, population=population_of(buyer) + moved)
+    await take_in(ctx, town, buyer, moved)
     sync_bound_share(await ctx.session.get(CommunitySocietyRow, town.id), source)
     sync_bound_share(await ctx.session.get(CommunitySocietyRow, buyer.id), target)
     if "sold" not in row.locked:

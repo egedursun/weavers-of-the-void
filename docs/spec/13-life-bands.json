@@ -125,6 +125,12 @@
    "low": 0.1,
    "high": 60,
    "meaning": "masters of a trade draw better designs for their workshops"
+  },
+  {
+   "metric": "works_abandoned_share_pct",
+   "low": 0,
+   "high": 30,
+   "meaning": "most works a community begins are finished, even when its treasury runs dry"
   }
  ]
 }

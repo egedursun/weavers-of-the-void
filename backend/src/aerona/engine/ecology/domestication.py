@@ -157,8 +157,12 @@ def fodder_for(table: DomesticationRules, head: int) -> int:
     return max(1, round_half_up(head / TEN * table.fodder_per_head))
 
 
+def stall_fodder(table: DomesticationRules, head: int) -> int:
+    return fodder_for(table, head - table.graze_head) if head > table.graze_head else 0
+
+
 def fed_head(table: DomesticationRules, head: int, grown: int, eaten: int, *, fed: bool) -> int:
-    feeds = grown if table.fodder_per_head <= 0 else eaten * TEN // table.fodder_per_head
+    feeds = grown if table.fodder_per_head <= 0 else table.graze_head + eaten * TEN // table.fodder_per_head
     if fed:
         return max(head, min(grown, feeds))
     return max(0, head - round_half_up(max(0, head - feeds) * table.starve_pct / PERCENT))
@@ -166,11 +170,13 @@ def fed_head(table: DomesticationRules, head: int, grown: int, eaten: int, *, fe
 
 async def feed(ctx: TickContext, herd: HerdRow) -> bool:
     table = ctx.rules.domestication
-    need = fodder_for(table, herd.head)
+    need = stall_fodder(table, herd.head)
     yearly = table.growth_pct * await fertility(ctx, herd.species_entity_id) / PERCENT
     grown = max(herd.head, round_half_up(herd.head * (1 + yearly) ** table.years_per_epoch))
-    wanted = fodder_for(table, grown) if "head" not in herd.locked else need
-    eaten = await GoodsLedger(ctx.session, ctx.epoch).take_units(herd.community_entity_id, CommodityKind.FODDER, wanted, GoodsFlow.CONSUMPTION)
+    wanted = stall_fodder(table, grown) if "head" not in herd.locked else need
+    eaten = (
+        await GoodsLedger(ctx.session, ctx.epoch).take_units(herd.community_entity_id, CommodityKind.FODDER, wanted, GoodsFlow.CONSUMPTION) if wanted > 0 else 0
+    )
     fed = eaten >= need
     if "head" not in herd.locked:
         herd.head = fed_head(table, herd.head, grown, eaten, fed=fed)
@@ -259,7 +265,7 @@ async def advance(ctx: TickContext, herd: HerdRow, made: int, most: int | None =
         return None
     species = await living_entity(ctx.session, herd.species_entity_id)
     keeper = await living_entity(ctx.session, herd.community_entity_id)
-    if species is None or keeper is None:
+    if species is None or keeper is None or held(species.id, keeper.id):
         return None
     profile = await profile_of(ctx, species)
     rng = ctx.rng(f"domestication.{herd.community_entity_id}.{herd.species_entity_id}.{ctx.epoch}")

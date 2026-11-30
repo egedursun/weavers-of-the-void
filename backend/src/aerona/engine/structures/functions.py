@@ -9,6 +9,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.body import DamageType, HarmCause
 from aerona.domain.enums.entity import HERO_ROLES, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.eras import EraChannel
@@ -74,10 +75,12 @@ async def deepen(ctx: TickContext, item: Working, host: EntityRow, tally: Tally,
         f"structure_knowledge.{item.structure.id}"
     ).chance(item.profile.effect_pct * pct / PERCENT):
         return
+    if held(host.id, item.structure.id):
+        return
     options = [
         entry
         for entry in await known_records(ctx.session, host.id)
-        if knowledge_level(ctx.rules, entry) < ctx.rules.knowledge.level_cap and (branch is None or entry.knowledge_branch is branch)
+        if knowledge_level(ctx.rules, entry) < ctx.rules.knowledge.level_cap and (branch is None or entry.knowledge_branch is branch) and not held(entry.id)
     ]
     if not options:
         return

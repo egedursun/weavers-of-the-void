@@ -323,6 +323,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.region_environment",
     "table.species_hosts",
     "table.species_products",
     "table.species_profiles",

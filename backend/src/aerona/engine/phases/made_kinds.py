@@ -297,6 +297,7 @@ async def attraction(ctx: TickContext) -> None:
     "table.prostheses",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.structure_profiles",
     "table.worlds",
 )

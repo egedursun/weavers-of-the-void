@@ -75,6 +75,7 @@ class DomesticationRules(Spanned):
     growth_pct: int = rule(3, 0, 100, G, "Growth of a fed herd each year, as far as the fodder it finds can feed it (% per year)")
     starve_pct: int = rule(100, 0, 100, G, "Share of the head an unfed herd's fodder cannot feed that dies or is slaughtered in an epoch (%)")
     starting_head: int = rule(10, 1, 10000, G, "Head of a herd when a community first keeps a tamed beast")
+    graze_head: int = rule(30, 0, 100000, G, "Head of a herd the open land around its keepers feeds by grazing, without stored fodder")
     way_epochs: int = rule(1, 0, 100, G, "Epochs a community must keep a herd before it may devise a way of its own to keep it")
     way_chance: int = rule(15, 0, 100, G, "Chance each epoch that a community keeping a herd devises its own way to keep it, doubled by a master herder (%)")
     way_gain_pct: int = rule(20, 0, 200, G, "Output a way of keeping a herd adds to the use it serves (%)")

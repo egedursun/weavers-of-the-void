@@ -13,6 +13,7 @@ from aerona.domain.enums.structure import StructureKind
 from aerona.domain.models.entity_stats import SettlementStats
 from aerona.engine.body.customs import culture_of, people_of
 from aerona.engine.context import TickContext
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.disease.book import COLONY, DiseaseBook
 from aerona.engine.disease.course import region_communities
 from aerona.engine.interconnect.flows import FlowCategory, flowing
@@ -116,6 +117,7 @@ async def expel_sick(ctx: TickContext, book: DiseaseBook) -> int:
             with flowing(FlowCategory.MIGRATION):
                 set_stats(community, population=population - expelled)
                 set_stats(colony, population=(stat(colony, "population") or 0) + expelled)
+            await take_in(ctx, community, colony, expelled)
             moved += expelled
             roles: dict[IncidentRole, RoleValue] = {IncidentRole.ACTOR: community.id, IncidentRole.DESTINATION: colony.id, IncidentRole.INSTRUMENT: disease.id}
             await record(ctx, "disease.expelled", roles=roles, facts={"expelled": expelled, "stigma_reach": round_half_up(reach * PERCENT)}, place=community.id)

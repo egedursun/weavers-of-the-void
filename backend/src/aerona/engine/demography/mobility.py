@@ -31,6 +31,7 @@ from aerona.engine.cycles.indenture import freed_class, indentured_in, manumissi
 from aerona.engine.demography.bound import BOUND, bound_share, move_people, sync_bound_share
 from aerona.engine.demography.cohorts import CohortKey, cohorts_of, row_for
 from aerona.engine.demography.events import ennobled, enslaved, freed, moved_class, ruined
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.faith.book import faith_tenets
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.law.prisons import imprison
@@ -177,6 +178,7 @@ async def bitter_emigration(ctx: TickContext, community: EntityRow, rows: dict[C
     with flowing(FlowCategory.MIGRATION):
         set_stats(community, population=population - leaving)
         set_stats(best, population=(stat(best, "population") or 0) + leaving)
+    await take_in(ctx, community, best, leaving)
     return leaving
 
 

@@ -244,6 +244,7 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
 
 
 @reads(
+    "beast.agility",
     "beast.hp",
     "beast.strength",
     "cult.zeal",
@@ -321,6 +322,8 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.insurance_policies",
     "table.insurers",
     "table.item_profiles",
+    "table.kin_disownings",
+    "table.kin_group_members",
     "table.kinship_systems",
     "table.language_profiles",
     "table.law_jurisdictions",
@@ -371,6 +374,7 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.worlds",
 )
 @writes(
+    "beast.hp",
     "mortal.age",
     "mortal.death_year",
     "mortal.hp",

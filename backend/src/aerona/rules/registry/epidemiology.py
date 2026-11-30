@@ -80,7 +80,7 @@ class EpidemiologyRules(Spanned):
     endemic_settler_pct: int = rule(80, 0, 100, G, "Pull of a land for settlers lost at the heaviest endemic disease load (%)")
     host_emergence_pct: int = rule(60, 0, 100, G, "Chance a new disease of a land rich in plague-bearing beasts takes the most abundant as its host (%)")
     common_host_pct: int = rule(
-        30, 0, 100, G, "Chance, against a plague-bearing kind, that a new disease of a land takes an ordinary animal kind living there as its host (%)"
+        70, 0, 100, G, "Chance, against a plague-bearing kind, that a new disease of a land takes an ordinary animal kind living there as its host (%)"
     )
     host_endemic_pct: int = rule(50, 0, 100, G, "Endemic load a host species keeps alive at its greatest abundance, against the full endemic load (%)")
     host_gone_decay_pct: int = rule(400, 100, 2000, G, "Endemic decay where none of the disease's hosts live any more, against normal decay (%)")

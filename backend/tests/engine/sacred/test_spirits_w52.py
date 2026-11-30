@@ -17,7 +17,7 @@ from aerona.domain.enums.sacred import BureauRank, GeniusLocusKind, PetitionKind
 from aerona.domain.models.entity_stats import PlaceStats, ResourceStats, SpiritStats
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.sacred import control
-from aerona.engine.sacred.spirits import SpiritTally, backfill_spirits, offence_of
+from aerona.engine.sacred.spirits import SpiritTally, offence_of, raise_spirits
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_sacred_w25 import at, society
 
@@ -38,7 +38,9 @@ async def test_great_battlefields_and_ruins_gain_spirits_and_a_dug_ruin_or_an_em
     )
     await session.flush()
     ctx = await at(session, 3)
-    assert await backfill_spirits(ctx, SpiritTally()) >= 2
+    tally = SpiritTally()
+    await raise_spirits(ctx, tally)
+    assert tally.bound >= 2
     kinds = {row.place_entity_id: row.kind for row in await session.scalars(select(GeniusLocusRow))}
     assert kinds[field] is GeniusLocusKind.BATTLEFIELD and kinds[ruin] is GeniusLocusKind.RUIN
     ruin_spirit = await session.scalar(select(GeniusLocusRow).where(GeniusLocusRow.place_entity_id == ruin))

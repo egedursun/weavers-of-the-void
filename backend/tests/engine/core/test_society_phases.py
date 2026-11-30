@@ -7,15 +7,17 @@ from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow, LanguageProfileRow
 from aerona.db.tables.lore import ChronicleRow, LexemeRow
 from aerona.db.tables.sacred import GeniusLocusRow
+from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow
 from aerona.db.tables.warfare import WarRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, LegendCategory
 from aerona.domain.enums.sacred import GeniusLocusKind
+from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.war import WarCause, WarStatus
 from aerona.domain.enums.world import WorldType
-from aerona.domain.models.entity_stats import EventStats, LegendStats, ProphecyStats, SpeciesStats, SpiritStats, TraditionStats
+from aerona.domain.models.entity_stats import EventStats, LegendStats, PeopleStats, ProphecyStats, SpeciesStats, SpiritStats, TraditionStats
 from aerona.engine.lore.legends import profile_of
 from aerona.engine.phases.belief_memory import belief_and_memory, event_to_legend, revive_legend
 from aerona.engine.phases.births import (
@@ -100,6 +102,21 @@ async def test_refugees_flee_war_and_the_gods_will(session: AsyncSession, world:
     assert (stat(host, "population") or 0) > 800
     exodus = await order_exodus(ctx, world.people.id, 10, host.id)
     assert exodus.shelter == host
+
+
+async def test_refugees_of_another_people_are_kept_as_foreigners_in_their_host(session: AsyncSession, world: CoreWorld) -> None:
+    host = await settlement(session, "Wayhold", world, world.regions[1], population=800)
+    profile = await session.get(SettlementProfileRow, host.id)
+    if profile is None:
+        profile = SettlementProfileRow(settlement_entity_id=host.id, size_tier=SizeTier.TOWN, locked=[], foreigners={})
+        session.add(profile)
+    strangers = await entity(session, "Far Folk", EntityType.PEOPLE, PeopleStats(population=500), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(BondRow(source_node_id=world.people.id, target_node_id=host.id, kind=BondKind.LIVES_IN, role=BondRole.HOMELAND, epoch=1))
+    await session.flush()
+    ctx = await manual_context(session, "refugees")
+    exodus = await order_exodus(ctx, strangers.id, 80, host.id)
+    assert exodus.shelter == host
+    assert int(profile.foreigners.get(str(strangers.id), 0)) > 0
 
 
 async def test_spirits_rest_cross_and_haunt(session: AsyncSession, world: CoreWorld) -> None:

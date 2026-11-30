@@ -8,6 +8,7 @@ from aerona.engine.phase import Phase
 
 @reads(
     "settlement.population",
+    "table.applied_fixups",
     "table.conurbations",
     "table.districts",
     "table.entities",

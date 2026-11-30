@@ -234,6 +234,7 @@ async def world_ends(ctx: TickContext) -> None:
     "table.incubating_ideas",
     "table.kin_group_members",
     "table.kin_groups",
+    "table.kinship_systems",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.lexemes",

@@ -109,6 +109,7 @@ async def legislature(ctx: TickContext) -> None:
     "table.sons",
     "table.speaker_cohorts",
     "table.stars",
+    "table.state_changes",
     "table.thoughts",
     "table.traits",
     "table.worlds",

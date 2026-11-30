@@ -19,6 +19,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.war import TributeStatus, WarEnding
 from aerona.engine.body.afflictions import desecration_curse
 from aerona.engine.context import TickContext
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.dominion.curses import curse_desecrator
 from aerona.engine.economy.loot import loot_temple
 from aerona.engine.interconnect.annotations import reads, writes
@@ -115,6 +116,7 @@ async def abandon_declining(ctx: TickContext, history: PopulationHistory, atlas:
         if target is not None and migrants > 0:
             low, high = headcount_bounds(ctx.rules, target)
             set_stats(target, population=clamp_int((stat(target, "population") or 0) + migrants, low, high))
+            await take_in(ctx, settlement, target, migrants)
             await connect(ctx.session, settlement.id, target.id, BondKind.MIGRATED_TO, ctx.epoch, description="migration from the ruin")
         await record_incident(
             ctx,

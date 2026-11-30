@@ -6,6 +6,7 @@ from aerona.catalog.beast_tempers import ACTIVE_TEMPERS, AVENGING, HELD_TEMPERS,
 from aerona.catalog.goods_tables import TROPHY_CLASSES
 from aerona.catalog.goods_traits import commodities_with
 from aerona.catalog.life_traits import SIZE_CLASS_TRAITS, having
+from aerona.catalog.mind import COMBAT_SKILLS
 from aerona.constants.units import PERCENT
 from aerona.db.tables.anatomy import CreatureAnatomyRow
 from aerona.db.tables.bonds import BondRow
@@ -60,7 +61,7 @@ from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.recording.record import FactInput, RoleValue
 from aerona.engine.recording.record import record as record_happening
-from aerona.engine.renown.deeds import acclaim_deed
+from aerona.engine.renown.deeds import acclaim_deed, best_craft
 from aerona.engine.transform.creatures import colossal_remains
 from aerona.engine.transform.record import blocked, record_transformation
 from aerona.rules.registry import Rules
@@ -754,7 +755,10 @@ async def fall(ctx: TickContext, beast: EntityRow, row: BeastProfileRow) -> str:
         await loot(ctx, row, slayer)
         await void_trophy(ctx, beast, slayer)
         await harvest_vis(ctx, beast, slayer)
-        await acclaim_deed(ctx, slayer.id, ReputationAxis.HEROISM, ctx.rules.local_renown.act_magnitude * 2, place_id=slayer.location_id, token=True)
+        fought = await best_craft(ctx, slayer.id, COMBAT_SKILLS)
+        await acclaim_deed(
+            ctx, slayer.id, ReputationAxis.HEROISM, ctx.rules.local_renown.act_magnitude * 2, place_id=slayer.location_id, token=True, skill=fought
+        )
         kind_traits = await traits_of(ctx.session, row.species_entity_id) if row.species_entity_id is not None else set()
         if CreatureTrait.SACRED_ANIMAL in kind_traits | await traits_of(ctx.session, beast.id):
             await committed(ctx, slayer.id, ActKind.KILLING_SACRED_ANIMAL, beast.id)

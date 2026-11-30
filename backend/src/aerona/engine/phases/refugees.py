@@ -14,6 +14,7 @@ from aerona.domain.enums.records import FactUnit, StepAction
 from aerona.domain.enums.travel import RefugeeCause
 from aerona.engine.context import TickContext
 from aerona.engine.demography.care import shelter_displaced
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.mind.drives import closeness
 from aerona.engine.phase import Phase
@@ -106,6 +107,7 @@ async def flee(
         set_stats(origin, population=max(floor, population - refugees))
         host_floor, host_cap = headcount_bounds(ctx.rules, host)
         set_stats(host, population=min(host_cap, max(host_floor, (stat(host, "population") or 0) + refugees)))
+        await take_in(ctx, origin, host, refugees)
         await shelter_displaced(ctx, host, refugees)
         await connect(
             ctx.session, origin.id, host.id, BondKind.MIGRATED_TO, ctx.epoch, description=f"refugees ({spoken(cause)}): {several(refugees, 'person', 'people')}"

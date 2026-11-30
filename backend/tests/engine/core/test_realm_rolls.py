@@ -1,16 +1,19 @@
 from sqlalchemy import select
 
-from aerona.db.tables.culture import HolderTechniqueRow
+from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
 from aerona.db.tables.made import DataStoreContentRow, DataStoreRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.made import DataContent, IntrusionTarget
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import PolityStats
 from aerona.engine.context import TickContext
-from aerona.engine.made.intrusion import target_of_foe
+from aerona.engine.made.intrusion import foes_of, target_of_foe
 from aerona.engine.made.rolls import keep_rolls
+from aerona.engine.minds.values import best_level
+from aerona.engine.phases.warfare import open_war_now
 from tests.engine.core.factories import CoreWorld, entity, settlement
 
 
@@ -56,3 +59,16 @@ async def test_a_foe_of_a_town_reaches_for_the_rolls_its_realm_keeps(ctx: TickCo
     await keep_rolls(ctx)
     store = await ctx.session.scalar(select(DataStoreRow.id).where(DataStoreRow.owner_node_id == realm))
     assert await target_of_foe(ctx, town.id) == (IntrusionTarget.DATA_STORE, store)
+
+
+async def test_a_realm_counts_its_towns_learning_and_a_town_at_war_reaches_for_its_foe(ctx: TickContext, world: CoreWorld) -> None:
+    realm = await crown(ctx, world, "Reaching Crown", 100)
+    town = await settlement(ctx.session, "Inkwell", world, world.regions[0])
+    foe = await settlement(ctx.session, "Rollkeep", world, world.regions[1])
+    ctx.session.add(PolityMemberRow(polity_entity_id=realm, member_entity_id=town.id))
+    ctx.session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.WRITING, level=2))
+    await ctx.session.flush()
+    assert await best_level(ctx.session, realm) == 2
+    await open_war_now(ctx, town.id, foe.id)
+    foes = await foes_of(ctx)
+    assert (town.id, foe.id) in foes and (foe.id, town.id) in foes

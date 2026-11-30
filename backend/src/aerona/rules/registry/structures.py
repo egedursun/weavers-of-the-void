@@ -32,6 +32,9 @@ class ConstructionRules(Spanned):
     materials_per_100_work: int = rule(15, 0, 10000, G, "Building materials one hundred work consumes")
     funds_per_100_work: int = rule(8, 0, 10000, G, "Treasury one hundred work consumes")
     funds_buy_materials: int = rule(2, 0, 1000, G, "Treasury that buys one missing unit of building material")
+    unpaid_work_pct: int = rule(
+        40, 0, 100, G, "Share of the work a community's own people still give to a work it cannot pay wages for, as unpaid communal labour (%)"
+    )
     stall_years: int = span(10, 1, 25000, G, "Years without progress before a work is abandoned")
     wonder_stall_years: int = span(50, 1, 25000, G, "Years without progress before a wonder is abandoned")
     generation_years: int = span(25, 1, 25000, G, "Years that make a generation of builders")

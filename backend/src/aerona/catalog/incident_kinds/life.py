@@ -704,7 +704,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "birth.complication",
         G.BODY,
         "{patient} came through a birth; complication: {complication}.",
-        roles=(RoleSpec(R.PATIENT, frozenset({E.MORTAL})), RoleSpec(R.CHILD, required=False), RoleSpec(R.HEALER, required=False)),
+        roles=(RoleSpec(R.PATIENT, frozenset({E.MORTAL})), RoleSpec(R.CHILD, required=False, many=True), RoleSpec(R.HEALER, required=False)),
         facts=(FactSpec("complication", FactValue.ENUM, enum=BirthComplication), FactSpec("risk", FactValue.NUMBER, FactUnit.PERCENT)),
         steps=frozenset({A.GIVE_BIRTH}),
         place=PlaceRule.WHEN_KNOWN,

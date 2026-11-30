@@ -4,8 +4,6 @@ from sqlalchemy import func, select
 
 from aerona.catalog.sacred import GREAT_PLACES, OFFENCE_WEIGHTS, PLACE_SPIRITS, SPIRIT_MOODS, SPIRIT_RANKS, WOODLAND_SPIRITS
 from aerona.constants.units import PERCENT
-from aerona.db.fixups import fixup_due
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.crafts import CatchGroundRow
 from aerona.db.tables.economy import ResourceProfileRow
 from aerona.db.tables.entities import EntityRow
@@ -45,7 +43,6 @@ TEN = 10
 TWENTY = 20
 THOUSAND = 1000
 HALF = 50
-SPIRITS_FIXUP = "spirits.w52"
 
 
 @dataclass
@@ -212,9 +209,13 @@ async def raise_spirits(ctx: TickContext, tally: SpiritTally) -> None:
     places = ctx.rng("genius.order").shuffled(await unspirited(ctx))
     limit = scaled_cap(table.binds_per_epoch, table.binds_place_divisor, len(places))
     for place, kind, community in places:
-        if tally.bound >= limit:
-            return
-        if held(place.id) or not ctx.rng(f"genius.bind.{place.id}").chance(table.bind_chance):
+        if held(place.id):
+            continue
+        if kind in GREAT_PLACES:
+            await bind_spirit(ctx, place, kind, community)
+            tally.bound += 1
+            continue
+        if tally.bound >= limit or not ctx.rng(f"genius.bind.{place.id}").chance(table.bind_chance):
             continue
         await bind_spirit(ctx, place, kind, community)
         tally.bound += 1
@@ -453,22 +454,7 @@ async def tend_spirit(ctx: TickContext, row: GeniusLocusRow, tally: SpiritTally)
         tally.favoured += 1
 
 
-async def backfill_spirits(ctx: TickContext, tally: SpiritTally) -> int:
-    if not await fixup_due(ctx.session, SPIRITS_FIXUP):
-        return 0
-    raised = 0
-    for place, kind, community in await unspirited(ctx):
-        if kind in GREAT_PLACES and not held(place.id):
-            await bind_spirit(ctx, place, kind, community)
-            raised += 1
-    tally.bound += raised
-    ctx.session.add(AppliedFixupRow(key=SPIRITS_FIXUP, result={"spirits": raised}))
-    await ctx.session.flush()
-    return raised
-
-
 async def keep_place_spirits(ctx: TickContext, tally: SpiritTally) -> None:
-    await backfill_spirits(ctx, tally)
     await raise_spirits(ctx, tally)
     for row in list(await ctx.session.scalars(select(GeniusLocusRow).order_by(GeniusLocusRow.spirit_entity_id))):
         if held(row.spirit_entity_id) or await living_entity(ctx.session, row.spirit_entity_id) is None:

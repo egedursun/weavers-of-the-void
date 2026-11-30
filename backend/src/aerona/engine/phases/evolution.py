@@ -120,7 +120,17 @@ async def keystones(ctx: TickContext) -> None:
     count(ctx, "keystone", tally)
 
 
-@reads("table.entities", "table.herds", "table.nodes", "table.species_profiles")
+@reads("table.entities", "table.herds", "table.node_births", "table.nodes", "table.species_profiles")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.herds",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.species_profiles",
+    "table.species_ranges",
+)
 async def feral_reversion(ctx: TickContext) -> None:
     tally = FeralTally()
     await run_wild(ctx, tally)

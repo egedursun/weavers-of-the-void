@@ -136,13 +136,17 @@ async def art_movements(ctx: TickContext) -> None:
 
 
 @reads(
+    "cult.zeal",
     "faction.wealth",
     "settlement.population",
+    "settlement.wealth",
+    "table.bets",
     "table.bonds",
     "table.clubs",
     "table.community_relations",
     "table.culture_values",
     "table.entities",
+    "table.faction_memberships",
     "table.faction_profiles",
     "table.games",
     "table.geasa",
@@ -155,7 +159,9 @@ async def art_movements(ctx: TickContext) -> None:
     "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.offices",
     "table.polity_members",
+    "table.polity_profiles",
     "table.professions_of_value",
     "table.relationships",
     "table.reputations",
@@ -167,6 +173,7 @@ async def art_movements(ctx: TickContext) -> None:
 )
 @writes(
     "faction.wealth",
+    "table.bets",
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
@@ -179,6 +186,8 @@ async def art_movements(ctx: TickContext) -> None:
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
+    "table.leagues",
+    "table.matches",
     "table.memories",
     "table.name_registry",
     "table.node_births",

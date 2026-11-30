@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -316,14 +317,18 @@ async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKin
     return faction
 
 
-async def factions_by_home(session: AsyncSession) -> dict[int, int]:
+async def factions_by_home(session: AsyncSession) -> dict[int, dict[FactionKind, int]]:
     statement = (
-        select(FactionProfileRow.home_entity_id, func.count())
+        select(FactionProfileRow.home_entity_id, FactionProfileRow.kind, func.count())
         .join(EntityRow, EntityRow.id == FactionProfileRow.faction_entity_id)
         .where(EntityRow.status == EntityStatus.CANON, FactionProfileRow.home_entity_id.is_not(None))
-        .group_by(FactionProfileRow.home_entity_id)
+        .group_by(FactionProfileRow.home_entity_id, FactionProfileRow.kind)
     )
-    return {int(home): int(count) for home, count in (await session.execute(statement)).all() if home is not None}
+    found: dict[int, dict[FactionKind, int]] = defaultdict(dict)
+    for home, kind, count in (await session.execute(statement)).all():
+        if home is not None:
+            found[int(home)][kind] = int(count)
+    return found
 
 
 async def kinds_at_home(session: AsyncSession, community_id: int) -> set[FactionKind]:
@@ -346,11 +351,14 @@ async def found_factions(ctx: TickContext) -> int:
         if founded >= limit:
             break
         population = stat(community, "population") or 0
-        room = 1 - homes.get(community.id, 0) / max(1, population // rules.faction_room_people)
-        if population < rules.faction_min_population or room <= 0:
+        if population < rules.faction_min_population:
             continue
         kinds = await eligible_kinds(ctx, community)
         present = await kinds_at_home(ctx.session, community.id)
+        rivals = sum(count for kind, count in homes.get(community.id, {}).items() if kind in kinds)
+        room = 1 - rivals / max(1, population // rules.faction_room_people)
+        if room <= 0:
+            continue
         kind = rng.pick_or_none([item for item in kinds if item not in present] or kinds)
         discontent = await founding_factor(ctx.session, ctx.rules, community.id, kind) if kind is not None else 1.0
         stress = await stress_factor(ctx.session, community.id, ctx.rules.structural_demography.faction_lift)

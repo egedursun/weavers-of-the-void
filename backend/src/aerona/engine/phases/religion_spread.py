@@ -589,6 +589,7 @@ def nearness(ctx: TickContext, dominion: DominionBook, atlas: RegionAtlas, commu
     "table.galaxy_clusters",
     "table.god_designs",
     "table.god_scales",
+    "table.incident_participants",
     "table.journeys",
     "table.language_registers",
     "table.law_jurisdictions",

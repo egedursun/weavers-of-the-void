@@ -314,7 +314,10 @@ async def feed_herds(ctx: TickContext) -> None:
     for herd in list(await ctx.session.scalars(select(HerdRow).where(HerdRow.head > 0).order_by(HerdRow.community_entity_id, HerdRow.species_entity_id))):
         if held(herd.community_entity_id) or "head" in herd.locked:
             continue
-        need = max(1, herd.head // table.fodder_per_head)
+        stalled = herd.head - ctx.rules.domestication.graze_head
+        if stalled <= 0:
+            continue
+        need = max(1, stalled // table.fodder_per_head)
         fed = await goods.take_units(herd.community_entity_id, CommodityKind.FODDER, need, GoodsFlow.CONSUMPTION)
         if fed > 0:
             herd.head += round_half_up(herd.head * table.fodder_herd_gain / PERCENT * fed / need / 10)

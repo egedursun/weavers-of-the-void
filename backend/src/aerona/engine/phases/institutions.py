@@ -26,6 +26,7 @@ from aerona.domain.enums.war import WarEnding
 from aerona.engine.body.customs import culture_of
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.book import asabiyya_factor
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.demography.kinship import assimilation_factor
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interconnect.flows import FlowCategory, flowing
@@ -302,6 +303,7 @@ async def absorb_people(ctx: TickContext, people: EntityRow, into: EntityRow, *,
     with flowing(FlowCategory.MERGE):
         set_stats(into, population=before + moved)
         set_stats(people, population=joining - moved)
+    await take_in(ctx, people, into, moved)
     with flowing(FlowCategory.TRANSFORMATION):
         set_stats(people, population=0)
     bonds = BondRepository(ctx.session)

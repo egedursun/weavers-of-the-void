@@ -1359,6 +1359,7 @@ async def split_already(ctx: TickContext, people: EntityRow) -> bool:
     "table.offices",
     "table.outbreaks",
     "table.personality_values",
+    "table.preferences",
     "table.region_environment",
     "table.skills",
     "table.sons",

@@ -25,6 +25,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
 @reads(
     "army.size",
     "cult.followers",
+    "cult.zeal",
     "faction.strength",
     "faction.sway",
     "faction.wealth",

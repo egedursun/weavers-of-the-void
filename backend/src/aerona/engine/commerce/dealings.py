@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.agrarian import BrandRow
 from aerona.db.tables.commerce import LeaseRow, PromotionRow, ShopRow
@@ -15,6 +16,7 @@ from aerona.domain.enums.commerce import LeaseDefault, LeaseThing, PromotionMedi
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of
 from aerona.engine.lore.research import techniques_of
@@ -87,9 +89,24 @@ async def premises_owners(session: AsyncSession, structure_id: int) -> list[int]
     return [profile.builder_entity_id] if profile is not None and profile.builder_entity_id is not None else []
 
 
+async def market_hall(session: AsyncSession, town_id: int) -> int | None:
+    return await session.scalar(
+        select(StructureProfileRow.structure_entity_id)
+        .where(
+            StructureProfileRow.host_entity_id == town_id,
+            StructureProfileRow.kind == StructureKind.MARKET,
+            StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)),
+        )
+        .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)
+        .limit(1)
+    )
+
+
 async def lease_shops(ctx: TickContext, tally: DealingsTally) -> None:
     leased = {(row.owner_node_id, row.lessee_node_id, row.thing_node_id) for row in await ctx.session.scalars(select(LeaseRow))}
-    for shop in list(await ctx.session.scalars(select(ShopRow).where(ShopRow.structure_entity_id.is_not(None)).order_by(ShopRow.id))):
+    for shop in list(await ctx.session.scalars(select(ShopRow).order_by(ShopRow.id))):
+        if shop.structure_entity_id is None and "structure_entity_id" not in shop.locked and not held(shop.settlement_entity_id):
+            shop.structure_entity_id = await market_hall(ctx.session, shop.settlement_entity_id)
         if shop.structure_entity_id is None or held(shop.keeper_node_id) or held(shop.structure_entity_id):
             continue
         owners = await premises_owners(ctx.session, shop.structure_entity_id)

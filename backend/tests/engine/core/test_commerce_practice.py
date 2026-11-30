@@ -17,7 +17,7 @@ from aerona.domain.enums.commerce import LeaseDefault, PromotionMedium, ShopForm
 from aerona.domain.enums.economy import CommodityKind, TradeMode, TradeRouteStatus, WorkshopKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.settlement import SizeTier
-from aerona.domain.enums.structure import StructureKind
+from aerona.domain.enums.structure import ConstructionState, StructureKind
 from aerona.domain.models.entity_stats import StructureStats, TradeRouteStats
 from aerona.engine.commerce.dealings import DealingsTally, lease_shops, promote_brands
 from aerona.engine.commerce.seed import seed_commerce
@@ -217,3 +217,27 @@ async def test_a_keeper_in_a_hall_the_town_built_rents_it_from_the_town(session:
     await lease_shops(ctx, DealingsTally())
     lease = await session.scalar(select(LeaseRow).where(LeaseRow.lessee_node_id == weaver.id))
     assert lease is not None and lease.owner_node_id == home.id and lease.thing_node_id == hall.id
+
+
+async def test_a_keeper_without_premises_takes_a_stall_in_the_town_market(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    home = await town(session, world)
+    potter = await trader(session, world, "Odile", home.id)
+    hall = await entity(session, "Market Cross", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=home.id)
+    session.add(
+        StructureProfileRow(
+            structure_entity_id=hall.id,
+            kind=StructureKind.MARKET,
+            host_entity_id=home.id,
+            builder_entity_id=home.id,
+            construction_state=ConstructionState.COMPLETE,
+            locked=[],
+        )
+    )
+    shop = ShopRow(
+        settlement_entity_id=home.id, structure_entity_id=None, keeper_node_id=potter.id, form=ShopForm.HOUSE_TRADE, margin=20, opened_epoch=0, locked=[]
+    )
+    session.add(shop)
+    await session.flush()
+    await lease_shops(ctx, DealingsTally())
+    lease = await session.scalar(select(LeaseRow).where(LeaseRow.lessee_node_id == potter.id))
+    assert shop.structure_entity_id == hall.id and lease is not None and lease.owner_node_id == home.id

@@ -9,6 +9,7 @@ from aerona.engine.regime.rule import RegimeTally, keep_regimes
 
 
 @reads(
+    "cult.zeal",
     "faction.sway",
     "mortal.age",
     "mortal.charisma",

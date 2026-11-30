@@ -69,6 +69,7 @@ async def genetics_survey(ctx: TickContext) -> None:
 
 
 @reads(
+    "mortal.age",
     "table.afflictions",
     "table.allele_pools",
     "table.bonds",

@@ -37,7 +37,7 @@ from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.life_traits import DuelContextTrait, StarvationStageTrait
 from aerona.domain.enums.limits import PERCENT_MAX
 from aerona.domain.enums.military import BattlePhase, CasualtyFate, CommandArea, DuelContext, DuelEnd, OutcomeClass, SackChoice, Stance
-from aerona.domain.enums.mind import ActKind, MemoryKind, ThoughtKind, ValueAxis
+from aerona.domain.enums.mind import ActKind, MemoryKind, SkillKind, ThoughtKind, ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.renown import ReputationAxis
 from aerona.domain.enums.society import Commodity, NaturalLaw
@@ -1384,7 +1384,7 @@ async def _ground_toll(
 async def hail_victor(ctx: TickContext, winner: EntityRow, commander_id: int | None) -> None:
     await on_victory(ctx, winner.id)
     if commander_id is not None:
-        await acclaim_deed(ctx, commander_id, ReputationAxis.HEROISM, ctx.rules.local_renown.act_magnitude, place_id=winner.id)
+        await acclaim_deed(ctx, commander_id, ReputationAxis.HEROISM, ctx.rules.local_renown.act_magnitude, place_id=winner.id, skill=SkillKind.STRATEGY)
 
 
 async def _engage(
