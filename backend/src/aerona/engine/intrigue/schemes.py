@@ -87,6 +87,7 @@ SWAY = 20
 POISON_PCT = 5
 PHASE = "phase"
 SCHEME_SLOT = "scheme"
+SCHEMING_TRAITS = frozenset({TraitKind.AMBITIOUS, TraitKind.CRUEL, TraitKind.DECEITFUL})
 SABOTAGES = ((ScarKind.BLIGHTED, "blighted with pests"), (ScarKind.BURNED, "burned"), (ScarKind.MADE_BARREN, "salted"))
 
 
@@ -730,16 +731,17 @@ async def plotters(ctx: TickContext, tally: SchemeTally) -> None:
             return
         if mortal.id in open_owners or held(mortal.id):
             continue
-        traits = set(await traits_of(ctx.session, mortal.id))
-        if not traits & {TraitKind.AMBITIOUS, TraitKind.CRUEL, TraitKind.DECEITFUL}:
-            continue
         pressing = await pressing_foe(ctx, mortal.id)
-        leaning = await lean(ctx, mortal.id, BiasedDecision.SCHEME)
-        if not ctx.rng(f"scheme.begin.{mortal.id}.{ctx.epoch}").chance(pressed(ctx, table.scheme_ambition_pct, pressing[0] if pressing else 0) * leaning):
-            continue
         rival = await living_entity(ctx.session, pressing[1]) if pressing is not None else None
         rival = rival or await rival_of(ctx, mortal.id)
         if rival is None:
+            continue
+        scheming = set(await traits_of(ctx.session, mortal.id)) & SCHEMING_TRAITS
+        bent = table.scheme_trait_pct / PERCENT if scheming else 1.0
+        leaning = await lean(ctx, mortal.id, BiasedDecision.SCHEME)
+        if not ctx.rng(f"scheme.begin.{mortal.id}.{ctx.epoch}").chance(
+            pressed(ctx, table.scheme_ambition_pct, pressing[0] if pressing else 0) * leaning * bent
+        ):
             continue
         if await begin_scheme(ctx, mortal, await choose_kind(ctx, mortal, rival), rival) is not None:
             tally.begun += 1

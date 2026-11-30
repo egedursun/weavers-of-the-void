@@ -20,7 +20,7 @@ from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.culture import CustomCatalog, Technique
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, TradeMode
-from aerona.domain.enums.entity import EngineKind, EntityType, MortalRole
+from aerona.domain.enums.entity import CivilizationTier, EngineKind, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.powers import SourceLocus, SourceRenewal
@@ -28,6 +28,7 @@ from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, KnowledgeStats, PeopleStats, PolityStats, SpeciesStats, TradeRouteStats
 from aerona.engine.context import TickContext
+from aerona.engine.cosmos.tiers import TierScene, compute_tier
 from aerona.engine.cycles import bondage
 from aerona.engine.cycles.bondage import BondageTally, keep_bondage
 from aerona.engine.economy.purse import shift_points
@@ -47,6 +48,7 @@ from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import canon, partners_of
 from aerona.engine.primitives.standing import role_status
+from aerona.engine.primitives.stats import set_stats
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import foreigners
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
@@ -359,3 +361,14 @@ async def test_a_tie_counts_for_both_its_ends(ctx: TickContext, world: CoreWorld
     await link(ctx.session, first.id, second.id, BondKind.TRADES_WITH)
     found = await partners_of(ctx.session, [BondKind.TRADES_WITH], [first.id, second.id])
     assert found == {first.id: {second.id}, second.id: {first.id}}
+
+
+async def test_a_town_that_holds_knowledge_rises_to_a_city(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Lettermere", world, world.regions[0])
+    set_stats(town, population=ctx.rules.civilization.city_state_population)
+    scene = await TierScene.load(ctx.session, ctx.rules)
+    assert compute_tier(scene, scene.entities[town.id], [scene.entities[town.id]]) is CivilizationTier.TRIBE
+    ctx.session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.WRITING, level=1))
+    await ctx.session.flush()
+    scene = await TierScene.load(ctx.session, ctx.rules)
+    assert compute_tier(scene, scene.entities[town.id], [scene.entities[town.id]]) is CivilizationTier.CITY_STATE

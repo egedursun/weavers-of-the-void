@@ -49,7 +49,7 @@ from aerona.engine.mind.aspirations import open_wants
 from aerona.engine.mind.book import stored_values, write_values
 from aerona.engine.mind.memories import strength_of
 from aerona.engine.mind.opinion import opinion
-from aerona.engine.mind.skills import practise
+from aerona.engine.mind.skills import best_skill, practise
 from aerona.engine.mind.space import blend
 from aerona.engine.mind.split import seed_split, stored_attribute
 from aerona.engine.mortal.kin import betrothed_of, children_of, parents_of, partners_of, siblings_of
@@ -318,6 +318,15 @@ async def institution_bonus(ctx: TickContext, community_id: int | None) -> tuple
     kinds = set(await ctx.session.scalars(statement))
     table = ctx.rules.education
     return (table.school_xp if kinds & SCHOOL_KINDS else 0.0), (table.temple_xp if kinds & TEMPLE_KINDS else 0.0)
+
+
+async def work_at_trade(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> int:
+    trade = CAREER_SKILLS.get(mortal.mortal_role or MortalRole.COMMONER, ())
+    if not trade or not adult(profile.life_stage):
+        return 0
+    table = ctx.rules.skills
+    skill = await best_skill(ctx.session, mortal.id, trade)
+    return await practise(ctx.session, ctx.rules, mortal.id, skill, table.per_epoch(table.work_xp), epoch=ctx.epoch)
 
 
 async def educate(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> int:

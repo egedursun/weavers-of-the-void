@@ -79,7 +79,7 @@ class PuttingOutRules:
     volume: int = rule(100, 0, 100000, E, "Raw goods a putting-out arrangement hands to its village each epoch for every thousand villagers")
     merchant_margin: int = rule(20, 0, 100, E, "Share of the worth of the work put out the merchant keeps as coin (%)")
     village_pay: int = rule(2, 0, 100, E, "Prosperity a village gains each epoch from the work put out to it, in tenths")
-    chain_chance: int = rule(5, 0, 100, E, "Chance each epoch that a merchant body buys into a step of a chain in a town it trades with (%)")
+    chain_chance: int = rule(30, 0, 100, E, "Chance each epoch that a merchant body buys into a step of a chain in a town it trades with (%)")
     chain_share: int = rule(20, 0, 100, E, "Share of a step's output its holder draws home (%)")
     proto_progress: int = rule(2, 0, 100, E, "Progress toward making in factories each epoch of work put out gives the merchant's town")
 

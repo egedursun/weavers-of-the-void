@@ -33,6 +33,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("cure_research", "per_scholar"): (3.0, 20.0),
     ("cure_research", "specimen"): (4.0, 20.0),
     ("heroquests", "chance_pct"): (3.0, 25.0),
+    ("putting_out", "chain_chance"): (5.0, 30.0),
     ("theories", "anomaly_pct"): (20.0, 60.0),
     ("theories", "anomaly_window_years"): (50.0, 150.0),
     ("war_aims", "aims_per_side"): (2.0, 3.0),

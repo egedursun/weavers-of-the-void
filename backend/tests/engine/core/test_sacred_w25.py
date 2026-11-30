@@ -7,7 +7,7 @@ from aerona.catalog.sacred import DOMAIN_FEEDINGS
 from aerona.catalog.tenets import STRATUM_NAMES
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.celestial import SkyEventRow
-from aerona.db.tables.culture import HolderTechniqueRow
+from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
 from aerona.db.tables.cycles import LongPlanRow, PolityStressRow
 from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.discovery import TheoryAdherentRow
@@ -80,7 +80,7 @@ from aerona.domain.enums.sacred import (
     TheodicyCause,
     TheodicyResolution,
 )
-from aerona.domain.enums.society import SocialClass
+from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.world import SkyEventKind
 from aerona.domain.models.entity_stats import (
     CultStats,
@@ -521,6 +521,21 @@ async def test_a_learned_order_counts_the_lore_its_town_knows_and_the_theories_i
     for index in range(2):
         theory = await entity(session, f"Account {index}", EntityType.THEORY, TheoryStats(), world_id=world.world.id)
         session.add(TheoryAdherentRow(theory_entity_id=theory.id, adherent_entity_id=town.id))
+    session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=Technique.CENSUS))
+    await session.flush()
+    await keep_psychohistory(await at(session, 2, psychohistory={"archive_min": 4, "build_chance": 100}), ForesightTally())
+    model = await session.scalar(select(ForecastModelRow).where(ForecastModelRow.order_entity_id == order.id))
+    assert model is not None and model.subject_entity_id == realm.id
+
+
+async def test_a_learned_order_counts_the_branches_its_town_holds_as_its_archive(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Inkmere", world, world.regions[2])
+    ruler = await mortal(session, "Sabe", world, town.id)
+    realm = await ruled_realm(session, world, town, ruler)
+    order = await entity(session, "Academy of Inkmere", EntityType.FACTION, FactionStats(strength=40), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=order.id, kind=FactionKind.SCHOLARS_ACADEMY, home_entity_id=town.id, locked=[]))
+    for branch in (KnowledgeBranch.WRITING, KnowledgeBranch.MATHEMATICS, KnowledgeBranch.ASTRONOMY, KnowledgeBranch.MEDICINE):
+        session.add(HolderLevelRow(holder_entity_id=town.id, branch=branch, level=2))
     session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=Technique.CENSUS))
     await session.flush()
     await keep_psychohistory(await at(session, 2, psychohistory={"archive_min": 4, "build_chance": 100}), ForesightTally())

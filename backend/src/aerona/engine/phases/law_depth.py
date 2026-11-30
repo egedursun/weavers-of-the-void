@@ -66,12 +66,23 @@ async def appeals(ctx: TickContext) -> None:
     "table.memberships",
     "table.mind_profiles",
     "table.mortal_profiles",
+    "table.node_births",
     "table.nodes",
     "table.polity_members",
     "table.registries",
+    "table.state_changes",
     "table.wills",
 )
-@writes("table.registries")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.memories",
+    "table.registries",
+    "table.settlement_profiles",
+)
 async def registries(ctx: TickContext) -> None:
     tally = RegistryTally()
     await keep_registries(ctx, tally)

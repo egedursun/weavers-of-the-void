@@ -28,6 +28,7 @@ from aerona.engine.mortal.course import (
     seed_mortal,
     swear_kinship,
     upkeep_standing,
+    work_at_trade,
 )
 from aerona.engine.mortal.equipment import auto_equip
 from aerona.engine.mortal.kinship import backfill_kin
@@ -223,6 +224,7 @@ async def mortal_life_course(ctx: TickContext) -> None:
         await live_one_epoch(ctx, mortal)
         profile, _ = await ensure_profile(ctx.session, mortal.id, ctx.epoch)
         learned += await educate(ctx, mortal, profile)
+        learned += await work_at_trade(ctx, mortal, profile)
         learned += await learn(ctx, mortal, profile)
     ctx.count("lessons", learned)
 

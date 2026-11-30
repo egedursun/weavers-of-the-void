@@ -6,6 +6,7 @@ from aerona.constants.units import PERCENT
 from aerona.core.random import SeededRandom
 from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.celestial import WorldRow
+from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import CalendarRow, LeyLineRow, NotableYearRow, PlaceEnvironmentRow, RegionEnvironmentRow, WorldSeasonRow
 from aerona.domain.enums.bond import BondKind
@@ -159,6 +160,16 @@ async def test_astronomy_becomes_a_calendar_that_keeps_fasts(realm: Realm) -> No
     day = next(day for day in calendar.holy_days if day["name"] == "Day of the Hungry Year in Vale")
     fast = await realm.session.get(EntityRow, day["tradition_entity_id"])
     assert fast is not None and fast.name == "The Fast of the Hungry Year in Vale"
+
+
+async def test_a_people_who_hold_astronomy_adopt_the_calendar_without_a_tie_to_its_record(realm: Realm) -> None:
+    await surveyed(realm)
+    folk = await people(realm, "Skywatchers")
+    lore = await knowledge(realm, "Star Count", KnowledgeBranch.ASTRONOMY)
+    realm.session.add(HolderLevelRow(holder_entity_id=folk.id, branch=KnowledgeBranch.ASTRONOMY, level=2))
+    await realm.session.flush()
+    await calendars(context(realm.session, tuned(calendars={"adoption_chance": 100})))
+    assert await realm.session.get(CalendarRow, lore.id) is not None
 
 
 async def test_places_inherit_terrain_and_water_shapes_capacity(realm: Realm) -> None:

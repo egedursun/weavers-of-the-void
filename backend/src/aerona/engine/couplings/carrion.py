@@ -248,6 +248,7 @@ async def mourn_cost(ctx: TickContext, region_id: int) -> None:
     "people.population",
     "settlement.population",
     "settlement.prosperity",
+    "spirit.strength",
     "spirit.unrest",
     "table.bonds",
     "table.carrion_pulses",

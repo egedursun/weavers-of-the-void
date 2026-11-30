@@ -162,7 +162,10 @@ class IntrigueRules(Spanned):
         4, 0, 10000, RuleGroup.REPUTATION, "Base of the most new schemes the world's mortals begin each epoch, grown by the number of living mortals"
     )
     scheme_cap_mortal_divisor: int = rule(20, 0, 100000, RuleGroup.REPUTATION, "Living mortals per extra new scheme in an epoch (0: the cap stays at its base)")
-    scheme_ambition_pct: int = rule(8, 0, 100, RuleGroup.REPUTATION, "Chance each epoch an ambitious or cruel mortal with a rival begins a scheme (%)")
+    scheme_ambition_pct: int = rule(8, 0, 100, RuleGroup.REPUTATION, "Chance each epoch a mortal with a rival begins a scheme against them (%)")
+    scheme_trait_pct: int = rule(
+        300, 100, 1000, RuleGroup.REPUTATION, "How much likelier an ambitious, cruel or deceitful mortal with a rival is to begin a scheme (%)"
+    )
     recruit_years: int = span(1, 0, 250, RuleGroup.REPUTATION, "Years a scheme spends recruiting before it prepares")
     agent_power: int = rule(10, 0, 100, RuleGroup.REPUTATION, "Power each agent adds to a scheme for every ten points of intrigue skill")
     owner_power: int = rule(15, 0, 100, RuleGroup.REPUTATION, "Power the scheme's owner adds for every ten points of intrigue skill")

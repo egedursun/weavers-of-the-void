@@ -15,6 +15,7 @@ from aerona.engine.phase import Phase
     "table.holder_techniques",
     "table.league_members",
     "table.mass_weapons",
+    "table.node_births",
     "table.nodes",
     "table.polity_members",
     "table.polity_profiles",

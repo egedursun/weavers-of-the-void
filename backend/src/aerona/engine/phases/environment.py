@@ -18,6 +18,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.agrarian import IntensificationRow, LandRingRow
 from aerona.db.tables.celestial import StarRow, WorldRow
+from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import CalendarRow, LeyLineRow, NotableYearRow, PlaceEnvironmentRow, RegionEnvironmentRow, WorldSeasonRow
 from aerona.db.tables.happenings import RegionGeomorphRow
@@ -30,7 +31,7 @@ from aerona.db.write_guard import unheld
 from aerona.domain.enums.agrarian import NutrientKind
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.dominion import DivineScale
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityType
+from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.environment import (
     CoastKind,
     LandUse,
@@ -1406,6 +1407,22 @@ async def harvest(ctx: TickContext) -> None:
     ctx.count("notable_years", notable)
 
 
+async def knowers_of(ctx: TickContext, lore: EntityRow) -> list[int]:
+    taught = [bond.source_node_id for bond in await active_bonds(ctx.session, [BondKind.KNOWS], targets=[lore.id])]
+    holders = await ctx.session.scalars(
+        select(HolderLevelRow.holder_entity_id)
+        .join(EntityRow, EntityRow.id == HolderLevelRow.holder_entity_id)
+        .where(
+            HolderLevelRow.branch == lore.knowledge_branch,
+            HolderLevelRow.level > 0,
+            EntityRow.world_id == lore.world_id,
+            EntityRow.status == EntityStatus.CANON,
+        )
+        .order_by(HolderLevelRow.holder_entity_id)
+    )
+    return list(dict.fromkeys([*taught, *holders]))
+
+
 @reads(
     "table.applied_fixups",
     "table.bonds",
@@ -1457,7 +1474,7 @@ async def calendars(ctx: TickContext) -> None:
     hallowed = await backfill_holy_days(ctx)
     rng = ctx.rng("adopt")
     for lore in lores:
-        knowers = [bond.source_node_id for bond in await active_bonds(ctx.session, [BondKind.KNOWS], targets=[lore.id])]
+        knowers = await knowers_of(ctx, lore)
         calendar = book.calendars.get(lore.id)
         if calendar is None:
             if not knowers or knowledge_level(rules, lore) < settings.min_astronomy_level or not rng.chance(settings.adoption_chance):

@@ -74,6 +74,7 @@ async def think_on_the_world(ctx: TickContext, tally: WorldThoughtTally) -> None
     "table.nodes",
     "table.personality_values",
     "table.thoughts",
+    "table.traits",
 )
 @writes("table.memories", "table.mind_facets", "table.mortal_profiles", "table.personality_values", "table.thoughts")
 async def world_thoughts(ctx: TickContext) -> None:

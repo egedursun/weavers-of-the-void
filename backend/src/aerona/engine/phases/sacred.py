@@ -286,6 +286,7 @@ async def rites_of_passage(ctx: TickContext) -> None:
     "table.galaxies",
     "table.galaxy_clusters",
     "table.holder_custom_techniques",
+    "table.holder_levels",
     "table.holder_techniques",
     "table.incident_participants",
     "table.incidents",

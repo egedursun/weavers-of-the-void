@@ -75,6 +75,7 @@ async def thrones(ctx: TickContext) -> None:
     "table.skills",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.worlds",
 )
 @writes(

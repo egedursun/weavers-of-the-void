@@ -47,6 +47,7 @@ from aerona.services.books.records import (
     ToldChange,
     age_spans,
     grouped_changes,
+    material_names,
     report_table,
 )
 from aerona.services.books.typed import RecordTable, TypedIndex, TypedSection, title_of, typed_mappers, words
@@ -270,6 +271,7 @@ async def tell_changes_in(session: AsyncSession, job: Slice) -> ChangesTold:
         return kept
     path = writing_path(folder, stem)
     ledger = LateLedger({}, store=RowStore(path))
+    await ledger.load_materials(session)
     await ledger.load_changes(session, job.after, job.last)
     ledger.store.flush()
     told = ChangesTold(
@@ -453,8 +455,8 @@ async def grouped(jobs: list[Grouping]) -> list[Grouped]:
     return list(await asyncio.gather(*(loop.run_in_executor(executor, group_in, job) for job in jobs)))
 
 
-def then_and_now(names: dict[int, str], told: list[ChangesTold], node_id: int) -> list[str]:
-    ledger = Ledger(names)
+def then_and_now(names: dict[int, str], told: list[ChangesTold], node_id: int, materials: dict[int, str]) -> list[str]:
+    ledger = Ledger(names, materials=materials)
     for part in told:
         for key, change in part.first_seen.get(node_id, {}).items():
             ledger.first_seen[node_id].setdefault(key, change)
@@ -582,6 +584,7 @@ def tidy(folder: Path, used: set[str]) -> None:
 
 
 async def add_history_sections(session: AsyncSession, index: TypedIndex, work: LedgerWork | None = None) -> LedgerBook:
+    materials = await material_names(session)
     started = work or await start_ledger(session, index.names)
     folder = started.folder
     count = SLICES.count
@@ -623,7 +626,7 @@ async def add_history_sections(session: AsyncSession, index: TypedIndex, work: L
             index.sections[node].append(TypedSection(HISTORY_TITLE, spilled=SpilledRows(*history[node])))
         if node in merged:
             index.sections[node].append(TypedSection(CHANGES_TITLE, spilled=SpilledRows(*merged[node])))
-        rows = then_and_now(index.names, told, node)
+        rows = then_and_now(index.names, told, node, materials)
         if rows:
             index.sections[node].append(TypedSection(THEN_TITLE, rows=rows))
     by_incident, phase_counts = changes_by_incident(told, bindings)

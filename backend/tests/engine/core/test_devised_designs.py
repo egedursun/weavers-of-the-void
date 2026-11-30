@@ -1,9 +1,16 @@
+import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.mind import CAREER_SKILLS
 from aerona.db.tables.economy import WorkshopDesignRow, WorkshopRow
 from aerona.db.tables.mind import SkillRow
+from aerona.domain.enums.entity import MortalRole
 from aerona.domain.enums.mind import SkillSource
+from aerona.domain.enums.mortal import LifeStage
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS, devise_designs
+from aerona.engine.mortal.course import work_at_trade
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
 
@@ -26,3 +33,33 @@ async def test_a_master_of_a_workshops_craft_draws_it_a_better_design(session: A
     design = await session.get(WorkshopDesignRow, good.design_id)
     assert design is not None and design.output_pct > 100 and design.quality_bonus > 0 and design.base_kind is kind
     assert await devise_designs(ctx) == 0
+
+
+async def test_an_artisan_who_works_an_epoch_at_the_trade_can_draw_a_design(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "work", tuned_rules(refining={"design_pct": 100}))
+    kind, skill = next((kind, skill) for kind, skill in DESIGN_SKILLS.items() if skill in CAREER_SKILLS[MortalRole.ARTISAN])
+    town = await settlement(session, "Workford", world, world.regions[0])
+    artisan = await mortal(session, "Orrin", world, town.id, age=30)
+    artisan.mortal_role = MortalRole.ARTISAN
+    session.add(SkillRow(holder_node_id=artisan.id, skill=skill, level=25, peak=25, last_used_epoch=0, source=SkillSource.PRACTICE))
+    session.add(WorkshopRow(community_entity_id=town.id, kind=kind, level=1, built_epoch=0))
+    profile, _ = await ensure_profile(session, artisan.id, ctx.epoch)
+    profile.life_stage = LifeStage.ADULT
+    await session.flush()
+    assert await devise_designs(ctx) == 0
+    assert await work_at_trade(ctx, artisan, profile) > 0
+    level = await session.scalar(select(SkillRow.level).where(SkillRow.holder_node_id == artisan.id, SkillRow.skill == skill))
+    assert level is not None and level >= ctx.rules.refining.design_skill
+    assert await devise_designs(ctx) == 1
+
+
+@pytest.mark.parametrize("role", sorted(role for role, trade in CAREER_SKILLS.items() if trade))
+async def test_every_trade_is_practised_by_the_work_of_a_year(session: AsyncSession, world: CoreWorld, role: MortalRole) -> None:
+    ctx = await manual_context(session, f"work.{role}")
+    town = await settlement(session, "Tradeford", world, world.regions[0])
+    worker = await mortal(session, "Hale", world, town.id, age=30)
+    worker.mortal_role = role
+    profile, _ = await ensure_profile(session, worker.id, ctx.epoch)
+    profile.life_stage = LifeStage.ADULT
+    await session.flush()
+    assert await work_at_trade(ctx, worker, profile) > 0

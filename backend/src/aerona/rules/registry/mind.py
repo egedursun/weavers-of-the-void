@@ -96,6 +96,7 @@ class SkillsRules(Spanned):
     command_xp: int = rule(30, 0, 500, G, "Experience a commander gains in a battle")
     duel_xp: int = rule(35, 0, 500, G, "Experience a duellist gains")
     craft_xp: int = rule(25, 0, 500, G, "Experience a maker gains from making")
+    work_xp: int = rule(30, 0, 500, G, "Experience a grown mortal gains in the best skill of their trade each year they work at it")
     heal_xp: int = rule(25, 0, 500, G, "Experience a healer gains for each patient")
     preach_xp: int = rule(20, 0, 500, G, "Experience a preacher gains")
     travel_xp: int = rule(25, 0, 500, G, "Experience a traveller gains on a journey")

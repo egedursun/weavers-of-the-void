@@ -243,6 +243,7 @@ async def labour_allocation(ctx: TickContext) -> None:
     "table.polity_profiles",
     "table.polity_territories",
     "table.state_changes",
+    "table.traits",
     "table.vassalages",
     "table.war_sides",
     "table.wars",

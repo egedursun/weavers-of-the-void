@@ -9,6 +9,7 @@ from aerona.catalog.sacred import DIVINATION_ACCURACY, DIVINATION_LAWS
 from aerona.constants.units import PERCENT
 from aerona.core.total import total as every
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.cycles import PolityStressRow
 from aerona.db.tables.discovery import TheoryAdherentRow
 from aerona.db.tables.dominion import MiracleRecordRow
@@ -682,6 +683,7 @@ async def archive_of(ctx: TickContext, home_id: int | None) -> int:
         select(func.count())
         .select_from(BondRow)
         .where(BondRow.source_node_id == home_id, BondRow.kind == BondKind.KNOWS, BondRow.state == BondState.ACTIVE, BondRow.target_node_id.in_(knowledge)),
+        select(func.count()).select_from(HolderLevelRow).where(HolderLevelRow.holder_entity_id == home_id, HolderLevelRow.level > 0),
     )
     return sum([int(await ctx.session.scalar(query) or 0) for query in tallies])
 

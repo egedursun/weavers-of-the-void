@@ -1,12 +1,13 @@
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.civilization import unlocked
 from aerona.constants.units import PERCENT
 from aerona.db.tables.cosmic_state import CivilizationTierLockRow
+from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.warfare import TributeRow
 from aerona.domain.enums.bond import BondKind
@@ -42,6 +43,7 @@ class TierScene:
     deposit_owners: set[int]
     monopolies: set[int]
     holders: dict[int, int] = field(default_factory=dict)
+    branches: dict[int, int] = field(default_factory=dict)
     world_population: dict[int, int] = field(default_factory=dict)
     world_regions: dict[int, int] = field(default_factory=dict)
 
@@ -65,6 +67,15 @@ class TierScene:
             deposit_owners={bond.source_node_id for bond in owns.bonds if bond.target_node_id in deposits},
             monopolies=await flags_by_entity(session, EntityFlag.COSMIC_MONOPOLY),
         )
+        scene.branches = {
+            holder: int(count)
+            for holder, count in await session.execute(
+                select(HolderLevelRow.holder_entity_id, func.count())
+                .where(HolderLevelRow.level > 0)
+                .group_by(HolderLevelRow.holder_entity_id)
+                .order_by(HolderLevelRow.holder_entity_id)
+            )
+        }
         scene.build_political_map()
         return scene
 
@@ -77,7 +88,8 @@ class TierScene:
         return {item for item in ids if item in self.entities and self.entities[item].world_id == entity.world_id}
 
     def known_count(self, entity: EntityRow) -> int:
-        return sum(1 for bond in self.knows_index.outgoing(entity.id, BondKind.KNOWS) if bond.target_node_id in self.knowledge_ids)
+        records = sum(1 for bond in self.knows_index.outgoing(entity.id, BondKind.KNOWS) if bond.target_node_id in self.knowledge_ids)
+        return max(records, self.branches.get(entity.id, 0))
 
     def build_political_map(self) -> None:
         best: dict[int, tuple[int, int]] = {}

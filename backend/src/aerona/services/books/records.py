@@ -27,15 +27,18 @@ from aerona.db.tables.ages import AgeRow
 from aerona.db.tables.changes import StateChangeRow, StateChangeTermRow
 from aerona.db.tables.culture import RumourRow
 from aerona.db.tables.customs import NameFormRow
+from aerona.db.tables.economy import WorldMaterialRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.node import NodeRow
 from aerona.db.tables.records import IncidentFactRow, IncidentStepRow, IncidentStepStateRow, IncidentTermRow
 from aerona.db.tables.tellings import IncidentNameRow, RumourDistortionRow
+from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole, ModifierOp
 from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.records import FactUnit, InstrumentKind, ProcessGroup, StepLocus, WitnessMode
+from aerona.engine.economy.materials import WORLD_KEY_PREFIX
 from aerona.engine.recording.record import KNOWERS
 from aerona.services.books.typed import RecordTable, title_of, words
 
@@ -91,6 +94,22 @@ def part_taken(row: IncidentParticipantRow) -> str:
     if row.role is IncidentRole.WITNESS and row.witness_mode is not None:
         return WITNESS_WORDS[row.witness_mode]
     return f"as {spoken(row.role)}"
+
+
+MATERIAL_KEY_COLUMNS = frozenset(
+    {
+        ("item_profiles", "material"),
+        ("vessel_profiles", "hull_material"),
+        ("vessel_profiles", "fabric_material"),
+        ("army_units", "material"),
+        ("inspirations", "material"),
+    }
+)
+
+
+async def material_names(session: AsyncSession) -> dict[int, str]:
+    rows = await session.execute(select(WorldMaterialRow.id, WorldMaterialRow.name).order_by(WorldMaterialRow.id))
+    return {row_id: name for row_id, name in rows if name is not None}
 
 
 @cache
@@ -463,6 +482,16 @@ class Ledger:
     rumours: dict[int, list[RumourRow]] = field(default_factory=lambda: defaultdict(list))
     distortions: dict[int, list[RumourDistortionRow]] = field(default_factory=lambda: defaultdict(list))
     former: dict[int, list[str]] = field(default_factory=lambda: defaultdict(list))
+    materials: dict[int, str] = field(default_factory=dict)
+
+    async def load_materials(self, session: AsyncSession) -> None:
+        self.materials = await material_names(session)
+
+    def material_text(self, key: str) -> str:
+        if key.startswith(WORLD_KEY_PREFIX):
+            number = key.removeprefix(WORLD_KEY_PREFIX)
+            return self.materials.get(int(number), "a material of its own world") if number.isdigit() else "a material of its own world"
+        return fact_word(MaterialKind.__name__, key)
 
     async def load_incidents(self, session: AsyncSession) -> None:
         for row in await session.scalars(select(IncidentRow).order_by(IncidentRow.epoch, IncidentRow.id)):
@@ -682,6 +711,8 @@ class Ledger:
         text = change.before_text if before else change.after_text
         if text is None:
             return "none"
+        if (change.table_name, change.field) in MATERIAL_KEY_COLUMNS:
+            return self.material_text(text)
         kind = enum_of(change.table_name, change.field)
         return fact_word(kind, text) if kind is not None else text
 

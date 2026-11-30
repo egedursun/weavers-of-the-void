@@ -113,6 +113,18 @@
    "low": 0,
    "high": 6,
    "meaning": "organisations follow the towns that hold them, not without bound"
+  },
+  {
+   "metric": "schemes_per_epoch",
+   "low": 0.1,
+   "high": 30,
+   "meaning": "mortals with rivals sometimes plot against them, never a plot for everyone"
+  },
+  {
+   "metric": "designs_per_epoch",
+   "low": 0.1,
+   "high": 60,
+   "meaning": "masters of a trade draw better designs for their workshops"
   }
  ]
 }
