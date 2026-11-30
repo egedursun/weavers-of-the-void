@@ -33,6 +33,7 @@ SUFFERING_DOMAINS = frozenset({Domain.BLOOD, Domain.PLAGUE, Domain.HUNGER, Domai
 MARTIAL_DOMAINS = frozenset({Domain.WAR, Domain.HUNT})
 SEER_DOMAINS = frozenset({Domain.DREAM, Domain.STAR, Domain.MOON, Domain.TIME, Domain.KNOWLEDGE, Domain.MEMORY})
 PEOPLE_TABLES = table_names((BondRow, EntityRow))
+KIN_DEPTH = 4
 CUSTOM_FIELDS = ("reading", "wholeness_required", "seer_eye", "scar_festivals", "pension")
 
 
@@ -58,7 +59,45 @@ async def people_id_of(session: AsyncSession, entity: EntityRow | None) -> int |
 async def _people_of(session: AsyncSession, entity: EntityRow) -> EntityRow | None:
     community = entity if entity.entity_type is EntityType.SETTLEMENT else await community_of(session, entity)
     if community is None:
+        return await unhoused_people(session, entity) if entity.entity_type is EntityType.MORTAL else None
+    return await people_of_community(session, community)
+
+
+async def unhoused_people(session: AsyncSession, mortal: EntityRow) -> EntityRow | None:
+    seen = {mortal.id}
+    frontier = [mortal.id]
+    for _ in range(KIN_DEPTH):
+        rows = await session.execute(
+            select(BondRow.source_node_id, BondRow.target_node_id, BondRow.kind)
+            .where(
+                ((BondRow.kind == BondKind.DESCENDS_FROM) & BondRow.source_node_id.in_(frontier))
+                | ((BondRow.kind == BondKind.PARENT_OF) & BondRow.target_node_id.in_(frontier))
+            )
+            .order_by(BondRow.id)
+        )
+        kin = sorted({source if kind is BondKind.PARENT_OF else target for source, target, kind in rows.all()} - seen)
+        for kin_id in kin:
+            relative = await session.get(EntityRow, kin_id)
+            if relative is None or relative.entity_type is not EntityType.MORTAL:
+                continue
+            community = await community_of(session, relative)
+            found = await people_of_community(session, community) if community is not None else None
+            if found is not None:
+                return found
+        seen.update(kin)
+        frontier = kin
+        if not frontier:
+            break
+    if mortal.location_id is None:
         return None
+    for bond in await active_bonds(session, [BondKind.INSIDE], targets=[mortal.location_id]):
+        source = await living_entity(session, bond.source_node_id)
+        if source is not None and source.entity_type is EntityType.PEOPLE:
+            return source
+    return None
+
+
+async def people_of_community(session: AsyncSession, community: EntityRow) -> EntityRow | None:
     if community.entity_type is EntityType.PEOPLE:
         return community
     for bond in await active_bonds(session, [BondKind.LIVES_IN], targets=[community.id]):

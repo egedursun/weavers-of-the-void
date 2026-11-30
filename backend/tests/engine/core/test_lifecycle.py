@@ -1,3 +1,6 @@
+from dataclasses import replace
+
+import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -6,6 +9,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.repositories.sons import SonRepository
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
@@ -13,20 +17,22 @@ from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.mortal import LifeStage
+from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
 from aerona.domain.models.entity_stats import ItemStats, PolityStats, RegionStats
 from aerona.engine.body.hits import Harm
-from aerona.engine.context import TickContext
+from aerona.engine.context import AgingState, TickContext
 from aerona.engine.gods.mortality import ProtectorKind, kill_chance
-from aerona.engine.lifecycle.aging import effective_lifespan, is_notable, life_info
+from aerona.engine.lifecycle.aging import Outlived, effective_lifespan, is_notable, life_info
 from aerona.engine.lifecycle.mortal_death import die, force_death
 from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, heir_age
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
 from aerona.engine.mortal.life import sex_of_stats, window_end_pct
 from aerona.engine.mortal.profile import ensure_profile
-from aerona.engine.phases.mortals import mortal_aging, mortal_wounds
+from aerona.engine.phases.mortals import mortal_aging, mortal_wounds, old_age_fates
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import has_flag
@@ -199,7 +205,8 @@ async def test_death_raises_a_lifespan_the_mortal_outlived(ctx: TickContext, wor
     elder = await mortal(session, "Methuselah", world, world.regions[0].id, age=400)
     base = stat(elder, "lifespan") or ctx.rules.world_effects.default_lifespan
     assert base < 400
-    await die(ctx, elder, cause="was struck down", forced=True)
+    with pytest.warns(Outlived):
+        await die(ctx, elder, cause="was struck down", forced=True)
     assert (stat(elder, "lifespan") or 0) >= 400 - round(400 * max(spec.lifespan_pct for spec in MEDICINE.values()) / PERCENT)
     assert ctx.environment.stats.counters[f"{ctx.phase}.lifespans_raised"] == 1
 
@@ -293,3 +300,41 @@ async def test_one_who_dies_of_age_is_recorded_at_the_stage_of_their_death(world
     await mortal_aging(ctx)
     assert young.status is EntityStatus.DEAD and (stat(young, "age") or 0) > 30
     assert profile.life_stage is not LifeStage.YOUTH
+
+
+async def test_one_fated_to_die_of_age_dies_before_the_epoch_acts_and_is_never_rolled_again(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    base = await manual_context(session, "fates")
+    ctx = TickContext(replace(base.environment, aging=AgingState()), session, "fates")
+    old = await mortal(session, "Ama", world, world.regions[0].id, age=22, lifespan=22)
+    young = await mortal(session, "Pell", world, world.regions[0].id, age=10, lifespan=300)
+    assert await old_age_fates(ctx) == 1
+    start = world.cosmos.epoch_start_year
+    assert old.status is EntityStatus.DEAD and (stat(old, "death_year") or 0) - start < 10 and (stat(old, "age") or 0) < 32
+    await mortal_aging(ctx)
+    assert young.status is EntityStatus.CANON and stat(young, "age") == 10 + ctx.rules.time.years_per_epoch
+
+
+async def test_a_death_long_after_a_mortals_span_warns_when_old_age_is_rolled_after_it_acted(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    ctx = await manual_context(session, "late")
+    old = await mortal(session, "Orr", world, world.regions[0].id, age=22, lifespan=22)
+    start = world.cosmos.epoch_start_year
+    session.add(
+        StateChangeRow(
+            epoch=ctx.epoch,
+            phase="late",
+            table_name="entities",
+            row_key=str(old.id),
+            operation=LedgerOperation.UPDATE,
+            actor_kind=ActorKind.ENGINE,
+            node_id=old.id,
+            field="note",
+            year=start + 45,
+            before_text="",
+            after_text="seen",
+        )
+    )
+    await session.flush()
+    with pytest.warns(Outlived):
+        await mortal_aging(ctx)

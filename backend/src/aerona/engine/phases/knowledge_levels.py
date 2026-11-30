@@ -405,6 +405,7 @@ async def decline_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     "knowledge.spread",
     "people.prosperity",
     "settlement.prosperity",
+    "table.academic_freedom",
     "table.bodies",
     "table.bonds",
     "table.chemical_works",

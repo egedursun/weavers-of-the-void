@@ -15,6 +15,7 @@ from aerona.domain.enums.renown import ReputationAxis
 from aerona.domain.models.entity_stats import PolityStats
 from aerona.engine.economy.purse import points_of
 from aerona.engine.honours.persons import HonourTally, confer, immune, revoke, tend_person_honours
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.mortal.standing import standing_of
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
@@ -59,6 +60,8 @@ async def test_a_realm_honours_a_great_deed_with_renown_land_a_seat_a_title_and_
     kind = order_of(polity, P.LAND, P.SEAT, P.TITLE, P.PENSION)
     session.add(kind)
     hero = await mortal(session, "Brave Teo", world, town.id)
+    profile, _ = await ensure_profile(session, hero.id, ctx.epoch)
+    profile.wealth = 0
     session.add(DeedRow(doer_node_id=hero.id, axis=ReputationAxis.HEROISM, place_node_id=town.id, magnitude=60, epoch=ctx.epoch, locked=[]))
     await session.flush()
     tally = await tend_person_honours(ctx)

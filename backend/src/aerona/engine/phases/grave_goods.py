@@ -7,6 +7,8 @@ from aerona.engine.phase import Phase
 
 
 @reads(
+    "mortal.age",
+    "mortal.lifespan",
     "table.bonds",
     "table.culture_ethics",
     "table.deed_claims",
@@ -37,6 +39,7 @@ from aerona.engine.phase import Phase
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.item_history",
     "table.memories",
     "table.mortal_profiles",
     "table.professions_of_value",

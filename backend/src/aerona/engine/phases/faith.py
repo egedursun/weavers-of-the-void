@@ -301,6 +301,7 @@ async def church_year(ctx: TickContext, church: Church, book: FaithBook, *, laws
     "table.name_registry",
     "table.node_births",
     "table.node_materials",
+    "table.people_culture",
     "table.polity_profiles",
     "table.pressures",
     "table.relics",

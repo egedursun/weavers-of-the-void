@@ -248,7 +248,7 @@ async def kitchens(ctx: TickContext) -> None:
     count(ctx, "kitchens", await run_kitchens(ctx))
 
 
-@reads("table.mortal_castes", "table.mortal_profiles", "table.people_reproduction")
+@reads("table.bonds", "table.mortal_castes", "table.mortal_profiles", "table.people_reproduction")
 @writes("table.entities", "table.mortal_profiles")
 async def attraction(ctx: TickContext) -> None:
     count(ctx, "attraction", await assign_attraction(ctx))

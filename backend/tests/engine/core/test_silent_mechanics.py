@@ -30,6 +30,7 @@ from aerona.domain.enums.powers import SourceLocus, SourceRenewal
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, KnowledgeStats, PeopleStats, PolityStats, SpeciesStats, TradeRouteStats
+from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.tiers import TierScene, compute_tier
 from aerona.engine.cycles import bondage
@@ -58,7 +59,7 @@ from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import set_stats
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import foreigners
-from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 from tests.engine.society.factories import link
 
 
@@ -447,3 +448,13 @@ async def test_an_elder_of_a_short_lived_people_writes_a_will(ctx: TickContext, 
     assert life_years(ctx.rules, elder, ctx.rules.inheritance.will_age) < 18 < ctx.rules.inheritance.will_age
     sure = await manual_context(ctx.session, "wills", tuned_rules(inheritance={"will_pct": 100}))
     assert await write_wills(sure) == 1
+
+
+async def test_a_mortal_out_in_the_wilds_keeps_the_people_of_its_kin(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Kinhold", world, world.regions[0])
+    await bond(ctx.session, town.id, world.people.id, BondKind.DESCENDS_FROM)
+    parent = await mortal(ctx.session, "Avel", world, town.id, age=40)
+    wanderer = await mortal(ctx.session, "Avel the Younger", world, world.regions[1].id, age=20)
+    await link(ctx.session, parent.id, wanderer.id, BondKind.PARENT_OF)
+    found = await people_of(ctx.session, wanderer)
+    assert found is not None and found.id == world.people.id

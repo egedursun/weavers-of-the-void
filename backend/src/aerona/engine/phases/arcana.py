@@ -36,6 +36,7 @@ async def vis(ctx: TickContext) -> None:
 
 
 @reads("table.ley_lines", "table.warping")
+@writes("table.warping")
 async def warping(ctx: TickContext) -> None:
     tally = WarpTally()
     await warp_world(ctx, tally)

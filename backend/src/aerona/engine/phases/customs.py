@@ -145,6 +145,7 @@ async def customs(ctx: TickContext) -> None:
     "table.dimensions",
     "table.districts",
     "table.entities",
+    "table.faction_profiles",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

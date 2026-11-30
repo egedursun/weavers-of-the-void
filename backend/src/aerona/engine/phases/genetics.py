@@ -31,10 +31,14 @@ async def ensure_genome(ctx: TickContext, mortal: EntityRow) -> bool:
 
 
 @reads(
+    "mortal.agility",
     "mortal.beauty",
+    "mortal.charisma",
     "mortal.creativity",
     "mortal.endurance",
+    "mortal.intellect",
     "mortal.perception",
+    "mortal.strength",
     "mortal.willpower",
     "mortal.wisdom",
     "table.allele_pools",
@@ -43,6 +47,7 @@ async def ensure_genome(ctx: TickContext, mortal: EntityRow) -> bool:
     "table.entities",
     "table.entity_flags",
     "table.genomes",
+    "table.mind_attributes",
     "table.nodes",
     "table.people_biology",
     "table.preferences",

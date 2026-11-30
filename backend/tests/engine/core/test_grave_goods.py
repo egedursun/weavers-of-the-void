@@ -26,6 +26,7 @@ from aerona.engine.grave_goods.acts import guard_allowed
 from aerona.engine.grave_goods.robbery import GraveTally, legacy_graves, rob, try_graves, unearth_graves
 from aerona.engine.lifecycle.mortal_death import after_death
 from aerona.engine.lore.items import owner_of
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import has_flag
 from aerona.engine.primitives.stats import set_stats
@@ -62,6 +63,8 @@ async def treasure(session: AsyncSession, world: CoreWorld, owner: EntityRow, na
 async def buried(session: AsyncSession, world: CoreWorld, town: EntityRow, wealth: int = 80) -> tuple[EntityRow, GraveGoodsRow]:
     ctx = await manual_context(session, "burial", tuned_rules(grave_goods={"share_by_rank_pct": 50, "sealed_value": 100}))
     dead = await mortal(session, "Orm Haldane", world, town.id)
+    profile, _ = await ensure_profile(session, dead.id, ctx.epoch)
+    profile.renown, profile.wealth = 0, 0
     await shift_points(session, dead, wealth)
     await treasure(session, world, dead, "The Barrow Ring", 90)
     await treasure(session, world, dead, "A Plain Cup", 5)
@@ -98,11 +101,13 @@ async def test_a_robber_takes_the_goods_and_the_kin_and_people_of_the_dead_hold_
     town = await burying_town(session, world)
     dead, row = await buried(session, world, town)
     robber = await mortal(session, "Vel Graves", world, town.id)
+    await ensure_profile(session, robber.id, 1)
+    before = await points_of(session, robber)
     ctx = await manual_context(session, "rob", tuned_rules(grave_goods={"rob_chance_per_value_pct": 100}))
     tally = GraveTally()
     await try_graves(ctx, tally)
     assert tally.robbed == 1 and row.robbed_epoch == ctx.epoch and row.robber_node_id == robber.id and row.items == [] and row.goods_value == 0
-    assert await points_of(session, robber) == 40
+    assert await points_of(session, robber) - before == 40
     grudge = await session.scalar(select(MemoryRow).where(MemoryRow.subject_node_id == robber.id, MemoryRow.kind == MemoryKind.DESECRATED_HOLY))
     assert grudge is not None and dead.id != robber.id
 
@@ -138,9 +143,11 @@ async def test_a_dig_finds_an_untouched_grave_its_goods_and_an_account_of_the_de
     town = await burying_town(session, world)
     dead, row = await buried(session, world, town)
     digger = await mortal(session, "Ana Spade", world, town.id)
+    await ensure_profile(session, digger.id, 1)
+    before = await points_of(session, digger)
     ctx = await manual_context(session, "dig", tuned_rules())
     assert await unearth_graves(ctx, [town.id], digger) == 1
-    assert row.found_epoch == ctx.epoch and row.finder_node_id == digger.id and await points_of(session, digger) == 40
+    assert row.found_epoch == ctx.epoch and row.finder_node_id == digger.id and await points_of(session, digger) - before == 40
     account = await session.scalar(select(AccountRow).where(AccountRow.subject_node_id == dead.id))
     assert account is not None and account.fidelity == ctx.rules.grave_goods.find_fidelity
 

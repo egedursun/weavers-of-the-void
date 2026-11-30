@@ -63,16 +63,37 @@ async def worshippers_by_patron(ctx: TickContext) -> tuple[dict[int, list[Entity
 
 @reads(
     "table.bonds",
+    "table.ciphers",
     "table.deep_passages",
+    "table.deterrence_postures",
     "table.entities",
     "table.faction_profiles",
+    "table.league_members",
+    "table.node_births",
     "table.nodes",
+    "table.offices",
+    "table.polity_members",
+    "table.polity_profiles",
+    "table.polity_regard",
+    "table.polity_territories",
+    "table.signal_links",
     "table.son_relations",
+    "table.vassalages",
     "table.war_sides",
     "table.wars",
     "table.world_maps",
+    "table.world_seasons",
 )
-@writes("table.bonds", "table.chronicle", "table.chronicle_entities", "table.incident_participants", "table.incidents")
+@writes(
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.messages",
+    "table.polity_regard",
+)
 async def divine_grudges(ctx: TickContext) -> None:
     effects = ctx.rules.world_effects
     rng = ctx.rng()

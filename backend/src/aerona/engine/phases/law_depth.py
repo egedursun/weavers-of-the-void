@@ -158,7 +158,7 @@ async def outlawry(ctx: TickContext) -> None:
     count(ctx, "outlaw_band", bands)
 
 
-@reads("table.prisoners", "table.prisons", "table.structure_profiles")
+@reads("table.law_jurisdictions", "table.law_profiles", "table.polity_members", "table.prisoners", "table.prisons", "table.structure_profiles")
 @writes("table.prisoners", "table.prisons")
 async def prisons(ctx: TickContext) -> None:
     tally = PrisonTally()

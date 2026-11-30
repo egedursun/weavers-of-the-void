@@ -54,6 +54,7 @@ from aerona.engine.phases.dominion import count
     "table.irregular_seasons",
     "table.item_profiles",
     "table.mind_attributes",
+    "table.mind_facets",
     "table.minds",
     "table.mortal_equipment",
     "table.mortal_profiles",

@@ -165,7 +165,10 @@ JUSTICE_FULL = 100
     "table.spirit_profiles",
     "table.stars",
     "table.state_changes",
+    "table.structure_design_sections",
     "table.structure_profiles",
+    "table.structure_sections",
+    "table.structure_staff",
     "table.trade_flows",
     "table.traits",
     "table.tributes",
@@ -176,6 +179,7 @@ JUSTICE_FULL = 100
     "table.workshops",
     "table.world_domain_hooks",
     "table.world_maps",
+    "table.world_materials",
     "table.world_seasons",
     "table.worlds",
     "table.written_works",
@@ -226,6 +230,8 @@ JUSTICE_FULL = 100
     "table.settlement_treasury",
     "table.skills",
     "table.structure_profiles",
+    "table.structure_sections",
+    "table.structure_staff",
     "table.workshops",
 )
 async def settlement_life(ctx: TickContext) -> None:

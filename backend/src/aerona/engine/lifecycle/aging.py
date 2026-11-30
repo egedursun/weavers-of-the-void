@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -157,8 +158,21 @@ async def life_info(session: AsyncSession, rules: Rules, entity: EntityRow) -> L
     )
 
 
+OUTLIVED_PCT = 150
+
+
+class Outlived(UserWarning):
+    pass
+
+
 async def raise_lifespan_to_death_age(
-    session: AsyncSession, rules: Rules, mortal: EntityRow, atlas: RegionAtlas | None = None, medicine: dict[int, int] | None = None
+    session: AsyncSession,
+    rules: Rules,
+    mortal: EntityRow,
+    atlas: RegionAtlas | None = None,
+    medicine: dict[int, int] | None = None,
+    *,
+    dying: bool = False,
 ) -> bool:
     age = stat(mortal, "age")
     if age is None:
@@ -166,6 +180,8 @@ async def raise_lifespan_to_death_age(
     info = await effective_lifespan(session, rules, mortal, atlas, medicine)
     if age <= info.effective:
         return False
+    if dying and age * PERCENT > info.effective * OUTLIVED_PCT:
+        warnings.warn(Outlived(f"A mortal died at {age} against a span of {info.effective}; its death came long after its time."), stacklevel=2)
     set_stats(mortal, lifespan=age - info.medicine)
     return True
 

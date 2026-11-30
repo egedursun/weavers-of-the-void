@@ -286,7 +286,7 @@ async def die(
     await leave_the_living(ctx, mortal)
     await fallen_body_died(ctx, mortal)
     await sweep_dead_bonds(session, ctx.epoch, mortal.id)
-    if await raise_lifespan_to_death_age(session, ctx.rules, mortal):
+    if await raise_lifespan_to_death_age(session, ctx.rules, mortal, dying=True):
         ctx.count("lifespans_raised")
     ctx.count("deaths")
     return DeathResult(mortal, heir, text)

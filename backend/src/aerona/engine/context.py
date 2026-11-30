@@ -36,6 +36,7 @@ def phase_window(rules: Rules, phase: EpochPhase) -> YearWindow:
 @dataclass
 class AgingState:
     done: bool = False
+    judged: set[int] = field(default_factory=set)
 
 
 @dataclass(frozen=True)

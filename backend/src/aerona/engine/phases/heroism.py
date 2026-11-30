@@ -482,6 +482,7 @@ async def sworn_hunts(ctx: TickContext) -> None:
     "table.skills",
     "table.sons",
     "table.species_profiles",
+    "table.species_uses",
     "table.spirit_profiles",
     "table.stars",
     "table.state_changes",

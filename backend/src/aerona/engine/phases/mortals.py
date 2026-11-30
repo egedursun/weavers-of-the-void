@@ -136,13 +136,24 @@ async def years_missed(ctx: TickContext, mortal_id: int, age: int, start_year: i
     return lag if 0 < lag <= ctx.rules.time.years_per_epoch else 0
 
 
-async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> None:
+@dataclass(frozen=True)
+class Fate:
+    age: int
+    aged: int
+    multiplier: float
+    rejuvenated: int
+    lived: int
+    first: bool
+    fatal: int | None
+
+
+async def fate_of(ctx: TickContext, mortal: EntityRow, world: AgingWorld, *, roll: bool) -> Fate | None:
     laws = world.laws
     rules = ctx.rules
     effects = rules.world_effects
     multiplier = await aging_rate(ctx, mortal, laws, world.physics)
     if multiplier <= 0:
-        return
+        return None
     rng = ctx.rng(seed_of("aging", mortal.id))
     first = mortal.birth_epoch == ctx.epoch
     lifespan = stat_or(mortal, "lifespan", effects.default_lifespan)
@@ -157,33 +168,30 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
         age = younger
         await born_later(ctx, mortal.id, rejuvenated)
     aged = age + round_half_up(lived * multiplier)
+    if not roll:
+        return Fate(age, aged, multiplier, rejuvenated, lived, first, None)
     info = await effective_lifespan(ctx.session, rules, mortal, world.atlas, world.medicine, healing=world.healing)
-    limit = info.effective
+    if first and aged < info.effective:
+        return Fate(age, aged, multiplier, rejuvenated, lived, first, None)
     profile = await profile_of(ctx.session, mortal.id)
     health = profile.health if profile is not None else PERCENT
-    fatal = (
-        None
-        if first and aged < limit
-        else fatal_year(rng, rules, age, multiplier=multiplier, sampled_years=lived, limit=limit, health=health, medicine=info.medicine > 0)
-    )
-    if fatal is None:
-        with explaining():
-            if rejuvenated:
-                term(REJUVENATED_TERM, -rejuvenated, source_node_id=mortal.id)
-            set_stats(mortal, age=aged)
-            await grow_into_stage(ctx, mortal)
-        return
+    fatal = fatal_year(rng, rules, age, multiplier=multiplier, sampled_years=lived, limit=info.effective, health=health, medicine=info.medicine > 0)
+    return Fate(age, aged, multiplier, rejuvenated, lived, first, fatal)
+
+
+async def pass_away(ctx: TickContext, mortal: EntityRow, world: AgingWorld, fate: Fate, fatal: int) -> None:
+    rules = ctx.rules
     years = rules.time.years_per_epoch
-    offset = years - lived if first else 0
-    reached = fatal
-    death_age = age + round_half_up(reached * multiplier)
-    death_year = world.start_year + offset + reached
-    if laws.has(NaturalLaw.DEAD_RETURN, mortal.world_id) and rng.chance(rules.world_engine.ghost_chance):
+    offset = years - fate.lived if fate.first else 0
+    death_age = fate.age + round_half_up(fatal * fate.multiplier)
+    death_year = world.start_year + offset + fatal
+    rng = ctx.rng(seed_of("aging.ghost", mortal.id))
+    if world.laws.has(NaturalLaw.DEAD_RETURN, mortal.world_id) and rng.chance(rules.world_engine.ghost_chance):
         await age_to(ctx.session, ctx.rules, mortal, death_age)
         await add_flag(ctx.session, mortal.id, EntityFlag.GHOST, ctx.epoch)
         mortal.fate_note = append_sentence(mortal.fate_note, f"Epoch {ctx.epoch}, world year {death_year}: died at age {death_age} and returned as a ghost.")
         steps = (
-            StepDraft(StepAction.AGE, actor=mortal.id, amount=death_age - age, unit=FactUnit.YEARS),
+            StepDraft(StepAction.AGE, actor=mortal.id, amount=death_age - fate.age, unit=FactUnit.YEARS),
             StepDraft(StepAction.DIE, actor=mortal.id, outcome=StepOutcome.KILLED),
             StepDraft(StepAction.RETURN_TO_LIFE, actor=mortal.id, outcome=StepOutcome.SUCCESS),
         )
@@ -196,8 +204,51 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
             son_id=mortal.creator_son_id,
         )
         return
-    track = AgeTrack(age, world.start_year + offset, multiplier)
+    track = AgeTrack(fate.age, world.start_year + offset, fate.multiplier)
     await die(ctx, mortal, natural=True, year=death_year, manner=DeathCause.OLD_AGE, track=track)
+
+
+async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld, *, judged: bool = False) -> None:
+    fate = await fate_of(ctx, mortal, world, roll=not judged)
+    if fate is None:
+        return
+    if fate.fatal is None:
+        with explaining():
+            if fate.rejuvenated:
+                term(REJUVENATED_TERM, -fate.rejuvenated, source_node_id=mortal.id)
+            set_stats(mortal, age=fate.aged)
+            await grow_into_stage(ctx, mortal)
+        return
+    await pass_away(ctx, mortal, world, fate, fate.fatal)
+
+
+async def aging_world(ctx: TickContext) -> AgingWorld:
+    atlas = await RegionAtlas.load(ctx.session)
+    return AgingWorld(
+        laws=await ctx.laws(),
+        physics=await PhysicsTable.load(ctx.session, ctx.rules),
+        atlas=atlas,
+        medicine=await medicine_regions(ctx.session, atlas),
+        start_year=await world_year(ctx.session),
+    )
+
+
+async def old_age_fates(ctx: TickContext) -> int:
+    state = ctx.environment.aging
+    if state is None or state.done:
+        return 0
+    world = await aging_world(ctx)
+    died = 0
+    for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])):
+        if mortal.status is not EntityStatus.CANON or mortal.birth_epoch == ctx.epoch or mortal.id in state.judged:
+            continue
+        state.judged.add(mortal.id)
+        fate = await fate_of(ctx, mortal, world, roll=True)
+        if fate is None or fate.fatal is None:
+            continue
+        await pass_away(ctx, mortal, world, fate, fate.fatal)
+        died += 1
+    return died
 
 
 @reads(
@@ -328,17 +379,11 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
     "table.wills",
 )
 async def mortal_aging(ctx: TickContext) -> None:
-    atlas = await RegionAtlas.load(ctx.session)
-    world = AgingWorld(
-        laws=await ctx.laws(),
-        physics=await PhysicsTable.load(ctx.session, ctx.rules),
-        atlas=atlas,
-        medicine=await medicine_regions(ctx.session, atlas),
-        start_year=await world_year(ctx.session),
-    )
+    world = await aging_world(ctx)
+    judged = ctx.environment.aging.judged if ctx.environment.aging is not None else set()
     for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])):
         if mortal.status is EntityStatus.CANON:
-            await age_one(ctx, mortal, world)
+            await age_one(ctx, mortal, world, judged=mortal.id in judged)
     if ctx.environment.aging is not None:
         ctx.environment.aging.done = True
 

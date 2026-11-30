@@ -15,6 +15,7 @@ from aerona.engine.agentless_conditions.arise import ConditionTally, arise, roll
 from aerona.engine.agentless_conditions.catalogue import SYSTEMS, seed_catalogue
 from aerona.engine.agentless_conditions.course import tend_courses
 from aerona.engine.economy.purse import points_of, shift_points
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat_or
 from aerona.rules.registry import Rules
@@ -93,6 +94,8 @@ async def test_a_worsening_condition_grows_heavier_costs_life_and_care_then_ease
     await seed_catalogue(ctx)
     town = await homeland(session, world, "Coursey")
     bearer = await mortal(session, "Hale Worn", world, town.id, age=30, lifespan=80)
+    profile, _ = await ensure_profile(session, bearer.id, ctx.epoch)
+    profile.wealth = 0
     await shift_points(session, bearer, 50)
     kind = await session.scalar(select(AgentlessConditionRow).where(AgentlessConditionRow.course == ConditionCourse.WORSENING).limit(1))
     assert kind is not None

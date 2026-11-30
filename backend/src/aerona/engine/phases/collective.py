@@ -110,7 +110,7 @@ async def crowds(ctx: TickContext) -> None:
     count(ctx, "crowd", tally)
 
 
-@reads("table.mobs", "table.polity_profiles", "table.settlement_profiles")
+@reads("table.mobs", "table.polity_members", "table.polity_profiles", "table.settlement_profiles")
 @writes("table.districts", "table.mobs", "table.polity_profiles", "table.settlement_profiles")
 async def mobs(ctx: TickContext) -> None:
     tally = CrowdTally()

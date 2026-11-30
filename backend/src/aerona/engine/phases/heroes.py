@@ -543,6 +543,7 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "table.community_stocks",
     "table.deed_claims",
     "table.deeds",
+    "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
     "table.expedition_logs",

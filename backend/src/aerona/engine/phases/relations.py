@@ -292,6 +292,7 @@ async def relations_passions(ctx: TickContext) -> None:
 
 
 @reads(
+    "item.protection",
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
@@ -317,6 +318,7 @@ async def relations_passions(ctx: TickContext) -> None:
     "table.deeds",
     "table.entities",
     "table.entity_flags",
+    "table.entity_tags",
     "table.faction_memberships",
     "table.faction_profiles",
     "table.griefs",
