@@ -2,15 +2,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.belonging import FugitiveRow
-from aerona.db.tables.intrigue import IdentityRow, SecretRow
+from aerona.db.tables.intrigue import BeliefRow, IdentityRow, SecretRow
 from aerona.domain.enums.belonging import FugitiveKind
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.intrigue import FavourOrigin, HookDemand, HookSource, HookStrength, IdentityReason, IntrigueSecret
+from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.intrigue.favours import owe, use_hook
 from aerona.engine.intrigue.identities import assume
 from aerona.engine.intrigue.secrets import expose, grant_hook
-from aerona.engine.intrigue.sources import backfill_power_secrets, hidden_lives
+from aerona.engine.intrigue.sources import SourceTally, backfill_power_secrets, hidden_lives, neighbours_seen
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
-from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 
 
 async def test_a_silence_demand_wears_a_strong_hook_and_a_favour_for_shelter_is_weighed(session: AsyncSession, world: CoreWorld) -> None:
@@ -56,3 +59,14 @@ async def test_a_fugitive_at_large_may_live_under_a_false_name_and_a_caught_one_
     await session.flush()
     hiding = {mortal_id for mortal_id, reason, _cover, _home in await hidden_lives(ctx) if reason is IdentityReason.FUGITIVE}
     assert runner.id in hiding and taken.id not in hiding
+
+
+async def test_towns_watch_their_neighbours_and_no_faction_watches_or_is_watched(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "watch")
+    here = await settlement(session, "Watchford", world, world.regions[0], population=900, prosperity=40)
+    there = await settlement(session, "Seenford", world, world.regions[0], population=700, prosperity=60)
+    band = await entity(session, "Quiet Band", EntityType.FACTION, FactionStats(wealth=70), world_id=world.world.id, location_id=here.id)
+    await neighbours_seen(ctx, await RegionAtlas.load(session), SourceTally())
+    rows = list(await session.scalars(select(BeliefRow)))
+    assert any(row.holder_node_id == here.id and row.subject_node_id == there.id for row in rows)
+    assert not any(band.id in (row.holder_node_id, row.subject_node_id) for row in rows)

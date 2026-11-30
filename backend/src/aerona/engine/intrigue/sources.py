@@ -28,7 +28,7 @@ from aerona.domain.enums.affliction import Visibility
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.communication import DispatchContent, Medium
 from aerona.domain.enums.culture import MagicSchool
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.intrigue import BeliefSource, IdentityReason, IntrigueSecret
 from aerona.domain.enums.life_traits import PackageKindTrait
@@ -55,6 +55,8 @@ NEIGHBOUR_HOPS = 1
 DECEIVE_DEPTH = 60
 SOLDIERS = "soldiers"
 SCOUTS = frozenset({UnitKind.LIGHT_CAVALRY, UnitKind.LIGHT_INFANTRY, UnitKind.MOUNTED_ARCHERS, UnitKind.SKY_RIDERS})
+
+SEEN_IN_PUBLIC = frozenset({EntityType.SETTLEMENT, EntityType.PEOPLE})
 
 
 @dataclass
@@ -247,7 +249,7 @@ async def neighbours_seen(ctx: TickContext, atlas: RegionAtlas, tally: SourceTal
     confidence = ctx.rules.belief_state.observe_confidence
     communities = list(
         await ctx.session.scalars(
-            select(EntityRow).where(EntityRow.status == EntityStatus.CANON, EntityRow.entity_type.in_(list(COMMUNITY_TYPES))).order_by(EntityRow.id)
+            select(EntityRow).where(EntityRow.status == EntityStatus.CANON, EntityRow.entity_type.in_(sorted(SEEN_IN_PUBLIC))).order_by(EntityRow.id)
         )
     )
     homes = {community.id: atlas.top_region(community.id) for community in communities}
