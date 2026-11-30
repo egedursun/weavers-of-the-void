@@ -22,7 +22,7 @@ from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import SiegeRow, WarSideRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.bond import BondKind, BondState
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import BoostTrigger, Capability, ResearchChooser, Technique
 from aerona.domain.enums.disease import OutbreakStatus
 from aerona.domain.enums.divine import DomainHook
@@ -52,6 +52,7 @@ from aerona.engine.polity.accords import parties_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import partners_of
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.recording.record import record as record_incident
@@ -82,10 +83,7 @@ async def trade_partners(session: AsyncSession, community_id: int) -> set[int]:
 
 @memoized(BondRow)
 async def kept_partners(session: AsyncSession, community_id: int) -> frozenset[int]:
-    rows = await session.scalars(
-        select(BondRow.target_node_id).where(BondRow.source_node_id == community_id, BondRow.kind.in_(TRADE_KINDS), BondRow.state == BondState.ACTIVE)
-    )
-    return frozenset(rows)
+    return frozenset((await partners_of(session, TRADE_KINDS, [community_id]))[community_id])
 
 
 def bordering(atlas: RegionAtlas, community_id: int) -> set[int]:

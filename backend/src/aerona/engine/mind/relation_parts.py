@@ -74,6 +74,8 @@ async def gather(ctx: TickContext, nodes: set[int]) -> Facts:
         facts.memories[(low, high, kind)] = facts.memories.get((low, high, kind), 0) + int(total_magnitude or 0)
     for bond in await active_bonds(ctx.session, list(BOND_KINDS), sources=sorted(nodes)):
         facts.bonds.setdefault((bond.source_node_id, bond.kind), set()).add(bond.target_node_id)
+    for bond in await active_bonds(ctx.session, [BondKind.TRADES_WITH], targets=sorted(nodes)):
+        facts.bonds.setdefault((bond.target_node_id, bond.kind), set()).add(bond.source_node_id)
     feuds = await ctx.session.execute(select(FeudRow.first_entity_id, FeudRow.second_entity_id).where(FeudRow.status == FeudStatus.ACTIVE))
     facts.feuds = {(min(first, second), max(first, second)) for first, second in feuds.all()}
     await prime_rows(ctx.session, EntityRow, nodes)

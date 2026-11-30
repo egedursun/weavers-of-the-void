@@ -38,7 +38,7 @@ from aerona.engine.mind.memories import remember
 from aerona.engine.mind.preferences import art_fit, favourite, paint
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, living_entity, partners_of
 from aerona.engine.primitives.records import RecordSpec, create_record, retire
 from aerona.engine.primitives.stats import shift_stat, stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -252,10 +252,8 @@ async def translate(ctx: TickContext, artwork: EntityRow, row: ArtworkProfileRow
     scribe = await skilled(ctx, artwork.location_id, TRANSLATE_SKILL_KINDS, ctx.rules.interpreters.interpreter_skill)
     if scribe is None or not ctx.rng(f"translate.{artwork.id}.{ctx.epoch}").chance(ctx.rules.art.translation_chance):
         return None
-    neighbours = select(BondRow.target_node_id).where(
-        BondRow.source_node_id == artwork.location_id, BondRow.kind == BondKind.TRADES_WITH, BondRow.state == BondState.ACTIVE
-    )
-    for partner in list(await ctx.session.scalars(neighbours.order_by(BondRow.id))):
+    neighbours = (await partners_of(ctx.session, [BondKind.TRADES_WITH], [artwork.location_id]))[artwork.location_id]
+    for partner in sorted(neighbours):
         tongue = await spoken(ctx, partner)
         if tongue is None or tongue == row.language_entity_id or tongue in row.translations or not await knows(ctx, artwork.location_id, tongue):
             continue

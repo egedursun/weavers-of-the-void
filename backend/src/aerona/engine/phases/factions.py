@@ -14,14 +14,13 @@ from aerona.core.errors import ConflictError, ValidationFailedError
 from aerona.core.grammar import an
 from aerona.core.total import total
 from aerona.db.repositories.bonds import BondDraft, BondRepository
-from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.settlement import DistrictRow, SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.db.write_guard import unheld
-from aerona.domain.enums.bond import BondKind, BondState
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
@@ -47,7 +46,7 @@ from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import canon, living_entity, spoken_language
+from aerona.engine.primitives.queries import canon, living_entity, partners_of, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import stat
@@ -216,9 +215,7 @@ async def eligible_kinds(ctx: TickContext, community: EntityRow) -> list[Faction
 
 
 async def foreign_trade(ctx: TickContext, community: EntityRow) -> bool:
-    partners = select(BondRow.target_node_id).where(
-        BondRow.source_node_id == community.id, BondRow.kind == BondKind.TRADES_WITH, BondRow.state == BondState.ACTIVE
-    )
+    partners = sorted((await partners_of(ctx.session, [BondKind.TRADES_WITH], [community.id]))[community.id])
     other = await ctx.session.scalar(select(EntityRow.id).where(EntityRow.id.in_(partners), EntityRow.world_id != community.world_id).limit(1))
     return other is not None
 

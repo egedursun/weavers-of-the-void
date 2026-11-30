@@ -219,6 +219,18 @@ async def test_a_hungry_town_riots_storms_its_granary_and_is_broken_by_force(ses
     assert mob.status is MobStatus.DISPERSED and mob.ended_by is MobEnd.FORCE
 
 
+async def test_a_riot_that_grows_into_a_movement_first_takes_to_the_streets_as_a_mob(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session, collective={"riot_threshold": 0})
+    town = await town_of(session, world, militia=0)
+    session.add(CommunitySocietyRow(**society_defaults(town.id)))
+    await session.flush()
+    await mood_of(ctx, town.id)
+    await set_feeling(session, town.id, CrowdFeeling.ANGER, 100, hold=None)
+    row = await spark(ctx, town, CollectiveTrigger.FAMINE, CrowdTally(), forced=True)
+    assert row is not None and row.outcome is CascadeOutcome.MOVEMENT
+    assert await session.scalar(select(MobRow).where(MobRow.cascade_id == row.id)) is not None
+
+
 def society_defaults(town_id: int) -> dict[str, object]:
     shares = {f"share_{item.value}": 0.1 for item in SocialClass}
     satisfaction = {f"satisfaction_{item.value}": 50 for item in SocialClass}

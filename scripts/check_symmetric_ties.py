@@ -7,8 +7,19 @@ SCOPES = (ROOT / "backend" / "src" / "aerona" / "engine", ROOT / "backend" / "sr
 SYMMETRIC = {"TRADES_WITH", "ALLY"}
 
 
-def kinds_in(node: ast.AST) -> set[str]:
-    return {item.attr for item in ast.walk(node) if isinstance(item, ast.Attribute) and item.attr in SYMMETRIC}
+def symmetric_constants(tree: ast.Module) -> set[str]:
+    found: set[str] = set()
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
+            if any(isinstance(item, ast.Attribute) and item.attr in SYMMETRIC for item in ast.walk(node.value)):
+                found.add(node.targets[0].id)
+    return found
+
+
+def kinds_in(node: ast.AST, constants: frozenset[str] = frozenset()) -> set[str]:
+    return {item.attr for item in ast.walk(node) if isinstance(item, ast.Attribute) and item.attr in SYMMETRIC} | {
+        item.id for item in ast.walk(node) if isinstance(item, ast.Name) and item.id in constants
+    }
 
 
 def sides(node: ast.AST) -> set[str]:
@@ -23,6 +34,7 @@ def sides(node: ast.AST) -> set[str]:
 
 def problems(path: Path) -> list[str]:
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    constants = frozenset(symmetric_constants(tree))
     found: list[str] = []
     for function in ast.walk(tree):
         if not isinstance(function, ast.FunctionDef | ast.AsyncFunctionDef):
@@ -32,8 +44,9 @@ def problems(path: Path) -> list[str]:
             if not isinstance(call, ast.Call):
                 continue
             name = call.func.attr if isinstance(call.func, ast.Attribute) else call.func.id if isinstance(call.func, ast.Name) else ""
-            if name in {"active_bonds", "where"} and kinds_in(call):
-                reads.append((call.lineno, sides(call)))
+            if name in {"active_bonds", "where"} and kinds_in(call, constants):
+                filtered = ast.Tuple(elts=[*call.args, *(keyword.value for keyword in call.keywords)], ctx=ast.Load()) if name == "where" else call
+                reads.append((call.lineno, sides(filtered) | sides(ast.Tuple(elts=[keyword for keyword in call.keywords], ctx=ast.Load()))))
         seen = set().union(*(found_sides for _, found_sides in reads)) if reads else set()
         for line, found_sides in reads:
             if found_sides and seen in ({"sources"}, {"targets"}):

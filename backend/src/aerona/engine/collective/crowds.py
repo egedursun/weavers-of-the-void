@@ -495,6 +495,9 @@ async def spark(
         await flee(ctx, town, row, tally, district_people=district_people)
         tally.panics += 1
     elif outcome is CascadeOutcome.MOVEMENT:
+        if spec.angry and not spec.leaves:
+            await raise_mob(ctx, town, row, district=district, size=participants)
+            tally.mobs += 1
         await begin_movement(ctx, town, act, trigger, members=participants, share=share)
         tally.movements += 1
     elif outcome is CascadeOutcome.MOB and not (spec.rejoices and act is A.JUBILATION) and not spec.leaves:
