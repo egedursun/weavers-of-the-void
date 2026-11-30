@@ -86,7 +86,7 @@ async def test_every_need_has_sources_and_the_new_needs_are_reckoned(session: As
     assert {ACTIVITY_COLUMNS[kind] for kind in ActivityKind} <= set(TIME_FIELDS)
     someone = await mortal(session, "Ilse", world, world.regions[0].id)
     needs = await wider_needs(session, Rules(), someone, values={}, pressures={}, epoch=3)
-    assert set(needs) == set(NEW_NEEDS)
+    assert set(needs) == set(NEW_NEEDS) - {NeedKind.CONTINUITY, NeedKind.UPKEEP}
     assert all(0 <= value <= PERCENT for value in needs.values())
 
 

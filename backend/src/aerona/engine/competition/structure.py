@@ -6,7 +6,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.tables.commerce import ShopGoodRow, ShopRow, SupplyTierRow
 from aerona.db.tables.competition import MarketStructureRow
 from aerona.db.tables.culture import HolderTechniqueRow
-from aerona.db.tables.economy import WorkshopRow
+from aerona.db.tables.economy import ProductionRunRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.factions import FactionProfileRow
@@ -76,7 +76,21 @@ async def named_sellers(ctx: TickContext, market_id: int, commodity: CommodityKi
             commons = True
             continue
         found[owner] = found.get(owner, 0.0) + max(1, level) * ctx.rules.competition.workshop_weight
-    return found, commons
+    return found, commons or await made_at_home(ctx, market_id, commodity)
+
+
+async def made_at_home(ctx: TickContext, market_id: int, commodity: CommodityKind) -> bool:
+    made = await ctx.session.scalar(
+        select(ProductionRunRow.id)
+        .where(
+            ProductionRunRow.community_entity_id == market_id,
+            ProductionRunRow.output == commodity,
+            ProductionRunRow.epoch >= ctx.epoch - 1,
+            ProductionRunRow.quantity > 0,
+        )
+        .limit(1)
+    )
+    return made is not None
 
 
 async def market_goods(ctx: TickContext) -> list[tuple[int, CommodityKind]]:

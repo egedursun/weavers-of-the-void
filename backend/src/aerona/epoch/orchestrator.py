@@ -186,6 +186,6 @@ class EpochOrchestrator:
         await network_rule_repair(ec)
         await localise(ec)
         await prune(ec)
-        await launch_background(ec)
         await close_epoch(ec)
+        await launch_background(ec)
         await image_autogen(ec)

@@ -34,6 +34,7 @@ from aerona.engine.phase import Phase
     "table.org_governance",
     "table.polity_members",
     "table.price_wars",
+    "table.production_runs",
     "table.shop_goods",
     "table.shops",
     "table.supply_tiers",

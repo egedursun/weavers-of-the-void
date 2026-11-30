@@ -60,9 +60,14 @@ async def plan_steps(session: AsyncSession, epoch: int) -> int:
     return len(planned)
 
 
+AFTER_CLOSE = (EpochStepKind.BACKGROUND,)
+
+
 async def finish_run(session: AsyncSession, epoch: int) -> None:
     await session.execute(
-        update(EpochStepRow).where(EpochStepRow.epoch == epoch, EpochStepRow.status == EpochStepStatus.PENDING).values(status=EpochStepStatus.SKIPPED)
+        update(EpochStepRow)
+        .where(EpochStepRow.epoch == epoch, EpochStepRow.status == EpochStepStatus.PENDING, EpochStepRow.step.not_in(AFTER_CLOSE))
+        .values(status=EpochStepStatus.SKIPPED)
     )
     run = await require_run(session, epoch)
     run.phase = max(run.phase, int(EpochPhase.TRANSITION))

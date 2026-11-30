@@ -71,13 +71,12 @@ async def wider_needs(
         afraid = values.get(ValueAxis.DEATH, 0) <= -table.fear_of_ending_at and profile is not None and profile.life_stage in OLD
         continuity = FULL - (table.fear_of_ending if afraid else 0)
         upkeep = FULL
-    return {
-        NeedKind.AUTONOMY: pct(autonomy),
-        NeedKind.KNOWLEDGE: pct(knowledge),
-        NeedKind.STIMULATION: pct(stimulation),
-        NeedKind.CONTINUITY: pct(continuity),
-        NeedKind.UPKEEP: pct(upkeep),
-    }
+    needs = {NeedKind.AUTONOMY: pct(autonomy), NeedKind.KNOWLEDGE: pct(knowledge), NeedKind.STIMULATION: pct(stimulation)}
+    if made or continuity < FULL:
+        needs[NeedKind.CONTINUITY] = pct(continuity)
+    if made:
+        needs[NeedKind.UPKEEP] = pct(upkeep)
+    return needs
 
 
 async def by_activity_and_make(session: AsyncSession, rules: Rules, mortal: EntityRow, needs: dict[NeedKind, int]) -> None:

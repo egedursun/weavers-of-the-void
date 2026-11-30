@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life_traits import CARRYING_ROUTES
 from aerona.db.repositories.bonds import BondDraft, BondRepository
-from aerona.db.tables.culture import HolderLevelRow
+from aerona.db.tables.culture import HolderCustomTechniqueRow, HolderLevelRow
 from aerona.db.tables.cycles import IndentureRow
 from aerona.db.tables.ecology import SpeciesProfileRow
 from aerona.db.tables.economy import ProductionRunRow, TradeRouteProfileRow
@@ -16,6 +16,7 @@ from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.bond import BondKind, BondRole
+from aerona.domain.enums.culture import CustomCatalog, Technique
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, TradeMode
 from aerona.domain.enums.entity import EngineKind, EntityType, MortalRole
@@ -31,6 +32,8 @@ from aerona.engine.cycles.bondage import BondageTally, keep_bondage
 from aerona.engine.economy.purse import shift_points
 from aerona.engine.environment.years import SUB_STEPS_USED, world_years
 from aerona.engine.lore import ideology
+from aerona.engine.lore.devised import hold_devised
+from aerona.engine.lore.kinds import create_kind
 from aerona.engine.lore.rites import spellcraft
 from aerona.engine.mass_weapons.book import rivals_of
 from aerona.engine.mythic.heroquests import renown_of
@@ -298,3 +301,11 @@ async def test_a_merchant_house_at_the_far_end_of_a_route_buys_into_the_making_a
     sure = await manual_context(ctx.session, "chains", tuned_rules(putting_out={"chain_chance": 100}))
     await buy_in(sure, PuttingOutTally())
     assert await ctx.session.get(ChainHoldingRow, (house.id, maker.id, CommodityKind.CLOTH)) is not None
+
+
+async def test_a_way_a_mortal_devises_is_kept_by_its_town(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Kilnmouth", world, world.regions[0], population=3000)
+    maker = await mortal(session, "Ondra", world, town.id)
+    kind = await create_kind(ctx, CustomCatalog.TECHNIQUE, next(iter(Technique)).value, "Slow Kiln Working", params={}, world_id=world.world.id)
+    await hold_devised(ctx, maker, kind)
+    assert await session.get(HolderCustomTechniqueRow, (town.id, kind.id)) is not None

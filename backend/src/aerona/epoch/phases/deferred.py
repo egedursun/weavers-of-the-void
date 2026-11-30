@@ -91,9 +91,17 @@ async def stale_epics(ec: EpochContext) -> list[tuple[str, int, int | None]]:
         return sorted(due, key=lambda item: item[1])[: rules.agents.epic_refresh_per_epoch]
 
 
+async def skip_background(ec: EpochContext) -> None:
+    async with ec.database.read() as session:
+        settled = await attempted(session, ec.epoch, EpochStepKind.BACKGROUND)
+    if not settled:
+        await ec.mark(EpochStepKind.BACKGROUND, EpochStepStatus.SKIPPED)
+
+
 async def launch_background(ec: EpochContext) -> None:
     spawn = ec.hooks.spawn
     if spawn is None or not ec.runtime.llm_enabled:
+        await skip_background(ec)
         return
     async with ec.database.read() as session:
         if await attempted(session, ec.epoch, EpochStepKind.BACKGROUND):

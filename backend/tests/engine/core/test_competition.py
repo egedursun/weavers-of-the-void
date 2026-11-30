@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.commerce import SupplyTierRow
 from aerona.db.tables.competition import CartelRow, MarketStructureRow, PriceWarRow
-from aerona.db.tables.economy import WorkshopRow
+from aerona.db.tables.economy import ProductionRunRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.governance import InsolvencyCaseRow, OrgMergerRow
@@ -182,3 +182,15 @@ async def test_the_owners_of_a_towns_workshops_are_the_sellers_of_what_they_make
     row = await session.scalar(select(MarketStructureRow).where(MarketStructureRow.market_entity_id == market.id))
     assert row is not None and row.commodity is CommodityKind.CLOTH
     assert set(row.sellers) == {str(first.id), str(second.id)} and row.sellers[str(first.id)] > row.sellers[str(second.id)]
+
+
+async def test_a_town_that_makes_the_good_itself_keeps_a_share_beside_its_one_named_seller(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    market, (house,) = await market_with_sellers(session, world, 100)
+    alone = await survey_market(ctx, market, GRAIN)
+    assert alone.form is MarketForm.ONE_SELLER
+    session.add(ProductionRunRow(epoch=ctx.epoch, community_entity_id=market.id, step="farm", output=GRAIN, quantity=40, quality=50))
+    await session.flush()
+    shared = await survey_market(ctx, market, GRAIN)
+    assert shared.small_sellers_pct == ctx.rules.competition.small_sellers_pct
+    assert shared.sellers == {str(house.id): 100 - ctx.rules.competition.small_sellers_pct}
+    assert shared.form is not MarketForm.ONE_SELLER

@@ -75,6 +75,7 @@ from aerona.engine.cycles.legacy import legacy_key
 from aerona.engine.law.control import set_claim
 from aerona.engine.lore.blueprints import draw
 from aerona.engine.lore.culture_control import set_register
+from aerona.engine.lore.devised import hold_devised
 from aerona.engine.lore.discovery_control import set_era
 from aerona.engine.lore.kinds import create_kind
 from aerona.engine.military.control import set_trait
@@ -849,6 +850,7 @@ async def devise_custom(call: MortalCall, args: CustomInput) -> str:
         row = await create_kind(call.tick, args.catalog, args.base, args.name, description=args.description, params={}, world_id=call.me.world_id)
     except (NotFoundError, ValidationFailedError) as error:
         fail(MortalResult.WAY_REFUSED, why=str(error).rstrip("."))
+    await hold_devised(call.tick, call.me, row)
     return await recorded(
         call, "tools.mortal.devise_custom", f"{row.name}, a new {spoken(args.catalog)}", roles={}, facts={"name": row.name, "catalog": args.catalog}
     )

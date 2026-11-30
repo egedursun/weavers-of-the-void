@@ -21,7 +21,7 @@ from aerona.epoch.phases.deferred import CREATOR_EPIC_KEY, auto_deepen_candidate
 from aerona.epoch.phases.image_autogen import image_autogen
 from aerona.epoch.phases.start import complete_missing
 from aerona.epoch.ports import EpochHooks
-from aerona.epoch.state import require_run
+from aerona.epoch.state import finish_run, mark_step, require_run
 from aerona.events.bus import EventBus
 from aerona.events.kinds import EventKind
 from aerona.jobs.manager import JobManager
@@ -230,7 +230,7 @@ async def test_the_llm_kill_switch_skips_background_work(database: Database, wor
     spawn = Spawns()
     await launch_background(context(offline, EpochHooks(spawn=spawn)))
     assert spawn.keys == []
-    assert await step(database, EpochStepKind.BACKGROUND) is None
+    assert await step(database, EpochStepKind.BACKGROUND) is EpochStepStatus.SKIPPED
 
 
 async def test_stale_epics_wait_for_spare_pool_capacity(runtime: AgentRuntime, database: Database, rules: Rules, world: AgentWorld) -> None:
@@ -288,3 +288,16 @@ async def test_the_background_pool_refuses_content_jobs_during_genesis(database:
     await until(lambda: not jobs.kind_running(JobKind.GENESIS))
     assert pool.spawn("entity:1:depth", work)
     await jobs.shutdown()
+
+
+async def test_closing_the_epoch_leaves_its_background_work_to_run_after(runtime: AgentRuntime, database: Database) -> None:
+    async with database.write() as session:
+        await mark_step(session, 1, EpochStepKind.BACKGROUND, EpochStepStatus.PENDING)
+        await mark_step(session, 1, EpochStepKind.LOCALISATION, EpochStepStatus.PENDING)
+    async with database.write() as session:
+        await finish_run(session, 1)
+    assert await step(database, EpochStepKind.BACKGROUND) is EpochStepStatus.PENDING
+    assert await step(database, EpochStepKind.LOCALISATION) is EpochStepStatus.SKIPPED
+    spawn = Spawns()
+    await launch_background(context(runtime, EpochHooks(spawn=spawn)))
+    assert await step(database, EpochStepKind.BACKGROUND) is EpochStepStatus.DONE

@@ -153,21 +153,12 @@ async def test_an_ordinary_life_leaves_the_quiet_needs_between_wanting_and_conte
     assert low == {}
 
 
-async def test_a_need_met_to_the_full_is_felt_more_than_one_barely_met(realm: Realm) -> None:
+async def test_a_born_mortal_does_not_feel_the_needs_only_made_minds_have(realm: Realm) -> None:
     ctx = context(realm.session)
-    sizes = []
-    for name, level in (("Vey", RULES.thoughts.need_met_above), ("Wyn", 100)):
-        one = await mortal(realm, name)
-        await ensure_mind_row(realm.session, one, ctx.epoch)
-        await write_values(realm.session, ValueHolder.PERSONAL, one.id, {ValueAxis.KNOWLEDGE: 80})
-        await write_needs(realm.session, one.id, {NeedKind.LEARNING: level})
-        await feel(ctx, one)
-        sizes.append(
-            await realm.session.scalar(
-                select(ThoughtRow.intensity).where(ThoughtRow.holder_node_id == one.id, ThoughtRow.kind == ThoughtKind.LEARNED_SOMETHING)
-            )
-        )
-    assert sizes[0] is not None and sizes[1] is not None and sizes[1] > sizes[0]
+    someone = await mortal(realm, "Wyn")
+    await ensure_mind_row(realm.session, someone, ctx.epoch)
+    needs = await mortal_needs(realm.session, RULES, someone, values={}, traits=set(), epoch=ctx.epoch)
+    assert NeedKind.UPKEEP not in needs and NeedKind.CONTINUITY not in needs
 
 
 def test_no_need_starts_below_the_line_where_it_is_felt_as_unmet() -> None:

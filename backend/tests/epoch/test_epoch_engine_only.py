@@ -244,7 +244,7 @@ async def test_a_universe_born_current_has_its_heavens_after_its_first_epoch(dat
     assert (dimensions, clusters, galaxies, homeless) == (1, 1, 1, 0)
 
 
-async def test_background_work_is_launched_before_the_epoch_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_background_work_is_launched_once_the_epoch_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
     order: list[str] = []
 
     def noting(name: str) -> Callable[[object], Coroutine[Any, Any, None]]:
@@ -256,4 +256,4 @@ async def test_background_work_is_launched_before_the_epoch_is_closed(monkeypatc
     for name in ("deferred_worlds", "network_rule_repair", "localise", "prune", "close_epoch", "launch_background", "image_autogen"):
         monkeypatch.setattr(orchestrator, name, noting(name))
     await EpochOrchestrator.after_transition(object.__new__(EpochOrchestrator), cast(Any, None))
-    assert order.index("launch_background") < order.index("close_epoch")
+    assert order.index("close_epoch") < order.index("launch_background")
