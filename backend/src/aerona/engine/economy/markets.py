@@ -11,7 +11,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memoized
 from aerona.db.tables.economy import CurrencyRow, MarketPriceHoldRow, MarketPriceRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
-from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
+from aerona.domain.enums.economy import CommodityKind, WorkshopKind
 from aerona.domain.enums.environment import WeatherEffect
 from aerona.domain.enums.industry import QualityTier
 from aerona.domain.enums.modifier import IncidentRole
@@ -21,10 +21,11 @@ from aerona.engine.context import TickContext
 from aerona.engine.demography.basket import staples_of
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.good_kinds import good_book
+from aerona.engine.economy.hauling import building_stock
 from aerona.engine.economy.household import diet_demand
 from aerona.engine.economy.manipulation import plays_at
 from aerona.engine.economy.materials import price_premium
-from aerona.engine.economy.stocks import epoch_need, goods_of, holding, lots_of, nourishment_need
+from aerona.engine.economy.stocks import epoch_need, holding, lots_of, nourishment_need
 from aerona.engine.environment.years import world_years
 from aerona.engine.factions.book import monopoly_factor
 from aerona.engine.faith.book import forbidden_foods
@@ -269,10 +270,8 @@ async def raise_district(ctx: TickContext, book: EconomyBook, community: EntityR
     if not ctx.rng(f"district.{community.id}.{ctx.epoch}").chance(table.district_chance):
         return
     refining = ctx.rules.refining
-    ledger = goods_of(ctx.session, ctx.epoch)
-    if await holding(ctx.session, community.id, CommodityKind.TIMBER) < refining.build_timber:
+    if not await building_stock(ctx, community.id, ((CommodityKind.TIMBER, refining.build_timber),)):
         return
-    await ledger.take(community.id, CommodityKind.TIMBER, refining.build_timber, GoodsFlow.CONSTRUCTION)
     workshop = WorkshopRow(community_entity_id=community.id, kind=WorkshopKind.MARKET, level=1, built_epoch=ctx.epoch)
     ctx.session.add(workshop)
     book.workshops.setdefault(community.id, {})[WorkshopKind.MARKET] = workshop

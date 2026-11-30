@@ -21,6 +21,7 @@ from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw, SocialClass
 from aerona.engine.context import TickContext
 from aerona.engine.crafts.works import etched, glazed, inked
 from aerona.engine.economy.book import EconomyBook
+from aerona.engine.economy.hauling import building_stock
 from aerona.engine.economy.materials import alloy_inputs, workable
 from aerona.engine.economy.stocks import epoch_need, goods_of, holding, lots_of
 from aerona.engine.economy.survey import missing_workshops
@@ -385,13 +386,8 @@ def needed_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow) 
 
 async def found_workshop(ctx: TickContext, book: EconomyBook, community: EntityRow, kind: WorkshopKind, tally: RefiningTally) -> bool:
     table = ctx.rules.refining
-    if (
-        await holding(ctx.session, community.id, CommodityKind.TIMBER) < table.build_timber
-        or await holding(ctx.session, community.id, CommodityKind.STONE) < table.build_stone
-    ):
+    if not await building_stock(ctx, community.id, ((CommodityKind.TIMBER, table.build_timber), (CommodityKind.STONE, table.build_stone))):
         return False
-    await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.TIMBER, table.build_timber, GoodsFlow.CONSTRUCTION)
-    await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.STONE, table.build_stone, GoodsFlow.CONSTRUCTION)
     row = WorkshopRow(community_entity_id=community.id, kind=kind, level=1, built_epoch=ctx.epoch)
     ctx.session.add(row)
     book.workshops.setdefault(community.id, {})[kind] = row

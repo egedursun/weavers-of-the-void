@@ -19,6 +19,7 @@ from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.structure import AbandonCause, ConstructionState, ConstructionStatus, StructureKind
 from aerona.domain.models.entity_stats import PeopleStats, StructureStats
 from aerona.engine.context import TickContext
+from aerona.engine.economy.hauling import building_stock
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.phases import works
 from aerona.engine.phases.works import building_means, can_build, free_slots, site_of
@@ -408,3 +409,12 @@ async def test_a_poor_town_without_stone_or_coin_hauls_its_own_and_builds_slowly
     _, row = await begin(ctx, Commission(site=town, kind=StructureKind.TEMPLE, material=MaterialKind.STONE))
     added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
     assert added > 0 and row.stalled_epochs == 0 and row.status is ConstructionStatus.ACTIVE
+
+
+async def test_a_town_without_timber_or_stone_hauls_them_by_communal_labour_only_when_its_people_give_it(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world)
+    needs = ((CommodityKind.TIMBER, 8), (CommodityKind.STONE, 6))
+    unpaid = await manual_context(ctx.session, "unpaid", tuned_rules(construction={"unpaid_work_pct": 0}))
+    assert not await building_stock(unpaid, town.id, needs)
+    hauled = await manual_context(ctx.session, "hauled", tuned_rules(construction={"unpaid_work_pct": 100}))
+    assert await building_stock(hauled, town.id, needs)

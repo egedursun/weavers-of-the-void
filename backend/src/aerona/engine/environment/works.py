@@ -127,10 +127,10 @@ async def backfill_typed_works(ctx: TickContext) -> int:
     if not await fixup_due(ctx.session, WORKS_FIXUP):
         return 0
     atlas = await RegionAtlas.load(ctx.session)
-    built = select(StructureProfileRow.structure_entity_id).where(StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
+    unbuilt = select(StructureProfileRow.structure_entity_id).where(StructureProfileRow.construction_state.not_in(sorted(WHOLE_STATES)))
     structures = await ctx.session.scalars(
         select(EntityRow)
-        .where(EntityRow.entity_type == EntityType.STRUCTURE, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(built))
+        .where(EntityRow.entity_type == EntityType.STRUCTURE, EntityRow.status == EntityStatus.CANON, EntityRow.id.not_in(unbuilt))
         .order_by(EntityRow.id)
     )
     bridges = harbours = 0

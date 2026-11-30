@@ -46,7 +46,8 @@ async def test_every_yearly_system_shares_one_budgeted_draw(realm: Realm) -> Non
     again = world_years(ctx.environment, realm.world.id, "births")
     fires = world_years(ctx.environment, realm.world.id, "fires")
     assert births == again and len(births) == RULES.time.sampled_years
-    assert len(fires) == 2 and fires == births[:2]
+    assert len(fires) == 2 and [year.year for year in fires] == [year.year for year in births[:2]]
+    assert all(year.weight == len(births) / len(fires) for year in fires)
     assert ctx.environment.stats.counters[SUB_STEPS_USED] == 7
     starved = world_years(ctx.environment, realm.world.id, "disease")
     assert len(starved) == 1
