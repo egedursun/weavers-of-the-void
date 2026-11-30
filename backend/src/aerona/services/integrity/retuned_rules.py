@@ -16,7 +16,6 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("aging", "hazard_base_pct"): (25.0, 12.0),
     ("gifts", "occasion_value"): (10.0, 40.0),
     ("reciprocity", "courtesy_value"): (10.0, 40.0),
-    ("rites", "spellcraft_xp"): (4.0, 600.0),
     ("powers", "emerge_chance"): (8.0, 40.0),
     ("powers", "settle_chance"): (20.0, 50.0),
     ("needs", "belonging_base"): (30.0, 40.0),
@@ -38,6 +37,12 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("theories", "anomaly_window_years"): (50.0, 150.0),
     ("war_aims", "aims_per_side"): (2.0, 3.0),
     ("war_aims", "battle_score"): (10.0, 25.0),
+    ("deep_world", "native_species_chance"): (25.0, 50.0),
+    ("rites", "spellcraft_xp"): (600.0, 1000.0),
+}
+
+EARLIER: Mapping[tuple[str, str], tuple[float, ...]] = {
+    ("rites", "spellcraft_xp"): (4.0,),
 }
 
 
@@ -48,7 +53,7 @@ async def move_retuned_rules(session: AsyncSession) -> int:
     moved = 0
     for (namespace, name), (before, after) in RETUNED.items():
         values = cosmos.rules_snapshot.get(namespace)
-        if values is not None and name in values and float(values[name]) == before:
+        if values is not None and name in values and float(values[name]) in (before, *EARLIER.get((namespace, name), ())):
             values[name] = after
             moved += 1
     if moved:

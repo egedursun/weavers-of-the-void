@@ -246,6 +246,7 @@ async def raise_rebels(ctx: TickContext, settlement: EntityRow, book: CommunityB
     "table.oaths",
     "table.professions_of_value",
     "table.reputations",
+    "table.ruler_currencies",
     "table.secrets",
     "table.traits",
     "table.war_aims",

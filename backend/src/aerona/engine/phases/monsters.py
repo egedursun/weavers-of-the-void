@@ -195,6 +195,7 @@ async def raid(ctx: TickContext, monster: EntityRow, settlement: EntityRow) -> N
     "table.creature_attacks",
     "table.deed_claims",
     "table.deeds",
+    "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
     "table.goods_flows",
@@ -227,7 +228,7 @@ async def monster_raids(ctx: TickContext) -> None:
     atlas = await RegionAtlas.load(ctx.session)
     settlements = await canon(ctx.session, [EntityType.SETTLEMENT])
     monsters = await monsters_of(ctx, beasts=False)
-    hunger = await appetites(ctx, monsters, adjust=False)
+    hunger = await appetites(ctx, unheld(monsters), adjust=False)
     for monster in unheld(monsters):
         if monster.status is not EntityStatus.CANON:
             continue

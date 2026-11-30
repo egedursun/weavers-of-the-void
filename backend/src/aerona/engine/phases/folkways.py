@@ -123,11 +123,12 @@ async def biases(ctx: TickContext) -> None:
     "table.item_profiles",
     "table.living_profiles",
     "table.nodes",
+    "table.polity_members",
     "table.purifications",
     "table.purity",
     "table.purity_ranks",
 )
-@writes("table.districts", "table.impurity_sources", "table.purifications", "table.purity", "table.purity_ranks")
+@writes("table.districts", "table.impurity_sources", "table.mortal_profiles", "table.purifications", "table.purity", "table.purity_ranks")
 async def purity(ctx: TickContext) -> None:
     tally = PurityTally()
     await keep_purity(ctx, tally)

@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,803 |
+| Rules | 20,804 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -33,7 +33,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Bodies and wounds](#g-bodies-and-wounds) (592)
    - [Religion and language](#g-religion-and-language) (809)
    - [Realms, law and treaties](#g-realms-law-and-treaties) (867)
-   - [Civilization](#g-civilization) (1,245)
+   - [Civilization](#g-civilization) (1,246)
    - [Economy](#g-economy) (1,089)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
@@ -122,7 +122,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Bodies and wounds](#g-bodies-and-wounds) | 19 | 592 |
 | [Religion and language](#g-religion-and-language) | 56 | 809 |
 | [Realms, law and treaties](#g-realms-law-and-treaties) | 67 | 867 |
-| [Civilization](#g-civilization) | 75 | 1,245 |
+| [Civilization](#g-civilization) | 75 | 1,246 |
 | [Economy](#g-economy) | 45 | 1,089 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
@@ -8247,7 +8247,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-deep_world-ethnogenesis_chance"></a>An isolated settlement turns into a new people (%) | 20 | 0 to 100 | — |
 | <a id="r-deep_world-sapience_chance"></a>An intelligent species turns into a people (%) | 12 | 0 to 100 | — |
 | <a id="r-deep_world-native_people_chance"></a>A native people appears on a world without a people (%) | 20 | 0 to 100 | — |
-| <a id="r-deep_world-native_species_chance"></a>A new native species arises in a fertile region below its share of species, each epoch (%) | 25 | 0 to 100 | — |
+| <a id="r-deep_world-native_species_chance"></a>A new native species arises in a fertile region below its share of species, each epoch (%) | 50 | 0 to 100 | — |
 | <a id="r-deep_world-native_species_per_region"></a>Native species a fertile region holds before no new one arises there | 4 | 0 to 100 | — |
 | <a id="r-deep_world-native_plant_share_pct"></a>Share of new native species that are plants (%) | 50% | 0% to 100% | — |
 | <a id="r-deep_world-refugee_chance"></a>Refugee migration after war or disaster (%) | 40 | 0 to 100 | — |
@@ -12663,7 +12663,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Civilization
 
-1,245 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
+1,246 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
 
 #### Revival
 
@@ -14182,6 +14182,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-knowledge-craft_level_bonus"></a>Extra level for a strongly crafting community when it develops a knowledge | 1 | 0 to 10 | — |
 | <a id="r-knowledge-deepen_chance"></a>Engine: base chance a knowing community deepens one of its knowledges per epoch (%) | 40 | 0 to 100 | — |
 | <a id="r-knowledge-deepen_scribe_divisor"></a>Engine: scribe share (%) divided by this is added to the deepening chance (%) | 4 | 1 to 1,000 | — |
+| <a id="r-knowledge-deepen_fields"></a>Engine: branches a knowing community works to deepen each epoch | 3 | 1 to 20 | — |
 | <a id="r-knowledge-learn_from_pct"></a>Engine: progress each epoch a community makes toward a level of a branch its trade partners or allies already hold (%) | 34% | 0% to 100% | — |
 | <a id="r-knowledge-deepen_min_prosperity"></a>Engine: communities below this prosperity cannot deepen their knowledge | 35 | 0 to 100 | — |
 | <a id="r-knowledge-deepen_cap"></a>Engine: most knowledges deepened per epoch (0 for no limit beyond each community's own progress) | 0 | 0 to 100,000 | — |
@@ -21878,7 +21879,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-rites-weather_power"></a>Power a weather rite needs | 4 | 1 to 10 | A rite of weather change is worked on the world; Rites of fourteen schools drawn from ley, gods, blood, souls, reagents or the void; licences, backlash, wards and enchantment |
 | <a id="r-rites-desperate_mercy"></a>Mercy below which a desperate caster turns to blood and void | -20 | -100 to 100 | A merciless caster turns to blood and void |
 | <a id="r-rites-wizard_skill"></a>Spellcraft a mortal needs before the world counts them a wizard | 30 | 0 to 100 | A rite is worked only where its requirements are met |
-| <a id="r-rites-spellcraft_xp"></a>Spellcraft a learned mortal who knows magic, or lives where it is taught, gains from study each epoch | 600 | 0 to 2,000 | Learned mortals who know magic study spellcraft until they become wizards |
+| <a id="r-rites-spellcraft_xp"></a>Spellcraft a learned mortal who knows magic, or lives where it is taught, gains from study each epoch | 1,000 | 0 to 2,000 | Learned mortals who know magic study spellcraft until they become wizards |
 | <a id="r-rites-hp_per_captive"></a>Harm a blood rite would cost that one captive's blood pays instead | 8 | 1 to 1,000 | Blood rites drink the blood of captives first |
 | <a id="r-rites-regrow_power"></a>Power at which a healing rite makes lost limbs whole | 7 | 1 to 10 | A mighty healing rite makes lost limbs whole |
 | <a id="r-rites-raise_dead_pct"></a>Share of a battle's dead, not already raised on the field, that a rite of raising can call back (%) | 50% | 0% to 100% | A raising rite makes soldiers of the battle dead |

@@ -331,3 +331,23 @@ async def test_a_town_learns_from_its_trade_partner_what_the_partner_already_kno
     assert row is not None and row.level == 2
     told = await ctx.session.scalar(select(IncidentRow).where(IncidentRow.kind == "knowledge.learned"))
     assert told is not None
+
+
+async def test_a_learned_town_deepens_several_branches_in_one_epoch(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Twofold", world, world.regions[0], population=5000, prosperity=80)
+    for name, branch in (("Lore of Furrows", KnowledgeBranch.AGRICULTURE), ("Lore of Barter", KnowledgeBranch.TRADE)):
+        lore = await entity(ctx.session, name, EntityType.KNOWLEDGE, KnowledgeStats(level=1, spread=20), world_id=world.world.id)
+        lore.knowledge_branch = branch
+        ctx.session.add(HolderLevelRow(holder_entity_id=town.id, branch=branch, level=1, progress=0))
+    await ctx.session.flush()
+    sure = await manual_context(ctx.session, "deepen", tuned_rules(knowledge={"deepen_chance": 100, "deepen_fields": 2}, research={"progress_pct": 500}))
+    assert await knowledge_levels.deepen_round(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 2
+
+
+async def test_one_epoch_of_study_makes_an_able_student_a_wizard(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Starwell", world, world.regions[0], population=4000)
+    session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.MAGIC, level=1, progress=0))
+    student = await mortal(session, "Ilvi", world, town.id, intellect=70)
+    await session.flush()
+    await wizards(ctx)
+    assert await spellcraft(session, student.id) >= ctx.rules.rites.wizard_skill

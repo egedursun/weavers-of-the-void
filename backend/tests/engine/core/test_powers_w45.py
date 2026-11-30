@@ -247,3 +247,16 @@ async def test_a_born_power_wakes_when_its_holder_comes_of_age(session: AsyncSes
     sure = await manual_context(session, "wake", tuned_rules(powers={"emerge_chance": 100}))
     await awaken(sure, power, grown)
     assert power.state is PowerState.EMERGING
+
+
+async def test_a_power_woken_in_an_epoch_can_settle_in_the_same_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Quickwake", world, world.regions[0])
+    grown = await mortal(session, "Orla", world, town.id, age=30)
+    power = power_for(grown.id, state=PowerState.LATENT)
+    session.add(power)
+    await session.flush()
+    session.add(PowerTriggerRow(power_id=power.id, trigger=PowerTrigger.TIME, locked=[]))
+    await session.flush()
+    sure = await manual_context(session, "wake", tuned_rules(powers={"emerge_chance": 100, "settle_chance": 100}))
+    await awaken(sure, power, grown)
+    assert power.state is PowerState.ACTIVE

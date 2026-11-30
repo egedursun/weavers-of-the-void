@@ -243,7 +243,7 @@ class RitesRules:
     weather_power: int = rule(4, 1, 10, H, "Power a weather rite needs")
     desperate_mercy: int = rule(-20, -100, 100, H, "Mercy below which a desperate caster turns to blood and void")
     wizard_skill: int = rule(30, 0, 100, H, "Spellcraft a mortal needs before the world counts them a wizard")
-    spellcraft_xp: int = rule(600, 0, 2000, H, "Spellcraft a learned mortal who knows magic, or lives where it is taught, gains from study each epoch")
+    spellcraft_xp: int = rule(1000, 0, 2000, H, "Spellcraft a learned mortal who knows magic, or lives where it is taught, gains from study each epoch")
     hp_per_captive: int = rule(8, 1, 1000, H, "Harm a blood rite would cost that one captive's blood pays instead")
     regrow_power: int = rule(7, 1, 10, H, "Power at which a healing rite makes lost limbs whole")
     raise_dead_pct: int = rule(50, 0, 100, H, "Share of a battle's dead, not already raised on the field, that a rite of raising can call back (%)")

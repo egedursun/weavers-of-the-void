@@ -255,25 +255,30 @@ async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
         if healing and loads.atlas.top_region(community.id) in sick:
             chance *= ctx.rules.epidemiology.medicine_pressure_pct / PERCENT
             options = healing
-        chosen = rng.pick(options)
-        branch = chosen.knowledge_branch
-        known = levels.get(community.id, {}).get(branch, knowledge_level(ctx.rules, chosen)) if branch is not None else 0
-        if branch is not None:
-            chance *= await research_factor(ctx, community, branch, known, levels)
-        if branch is None or not await progressed(ctx, community.id, branch, chance, levels):
-            continue
-        reached = await raise_holder(ctx, community.id, branch, table.level_cap)
-        level = shift_level(ctx.rules, chosen, 1) if reached is None or reached > knowledge_level(ctx.rules, chosen) else None
-        if reached is None and level is None:
-            continue
-        deepened += 1
-        await record_incident(
-            ctx,
-            "knowledge.deepened",
-            roles={IncidentRole.ACTOR: community.id, IncidentRole.SUBJECT: chosen.id},
-            facts={"level": level if level is not None else reached, "frontier_level": level, "chance": chance},
-        )
+        for chosen in rng.sample(options, min(len(options), table.deepen_fields)):
+            deepened += int(await deepen_field(ctx, community, chosen, chance, levels))
     return deepened
+
+
+async def deepen_field(ctx: TickContext, community: EntityRow, chosen: EntityRow, chance: float, levels: Levels) -> bool:
+    table = ctx.rules.knowledge
+    branch = chosen.knowledge_branch
+    known = levels.get(community.id, {}).get(branch, knowledge_level(ctx.rules, chosen)) if branch is not None else 0
+    if branch is not None:
+        chance *= await research_factor(ctx, community, branch, known, levels)
+    if branch is None or not await progressed(ctx, community.id, branch, chance, levels):
+        return False
+    reached = await raise_holder(ctx, community.id, branch, table.level_cap)
+    level = shift_level(ctx.rules, chosen, 1) if reached is None or reached > knowledge_level(ctx.rules, chosen) else None
+    if reached is None and level is None:
+        return False
+    await record_incident(
+        ctx,
+        "knowledge.deepened",
+        roles={IncidentRole.ACTOR: community.id, IncidentRole.SUBJECT: chosen.id},
+        facts={"level": level if level is not None else reached, "frontier_level": level, "chance": chance},
+    )
+    return True
 
 
 @dataclass(frozen=True)

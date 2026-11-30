@@ -41,6 +41,7 @@ from aerona.engine.phase import Phase
     "table.mortal_profiles",
     "table.professions_of_value",
     "table.reputations",
+    "table.ruler_currencies",
 )
 async def grave_goods(ctx: TickContext) -> None:
     for key, value in asdict(await tend_graves(ctx)).items():

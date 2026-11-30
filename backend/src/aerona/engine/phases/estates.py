@@ -53,6 +53,7 @@ from aerona.engine.phase import Phase
     "table.polity_profiles",
     "table.polity_territories",
     "table.purity_ranks",
+    "table.revivals",
     "table.routes",
     "table.settlement_profiles",
     "table.skills",

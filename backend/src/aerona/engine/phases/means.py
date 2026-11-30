@@ -53,6 +53,7 @@ async def vaults(ctx: TickContext) -> None:
 
 
 @reads(
+    "settlement.population",
     "table.creator",
     "table.dimensions",
     "table.entities",

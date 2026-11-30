@@ -147,6 +147,7 @@ async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow, *
     "table.node_births",
     "table.nodes",
     "table.sons",
+    "table.species_uses",
     "table.state_changes",
     "table.world_biochemistries",
     "table.world_life",

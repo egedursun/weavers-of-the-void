@@ -12,6 +12,7 @@ from aerona.engine.phase import Phase
     "species.intelligence",
     "table.beast_profiles",
     "table.creature_groups",
+    "table.deep_passages",
     "table.entities",
     "table.entity_traits",
     "table.incidents",
