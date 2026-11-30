@@ -103,6 +103,7 @@ class Scene:
     hungry: set[int] = field(default_factory=set)
     grieving: set[int] = field(default_factory=set)
     told: set[tuple[int, int, InteractionKind]] = field(default_factory=set)
+    slipped: set[tuple[int, int]] = field(default_factory=set)
     war: bool = False
     met: set[tuple[int, int]] = field(default_factory=set)
     norms: dict[int, Norms] = field(default_factory=dict)
@@ -580,8 +581,13 @@ async def interact(scene: Scene, actor: int, target: int, kind: InteractionKind,
             await record(
                 ctx, "social.interaction", roles={IncidentRole.ACTOR: actor, IncidentRole.TARGET: target}, facts={"interaction": kind}, place=scene.place_id
             )
-        if actor in scene.mortals and target in scene.mortals:
-            await slips(ctx, scene.mortals[actor], scene.mortals[target], hostile=spec.hostile, rng=rng, place=scene.place_id)
+        if (
+            actor in scene.mortals
+            and target in scene.mortals
+            and (actor, target) not in scene.slipped
+            and await slips(ctx, scene.mortals[actor], scene.mortals[target], hostile=spec.hostile, rng=rng, place=scene.place_id) is not None
+        ):
+            scene.slipped.add((actor, target))
     elif heard is not None:
         shift(ctx.rules, heard, ctx.epoch, friendship=-abs(spec.friendship) / 2, familiarity=1)
     if spec.skill is not None:

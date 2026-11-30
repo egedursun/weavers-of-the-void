@@ -11,6 +11,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.mind import ThoughtKind
 from aerona.domain.enums.relations import ContestKind, ContestStake, InteractionKind
+from aerona.domain.enums.tongues import WordRegister
 from aerona.domain.enums.war import CaptiveStatus
 from aerona.domain.models.entity_stats import CultStats
 from aerona.engine.mortal.kinship import marry
@@ -102,3 +103,25 @@ async def test_one_pair_sharing_the_same_notable_moment_twice_in_a_scene_is_told
         await interact(scene, host.id, guest.id, notable, rng=ctx.rng("twice"), tally=SocialTally())
     told = list(await realm.session.scalars(select(IncidentRow.id).where(IncidentRow.kind == "social.interaction")))
     assert len(told) == 1
+
+
+async def test_one_pair_slips_its_tongue_once_in_a_scene_however_often_it_speaks(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Wordsend")
+    host, guest = await mortal(realm, "Iva", location_id=town.id), await mortal(realm, "Dov", location_id=town.id)
+    scene = await load_scene(ctx, town.id, [host, guest])
+    said: list[int] = []
+
+    async def always(*_: object) -> bool:
+        return True
+
+    async def slip(_ctx: object, actor: object, _target: object, **_: object) -> WordRegister:
+        said.append(1)
+        return WordRegister.TABOO
+
+    monkeypatch.setattr(interactions, "lands", always)
+    monkeypatch.setattr(interactions, "slips", slip)
+    kind = next(kind for kind in sorted(NOTABLE_INTERACTIONS) if not INTERACTIONS[kind].romantic and kind not in EFFECTS)
+    for _ in range(3):
+        await interact(scene, host.id, guest.id, kind, rng=ctx.rng("thrice"), tally=SocialTally())
+    assert len(said) == 1
