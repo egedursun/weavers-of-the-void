@@ -49,6 +49,7 @@ from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
 from aerona.engine.phases.warfare import hail_victor
 from aerona.engine.powers.sources import keep_knowledge
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import canon, partners_of
 from aerona.engine.primitives.standing import role_status
@@ -426,3 +427,11 @@ async def test_a_victorious_commander_is_known_for_strategy_and_so_walks_a_war_g
     await hail_victor(ctx, town, commander.id)
     skills = set(await ctx.session.scalars(select(ReputationRow.skill).where(ReputationRow.subject_node_id == commander.id)))
     assert SkillKind.STRATEGY in skills and SKILL_DOMAINS[SkillKind.STRATEGY]
+
+
+async def test_a_region_s_communities_are_its_towns_and_peoples_not_their_bodies(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Crossford", world, world.regions[0], population=900)
+    body = await entity(ctx.session, "Crossford Brotherhood", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    atlas = await RegionAtlas.load(ctx.session)
+    found = atlas.communities_in(world.regions[0].id)
+    assert town.id in found and body.id not in found

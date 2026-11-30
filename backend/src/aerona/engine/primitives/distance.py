@@ -11,7 +11,7 @@ from aerona.db.read_memo import memo_of, register_index, table_names, touched_ro
 from aerona.db.tables.celestial import WorldMapRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.geology import DeepPassageRow
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import SOCIETY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.environment import MovementMode
 from aerona.domain.enums.geology import UndergroundStratum
 from aerona.engine.primitives.deep import Cell, DeepEdge, LayeredGraph, Level, passage_kind
@@ -168,7 +168,7 @@ class RegionAtlas:
         if self._communities is None:
             grouped: dict[int, list[int]] = {}
             for placement in self._placements.values():
-                if placement.entity_type in COMMUNITY_TYPES and placement.living:
+                if placement.entity_type in SOCIETY_TYPES and placement.living:
                     region = self.top_region(placement.entity_id)
                     if region is not None:
                         grouped.setdefault(region, []).append(placement.entity_id)
