@@ -410,9 +410,7 @@ async def keep_knowledge(ctx: TickContext) -> int:
     dense = await ctx.session.execute(
         select(SourceDensityRow.source_id, EntityRow.id)
         .join(EntityRow, EntityRow.location_id == SourceDensityRow.region_entity_id)
-        .where(
-            SourceDensityRow.density >= PERCENT - table.density_floor, EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON
-        )
+        .where(SourceDensityRow.density >= table.discovery_density, EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON)
         .order_by(SourceDensityRow.id, EntityRow.id)
     )
     for source_id, town_id in dense.all():

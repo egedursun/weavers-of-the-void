@@ -1,4 +1,5 @@
-from typing import Any
+from collections.abc import Callable, Coroutine
+from typing import Any, cast
 
 import pytest
 from sqlalchemy import func, select
@@ -21,6 +22,7 @@ from aerona.domain.enums.job import JobKind
 from aerona.domain.enums.world import FateMode
 from aerona.engine.context import TickContext, phase_window
 from aerona.engine.phase import Phase
+from aerona.epoch import orchestrator
 from aerona.epoch.context import EpochContext
 from aerona.epoch.eta import estimate
 from aerona.epoch.orchestrator import EPOCHS_KEY, MOST_EPOCHS_IN_A_RUN, EpochOrchestrator
@@ -240,3 +242,18 @@ async def test_a_universe_born_current_has_its_heavens_after_its_first_epoch(dat
         galaxies = int(await session.scalar(select(func.count()).select_from(GalaxyRow)) or 0)
         homeless = int(await session.scalar(select(func.count()).select_from(StarRow).where(StarRow.galaxy_id.is_(None))) or 0)
     assert (dimensions, clusters, galaxies, homeless) == (1, 1, 1, 0)
+
+
+async def test_background_work_is_launched_before_the_epoch_is_closed(monkeypatch: pytest.MonkeyPatch) -> None:
+    order: list[str] = []
+
+    def noting(name: str) -> Callable[[object], Coroutine[Any, Any, None]]:
+        async def step(_ec: object) -> None:
+            order.append(name)
+
+        return step
+
+    for name in ("deferred_worlds", "network_rule_repair", "localise", "prune", "close_epoch", "launch_background", "image_autogen"):
+        monkeypatch.setattr(orchestrator, name, noting(name))
+    await EpochOrchestrator.after_transition(object.__new__(EpochOrchestrator), cast(Any, None))
+    assert order.index("launch_background") < order.index("close_epoch")

@@ -9,14 +9,46 @@ from aerona.engine.phase import Phase
 from aerona.engine.phases.dominion import count
 
 
-@reads("table.afflictions", "table.heroquests", "table.mortal_profiles", "table.reputations")
+@reads(
+    "settlement.piety",
+    "table.afflictions",
+    "table.bonds",
+    "table.collection_members",
+    "table.collection_places",
+    "table.creator",
+    "table.dimensions",
+    "table.entities",
+    "table.foreign_gods",
+    "table.galaxies",
+    "table.galaxy_clusters",
+    "table.heroquests",
+    "table.legend_profiles",
+    "table.mortal_profiles",
+    "table.node_births",
+    "table.nodes",
+    "table.realm_kinds",
+    "table.reputations",
+    "table.sons",
+    "table.stars",
+    "table.worlds",
+)
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.collection_members",
+    "table.heroquests",
+    "table.incident_collections",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+)
 async def heroquests(ctx: TickContext) -> None:
     tally = QuestTally()
     await quest_world(ctx, tally)
     count(ctx, "heroquest", tally)
 
 
-@reads("table.bonds", "table.entities", "table.foreign_gods", "table.mantlings", "table.nodes", "table.reputations", "table.sons")
+@reads("table.bonds", "table.entities", "table.foreign_gods", "table.mantlings", "table.mortal_profiles", "table.nodes", "table.reputations", "table.sons")
 @writes("table.mantlings")
 async def mantling(ctx: TickContext) -> None:
     tally = MantleTally()

@@ -1068,8 +1068,15 @@ ROLE_SKILLS: MappingProxyType[MortalRole, MappingProxyType[SkillKind, int]] = Ma
     }
 )
 
-CAREER_SKILLS: MappingProxyType[MortalRole, tuple[SkillKind, ...]] = MappingProxyType(
+CAREER_SKILLS: MappingProxyType[MortalRole, tuple[SkillKind, ...]] = total(
+    MortalRole,
     {
+        MortalRole.RULER: (S.LEADERSHIP, S.LAW, S.ETIQUETTE, S.NEGOTIATION),
+        MortalRole.HERO: (S.BLADE, S.SPEAR, S.SHIELD, S.UNARMED),
+        MortalRole.CHOSEN: (S.LEADERSHIP, S.ORATORY),
+        MortalRole.SAINT: (S.RITUAL, S.THEOLOGY),
+        MortalRole.APPRENTICE: CRAFT_SKILLS,
+        MortalRole.COMMONER: (S.FORAGING, S.BEAST_HANDLING),
         MortalRole.WARRIOR: (S.SPEAR, S.SHIELD, S.BLADE, S.AXE, S.BLUNT, S.UNARMED),
         MortalRole.SWORN_WARRIOR: (S.MOUNTED_COMBAT, S.RIDING),
         MortalRole.HUNTER: (S.HUNTING, S.BOW, S.TRACKING),
@@ -1092,7 +1099,7 @@ CAREER_SKILLS: MappingProxyType[MortalRole, tuple[SkillKind, ...]] = MappingProx
         MortalRole.PHYSICIAN: (S.MEDICINE, S.SURGERY),
         MortalRole.JOURNALIST: (S.WRITING, S.ORATORY),
         MortalRole.EXECUTIVE: (S.ADMINISTRATION, S.NEGOTIATION, S.ACCOUNTING),
-    }
+    },
 )
 
 FIXED_ROLES = frozenset({MortalRole.RULER, MortalRole.HERO, MortalRole.CHOSEN, MortalRole.SAINT, MortalRole.APPRENTICE})

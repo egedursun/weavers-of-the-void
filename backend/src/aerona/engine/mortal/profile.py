@@ -1,12 +1,15 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.constants.schema import SINGLETON_ID
+from aerona.constants.units import PERCENT
 from aerona.db.repositories.cosmos import rules_from_snapshot
 from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mortal import MortalEquipmentRow, MortalProfileRow
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityType, MortalRole
 from aerona.engine.mortal.life import stage_now
+from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import stat
 from aerona.rules.registry import Rules
 
@@ -26,6 +29,9 @@ async def ensure_profile(session: AsyncSession, mortal_id: int, epoch: int) -> t
         await stage_now(session, rules, mortal) if mortal is not None and mortal.entity_type is EntityType.MORTAL and stat(mortal, "age") is not None else None
     )
     row = MortalProfileRow(entity_id=mortal_id, updated_epoch=max(0, epoch), locked=[], **({"life_stage": stage} if stage is not None else {}))
+    if mortal is not None and mortal.entity_type is EntityType.MORTAL:
+        row.renown = clamp_int(mortal.importance or 0, 0, PERCENT)
+        row.wealth = clamp_int(role_status(rules, mortal.mortal_role or MortalRole.COMMONER) * rules.standing.wealth_status_pct / PERCENT, 0, PERCENT)
     session.add(row)
     await session.flush()
     return row, True

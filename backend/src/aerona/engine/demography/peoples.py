@@ -423,7 +423,6 @@ async def drift_union(session: AsyncSession, people: EntityRow) -> None:
 
 
 CULTURE_DRIFT = (
-    "literacy",
     "urbanisation",
     "liturgical_language_id",
     "trade_language_id",
@@ -452,6 +451,8 @@ def martial_choice(rules: Rules, row: PeopleCultureRow, derived: MartialStyle, v
 def refresh_culture(rules: Rules, row: PeopleCultureRow, fresh: PeopleCultureRow, victor: MartialStyle | None = None) -> None:
     if "cohesion" not in row.locked:
         row.cohesion = clamp_int(row.cohesion + (fresh.cohesion - row.cohesion) / 4, 0, PERCENT)
+    if "literacy" not in row.locked:
+        row.literacy = max(row.literacy, fresh.literacy)
     for key in CULTURE_DRIFT:
         if key not in row.locked:
             setattr(row, key, getattr(fresh, key))

@@ -47,6 +47,7 @@ from aerona.engine.primitives.knowledge import BranchLevels, known_levels
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.society import class_shares, stock
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.services.war import ongoing_war_count
@@ -61,41 +62,6 @@ LEARNED_SKILLS = frozenset(skill for skill, spec in SKILLS.items() if spec.famil
 MAKING_SKILLS = frozenset(skill for skill, spec in SKILLS.items() if spec.family is SkillFamily.CRAFT)
 FIGHT_SKILLS = frozenset(skill for skill, spec in SKILLS.items() if spec.family is SkillFamily.COMBAT)
 TRAVEL_SKILLS = having(SKILL_KIND_TRAITS, SkillKindTrait.NEEDS_TRAVEL_SKILLS)
-
-
-def role_status(rules: Rules, role: MortalRole) -> int:
-    table = rules.needs
-    statuses = {
-        MortalRole.RULER: table.status_ruler,
-        MortalRole.HERO: table.status_hero,
-        MortalRole.CHOSEN: table.status_chosen,
-        MortalRole.SAINT: table.status_saint,
-        MortalRole.SWORN_WARRIOR: table.status_sworn_warrior,
-        MortalRole.PRIEST: table.status_priest,
-        MortalRole.SEER: table.status_seer,
-        MortalRole.CAPTAIN: table.status_captain,
-        MortalRole.SAGE: table.status_sage,
-        MortalRole.MERCHANT: table.status_merchant,
-        MortalRole.HEALER: table.status_healer,
-        MortalRole.SCRIBE: table.status_scribe,
-        MortalRole.ARTISAN: table.status_artisan,
-        MortalRole.WARRIOR: table.status_warrior,
-        MortalRole.EXPLORER: table.status_explorer,
-        MortalRole.HUNTER: table.status_hunter,
-        MortalRole.APPRENTICE: table.status_apprentice,
-        MortalRole.FARMER: table.status_farmer,
-        MortalRole.COMMONER: table.status_commoner,
-        MortalRole.BANDIT: table.status_bandit,
-        MortalRole.OFFICER: table.status_officer,
-        MortalRole.SPY: table.status_spy,
-        MortalRole.SCIENTIST: table.status_scientist,
-        MortalRole.ENGINEER: table.status_engineer,
-        MortalRole.PILOT: table.status_pilot,
-        MortalRole.PHYSICIAN: table.status_physician,
-        MortalRole.JOURNALIST: table.status_journalist,
-        MortalRole.EXECUTIVE: table.status_executive,
-    }
-    return statuses.get(role, table.unknown_pressure)
 
 
 async def sustenance_need(session: AsyncSession, mortal_id: int) -> float:

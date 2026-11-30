@@ -7,6 +7,7 @@ from aerona.db.tables.faith import CultDoctrineRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.entity import EntityType
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import has_stat, shift_stat, stat, stat_or
 from aerona.rules.registry import Rules
@@ -50,8 +51,7 @@ async def shift_points(session: AsyncSession, holder: EntityRow, points: int) ->
         return
     profile = await purse_of(session, holder)
     if profile is None:
-        profile = MortalProfileRow(entity_id=holder.id, locked=[])
-        session.add(profile)
+        profile, _ = await ensure_profile(session, holder.id, 0)
     if WEALTH not in (profile.locked or []):
         profile.wealth = clamp_int((profile.wealth or 0) + points, 0, PERCENT)
 

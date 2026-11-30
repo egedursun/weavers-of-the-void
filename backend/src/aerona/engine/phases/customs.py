@@ -41,6 +41,7 @@ from aerona.engine.phases.dominion import count
     "table.corvee_levies",
     "table.cosmopolitan_members",
     "table.creator",
+    "table.crime_cases",
     "table.cult_tenets",
     "table.culture_drift_causes",
     "table.culture_values",

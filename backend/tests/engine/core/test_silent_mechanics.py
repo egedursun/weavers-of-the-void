@@ -9,31 +9,38 @@ from aerona.db.tables.ecology import SpeciesProfileRow
 from aerona.db.tables.economy import TradeRouteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.orders import BillOfExchangeRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
+from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import TradeMode
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.enums.powers import SourceLocus, SourceRenewal
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, KnowledgeStats, PeopleStats, PolityStats, SpeciesStats, TradeRouteStats
 from aerona.engine.context import TickContext
 from aerona.engine.cycles import bondage
 from aerona.engine.cycles.bondage import BondageTally, keep_bondage
+from aerona.engine.economy.purse import shift_points
 from aerona.engine.environment.years import SUB_STEPS_USED, world_years
 from aerona.engine.lore import ideology
 from aerona.engine.lore.rites import spellcraft
 from aerona.engine.mass_weapons.book import rivals_of
+from aerona.engine.mythic.heroquests import renown_of
 from aerona.engine.orders import exchange
 from aerona.engine.phases import factions, knowledge_levels
 from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
+from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import foreigners
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
@@ -217,3 +224,37 @@ async def test_a_scholar_who_cannot_found_a_creed_leaves_the_chance_to_the_next(
     ctx = await manual_context(session, "creed", tuned_rules(ideologies={"emergence_chance": 100}))
     assert await ideology.emerge(ctx) is second
     assert tried == [first.id, second.id]
+
+
+async def test_a_town_on_a_land_at_its_starting_density_can_come_to_know_the_source(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Wellmouth", world, world.regions[0])
+    well = PowerSourceRow(name="Deep Well", drawn_from=SourceLocus.PLACE, renewal=SourceRenewal.REST, locked=[])
+    session.add(well)
+    await session.flush()
+    start = ctx.rules.power_sources.start_density
+    session.add(SourceDensityRow(region_entity_id=world.regions[0].id, source_id=well.id, density=start, base_density=start, locked=[]))
+    await session.flush()
+    sure = await manual_context(session, "know", tuned_rules(power_sources={"discovery_chance": 100}))
+    assert await keep_knowledge(sure) >= 1
+    known = await session.scalar(select(PowerSourceKnowledgeRow).where(PowerSourceKnowledgeRow.holder_node_id == town.id))
+    assert known is not None and known.source_id == well.id
+
+
+async def test_a_mortal_famed_in_its_own_record_counts_that_renown_for_quests(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Fameholt", world, world.regions[0])
+    hero = await mortal(session, "Rhea", world, town.id)
+    session.add(MortalProfileRow(entity_id=hero.id, renown=55, locked=[]))
+    await session.flush()
+    assert await renown_of(ctx, hero.id) == 55
+
+
+async def test_a_mortal_whose_purse_moves_first_is_still_born_with_its_standing(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Purseford", world, world.regions[0])
+    lord = await mortal(session, "Sava", world, town.id)
+    lord.mortal_role = MortalRole.RULER
+    lord.importance = 40
+    await session.flush()
+    await shift_points(session, lord, 1)
+    profile = await session.get(MortalProfileRow, lord.id)
+    expected = role_status(ctx.rules, MortalRole.RULER) * ctx.rules.standing.wealth_status_pct // 100
+    assert profile is not None and profile.renown == 40 and profile.wealth >= expected

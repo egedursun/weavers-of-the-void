@@ -28,6 +28,7 @@ class PowerSourceRules:
     knowledge_loss: int = rule(2, 0, 100, P, "Knowledge of a source a people loses each epoch it has no living user of it")
     hazard_scale_pct: int = rule(100, 0, 400, P, "Share of a hazard's weight rolled as its chance on each draw (%)")
     start_density: int = rule(50, 0, 100, P, "Density a land starts with for a source that reaches it")
+    discovery_density: int = rule(50, 0, 100, P, "Density of a source's land from which a town there may come to know the source")
     contention_draw: int = rule(2, 0, 50, P, "Density each further user strips from an overdrawn land as they race to draw before the others")
     contention_rivals: int = rule(6, 0, 100, P, "Most pairs of users of one overdrawn land who come to resent each other in an epoch")
     bought_price: int = rule(10, 0, 10000, P, "Coin in treasury a user pays the keepers of a source open to those who buy their way in, each time it draws")

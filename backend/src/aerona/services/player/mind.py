@@ -67,7 +67,7 @@ from aerona.engine.mind.book import (
 )
 from aerona.engine.mind.ideas import Encounter, internalise, reject, take_up
 from aerona.engine.mind.memories import remember
-from aerona.engine.mind.needs import NEED_LOCK, role_status
+from aerona.engine.mind.needs import NEED_LOCK
 from aerona.engine.mind.skills import ROLE_LOCK, CareerMove
 from aerona.engine.mind.split import (
     ATTRIBUTE_LOCK,
@@ -84,6 +84,7 @@ from aerona.engine.mind.split import (
 )
 from aerona.engine.mind.thoughts import think
 from aerona.engine.mind.values import VALUE_LOCK
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import refresh_relation
 from aerona.services.player.scope import Command, Effect, PlayerScope, player_action

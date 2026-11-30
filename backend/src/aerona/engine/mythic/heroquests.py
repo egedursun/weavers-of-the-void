@@ -71,7 +71,9 @@ class QuestTally:
 
 
 async def renown_of(ctx: TickContext, mortal_id: int) -> int:
-    return int(await ctx.session.scalar(select(func.max(ReputationRow.value)).where(ReputationRow.subject_node_id == mortal_id)) or 0)
+    reputed = int(await ctx.session.scalar(select(func.max(ReputationRow.value)).where(ReputationRow.subject_node_id == mortal_id)) or 0)
+    profile = await ctx.session.get(MortalProfileRow, mortal_id)
+    return max(reputed, profile.renown if profile is not None else 0)
 
 
 async def fitting_legend(ctx: TickContext, mortal: EntityRow, community: EntityRow | None) -> LegendProfileRow | None:

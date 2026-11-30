@@ -67,7 +67,7 @@ from aerona.engine.mind.hooks import FIGHTING_ROLES, judged
 from aerona.engine.mind.ideas import ideas_of, turn_over
 from aerona.engine.mind.inspiration import resolute, tend_inspiration
 from aerona.engine.mind.memories import forget_faded, kin_of, remember, strength_of
-from aerona.engine.mind.needs import role_status, update_needs, update_pressures
+from aerona.engine.mind.needs import update_needs, update_pressures
 from aerona.engine.mind.opinion import OpinionContext
 from aerona.engine.mind.preference_depth import keep_tastes, seed_new_kinds
 from aerona.engine.mind.preferences import adopt_totem, grow, make_taboos, pull_culture, seed_culture, seed_mortal
@@ -99,6 +99,7 @@ from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.queries import active_bonds, canon, living_entity
 from aerona.engine.primitives.society import move_stock, stock
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation, lend_settlement_values, refresh_relations

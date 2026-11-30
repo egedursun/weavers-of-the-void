@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,745 |
+| Rules | 20,748 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -37,14 +37,14 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Economy](#g-economy) (1,080)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
-   - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (248)
+   - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (249)
    - [Cosmos and travel](#g-cosmos-and-travel) (462)
    - [Creatures](#g-creatures) (655)
    - [Dimensions and rifts](#g-dimensions-and-rifts) (299)
    - [Language and names](#g-language-and-names) (169)
    - [Mortals](#g-mortals) (252)
    - [Settlements and cities](#g-settlements-and-cities) (939)
-   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (134)
+   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (136)
    - [The divine](#g-the-divine) (378)
    - [The god's power](#g-the-god-s-power) (102)
    - [Heroes and mortals](#g-heroes-and-mortals) (659)
@@ -126,14 +126,14 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Economy](#g-economy) | 45 | 1,080 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
-| [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 248 |
+| [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 249 |
 | [Cosmos and travel](#g-cosmos-and-travel) | 21 | 462 |
 | [Creatures](#g-creatures) | 47 | 655 |
 | [Dimensions and rifts](#g-dimensions-and-rifts) | 4 | 299 |
 | [Language and names](#g-language-and-names) | 17 | 169 |
 | [Mortals](#g-mortals) | 15 | 252 |
 | [Settlements and cities](#g-settlements-and-cities) | 46 | 939 |
-| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 134 |
+| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 136 |
 | [The divine](#g-the-divine) | 30 | 378 |
 | [The god's power](#g-the-god-s-power) | 8 | 102 |
 | [Heroes and mortals](#g-heroes-and-mortals) | 50 | 659 |
@@ -16472,7 +16472,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Phenomena and cosmic beings
 
-248 rules in 8 topics: emotion spirits, power sources, magic systems, powers, cosmic beings, phenomena, phenomenon kinds, being kinds.
+249 rules in 8 topics: emotion spirits, power sources, magic systems, powers, cosmic beings, phenomena, phenomenon kinds, being kinds.
 
 #### Emotion spirits
 
@@ -16509,6 +16509,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-power_sources-knowledge_loss"></a>Knowledge of a source a people loses each epoch it has no living user of it | 2 | 0 to 100 | — |
 | <a id="r-power_sources-hazard_scale_pct"></a>Share of a hazard's weight rolled as its chance on each draw (%) | 100% | 0% to 400% | — |
 | <a id="r-power_sources-start_density"></a>Density a land starts with for a source that reaches it | 50 | 0 to 100 | — |
+| <a id="r-power_sources-discovery_density"></a>Density of a source's land from which a town there may come to know the source | 50 | 0 to 100 | — |
 | <a id="r-power_sources-contention_draw"></a>Density each further user strips from an overdrawn land as they race to draw before the others | 2 | 0 to 50 | — |
 | <a id="r-power_sources-contention_rivals"></a>Most pairs of users of one overdrawn land who come to resent each other in an epoch | 6 | 0 to 100 | — |
 | <a id="r-power_sources-bought_price"></a>Coin in treasury a user pays the keepers of a source open to those who buy their way in, each time it draws | 10 | 0 to 10,000 | — |
@@ -20372,7 +20373,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Houses, claims and oaths
 
-134 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
+136 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
 
 #### Titles
 
@@ -20470,6 +20471,8 @@ The rules counted in years here follow your world's epoch length.
 |---|---:|---|---|
 | <a id="r-inheritance-will_contest_pct"></a>Chance kin left out of a will contest it when it is read (%) | 20% | 0% to 100% | — |
 | <a id="r-inheritance-seniority_dispute_pct"></a>Chance the children of the dead dispute an inheritance passed to the eldest of the line (%) | 15% | 0% to 100% | — |
+| <a id="r-inheritance-will_age"></a>Age from which a mortal with living children may write a will | 50 | 0 to 1,000 | — |
+| <a id="r-inheritance-will_pct"></a>Chance each epoch a mortal of that age with living children and no will writes one (%) | 30% | 0% to 100% | — |
 
 #### Houses
 

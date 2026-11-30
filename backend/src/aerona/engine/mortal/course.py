@@ -48,7 +48,6 @@ from aerona.engine.military.terms import war_between
 from aerona.engine.mind.aspirations import open_wants
 from aerona.engine.mind.book import stored_values, write_values
 from aerona.engine.mind.memories import strength_of
-from aerona.engine.mind.needs import role_status
 from aerona.engine.mind.opinion import opinion
 from aerona.engine.mind.skills import practise
 from aerona.engine.mind.space import blend
@@ -64,6 +63,7 @@ from aerona.engine.primitives.maturity import away_among, of_age_query
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, connect, living_entity
+from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.recording.births import appeared, birth_year
 from aerona.engine.recording.record import StepDraft, record

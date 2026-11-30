@@ -498,3 +498,11 @@ async def test_people_cycles_derive_fantasy_kin_rites_and_records(realm: Realm) 
     biology_row.body_plan = BodyPlan.COLOSSAL
     await people_cycles(context(session, epoch=5))
     assert biology_row.body_plan is BodyPlan.COLOSSAL
+
+
+def test_literacy_rises_to_what_a_peoples_writing_now_allows_and_keeps_what_schools_added() -> None:
+    row = culture(literacy=16)
+    refresh_culture(RULES, row, culture(literacy=40))
+    assert row.literacy == 40
+    refresh_culture(RULES, row, culture(literacy=30))
+    assert row.literacy == 40
