@@ -63,3 +63,21 @@ async def test_every_trade_is_practised_by_the_work_of_a_year(session: AsyncSess
     profile.life_stage = LifeStage.ADULT
     await session.flush()
     assert await work_at_trade(ctx, worker, profile) > 0
+
+
+async def test_a_worker_practises_the_trade_of_a_workshop_in_their_own_town(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "worked")
+    trade = CAREER_SKILLS[MortalRole.ARTISAN]
+    (kind, here), (_, elsewhere) = [(kind, skill) for kind, skill in DESIGN_SKILLS.items() if skill in trade][:2]
+    town = await settlement(session, "Anvilmere", world, world.regions[0])
+    artisan = await mortal(session, "Brede", world, town.id, age=30)
+    artisan.mortal_role = MortalRole.ARTISAN
+    session.add(SkillRow(holder_node_id=artisan.id, skill=elsewhere, level=60, peak=60, last_used_epoch=0, source=SkillSource.PRACTICE))
+    session.add(SkillRow(holder_node_id=artisan.id, skill=here, level=10, peak=10, last_used_epoch=0, source=SkillSource.PRACTICE))
+    session.add(WorkshopRow(community_entity_id=town.id, kind=kind, level=1, built_epoch=0))
+    profile, _ = await ensure_profile(session, artisan.id, ctx.epoch)
+    profile.life_stage = LifeStage.ADULT
+    await session.flush()
+    await work_at_trade(ctx, artisan, profile)
+    levels = {skill: level for skill, level in await session.execute(select(SkillRow.skill, SkillRow.level).where(SkillRow.holder_node_id == artisan.id))}
+    assert levels[here] > 10 and levels[elsewhere] == 60

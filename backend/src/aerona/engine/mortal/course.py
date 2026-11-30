@@ -16,6 +16,7 @@ from aerona.db.tables.body import ConditionRow, InjuryRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import ArtworkProfileRow
 from aerona.db.tables.demography import PeopleCultureRow
+from aerona.db.tables.economy import WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.genetics import GenomeRow
 from aerona.db.tables.mind import MemoryRow, SkillRow
@@ -40,6 +41,7 @@ from aerona.engine.body.conditions import gain_condition
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.lineage import union_of
+from aerona.engine.economy.workshop_designs import DESIGN_SKILLS
 from aerona.engine.environment.book import region_environment
 from aerona.engine.genetics.genome import effect_steps
 from aerona.engine.genetics.life import climate_health
@@ -325,8 +327,16 @@ async def work_at_trade(ctx: TickContext, mortal: EntityRow, profile: MortalProf
     if not trade or not adult(profile.life_stage):
         return 0
     table = ctx.rules.skills
-    skill = await best_skill(ctx.session, mortal.id, trade)
+    worked = await worked_here(ctx, mortal, trade)
+    skill = await best_skill(ctx.session, mortal.id, worked or trade)
     return await practise(ctx.session, ctx.rules, mortal.id, skill, table.per_epoch(table.work_xp), epoch=ctx.epoch)
+
+
+async def worked_here(ctx: TickContext, mortal: EntityRow, trade: tuple[SkillKind, ...]) -> tuple[SkillKind, ...]:
+    if mortal.location_id is None:
+        return ()
+    kinds = set(await ctx.session.scalars(select(WorkshopRow.kind).where(WorkshopRow.community_entity_id == mortal.location_id)))
+    return tuple(skill for skill in trade if any(DESIGN_SKILLS.get(kind) is skill for kind in kinds))
 
 
 async def educate(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> int:

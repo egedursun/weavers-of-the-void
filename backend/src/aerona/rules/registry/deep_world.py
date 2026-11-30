@@ -27,7 +27,9 @@ class DeepWorldRules(Spanned):
     people_per_village: int = rule(1500, 100, 1000000, RuleGroup.POPULATION_AND_GROWTH, "One village per this many people in the region")
     ruin_population_threshold: int = rule(60, 0, 10000, RuleGroup.POPULATION_AND_GROWTH, "A settlement below this population is abandoned")
     ruin_grace_years: int = span(10, 0, 500, RuleGroup.POPULATION_AND_GROWTH, "Years a new settlement takes root without being abandoned")
-    structure_min_prosperity: int = rule(50, 0, 100, RuleGroup.CIVILIZATION, "Prosperity required to build a structure")
+    structure_min_prosperity: int = rule(
+        50, 0, 100, RuleGroup.CIVILIZATION, "Prosperity below which a community begins works more rarely, in proportion to how far below it stands"
+    )
     splendor_gain: int = rule(2, 0, 50, RuleGroup.CIVILIZATION, "Splendor per epoch to the structure of a prosperous owner")
     golden_age_prosperity: int = rule(50, 0, 100, RuleGroup.APOCALYPSE, "Average prosperity required for a golden age")
     golden_age_peace_epochs: int = rule(4, 0, 50, RuleGroup.APOCALYPSE, "Epochs that must pass without war for a golden age")

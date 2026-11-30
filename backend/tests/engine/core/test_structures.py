@@ -21,7 +21,7 @@ from aerona.domain.models.entity_stats import PeopleStats, StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.phases import works
-from aerona.engine.phases.works import free_slots, site_of
+from aerona.engine.phases.works import building_means, can_build, free_slots, site_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.manual import manual_context
@@ -390,3 +390,11 @@ async def test_a_nearly_finished_work_takes_only_the_stone_its_last_stretch_need
     )
     needed = -(-remaining * ctx.rules.construction.materials_per_100_work // 100)
     assert row.status is ConstructionStatus.FINISHED and plenty - left <= needed
+
+
+async def test_a_poorer_town_begins_works_more_rarely_rather_than_never(ctx: TickContext, world: CoreWorld) -> None:
+    floor = ctx.rules.deep_world.structure_min_prosperity
+    poor = await settlement(ctx.session, "Thinfield", world, world.regions[0], population=2000, prosperity=floor // 2)
+    rich = await settlement(ctx.session, "Fullfield", world, world.regions[1], population=2000, prosperity=floor + 20)
+    assert can_build(ctx.rules, poor) and can_build(ctx.rules, rich)
+    assert 0 < building_means(ctx.rules, poor) < building_means(ctx.rules, rich) == 1.0

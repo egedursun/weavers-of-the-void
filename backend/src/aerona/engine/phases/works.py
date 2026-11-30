@@ -64,7 +64,12 @@ def can_build(rules: Rules, community: EntityRow) -> bool:
     life = rules.deep_life
     population = stat(community, "population") or 0
     minimum = life.structure_settlement_min_population if community.entity_type is EntityType.SETTLEMENT else life.structure_people_min_population
-    return population >= minimum and prosperity_of(rules, community) >= rules.deep_world.structure_min_prosperity
+    return population >= minimum
+
+
+def building_means(rules: Rules, community: EntityRow) -> float:
+    floor = rules.deep_world.structure_min_prosperity
+    return min(1.0, prosperity_of(rules, community) / floor) if floor else 1.0
 
 
 async def used_slots(ctx: TickContext, host_id: int) -> int:
@@ -338,8 +343,9 @@ async def engine_works(ctx: TickContext) -> None:
         site = await site_of(ctx, builder)
         if site is None or held(builder.id, site.id):
             continue
+        means = building_means(rules, builder)
         for year in world_years(ctx.environment, site.world_id or 0, "works"):
-            if not ctx.rng(f"works.{builder.id}.{year.year}").chance(min(PERCENT, rules.deep_world.structure_chance * year.weight)):
+            if not ctx.rng(f"works.{builder.id}.{year.year}").chance(min(PERCENT, rules.deep_world.structure_chance * year.weight * means)):
                 continue
             if await plan_work(ctx, site, knowledge, atlas) is not None:
                 ctx.count("built")
