@@ -247,10 +247,12 @@ async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
             for item in scene.held.get(community.id, [])
             if item not in scene.lost and not frozen(item) and knowledge_level(ctx.rules, scene.knowledge[item]) < table.level_cap
         ] or leveled_options(ctx, scene, of_branch, community, levels)
-        if not options or stat_or(community, PROSPERITY_KEY, table.deepen_min_prosperity) < table.deepen_min_prosperity:
+        if not options:
             continue
         rng = ctx.rng(f"deepen.{community.id}")
-        chance = table.deepen_chance + await scribe_share(ctx.session, ctx.rules, community) / table.deepen_scribe_divisor
+        prosperity = stat_or(community, PROSPERITY_KEY, table.deepen_min_prosperity)
+        means = min(1.0, prosperity / table.deepen_min_prosperity) if table.deepen_min_prosperity else 1.0
+        chance = (table.deepen_chance + await scribe_share(ctx.session, ctx.rules, community) / table.deepen_scribe_divisor) * means
         healing = [item for item in options if item.knowledge_branch is KnowledgeBranch.MEDICINE]
         if healing and loads.atlas.top_region(community.id) in sick:
             chance *= ctx.rules.epidemiology.medicine_pressure_pct / PERCENT

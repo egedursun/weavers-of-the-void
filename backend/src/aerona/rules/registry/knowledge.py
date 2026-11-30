@@ -73,7 +73,13 @@ class KnowledgeRules:
         RuleGroup.CIVILIZATION,
         "Engine: progress each epoch a community makes toward a level of a branch its trade partners or allies already hold (%)",
     )
-    deepen_min_prosperity: int = rule(35, 0, 100, RuleGroup.CIVILIZATION, "Engine: communities below this prosperity cannot deepen their knowledge")
+    deepen_min_prosperity: int = rule(
+        35,
+        0,
+        100,
+        RuleGroup.CIVILIZATION,
+        "Engine: prosperity below which a community deepens its knowledge more slowly, in proportion to how far below it stands",
+    )
     deepen_cap: int = rule(
         0, 0, 100000, RuleGroup.CIVILIZATION, "Engine: most knowledges deepened per epoch (0 for no limit beyond each community's own progress)"
     )

@@ -380,6 +380,18 @@ async def test_a_learned_town_deepens_several_branches_in_one_epoch(ctx: TickCon
     assert await knowledge_levels.deepen_round(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 2
 
 
+async def test_a_poor_town_still_deepens_its_knowledge_only_more_slowly(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Leanfold", world, world.regions[0], population=3000, prosperity=10)
+    lore = await entity(ctx.session, "Lore of Furrows", EntityType.KNOWLEDGE, KnowledgeStats(level=1, spread=20), world_id=world.world.id)
+    lore.knowledge_branch = KnowledgeBranch.AGRICULTURE
+    row = HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.AGRICULTURE, level=1, progress=0)
+    ctx.session.add(row)
+    await ctx.session.flush()
+    sure = await manual_context(ctx.session, "deepen", tuned_rules(knowledge={"deepen_chance": 70, "deepen_fields": 1}))
+    await knowledge_levels.deepen_round(sure, await knowledge_levels.KnowledgeScene.load(sure))
+    assert 0 < row.progress < 70
+
+
 async def test_one_epoch_of_study_makes_an_able_student_a_wizard(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
     town = await settlement(session, "Starwell", world, world.regions[0], population=4000)
     session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.MAGIC, level=1, progress=0))
