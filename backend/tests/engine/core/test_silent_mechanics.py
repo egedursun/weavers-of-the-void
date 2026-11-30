@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life_traits import CARRYING_ROUTES
+from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.cycles import IndentureRow
 from aerona.db.tables.ecology import SpeciesProfileRow
@@ -14,7 +15,7 @@ from aerona.db.tables.orders import BillOfExchangeRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
-from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import TradeMode
 from aerona.domain.enums.entity import EntityType, MortalRole
@@ -258,3 +259,14 @@ async def test_a_mortal_whose_purse_moves_first_is_still_born_with_its_standing(
     profile = await session.get(MortalProfileRow, lord.id)
     expected = role_status(ctx.rules, MortalRole.RULER) * ctx.rules.standing.wealth_status_pct // 100
     assert profile is not None and profile.renown == 40 and profile.wealth >= expected
+
+
+async def test_a_gifted_mortal_studies_the_magic_its_people_keeps(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Plainwell", world, world.regions[0], population=4000)
+    folk = await entity(session, "Lorekeepers", EntityType.PEOPLE, PeopleStats(population=900), world_id=world.world.id)
+    await BondRepository(session).connect(BondDraft(folk.id, town.id, BondKind.LIVES_IN, 1, role=BondRole.HOMELAND))
+    session.add(HolderLevelRow(holder_entity_id=folk.id, branch=KnowledgeBranch.MAGIC, level=1, progress=0))
+    student = await mortal(session, "Tamsin", world, town.id, intellect=90)
+    await session.flush()
+    await wizards(ctx)
+    assert await spellcraft(session, student.id) > 0

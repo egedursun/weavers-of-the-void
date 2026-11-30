@@ -179,3 +179,21 @@ async def test_a_custom_kept_out_of_its_time_is_kept_after_the_note_that_its_tim
     assert await session.scalar(select(IncidentRow).where(IncidentRow.kind == "tradition.kept")) is None
     assert kept.cause_incident_id == closed.id
     assert (kept.year or 0, kept.season or 0) >= (closed.year or 0, closed.season or 0)
+
+
+async def test_a_custom_still_kept_out_of_its_time_is_not_told_again_each_epoch(realm: Realm) -> None:
+    session = realm.session
+    folk = await people(realm, "Velans")
+    await culture(session, folk.id)
+    feast = await custom(realm, "Thaw Watch", TraditionFunction.FESTIVAL, calendar_slot=CalendarSlot.MIDWINTER)
+    await link(session, folk.id, feast.id, BondKind.CELEBRATES)
+    for epoch in (4, 5):
+        ctx = context(session, epoch=epoch)
+        session.sync_session.info.pop(traditions.CLOSED_SLOTS, None)
+        participation = await traditions.participate(ctx, feast, folk)
+        participation.participation, participation.locked = 100, ["participation"]
+        await traditions.celebrate(ctx, feast, folk, await RegionAtlas.load(session))
+    closed = list(await session.scalars(select(IncidentRow).where(IncidentRow.kind == "tradition.slot_closed")))
+    kept = list(await session.scalars(select(IncidentRow).where(IncidentRow.kind == "tradition.kept_untimely")))
+    assert [row.epoch for row in closed] == [4]
+    assert kept and all(row.cause_incident_id == closed[0].id for row in kept)

@@ -10,6 +10,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
 from aerona.domain.models.entity_stats import EventStats
+from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.environment.ley import LeyWeb
 from aerona.engine.faith.book import FaithBook
@@ -197,6 +198,62 @@ async def enemy_in_reach(ctx: TickContext, mortal: EntityRow, row: RiteProfileRo
     "table.region_pollution",
     "table.skills",
 )
+async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: EntityRow) -> bool:
+    if knowledge.knows(mortal.id, KnowledgeBranch.MAGIC):
+        return True
+    if mortal.location_id is not None and knowledge.knows(mortal.location_id, KnowledgeBranch.MAGIC):
+        return True
+    folk = await people_of(ctx.session, mortal)
+    return folk is not None and knowledge.knows(folk.id, KnowledgeBranch.MAGIC)
+
+
+@reads(
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.creativity",
+    "mortal.endurance",
+    "mortal.intellect",
+    "mortal.perception",
+    "mortal.strength",
+    "mortal.willpower",
+    "mortal.wisdom",
+    "table.augment_effects",
+    "table.augments",
+    "table.bonds",
+    "table.charms",
+    "table.creator",
+    "table.cult_doctrines",
+    "table.cult_tenets",
+    "table.deep_passages",
+    "table.dimensions",
+    "table.entities",
+    "table.foreign_gods",
+    "table.galaxies",
+    "table.galaxy_clusters",
+    "table.holder_levels",
+    "table.incubating_ideas",
+    "table.law_jurisdictions",
+    "table.law_profiles",
+    "table.ley_lines",
+    "table.mind_attributes",
+    "table.node_births",
+    "table.nodes",
+    "table.offices",
+    "table.personality_values",
+    "table.polity_members",
+    "table.polity_profiles",
+    "table.polity_territories",
+    "table.reverences",
+    "table.rite_profiles",
+    "table.skills",
+    "table.sons",
+    "table.stars",
+    "table.state_changes",
+    "table.traits",
+    "table.vassalages",
+    "table.worlds",
+)
+@writes("table.chronicle", "table.chronicle_entities", "table.entity_flags", "table.incident_participants", "table.incidents", "table.skills")
 async def wizards(ctx: TickContext) -> None:
     rules = ctx.rules
     rng = ctx.rng()
@@ -209,8 +266,7 @@ async def wizards(ctx: TickContext) -> None:
     worked = 0
     limit = await casting_limit(ctx)
     for mortal in ctx.rng("wizards.order").shuffled(await canon(ctx.session, [EntityType.MORTAL])):
-        taught = mortal.location_id is not None and knowledge.knows(mortal.location_id, KnowledgeBranch.MAGIC)
-        if mortal.status is not EntityStatus.CANON or not (knowledge.knows(mortal.id, KnowledgeBranch.MAGIC) or taught):
+        if mortal.status is not EntityStatus.CANON or not await taught_magic(ctx, knowledge, mortal):
             continue
         if (stat(mortal, "intellect") or 0) >= rules.world_effects.sorcerer_min_intellect:
             await practise_any(ctx.session, rules, mortal.id, (SkillKind.SPELLCRAFT,), rules.rites.spellcraft_xp, epoch=ctx.epoch)

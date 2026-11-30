@@ -450,10 +450,27 @@ def closed_notes(ctx: TickContext) -> dict[tuple[int, int], int]:
     return notes
 
 
+async def closed_last_epoch(ctx: TickContext, tradition_id: int, community_id: int) -> int | None:
+    actor = select(IncidentParticipantRow.incident_id).where(IncidentParticipantRow.node_id == community_id, IncidentParticipantRow.role == IncidentRole.ACTOR)
+    subject = select(IncidentParticipantRow.incident_id).where(
+        IncidentParticipantRow.node_id == tradition_id, IncidentParticipantRow.role == IncidentRole.SUBJECT
+    )
+    found = await ctx.session.scalar(
+        select(IncidentRow.id)
+        .where(IncidentRow.kind == "tradition.slot_closed", IncidentRow.epoch == ctx.epoch - 1, IncidentRow.id.in_(actor), IncidentRow.id.in_(subject))
+        .limit(1)
+    )
+    return int(found) if found is not None else None
+
+
 async def note_closed(ctx: TickContext, row: TraditionProfileRow, community: EntityRow, reason: str | None) -> None:
     noted = closed_notes(ctx)
     key = (row.tradition_entity_id, community.id)
     if key in noted:
+        return
+    earlier = await closed_last_epoch(ctx, row.tradition_entity_id, community.id)
+    if earlier is not None:
+        noted[key] = earlier
         return
     write = await record(
         ctx,

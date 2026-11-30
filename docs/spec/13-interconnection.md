@@ -31,9 +31,9 @@ Edges come from declared couplings, from the `@reads`/`@writes` annotations (a w
 
 ## Edges by kind
 
-- modifier: 46726
+- modifier: 45802
 - rule_switch: 2981
-- flow: 45502872
+- flow: 45083391
 - trigger: 568
 
 ## Feedback cycles between subsystems (length ≤ 3 listed)
