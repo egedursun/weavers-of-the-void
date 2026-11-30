@@ -39,7 +39,7 @@ from aerona.engine.mind.book import values_for
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.levies import demobilise
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.queries import active_bonds, living_entity, partners_of
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation
@@ -99,8 +99,9 @@ async def slavery_costs(ctx: TickContext, community: EntityRow, rows: dict[Cohor
     holder = await people_of(ctx.session, community)
     if holder is None:
         return
-    for bond in await active_bonds(ctx.session, [BondKind.ALLY, BondKind.ENEMY, BondKind.PAYS_TRIBUTE], sources=[holder.id]):
-        other = await living_entity(ctx.session, bond.target_node_id)
+    tributaries = {bond.target_node_id for bond in await active_bonds(ctx.session, [BondKind.PAYS_TRIBUTE], sources=[holder.id])}
+    for other_id in sorted((await partners_of(ctx.session, [BondKind.ALLY, BondKind.ENEMY], [holder.id]))[holder.id] | tributaries):
+        other = await living_entity(ctx.session, other_id)
         if other is None or other.entity_type is not EntityType.PEOPLE:
             continue
         if (await culture_of(ctx.session, other.id)).get(ValueAxis.XENOPHILIA, 0) >= LEAN:

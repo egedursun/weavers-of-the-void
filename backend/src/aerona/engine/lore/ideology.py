@@ -202,13 +202,16 @@ async def spread(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow
     }
     gained = 0
     links = await ctx.session.execute(
-        select(BondRow.source_node_id, BondRow.target_node_id).where(
-            BondRow.source_node_id.in_(list(adherents)),
+        select(BondRow.source_node_id, BondRow.target_node_id)
+        .where(
+            BondRow.source_node_id.in_(list(adherents)) | BondRow.target_node_id.in_(list(adherents)),
             BondRow.kind.in_([BondKind.TRADES_WITH, BondKind.ALLY, BondKind.RULES]),
             BondRow.state == BondState.ACTIVE,
         )
+        .order_by(BondRow.id)
     )
-    paths = [*links.all(), *await learned_paths(ctx, creed, profile, adherents)]
+    ties = [(source, target) if source in adherents else (target, source) for source, target in links.all()]
+    paths = [*ties, *await learned_paths(ctx, creed, profile, adherents)]
     for source, target in paths:
         if target in adherents:
             continue

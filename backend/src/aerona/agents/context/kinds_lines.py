@@ -10,7 +10,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.kinds import KindStance
 from aerona.engine.body.customs import people_of
 from aerona.engine.kinds.acts import STANCE_TOLD
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import partners_of
 
 
 async def told(scope: Scope, row: KindHoldingRow, holder: str) -> str | None:
@@ -38,7 +38,7 @@ async def mortal_kinds_lines(scope: Scope, me: EntityRow) -> list[str]:
     if people is None:
         return []
     own = await held_lines(scope, [people.id], f"the {people.name}", budget)
-    partners = [bond.target_node_id for bond in await active_bonds(scope.session, [BondKind.TRADES_WITH], sources=[people.id])]
+    partners = sorted((await partners_of(scope.session, [BondKind.TRADES_WITH], [people.id]))[people.id])
     mine = set(await scope.session.scalars(select(KindHoldingRow.kind_id).where(KindHoldingRow.holder_node_id == people.id)))
     met = [line for line in await held_lines(scope, partners, "your trading partners", budget) if not any(f"kind {kind_id}," in line for kind_id in mine)]
     return own + met[: max(0, budget - len(own))]

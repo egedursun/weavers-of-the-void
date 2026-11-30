@@ -48,6 +48,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import raw_level
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import partners_of
 from aerona.engine.primitives.stats import headcount, set_stats, stat
 from aerona.engine.recording.record import record
 from aerona.engine.regime.book import freedom_factor, school_factor, schooled
@@ -157,12 +158,8 @@ async def need_for(session: AsyncSession, community_id: int, branch: KnowledgeBr
 
 
 async def contact(session: AsyncSession, community_id: int, branch: KnowledgeBranch, level: int, levels: Levels) -> float:
-    partners = await session.scalars(
-        select(BondRow.target_node_id).where(
-            BondRow.source_node_id == community_id, BondRow.kind.in_([BondKind.TRADES_WITH, BondKind.ALLY]), BondRow.state == BondState.ACTIVE
-        )
-    )
-    return 1.0 if any(levels.get(partner, {}).get(branch, 0) > level for partner in partners) else 0.0
+    partners = (await partners_of(session, [BondKind.TRADES_WITH, BondKind.ALLY], [community_id]))[community_id]
+    return 1.0 if any(levels.get(partner, {}).get(branch, 0) > level for partner in sorted(partners)) else 0.0
 
 
 async def research_factor(ctx: TickContext, community: EntityRow, branch: KnowledgeBranch, level: int, levels: Levels) -> float:

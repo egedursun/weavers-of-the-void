@@ -104,7 +104,15 @@ async def trade_points(ctx: TickContext, realm: Realm) -> int:
     members = list(realm.members)
     if not members:
         return 0
-    routes = len(await active_bonds(ctx.session, [BondKind.TRADES_WITH], sources=members))
+    routes = len(
+        {
+            bond.id
+            for bond in [
+                *await active_bonds(ctx.session, [BondKind.TRADES_WITH], sources=members),
+                *await active_bonds(ctx.session, [BondKind.TRADES_WITH], targets=members),
+            ]
+        }
+    )
     markets = await market_districts(ctx.session)
     return routes + sum(markets.get(member, 0) for member in set(members))
 

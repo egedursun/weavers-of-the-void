@@ -79,3 +79,14 @@ async def test_a_creed_never_spreads_into_a_held_town(realm: Realm) -> None:
         HELD_SCOPE.reset(token)
     assert await realm.session.get(IdeologyAdherentRow, (creed_id, neighbour.id)) is None
     assert await spread(context(realm.session, sure), creed, profile) == 1
+
+
+async def test_a_creed_reaches_a_partner_whose_trade_runs_toward_its_adherent(realm: Realm) -> None:
+    creed_id, town_id, _ = await ripe_realm(realm)
+    creed = await realm.session.get(EntityRow, creed_id)
+    profile = await realm.session.get(IdeologyProfileRow, creed_id)
+    assert creed is not None and profile is not None
+    partner = await settlement(realm, "Farmarket")
+    await link(realm.session, partner.id, town_id, BondKind.TRADES_WITH)
+    assert await spread(context(realm.session, tuned(ideologies={"spread_chance": 100})), creed, profile) == 1
+    assert await realm.session.get(IdeologyAdherentRow, (creed_id, partner.id)) is not None

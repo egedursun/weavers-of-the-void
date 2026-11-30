@@ -9,7 +9,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import active_bonds, partners_of
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 
@@ -26,7 +26,7 @@ def has_store(book: EconomyBook, issuer_id: int) -> bool:
 
 async def fitting_form(ctx: TickContext, book: EconomyBook, issuer: EntityRow) -> MoneyForm | None:
     table = ctx.rules.money
-    partners = await active_bonds(ctx.session, [BondKind.TRADES_WITH], sources=[issuer.id])
+    partners = (await partners_of(ctx.session, [BondKind.TRADES_WITH], [issuer.id]))[issuer.id]
     if len(partners) >= table.bill_partners and not book.lacks(issuer.id, Technique.DOUBLE_ENTRY):
         return MoneyForm.BILL_OF_EXCHANGE
     if has_store(book, issuer.id) and stat_or(issuer, "prosperity", 0) >= table.receipt_prosperity:

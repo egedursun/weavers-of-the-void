@@ -21,7 +21,7 @@ from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.mind.opinion import mortal_rulers
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.folk import folk_among
-from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.queries import living_entity, partners_of
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import FactInput, StepDraft
 from aerona.engine.services.community_relations import change_relation, end_blood_feud, feud_between
@@ -113,10 +113,10 @@ async def seek_mediation(ctx: TickContext, avenger: EntityRow, enemy: EntityRow)
 
 
 async def call_allies(ctx: TickContext, avenger: EntityRow, enemy: EntityRow) -> Deed | None:
-    allies = await active_bonds(ctx.session, [BondKind.ALLY], sources=[avenger.id])
+    allies = sorted((await partners_of(ctx.session, [BondKind.ALLY], [avenger.id]))[avenger.id])
     joined: list[int] = []
-    for bond in allies:
-        ally = await living_entity(ctx.session, bond.target_node_id)
+    for ally_id in allies:
+        ally = await living_entity(ctx.session, ally_id)
         if ally is None or ally.id == enemy.id or held(ally.id):
             continue
         await change_relation(ctx, ally.id, enemy.id, -ctx.rules.vendetta.grievance // 3, MemoryKind.ILL_WILL, note=f"joined the feud of {avenger.name}")

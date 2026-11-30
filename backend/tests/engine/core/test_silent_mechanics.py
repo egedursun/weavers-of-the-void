@@ -45,7 +45,7 @@ from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
 from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.manual import manual_context
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, partners_of
 from aerona.engine.primitives.standing import role_status
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import foreigners
@@ -351,3 +351,11 @@ async def test_one_epoch_of_study_makes_an_able_student_a_wizard(ctx: TickContex
     await session.flush()
     await wizards(ctx)
     assert await spellcraft(session, student.id) >= ctx.rules.rites.wizard_skill
+
+
+async def test_a_tie_counts_for_both_its_ends(ctx: TickContext, world: CoreWorld) -> None:
+    first = await settlement(ctx.session, "Eastmarket", world, world.regions[0])
+    second = await settlement(ctx.session, "Westmarket", world, world.regions[1])
+    await link(ctx.session, first.id, second.id, BondKind.TRADES_WITH)
+    found = await partners_of(ctx.session, [BondKind.TRADES_WITH], [first.id, second.id])
+    assert found == {first.id: {second.id}, second.id: {first.id}}

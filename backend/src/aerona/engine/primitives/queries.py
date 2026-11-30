@@ -116,6 +116,17 @@ async def remove_flag(session: AsyncSession, entity_id: int, flag: EntityFlag) -
     return await EntityRepository(session).remove_flag(entity_id, flag)
 
 
+async def partners_of(session: AsyncSession, kinds: Iterable[BondKind], node_ids: Sequence[int]) -> dict[int, set[int]]:
+    wanted = tuple(kinds)
+    found: dict[int, set[int]] = {node: set() for node in node_ids}
+    for bond in [*await active_bonds(session, wanted, sources=node_ids), *await active_bonds(session, wanted, targets=node_ids)]:
+        if bond.source_node_id in found and bond.target_node_id != bond.source_node_id:
+            found[bond.source_node_id].add(bond.target_node_id)
+        if bond.target_node_id in found and bond.target_node_id != bond.source_node_id:
+            found[bond.target_node_id].add(bond.source_node_id)
+    return found
+
+
 async def active_bonds(
     session: AsyncSession,
     kinds: Iterable[BondKind],

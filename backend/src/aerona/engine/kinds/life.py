@@ -14,7 +14,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.crafts.games import neighbours
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import partners_of
 
 CARRIED = CARRIED_STANCES
 
@@ -34,8 +34,8 @@ class SpreadBook:
 
 async def contacts(ctx: TickContext, holder_id: int) -> list[tuple[int, KindSpread]]:
     found = {target: KindSpread.CONTACT for target in await neighbours(ctx, holder_id)}
-    for bond in await active_bonds(ctx.session, [BondKind.TRADES_WITH], sources=[holder_id]):
-        found[bond.target_node_id] = KindSpread.TRADE
+    for partner in sorted((await partners_of(ctx.session, [BondKind.TRADES_WITH], [holder_id]))[holder_id]):
+        found[partner] = KindSpread.TRADE
     return sorted(found.items())
 
 
