@@ -113,6 +113,7 @@ run symmetric_ties "$PYTHON" scripts/check_symmetric_ties.py
 run age_writes "$PYTHON" scripts/check_age_writes.py
 run knowledge_counts "$PYTHON" scripts/check_knowledge_counts.py
 run people_moves "$PYTHON" scripts/check_people_moves.py
+run life_years "$PYTHON" scripts/check_life_years.py
 run head_returns "$PYTHON" scripts/check_head_returns.py
 run point_shares "$PYTHON" scripts/check_point_shares.py
 run held_ids "$PYTHON" scripts/check_held_ids.py

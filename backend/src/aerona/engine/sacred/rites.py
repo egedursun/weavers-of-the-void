@@ -31,6 +31,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.eras.effects import tech_factor
 from aerona.engine.mortal.life import young as young_stage
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import add_flag, has_flag, living_entity, remove_flag
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -111,7 +112,7 @@ async def due_rites(ctx: TickContext) -> list[tuple[EntityRow, SacramentKind]]:
     )
     initiated = select(SacramentRow.mortal_entity_id).where(SacramentRow.kind == SacramentKind.INITIATION)
     for row in await ctx.session.scalars(mortals.where(EntityRow.id.not_in(initiated), EntityRow.birth_epoch < ctx.epoch).order_by(EntityRow.id)):
-        if stat_or(row, "age", 0) >= table.initiation_age:
+        if stat_or(row, "age", 0) >= life_years(ctx.rules, row, table.initiation_age):
             found.append((row, SacramentKind.INITIATION))
     cleansed = select(SacramentRow.mortal_entity_id).where(SacramentRow.kind == SacramentKind.PURIFICATION, SacramentRow.epoch == ctx.epoch)
     impure = select(PurityRow.holder_node_id).where(PurityRow.state != PurityState.PURE)

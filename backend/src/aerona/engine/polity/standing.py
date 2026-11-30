@@ -54,6 +54,7 @@ from aerona.engine.polity.oaths import break_on
 from aerona.engine.polity.repute import repute_of
 from aerona.engine.primitives.folk import folk_of
 from aerona.engine.primitives.knowledge import KnowledgeMap
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.modifiers import combine, live_contributions
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import bond_exists, connect, has_flag
@@ -262,7 +263,7 @@ async def fortunes(ctx: TickContext, book: RealmBook, realm: Realm, ruler: Entit
     age = stat(ruler, "age") or 0
     lifespan = stat(ruler, "lifespan") or 0
     failing = await decline_severity(ctx.session, ruler.id)
-    if age < ctx.rules.succession.regency_age:
+    if age < life_years(ctx.rules, ruler, ctx.rules.succession.regency_age):
         parts["a child as ruler"] = -table.child
     elif failing:
         parts["a ruler whose mind is failing"] = failing_part(failing, table.senile)

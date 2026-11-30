@@ -49,6 +49,7 @@ from aerona.engine.mortal.kin import children_of, spouses_of
 from aerona.engine.mortal.kinship import marry
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, connect, living_entity
 from aerona.engine.primitives.stats import stat, stat_or
@@ -453,9 +454,9 @@ async def match(ctx: TickContext, household: HouseholdRow, members: list[Member]
 
 
 async def apprentice(ctx: TickContext, household: HouseholdRow, members: list[Member], tally: HouseholdTally) -> bool:
-    age_at = ctx.rules.households.apprentice_age
     child: Member | None = None
     for member in members:
+        age_at = life_years(ctx.rules, member.mortal, ctx.rules.households.apprentice_age)
         if (stat(member.mortal, "age") or 0) < age_at or member.stage not in YOUNG or held(member.mortal.id):
             continue
         if not await active_bonds(ctx.session, [BondKind.APPRENTICE_OF], sources=[member.mortal.id]):

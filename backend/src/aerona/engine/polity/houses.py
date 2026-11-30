@@ -61,6 +61,7 @@ from aerona.engine.polity.law_effects import endogamous
 from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.oaths import break_oath, oaths_of
 from aerona.engine.polity.offices import best_skill, whole
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.queries import add_flag, connect, has_flag, living_entity
@@ -496,7 +497,7 @@ async def gain_traits(ctx: TickContext, book: HouseBook, profile: HouseProfileRo
     elders = [mortal for mortal in alive if (stat(mortal, "lifespan") or 0) and (stat(mortal, "age") or 0) > (stat(mortal, "lifespan") or 0)]
     if HouseTrait.LONG_LIVED not in owned and len(elders) >= table.trait_members:
         found.append(HouseTrait.LONG_LIVED)
-    young = [mortal for mortal in alive if (stat(mortal, "age") or 0) < ctx.rules.succession.regency_age]
+    young = [mortal for mortal in alive if (stat(mortal, "age") or 0) < life_years(ctx.rules, mortal, ctx.rules.succession.regency_age)]
     if HouseTrait.FERTILE not in owned and len(young) >= table.fertile_children:
         found.append(HouseTrait.FERTILE)
     cursed = [mortal for mortal in alive if await has_flag(ctx.session, mortal.id, EntityFlag.CURSED)]
@@ -754,7 +755,7 @@ async def keep_heirlooms(ctx: TickContext, house_id: int, alive: list[EntityRow]
 
 
 async def eligible(ctx: TickContext, mortal: EntityRow) -> bool:
-    if (stat(mortal, "age") or 0) < ctx.rules.society.love_min_age:
+    if (stat(mortal, "age") or 0) < life_years(ctx.rules, mortal, ctx.rules.society.love_min_age):
         return False
     return await has_room(ctx.session, ctx.rules, mortal)
 

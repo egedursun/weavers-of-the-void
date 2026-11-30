@@ -37,7 +37,7 @@ from aerona.engine.phases.warfare import Theatre, duel
 from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.oaths import swear
 from aerona.engine.primitives.folk import present_among
-from aerona.engine.primitives.maturity import of_age
+from aerona.engine.primitives.maturity import life_years, of_age
 from aerona.engine.primitives.numbers import scaled_cap
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import move_stat, shift_stat, stat
@@ -364,13 +364,18 @@ async def honour_duels(ctx: TickContext) -> int:
 
 
 async def coming_of_age(ctx: TickContext, town: EntityRow) -> list[EntityRow]:
-    adult = ctx.rules.skills.adult_age
     found = await ctx.session.scalars(
         select(EntityRow)
         .where(await present_among(ctx.session, [town.id]), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
         .order_by(EntityRow.id)
     )
-    grown = [mortal for mortal in found if stat(mortal, "age") is not None and (stat(mortal, "age") or 0) >= adult and stat(mortal, "hp") != 0]
+    grown = [
+        mortal
+        for mortal in found
+        if stat(mortal, "age") is not None
+        and (stat(mortal, "age") or 0) >= life_years(ctx.rules, mortal, ctx.rules.skills.adult_age)
+        and stat(mortal, "hp") != 0
+    ]
     return sorted(grown, key=lambda mortal: (stat(mortal, "age") or 0, mortal.id))
 
 

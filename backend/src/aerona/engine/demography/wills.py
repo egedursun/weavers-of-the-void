@@ -14,6 +14,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.demography.kinship import inheritance_of
 from aerona.engine.mortal.kin import children_of, parents_of, spouses_of
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat_or
@@ -163,7 +164,7 @@ async def write_wills(ctx: TickContext) -> int:
         select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
     )
     for mortal in list(elders):
-        if mortal.id in willed or held(mortal.id) or stat_or(mortal, "age", 0) < table.will_age:
+        if mortal.id in willed or held(mortal.id) or stat_or(mortal, "age", 0) < life_years(ctx.rules, mortal, table.will_age):
             continue
         kin = await nearest_kin(ctx, mortal.id)
         rng = ctx.rng(seed_of("will.write", mortal.id, ctx.epoch))

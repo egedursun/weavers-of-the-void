@@ -22,6 +22,7 @@ from aerona.engine.genetics.genome import genome_of, gifted_schools, phenotype
 from aerona.engine.genetics.life import TRAIT_ALLELES
 from aerona.engine.mind.preferences import rows_of, set_pref
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, connect
 from aerona.engine.primitives.stats import stat
@@ -141,7 +142,7 @@ async def examine_children(ctx: TickContext) -> int:
             .order_by(EntityRow.id)
         )
         for child in children:
-            if child.id in members or held(child.id) or (stat(child, "age") or 0) > table.test_age:
+            if child.id in members or held(child.id) or (stat(child, "age") or 0) > life_years(ctx.rules, child, table.test_age):
                 continue
             genome = await genome_of(ctx.session, child.id)
             schools = gifted_schools(ctx.rules, genome.genes) if genome is not None else []

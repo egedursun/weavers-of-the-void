@@ -38,6 +38,7 @@ from aerona.engine.mind.memories import remember
 from aerona.engine.mortal.kin import close_kin_of
 from aerona.engine.phase import Phase
 from aerona.engine.polity.oaths import break_on
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.prosperity import add_prosperity
 from aerona.engine.primitives.queries import living_entity
@@ -149,7 +150,7 @@ async def torture(ctx: TickContext, captive: EntityRow, captor: EntityRow, home:
 
 
 async def foster(ctx: TickContext, row: CaptiveRow, captive: EntityRow, captor: EntityRow) -> bool:
-    if (stat_or(captive, "age", ctx.rules.skills.adult_age)) >= ctx.rules.skills.adult_age:
+    if (stat_or(captive, "age", ctx.rules.skills.adult_age)) >= life_years(ctx.rules, captive, ctx.rules.skills.adult_age):
         if row.status is CaptiveStatus.WARD:
             await ward_returns(ctx, row, captive, captor)
             await release_captive(ctx, row, CaptiveStatus.RELEASED)

@@ -41,6 +41,11 @@ async def of_age_among(session: AsyncSession, mortals: Sequence[EntityRow]) -> l
     return [mortal for mortal in mortals if mortal.id not in young]
 
 
+def life_years(rules: Rules, mortal: EntityRow, years: int) -> int:
+    span = getattr(mortal.stats, "lifespan", None) or rules.world_effects.default_lifespan
+    return max(1, round(years * span / max(1, rules.world_effects.default_lifespan)))
+
+
 def office_age_share(rules: Rules, mortal: EntityRow, ahead: int = 0) -> int:
     table = rules.peoples
     span = getattr(mortal.stats, "lifespan", None) or table.maturity_years + table.adult_years + table.elder_years

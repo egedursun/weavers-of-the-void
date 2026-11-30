@@ -34,6 +34,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.cosmos.tiers import TierScene, compute_tier
 from aerona.engine.cycles import bondage
 from aerona.engine.cycles.bondage import BondageTally, keep_bondage
+from aerona.engine.demography.wills import write_wills
 from aerona.engine.economy.purse import shift_points
 from aerona.engine.environment.years import SUB_STEPS_USED, world_years
 from aerona.engine.lore import ideology
@@ -51,6 +52,7 @@ from aerona.engine.phases.warfare import hail_victor
 from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.queries import canon, partners_of
 from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import set_stats
@@ -435,3 +437,13 @@ async def test_a_region_s_communities_are_its_towns_and_peoples_not_their_bodies
     atlas = await RegionAtlas.load(ctx.session)
     found = atlas.communities_in(world.regions[0].id)
     assert town.id in found and body.id not in found
+
+
+async def test_an_elder_of_a_short_lived_people_writes_a_will(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Briefhold", world, world.regions[0])
+    elder = await mortal(ctx.session, "Tesk", world, town.id, age=18, lifespan=22)
+    heir = await mortal(ctx.session, "Tesk the Younger", world, town.id, age=2, lifespan=22)
+    await link(ctx.session, elder.id, heir.id, BondKind.PARENT_OF)
+    assert life_years(ctx.rules, elder, ctx.rules.inheritance.will_age) < 18 < ctx.rules.inheritance.will_age
+    sure = await manual_context(ctx.session, "wills", tuned_rules(inheritance={"will_pct": 100}))
+    assert await write_wills(sure) == 1

@@ -44,6 +44,7 @@ from aerona.engine.phase import Phase
 from aerona.engine.polity.accords import Clause, sign
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.queries import BondIndex, active_bonds, canon
 from aerona.engine.primitives.records import RecordSpec, open_record
@@ -604,7 +605,11 @@ async def _adopter_for(ctx: TickContext, child: EntityRow, mortals: list[EntityR
     civ = ctx.rules.civilization
     bonds = BondRepository(ctx.session)
     for adopter in mortals:
-        if adopter.id == child.id or adopter.world_id != child.world_id or stat_or(adopter, AGE_KEY, 0) - stat_or(child, AGE_KEY, 0) < civ.adoption_min_age_gap:
+        if (
+            adopter.id == child.id
+            or adopter.world_id != child.world_id
+            or stat_or(adopter, AGE_KEY, 0) - stat_or(child, AGE_KEY, 0) < life_years(ctx.rules, adopter, civ.adoption_min_age_gap)
+        ):
             continue
         near = adopter.location_id == child.location_id and adopter.location_id is not None
         if not near and atlas.distance(adopter.id, child.id) > civ.adoption_distance:
@@ -624,7 +629,8 @@ async def spontaneous_adoption(ctx: TickContext) -> int:
     captives = set(await ctx.session.scalars(select(CaptiveRow.captive_entity_id).where(CaptiveRow.status == CaptiveStatus.HELD)))
     mortals = [item for item in await canon(ctx.session, [EntityType.MORTAL]) if stat(item, AGE_KEY) is not None and item.id not in captives]
     children = sorted(
-        (item for item in mortals if stat_or(item, AGE_KEY, 0) <= civ.adoption_max_child_age), key=lambda item: (stat_or(item, AGE_KEY, 0), item.id)
+        (item for item in mortals if stat_or(item, AGE_KEY, 0) <= life_years(ctx.rules, item, civ.adoption_max_child_age)),
+        key=lambda item: (stat_or(item, AGE_KEY, 0), item.id),
     )
     atlas = await RegionAtlas.load(ctx.session)
     adopted = 0

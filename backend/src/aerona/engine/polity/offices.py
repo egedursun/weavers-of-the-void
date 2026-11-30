@@ -67,7 +67,7 @@ from aerona.engine.polity.oaths import break_on, swear
 from aerona.engine.polity.repute import shift_infamy
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import BranchLevels
-from aerona.engine.primitives.maturity import away_among, past_office_age
+from aerona.engine.primitives.maturity import away_among, life_years, past_office_age
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, bond_exists, close, connect, has_flag, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
@@ -132,7 +132,7 @@ async def skill_sum(session: AsyncSession, mortal_id: int, skills: tuple[SkillKi
 
 
 def adult(ctx: TickContext, mortal: EntityRow) -> bool:
-    return (stat(mortal, "age") or 0) >= ctx.rules.succession.regency_age
+    return (stat(mortal, "age") or 0) >= life_years(ctx.rules, mortal, ctx.rules.succession.regency_age)
 
 
 KEPT_OFFICES = having(OFFICE_KIND_TRAITS, OfficeKindTrait.SEATS_KEPT)

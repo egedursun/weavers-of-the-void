@@ -20,6 +20,7 @@ from aerona.engine.military.terms import war_between
 from aerona.engine.mind.book import stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.polity.oaths import break_oath, swear
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
@@ -55,7 +56,7 @@ async def offer_parole(ctx: TickContext, row: CaptiveRow, captive: EntityRow, ca
 
 async def adopt_young(ctx: TickContext, row: CaptiveRow, captive: EntityRow, captor: EntityRow) -> bool:
     table = ctx.rules.captives
-    young = stat_or(captive, "age", 0) < ctx.rules.skills.adult_age
+    young = stat_or(captive, "age", 0) < life_years(ctx.rules, captive, ctx.rules.skills.adult_age)
     long_held = ctx.epoch - row.taken_epoch >= table.epochs(table.adoption_years)
     if not young or not long_held or "status" in row.locked or frozen(captive.id, captor.id):
         return False

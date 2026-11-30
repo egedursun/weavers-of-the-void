@@ -28,7 +28,7 @@ from aerona.engine.polity.revolts import REVOLTS, seed_aims
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.first_bonds import bind_language_and_faith
 from aerona.engine.primitives.folk import folk_of
-from aerona.engine.primitives.maturity import under_age
+from aerona.engine.primitives.maturity import life_years, under_age
 from aerona.engine.primitives.numbers import clamp_int, fraction, round_half_up
 from aerona.engine.primitives.queries import canon, flags_by_entity, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record
@@ -333,7 +333,7 @@ async def love_and_rivalry(ctx: TickContext) -> None:
     young = await under_age(session, [mortal.id for mortal in mortals])
     for mortal in mortals:
         age = stat(mortal, "age")
-        if mortal.location_id is not None and mortal.id not in young and age is not None and age >= settings.love_min_age:
+        if mortal.location_id is not None and mortal.id not in young and age is not None and age >= life_years(ctx.rules, mortal, settings.love_min_age):
             by_place[mortal.location_id].append(mortal)
     bonds = BondRepository(session)
     rng = ctx.rng("love")
