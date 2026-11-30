@@ -176,7 +176,7 @@ async def review(ctx: TickContext, policy: PopulationPolicyRow, towns: list[int]
         return
     policy.reviewed_epoch = ctx.epoch
     total = await numbers_of(ctx, towns)
-    if policy.baseline <= 0:
+    if policy.baseline <= 0 or total <= 0:
         policy.baseline = total
         return
     change = (total - policy.baseline) * PERCENT / policy.baseline

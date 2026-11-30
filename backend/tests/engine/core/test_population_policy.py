@@ -110,3 +110,10 @@ async def test_the_grievance_of_towns_under_a_harsh_policy_takes_strength_from_i
     tuned_ctx = tuned(ctx, enforcement_cost_per_point=0, review_years=1000)
     await keep_policy(tuned_ctx, row, NumbersTally())
     assert row.strength == 50 - tuned_ctx.rules.population_policy.review_step
+
+
+async def test_a_realm_that_lost_its_towns_does_not_claim_to_have_shrunk_by_its_policy(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    row = await policy(session, world.people.id, PopulationAim.SHRINK, baseline=1000)
+    tally = NumbersTally()
+    await keep_policy(tuned(ctx, enforcement_cost_per_point=0, review_years=1), row, tally)
+    assert tally.met == 0 and "population.target_met" not in await kinds_of(session)
