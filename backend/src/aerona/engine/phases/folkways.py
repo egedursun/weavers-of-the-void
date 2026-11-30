@@ -113,8 +113,21 @@ async def biases(ctx: TickContext) -> None:
     count(ctx, "biases", tally)
 
 
-@reads("table.culture_values", "table.districts", "table.entities", "table.impurity_sources", "table.nodes", "table.purity_ranks")
-@writes("table.districts", "table.impurity_sources", "table.purity", "table.purity_ranks")
+@reads(
+    "table.augments",
+    "table.creator_taboos",
+    "table.culture_values",
+    "table.districts",
+    "table.entities",
+    "table.impurity_sources",
+    "table.item_profiles",
+    "table.living_profiles",
+    "table.nodes",
+    "table.purifications",
+    "table.purity",
+    "table.purity_ranks",
+)
+@writes("table.districts", "table.impurity_sources", "table.purifications", "table.purity", "table.purity_ranks")
 async def purity(ctx: TickContext) -> None:
     tally = PurityTally()
     await keep_purity(ctx, tally)
@@ -122,6 +135,9 @@ async def purity(ctx: TickContext) -> None:
 
 
 @reads(
+    "item.curse",
+    "item.damage",
+    "item.might",
     "item.protection",
     "mortal.age",
     "mortal.agility",
@@ -146,6 +162,7 @@ async def purity(ctx: TickContext) -> None:
     "table.castings",
     "table.charms",
     "table.community_relations",
+    "table.community_stocks",
     "table.conditions",
     "table.cosmos",
     "table.creator",
@@ -200,6 +217,7 @@ async def purity(ctx: TickContext) -> None:
     "table.name_registry",
     "table.natural_law_profiles",
     "table.node_births",
+    "table.node_materials",
     "table.nodes",
     "table.notable_years",
     "table.outbreaks",
@@ -208,8 +226,10 @@ async def purity(ctx: TickContext) -> None:
     "table.polity_members",
     "table.professions_of_value",
     "table.prostheses",
+    "table.purity",
     "table.relationships",
     "table.reputations",
+    "table.resource_profiles",
     "table.routes",
     "table.sense_profiles",
     "table.sons",
@@ -223,6 +243,7 @@ async def purity(ctx: TickContext) -> None:
     "table.war_sides",
     "table.wills",
     "table.world_domain_hooks",
+    "table.world_materials",
     "table.worlds",
 )
 @writes(
@@ -248,13 +269,17 @@ async def purity(ctx: TickContext) -> None:
     "table.incorporeal_rights",
     "table.injuries",
     "table.item_history",
+    "table.item_profiles",
     "table.marriages",
     "table.memories",
     "table.mishaps",
     "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.node_materials",
     "table.personality_values",
+    "table.professions_of_value",
+    "table.purity",
     "table.sons",
     "table.thoughts",
 )

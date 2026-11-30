@@ -5,10 +5,12 @@ from aerona.catalog.life.made import CHARTER_REACH, OUTPUT_GOODS
 from aerona.catalog.life_traits import ALLOCATION_MODE_TRAITS
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.cosmography import CosmicBeingProfileRow
+from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intrigue import IdentityRow
-from aerona.db.tables.made import AugmentRow, CompanyHoldingRow, MadeRelicRow
+from aerona.db.tables.made import AugmentRow, CompanyHoldingRow, CompanyPresenceRow, MadeRelicRow
 from aerona.db.tables.networks import NetworkNodeRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.cosmography import BeingKind, BeingPhase
 from aerona.domain.enums.economy import CommodityKind
@@ -18,12 +20,13 @@ from aerona.domain.enums.made import AugmentKind, AugmentMake, AugmentSlot, Comp
 from aerona.domain.enums.minds import MakingOutcome, MindOrigin, MindUpkeep, WillCause
 from aerona.domain.enums.networks import NetworkRole
 from aerona.domain.enums.orders import AllocationMode
-from aerona.domain.models.entity_stats import EventStats, FactionStats, StructureStats
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.models.entity_stats import EventStats, FactionStats, PolityStats, StructureStats
 from aerona.engine.augments import keep_one
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.beings import act, create_being
 from aerona.engine.cosmos.placement import Cosmography
-from aerona.engine.made.company_power import holding_places
+from aerona.engine.made.company_power import holding_places, keep_company_power
 from aerona.engine.made.intrusion import locate
 from aerona.engine.made.relics import restore_or_dismantle
 from aerona.engine.minds.kinds import will_cause
@@ -156,3 +159,27 @@ async def test_relics_are_restored_by_study_or_taken_apart_for_parts(session: As
     assert restored.function_state is RelicState.BROKEN and not restored.is_relic
     assert OUTPUT_GOODS[ReplicatorOutput.ENERGY] is CommodityKind.FUEL
     assert ALLOCATION_MODE_TRAITS[AllocationMode.LOTTERY] == frozenset()
+
+
+async def test_a_company_holds_its_seat_and_once_rich_its_land_and_so_gains_a_presence_in_the_realm(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session)
+    seat = await settlement(session, "Countinghall", world, world.regions[0])
+    polity = await entity(session, "Countinghall Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(
+        PolityProfileRow(
+            polity_entity_id=polity.id, government=GovernmentKind.CHIEFDOM, decision_rule=DecisionRule.AUTOCRATIC, emblem={}, legitimacy_parts={}, locked=[]
+        )
+    )
+    session.add(PolityMemberRow(polity_entity_id=polity.id, member_entity_id=seat.id))
+    company = await entity(session, "Countinghall Company", EntityType.FACTION, FactionStats(), world_id=world.world.id)
+    session.add(CompanyProfileRow(faction_entity_id=company.id, headquarters_entity_id=seat.id, value=80, charter=CompanyCharter.FREE, locked=[]))
+    await session.flush()
+    await keep_company_power(ctx)
+    holdings = set(
+        await session.execute(select(CompanyHoldingRow.holding_node_id, CompanyHoldingRow.kind).where(CompanyHoldingRow.company_entity_id == company.id))
+    )
+    assert holdings == {(seat.id, CompanyHoldingKind.STRUCTURE), (world.regions[0].id, CompanyHoldingKind.LAND)}
+    presence = await session.get(CompanyPresenceRow, (company.id, polity.id))
+    assert presence is not None and presence.influence > 0
+    await keep_company_power(ctx)
+    assert len(list(await session.scalars(select(CompanyHoldingRow).where(CompanyHoldingRow.company_entity_id == company.id)))) == 2

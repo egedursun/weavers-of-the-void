@@ -10,6 +10,7 @@ from aerona.db.tables.celestial import SkyEventRow
 from aerona.db.tables.culture import HolderTechniqueRow
 from aerona.db.tables.cycles import LongPlanRow, PolityStressRow
 from aerona.db.tables.demography import PeopleCultureRow
+from aerona.db.tables.discovery import TheoryAdherentRow
 from aerona.db.tables.disease import OutbreakRow
 from aerona.db.tables.dominion import MiracleRecordRow
 from aerona.db.tables.entities import EntityRow
@@ -92,6 +93,7 @@ from aerona.domain.models.entity_stats import (
     RegionStats,
     SpiritStats,
     StructureStats,
+    TheoryStats,
 )
 from aerona.engine.body.conditions import condition_of
 from aerona.engine.context import TickContext
@@ -505,6 +507,25 @@ async def test_a_learned_order_forecasts_its_realm_and_a_fulfilled_steering_plan
     await complete(ctx, plan, order, PlanTally())
     stress = await session.get(PolityStressRow, realm.id)
     assert stress is not None and stress.psi < 70
+
+
+async def test_a_learned_order_counts_the_lore_its_town_knows_and_the_theories_it_holds_as_its_archive(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Quillford", world, world.regions[2])
+    ruler = await mortal(session, "Ires", world, town.id)
+    realm = await ruled_realm(session, world, town, ruler)
+    order = await entity(session, "Academy of Quillford", EntityType.FACTION, FactionStats(strength=40), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=order.id, kind=FactionKind.SCHOLARS_ACADEMY, home_entity_id=town.id, locked=[]))
+    for index in range(2):
+        lore = await entity(session, f"Treatise {index}", EntityType.KNOWLEDGE, KnowledgeStats(), world_id=world.world.id)
+        await bond(session, town.id, lore.id, BondKind.KNOWS)
+    for index in range(2):
+        theory = await entity(session, f"Account {index}", EntityType.THEORY, TheoryStats(), world_id=world.world.id)
+        session.add(TheoryAdherentRow(theory_entity_id=theory.id, adherent_entity_id=town.id))
+    session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=Technique.CENSUS))
+    await session.flush()
+    await keep_psychohistory(await at(session, 2, psychohistory={"archive_min": 4, "build_chance": 100}), ForesightTally())
+    model = await session.scalar(select(ForecastModelRow).where(ForecastModelRow.order_entity_id == order.id))
+    assert model is not None and model.subject_entity_id == realm.id
 
 
 async def test_gods_draw_essence_from_the_feelings_of_their_faithful(session: AsyncSession, world: CoreWorld) -> None:

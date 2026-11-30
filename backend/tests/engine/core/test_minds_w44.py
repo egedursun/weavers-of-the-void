@@ -6,7 +6,7 @@ from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.communication import SignalLinkRow
 from aerona.db.tables.constructs import ConstructRow
-from aerona.db.tables.culture import HolderTechniqueRow
+from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
 from aerona.db.tables.estates import CompanyShareRow
 from aerona.db.tables.made import AugmentRow, MadeRealmRow, PeopleSubstrateRow, ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.tables.mind import MemoryRow, SkillRow
@@ -34,6 +34,7 @@ from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.mind import MemoryKind, SkillKind, SkillSource
 from aerona.domain.enums.minds import MindOrigin, MindSeat, MindUpkeep, StateMedium
 from aerona.domain.enums.networks import NetworkCarrier, OutageCause
+from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, PeopleStats, SpiritStats, StructureStats
 from aerona.engine.augments import install, keep_augments, seek_enhancements
 from aerona.engine.context import TickContext
@@ -220,6 +221,24 @@ async def test_a_wealthy_being_where_computation_is_known_buys_an_augment_that_h
     assert await effective_skill(session, buyer.id, SkillKind.ENGINEERING) > before
     assert (await profile_wealth(session, buyer.id)) == 80 - ctx.rules.augments.enhance_cost
     assert await seek_enhancements(ctx) == 0
+
+
+async def test_a_wealthy_being_whose_town_works_rites_has_its_augment_bound_by_rite(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Ritemarket", world, world.regions[0])
+    session.add(
+        HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.MAGIC, level=2, practitioners=5, progress=0, secret=False, updated_epoch=0, locked=[])
+    )
+    buyer = await mortal(session, "Orla", world, town.id)
+    session.add(
+        SkillRow(
+            holder_node_id=buyer.id, skill=SkillKind.ENGINEERING, subject_node_id=None, level=30, peak=30, xp=0, last_used_epoch=1, source=SkillSource.PRACTICE
+        )
+    )
+    session.add(MortalProfileRow(entity_id=buyer.id, wealth=80, locked=[]))
+    await session.flush()
+    assert await seek_enhancements(await at(session, 2)) == 1
+    augment = await session.scalar(select(AugmentRow).where(AugmentRow.bearer_node_id == buyer.id))
+    assert augment is not None and augment.make is AugmentMake.RITE_BOUND
 
 
 async def profile_wealth(session: AsyncSession, node_id: int) -> int:

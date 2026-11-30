@@ -297,6 +297,15 @@ async def test_a_head_sets_a_new_course_among_those_its_treasury_allows(session:
     assert OrgStrategy.EXPAND_ABROAD in await courses_open(ctx, rich, rich_profile) and OrgStrategy.WITHDRAW not in await courses_open(ctx, rich, rich_profile)
 
 
+async def test_a_body_with_no_notable_head_still_sets_its_course_through_its_members(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "course", tuned_rules(governance={"course_change_pct": 100}))
+    guild = await organisation(session, world, "The Nameless Guild", FactionKind.MERCHANT_GUILD, [], treasury=5000)
+    await seed_governance(ctx)
+    body = await body_of(session, guild)
+    body.head_node_id = None
+    assert await set_course(ctx, body, guild) and body.strategy is not OrgStrategy.HOLD
+
+
 async def test_a_revolt_or_a_movement_never_takes_a_market_course(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await manual_context(session, "unmarket", tuned_rules(governance={"course_change_pct": 100}))
     rebels = await organisation(session, world, "The Ash Rising", FactionKind.REBELS, await folk(session, world, 3, "Ash"), treasury=5000)

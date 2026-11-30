@@ -190,6 +190,13 @@ class DeepLifeRules(Spanned):
     native_species_intelligence_die: int = rule(30, 1, 100, RuleGroup.CREATURES, "Die added to the intelligence of a native species")
     native_species_danger: int = rule(10, 0, 100, RuleGroup.CREATURES, "Base danger of a native species")
     native_species_danger_die: int = rule(50, 1, 100, RuleGroup.CREATURES, "Die added to the danger of a native species")
+    native_great_pct: int = rule(25, 0, 100, RuleGroup.CREATURES, "Share of native animal kinds that are large-bodied (%)")
+    native_great_strength: int = rule(70, 0, 100, RuleGroup.CREATURES, "Base strength of a large-bodied native kind")
+    native_great_strength_die: int = rule(30, 1, 100, RuleGroup.CREATURES, "Die added to the strength of a large-bodied native kind")
+    native_great_danger: int = rule(30, 0, 100, RuleGroup.CREATURES, "Base danger of a large-bodied native kind")
+    native_great_danger_die: int = rule(70, 1, 100, RuleGroup.CREATURES, "Die added to the danger of a large-bodied native kind")
+    native_great_power: int = rule(4, 1, 12, RuleGroup.CREATURES, "Power level of a large-bodied native kind")
+    native_huge_strength: int = rule(90, 0, 100, RuleGroup.CREATURES, "Strength from which a large-bodied native kind is huge rather than large")
     nearest_language_region_weight: int = rule(3, 1, 100, RuleGroup.RELIGION_AND_LANGUAGE, "Nearest language: weight of a speaker in the same region")
     first_faith_region_weight: int = rule(
         3,

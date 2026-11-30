@@ -1,13 +1,15 @@
 from dataclasses import dataclass
 from itertools import pairwise
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from aerona.catalog.life.customs import GRADES
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.customs import AgeSetMemberRow, AgeSetRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.customs import AgeGrade, MarkMeaning
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.gathering import AttendanceReason, GatheringKind, GuestRole, Milestone
@@ -22,7 +24,7 @@ from aerona.engine.customs.naming import NamingTally, initiate_name
 from aerona.engine.gatherings.hold import plan
 from aerona.engine.gatherings.occasions import Guest, Occasion
 from aerona.engine.mind.book import stored_values
-from aerona.engine.primitives.folk import present_among, towns_of_people
+from aerona.engine.primitives.folk import folk_among, towns_of_people
 from aerona.engine.primitives.naming import Namer
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.relations.book import ensure_relation
@@ -66,7 +68,8 @@ async def open_set(ctx: TickContext, people: EntityRow, sets: list[AgeSetRow], t
 async def initiate(ctx: TickContext, people: EntityRow, current: AgeSetRow, tally: AgeSetTally) -> None:
     namer = Namer(ctx.session, ctx.rules)
     marks = await customs_of(ctx, people.id)
-    here = await present_among(ctx.session, [people.id])
+    born = select(BondRow.source_node_id).where(BondRow.target_node_id == people.id, BondRow.kind == BondKind.DESCENDS_FROM, BondRow.state == BondState.ACTIVE)
+    here = or_(await folk_among(ctx.session, [people.id]), EntityRow.id.in_(born))
     members = select(AgeSetMemberRow.mortal_entity_id)
     youths = await ctx.session.scalars(
         select(EntityRow)

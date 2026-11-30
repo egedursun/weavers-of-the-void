@@ -328,3 +328,14 @@ async def test_a_route_the_god_lets_decay_ends_with_its_epoch_and_can_reopen(ses
     await edit_route(ctx, road.id, {"status": "open"}, released=())
     await session.flush()
     assert road.status is EntityStatus.CANON and road.end_epoch is None
+
+
+async def test_a_war_pursues_the_aims_of_its_cause_before_what_the_field_offers(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "test", Rules())
+    first = await settlement(session, "Crownhold", world, world.regions[0])
+    rival = await settlement(session, "Underhold", world, world.regions[1])
+    war = await open_war(ctx, first, rival, cause=WarCause.RIVALRY, cause_text="old rivals")
+    await set_aims(ctx, war, first, rival)
+    kinds = list(await session.scalars(select(WarAimRow.kind).where(WarAimRow.war_id == war.id, WarAimRow.side_entity_id == first.id).order_by(WarAimRow.id)))
+    assert kinds[:2] == [WarAimKind.HUMILIATE, WarAimKind.VASSALISE]
+    assert WarAimKind.SEIZE_SETTLEMENT in kinds

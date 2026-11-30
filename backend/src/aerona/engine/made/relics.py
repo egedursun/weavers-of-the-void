@@ -192,6 +192,7 @@ async def salvage(ctx: TickContext) -> int:
     "table.powers",
     "table.prostheses",
     "table.replicator_lines",
+    "table.replicator_presence",
     "table.salvage_sites",
     "table.skills",
     "table.structure_profiles",

@@ -36,6 +36,7 @@ MARKER_PREFIXES = (
     "protected_areas.grove.",
     "chronicle.told.",
     "chronicle.renamed.",
+    "creator.taboos_typed.",
 )
 
 

@@ -9,6 +9,9 @@ S = RuleGroup.ECONOMY
 @dataclass(frozen=True)
 class PublicWorksRules:
     labour_per_stage: int = rule(100, 1, 10000, S, "Treasury paid labour costs for each stage of a public work")
+    begin_chance_pct: int = rule(
+        15, 0, 100, S, "Chance each epoch that a realm with the treasury for a whole work begins one where its towns lack roads, or walls in a war"
+    )
     terracing_erosion: int = rule(15, 0, 100, S, "Erosion finished terraces take from the land of their region")
     terracing_harvest: int = rule(10, 0, 100, S, "Harvest finished terraces open on the slopes of their region (%)")
     irrigation_harvest: int = rule(15, 0, 100, S, "Harvest finished irrigation adds to the land of its region (%)")

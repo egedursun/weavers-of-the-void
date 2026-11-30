@@ -25,7 +25,7 @@ from aerona.db.tables.warfare import WarRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.divine import LawException, LawScope
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.law_grammar import LawCondition, LawExceptionKind, LawOperator, LawTarget
 from aerona.domain.enums.modifier import IncidentRole, ModifierOp, ModifierSource
 from aerona.domain.enums.society import NaturalLaw
@@ -343,6 +343,38 @@ async def adopt(ctx: TickContext, row: NaturalLawProfileRow, worlds: set[int]) -
         )
 
 
+async def spare_chosen(ctx: TickContext, row: NaturalLawProfileRow) -> bool:
+    author = await ctx.session.get(SonRow, row.author_node_id) if row.author_node_id is not None else None
+    if author is None or author.status is SonStatus.DEAD or held(author.id, row.law_entity_id):
+        return False
+    if not ctx.rng(f"law.spare.{row.law_entity_id}.{ctx.epoch}").chance(ctx.rules.natural_laws.spare_pct):
+        return False
+    spared = select(LawExceptionRow.node_id).where(LawExceptionRow.law_entity_id == row.law_entity_id, LawExceptionRow.node_id.is_not(None))
+    faithful = select(BondRow.source_node_id).where(BondRow.target_node_id == author.id, BondRow.kind == BondKind.WORSHIPS, BondRow.state == BondState.ACTIVE)
+    chosen = await ctx.session.scalar(
+        select(EntityRow)
+        .where(
+            EntityRow.mortal_role == MortalRole.CHOSEN,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.id.in_(faithful),
+            EntityRow.id.not_in(spared),
+        )
+        .order_by(EntityRow.importance.desc(), EntityRow.id)
+        .limit(1)
+    )
+    if chosen is None or held(chosen.id):
+        return False
+    ctx.session.add(LawExceptionRow(law_entity_id=row.law_entity_id, kind=LawExceptionKind.PERSON, node_id=chosen.id, locked=[]))
+    await record(
+        ctx,
+        "law.natural_spared",
+        roles={IncidentRole.ACTOR: author.id, IncidentRole.BENEFICIARY: chosen.id, IncidentRole.SUBJECT: row.law_entity_id},
+        son_id=author.id,
+        world_id=row.world_id,
+    )
+    return True
+
+
 async def keep_condition(ctx: TickContext, row: NaturalLawProfileRow, worlds: set[int]) -> None:
     grammar = grammar_of(row)
     if grammar is None or grammar.target not in PRESET_TARGETS or "suspended" in row.locked:
@@ -432,6 +464,7 @@ async def tend_grammar(ctx: TickContext, rows: list[NaturalLawProfileRow]) -> in
             continue
         fill_grammar(row)
         await adopt(ctx, row, reaches[row.law_entity_id])
+        await spare_chosen(ctx, row)
         await keep_condition(ctx, row, reaches[row.law_entity_id])
         live.append(row)
     await contest_grammar(ctx, live, reaches)

@@ -17,7 +17,7 @@ from aerona.domain.models.faith import StratumCriteria
 from aerona.engine.context import TickContext
 from aerona.engine.faith.book import FaithBook
 from aerona.engine.faith.doctrine import liturgy_for, rebirth_path_of
-from aerona.engine.faith.judgement import default_criteria, judge, profile_for, recount
+from aerona.engine.faith.judgement import default_criteria, god_kept_in_life, judge, profile_for, recount
 from aerona.engine.faith.works import bones_of, canonise, hold, keeps_remains, saints
 from aerona.engine.mind.book import values_for
 from aerona.engine.primitives.stats import stat
@@ -95,7 +95,21 @@ async def spirit_profiles(ctx: TickContext) -> int:
             profile = await profile_for(ctx, spirit, mortal)
             profile.alignment = temper(ctx, spirit)
     await ctx.session.flush()
-    return len(spirits)
+    return len(spirits) + await spirit_patrons(ctx)
+
+
+async def spirit_patrons(ctx: TickContext) -> int:
+    unnamed = select(SpiritProfileRow).where(SpiritProfileRow.patron_son_id.is_(None), SpiritProfileRow.origin_mortal_id.is_not(None))
+    named = 0
+    for profile in list(await ctx.session.scalars(unnamed.order_by(SpiritProfileRow.spirit_entity_id))):
+        if held(profile.spirit_entity_id) or "patron_son_id" in profile.locked or profile.origin_mortal_id is None:
+            continue
+        mortal = await ctx.session.get(EntityRow, profile.origin_mortal_id)
+        patron = await god_kept_in_life(ctx.session, mortal) if mortal is not None else None
+        if patron is not None:
+            profile.patron_son_id = patron.id
+            named += 1
+    return named
 
 
 async def strata_criteria(ctx: TickContext) -> int:

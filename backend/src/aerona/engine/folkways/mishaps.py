@@ -43,6 +43,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause
 from aerona.domain.enums.records import StepAction, StepState
 from aerona.domain.enums.society import KnowledgeBranch
+from aerona.domain.models.entity_stats import ItemStats
 from aerona.engine.body.afflictions import afflict
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
@@ -51,6 +52,7 @@ from aerona.engine.folkways.luck import mark_of, read_luck, weighted_signs
 from aerona.engine.folkways.purity import purity_of, sources_of
 from aerona.engine.fortune.everyday import everyday
 from aerona.engine.fortune.profiles import shift_fortune
+from aerona.engine.lore.items import profile_of
 from aerona.engine.lore.rumours import enemies_of
 from aerona.engine.mind.book import values_for
 from aerona.engine.mind.hooks import committed
@@ -60,6 +62,8 @@ from aerona.engine.primitives.folk import present_in, towns_of_people
 from aerona.engine.primitives.knowledge import branch_level
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import put_stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.services.community_relations import change_relation
@@ -380,8 +384,29 @@ async def is_real(ctx: TickContext, item_id: int) -> bool:
     )
 
 
+async def charm_object(ctx: TickContext, bearer_id: int) -> int | None:
+    bearer = await ctx.session.get(EntityRow, bearer_id)
+    if bearer is None or bearer.entity_type is not EntityType.MORTAL or bearer.status is not EntityStatus.CANON:
+        return None
+    item = await create_record(
+        ctx,
+        RecordSpec(
+            name=f"Charm of {bearer.name}",
+            entity_type=EntityType.ITEM,
+            stats=ItemStats(),
+            body=f"{bearer.name} took up a charm after a misfortune.",
+            power=1,
+            world_id=bearer.world_id,
+            location_id=bearer.location_id,
+        ),
+    )
+    await profile_of(ctx, item)
+    await connect(ctx.session, bearer.id, item.id, BondKind.OWNS, ctx.epoch, description="took it up after a misfortune")
+    return item.id
+
+
 async def make_charm(ctx: TickContext, bearer_id: int, power: CharmPower) -> CharmRow | None:
-    item_id = await charmable(ctx, bearer_id)
+    item_id = await charmable(ctx, bearer_id) or await charm_object(ctx, bearer_id)
     if item_id is None or held(item_id):
         return None
     row = CharmRow(item_entity_id=item_id, power=power, real=await is_real(ctx, item_id), strength=ctx.rules.mishaps.charm_strength, locked=[])

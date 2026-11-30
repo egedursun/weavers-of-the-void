@@ -153,7 +153,7 @@ async def keep_one(ctx: TickContext, being: EntityRow, row: AugmentRow, count: i
         await ctx.session.delete(row)
 
 
-@reads("table.augment_effects", "table.augments", "table.cult_doctrines", "table.entities", "table.mortal_profiles")
+@reads("cult.zeal", "table.augment_effects", "table.augments", "table.cult_doctrines", "table.entities", "table.mortal_profiles", "table.nodes")
 @writes("table.augments", "table.mortal_profiles")
 async def keep_augments(ctx: TickContext) -> None:
     rows = list(await ctx.session.scalars(select(AugmentRow).order_by(AugmentRow.bearer_node_id, AugmentRow.id)))
@@ -188,9 +188,10 @@ async def make_known(ctx: TickContext, being: EntityRow) -> AugmentMake | None:
     place = being.location_id
     if await powered(ctx, being):
         return AugmentMake.POWER_BOUND
-    if await knows(ctx.session, being.id, KnowledgeBranch.MAGIC):
+    makers = [item for item in (being.id, place) if item is not None]
+    if [holder for holder in makers if await knows(ctx.session, holder, KnowledgeBranch.MAGIC)]:
         return AugmentMake.RITE_BOUND
-    if await knows(ctx.session, being.id, KnowledgeBranch.BIOMANCY):
+    if [holder for holder in makers if await knows(ctx.session, holder, KnowledgeBranch.BIOMANCY)]:
         return AugmentMake.GROWN
     if place is not None and Technique.COMPUTATION in await techniques_of(ctx.session, place):
         return AugmentMake.MADE

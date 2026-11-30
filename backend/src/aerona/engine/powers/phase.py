@@ -14,7 +14,6 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.powers import GiftedAttitudeRow, PowerRow, PowerSpanRow, PowerTriggerRow, SourceDensityRow
 from aerona.db.tables.warfare import CaptiveRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.arcana import SpellForm, SpellTechnique
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.culture import RiteEffectKind
@@ -36,6 +35,7 @@ from aerona.engine.powers.devices import devices_of
 from aerona.engine.powers.kinds import triggered
 from aerona.engine.powers.sources import keep_density, keep_knowledge
 from aerona.engine.powers.use import Outcome, use
+from aerona.engine.powers.ways import grammar_of, keep_ways, take_bounds
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
@@ -290,11 +290,12 @@ async def exposed(ctx: TickContext) -> int:
         rng = ctx.rng(f"power.exposure.{mortal.id}.{ctx.epoch}")
         if not rng.chance(table.exposure_chance):
             continue
+        techniques, forms = await grammar_of(ctx, mortal.world_id)
         ctx.session.add(
             PowerRow(
                 holder_node_id=mortal.id,
-                technique=rng.pick(list(SpellTechnique)),
-                form=rng.pick(list(SpellForm)),
+                technique=rng.pick(techniques),
+                form=rng.pick(forms),
                 strength=1 + rng.die(3),
                 control=rng.die(40),
                 origin=PowerOrigin.EXPOSURE,
@@ -383,6 +384,8 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.bonds",
     "table.captives",
     "table.creator",
+    "table.cult_doctrines",
+    "table.cult_tenets",
     "table.dimensions",
     "table.entities",
     "table.entity_traits",
@@ -393,9 +396,14 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.galaxy_clusters",
     "table.genomes",
     "table.hidden_truths",
+    "table.law_jurisdictions",
+    "table.law_profiles",
     "table.ley_lines",
     "table.magic_sites",
+    "table.magic_system_grammar",
     "table.magic_system_links",
+    "table.magic_system_restrictions",
+    "table.magic_system_sources",
     "table.magic_systems",
     "table.memories",
     "table.mind_profiles",
@@ -404,6 +412,8 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.nodes",
     "table.offices",
     "table.phenomenon_footprints",
+    "table.polity_members",
+    "table.polity_profiles",
     "table.power_restrictions",
     "table.power_source_costs",
     "table.power_source_hazards",
@@ -418,6 +428,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.sons",
     "table.source_density",
     "table.source_laws",
+    "table.source_stances",
     "table.source_tides",
     "table.stars",
     "table.state_changes",
@@ -428,11 +439,13 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.chronicle",
     "table.chronicle_entities",
     "table.entities",
+    "table.forced_weather",
     "table.foresights",
     "table.hidden_truths",
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.magic_system_grammar",
     "table.magic_system_sources",
     "table.magic_systems",
     "table.mind_profiles",
@@ -447,6 +460,8 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.power_triggers",
     "table.powers",
     "table.source_density",
+    "table.source_laws",
+    "table.source_stances",
     "table.truth_keepers",
 )
 async def keep_powers(ctx: TickContext) -> None:
@@ -454,6 +469,8 @@ async def keep_powers(ctx: TickContext) -> None:
     ctx.count("power_kinds_kept", await keep_power_kinds(ctx))
     ctx.count("source_lands_kept", await keep_density(ctx))
     ctx.count("source_knowledge_changed", await keep_knowledge(ctx))
+    for key, value in (await keep_ways(ctx)).items():
+        ctx.count(key, value)
     ctx.count("power_spans_ended", await end_spans(ctx))
     for power in list(await ctx.session.scalars(select(PowerRow).where(PowerRow.state != PowerState.LOST).order_by(PowerRow.id))):
         holder = await ctx.session.get(EntityRow, power.holder_node_id)
@@ -461,7 +478,10 @@ async def keep_powers(ctx: TickContext) -> None:
             continue
         await bind(ctx, power, holder)
         await recover(ctx, power)
+        was = power.state
         await awaken(ctx, power, holder)
+        if was is PowerState.LATENT and power.state is PowerState.EMERGING:
+            ctx.count("power_bounds_taken", await take_bounds(ctx, power))
         await train(ctx, power)
         await fade(ctx, power, holder)
         if power.state not in QUIET:

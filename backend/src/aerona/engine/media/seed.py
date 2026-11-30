@@ -5,19 +5,25 @@ from aerona.core.grammar import spoken
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow, LanguageProfileRow
 from aerona.db.tables.media import MediaOutletRow, RecordMediumRow
+from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.media import RecordForm
+from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.book import realm_of
 from aerona.engine.lore.printing import printed
+from aerona.engine.primitives.knowledge import KnowledgeMap
+from aerona.engine.recording.record import record
 
 SIGNAL_REACH = 60
 PRINT_REACH = 30
 SENSED_REACH = 15
+WRITTEN_REACH = 20
 
 
 async def medium_for(ctx: TickContext, holder_id: int, form: RecordForm, reach: int) -> RecordMediumRow:
@@ -92,7 +98,59 @@ async def seed_sensed_records(ctx: TickContext) -> int:
     return made
 
 
+async def seed_written(ctx: TickContext, knowledge: KnowledgeMap) -> int:
+    holders = set(await ctx.session.scalars(select(RecordMediumRow.holder_node_id).where(RecordMediumRow.form == RecordForm.WRITTEN)))
+    made = 0
+    for folk in list(
+        await ctx.session.scalars(
+            select(EntityRow).where(EntityRow.entity_type == EntityType.PEOPLE, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+        )
+    ):
+        if folk.id in holders or held(folk.id) or not knowledge.knows(folk.id, KnowledgeBranch.WRITING):
+            continue
+        ctx.session.add(RecordMediumRow(holder_node_id=folk.id, name="written word", form=RecordForm.WRITTEN, reach=WRITTEN_REACH, locked=[]))
+        made += 1
+    return made
+
+
+async def seed_notices(ctx: TickContext, knowledge: KnowledgeMap) -> int:
+    seated = set(await ctx.session.scalars(select(MediaOutletRow.seat_entity_id)))
+    made = 0
+    for profile in list(
+        await ctx.session.scalars(select(PolityProfileRow).where(PolityProfileRow.capital_entity_id.is_not(None)).order_by(PolityProfileRow.polity_entity_id))
+    ):
+        seat_id = profile.capital_entity_id
+        realm = await ctx.session.get(EntityRow, profile.polity_entity_id)
+        seat = await ctx.session.get(EntityRow, seat_id) if seat_id is not None else None
+        if realm is None or seat is None or realm.status is not EntityStatus.CANON or seat.status is not EntityStatus.CANON:
+            continue
+        if seat.id in seated or held(realm.id) or held(seat.id):
+            continue
+        writers = [holder for holder in (seat.id, profile.core_entity_id) if holder is not None]
+        if not any(knowledge.knows(holder, KnowledgeBranch.WRITING) for holder in writers):
+            continue
+        medium = await medium_for(ctx, realm.id, RecordForm.WRITTEN, WRITTEN_REACH)
+        outlet = MediaOutletRow(
+            owner_node_id=realm.id,
+            seat_entity_id=seat.id,
+            medium_id=medium.id,
+            name=f"the notices of {realm.name}",
+            reach=WRITTEN_REACH,
+            founded_epoch=ctx.epoch,
+            locked=[],
+        )
+        ctx.session.add(outlet)
+        seated.add(seat.id)
+        await record(
+            ctx, "media.outlet_founded", roles={IncidentRole.ACTOR: realm.id, IncidentRole.PLACE: seat.id}, facts={"outlet": outlet.name}, place=seat.id
+        )
+        made += 1
+    return made
+
+
 async def seed_media(ctx: TickContext) -> int:
-    made = await seed_towers(ctx) + await seed_presses(ctx) + await seed_sensed_records(ctx)
+    knowledge = await KnowledgeMap.load(ctx.session)
+    made = await seed_towers(ctx) + await seed_presses(ctx) + await seed_sensed_records(ctx) + await seed_written(ctx, knowledge)
+    made += await seed_notices(ctx, knowledge)
     await ctx.session.flush()
     return made

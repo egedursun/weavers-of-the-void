@@ -34,6 +34,7 @@ from aerona.engine.economy.refining import RefiningTally, refine_community
 from aerona.engine.economy.stocks import sync_aggregates
 from aerona.engine.economy.survey import depth_backfill, economy_backfill, profile_resources, seed_communities
 from aerona.engine.economy.w52_goods import seed_new_goods
+from aerona.engine.economy.workshop_designs import devise_designs
 from aerona.engine.environment.book import active_sky
 from aerona.engine.industry.fuels import lay_coal_seams
 from aerona.engine.interconnect.annotations import reads, writes
@@ -79,6 +80,7 @@ CORRUPT_FROM = PERCENT // 2
     "table.incident_participants",
     "table.incidents",
     "table.irregular_seasons",
+    "table.item_profiles",
     "table.node_births",
     "table.nodes",
     "table.place_environment",
@@ -128,6 +130,7 @@ async def refining(ctx: TickContext) -> None:
         await refine_community(ctx, book, community, tally)
         await sync_aggregates(ctx.session, ctx.rules, community)
     ctx.count("batches", tally.batches)
+    ctx.count("designs_drawn", await devise_designs(ctx))
     ctx.count("workshops_built", tally.built)
     ctx.count("ships_launched", tally.ships)
     for commodity, count in sorted(tally.bottlenecks.items()):
@@ -464,9 +467,11 @@ async def _slain_beasts(ctx: TickContext) -> int:
     "table.herds",
     "table.holder_levels",
     "table.holder_techniques",
+    "table.incidents",
     "table.irregular_seasons",
     "table.living_lines",
     "table.name_registry",
+    "table.node_births",
     "table.nodes",
     "table.place_environment",
     "table.plague_responses",
@@ -483,6 +488,7 @@ async def _slain_beasts(ctx: TickContext) -> int:
     "table.species_products",
     "table.species_profiles",
     "table.stars",
+    "table.state_changes",
     "table.treaty_parties",
     "table.workshop_designs",
     "table.workshops",
@@ -500,9 +506,11 @@ async def _slain_beasts(ctx: TickContext) -> int:
     "table.community_stocks",
     "table.entities",
     "table.goods_flows",
+    "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
     "table.name_registry",
+    "table.node_births",
     "table.resource_profiles",
     "table.world_materials",
 )

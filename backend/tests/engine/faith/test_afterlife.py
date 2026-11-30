@@ -3,12 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.body import InjuryRow
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import LegendProfileRow
 from aerona.db.tables.faith import AfterlifeStratumRow, PossessionRow, SpiritProfileRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow
 from aerona.domain.enums.body import ConditionKind, DamageType, HarmCause, InjuryKind, InjuryState
-from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import LegendArchetype
 from aerona.domain.enums.demography import FuneralCustom
 from aerona.domain.enums.domain import Domain
@@ -312,3 +313,23 @@ async def test_a_spirit_of_a_universe_born_current_gets_its_profile(session: Asy
     await backfill_faith(tick(session, rules), await FaithBook.load(session))
     profile = await session.get(SpiritProfileRow, wisp.id)
     assert profile is not None and profile.alignment is SpiritAlignment.VENGEFUL
+
+
+async def test_a_spirit_answers_to_the_god_its_mortal_kept_in_life_though_death_ended_the_bond(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
+    god = await make_son(session, "Vorun", world.world.id)
+    dead = await mortal(session, world, world.region, "Kept Faith", dead=True)
+    await bond(session, dead.id, god.id, BondKind.WORSHIPS)
+    worship = await session.scalar(select(BondRow).where(BondRow.source_node_id == dead.id, BondRow.kind == BondKind.WORSHIPS))
+    assert worship is not None
+    worship.state = BondState.PAST
+    shade = await spirit(session, world, world.region, "Kept Shade")
+    await bond(session, shade.id, dead.id, BondKind.DESCENDS_FROM)
+    earlier = await mortal(session, world, world.region, "Older Faith", dead=True)
+    await bond(session, earlier.id, god.id, BondKind.WORSHIPS)
+    old = await spirit(session, world, world.region, "Older Shade")
+    session.add(SpiritProfileRow(spirit_entity_id=old.id, origin_mortal_id=earlier.id, imprint={}, traits=[], deeds={}, locked=[]))
+    await session.flush()
+    await backfill_faith(tick(session, rules), await FaithBook.load(session))
+    for spirit_id in (shade.id, old.id):
+        profile = await session.get(SpiritProfileRow, spirit_id)
+        assert profile is not None and profile.patron_son_id == god.id

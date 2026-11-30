@@ -104,7 +104,7 @@ MIND_SEAT = total(
         ),
         MindSeat.BODIES: Defined(
             "Across many bodies",
-            checked_by=("engine.powers.phase.gestalts",),
+            checked_by=("engine.minds.phase.seat_hives", "engine.powers.phase.gestalts"),
             used_by=(
                 "catalog.cosmography.BEING_MODEL",
                 "catalog.cosmography.EMBODIED",

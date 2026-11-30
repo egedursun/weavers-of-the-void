@@ -25,6 +25,7 @@ from aerona.engine.primitives.records import retire_in
     "table.community_stocks",
     "table.entities",
     "table.herds",
+    "table.node_births",
     "table.nodes",
     "table.skills",
     "table.sons",
@@ -34,6 +35,7 @@ from aerona.engine.primitives.records import retire_in
     "table.species_ranges",
     "table.species_use_kinds",
     "table.species_uses",
+    "table.state_changes",
     "table.tradition_profiles",
     "table.world_maps",
 )
@@ -41,10 +43,16 @@ from aerona.engine.primitives.records import retire_in
     "table.applied_fixups",
     "table.bonds",
     "table.chronicle",
+    "table.chronicle_entities",
     "table.community_stocks",
     "table.entities",
     "table.entity_traits",
+    "table.goods_flows",
     "table.herds",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.node_births",
     "table.species_products",
     "table.species_profiles",
     "table.species_uses",
@@ -165,7 +173,10 @@ async def beast_cycles(ctx: TickContext) -> None:
     "settlement.population",
     "table.applied_fixups",
     "table.crop_pests",
+    "table.entities",
     "table.entity_traits",
+    "table.holder_levels",
+    "table.node_births",
     "table.nodes",
     "table.outbreaks",
     "table.plant_profiles",
@@ -180,7 +191,18 @@ async def beast_cycles(ctx: TickContext) -> None:
     "table.world_seasons",
     "table.worlds",
 )
-@writes("table.applied_fixups", "table.plant_profiles", "table.region_crops", "table.world_biochemistries")
+@writes(
+    "table.applied_fixups",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.crop_pests",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.plant_profiles",
+    "table.region_crops",
+    "table.world_biochemistries",
+)
 async def flora_cycles(ctx: TickContext) -> None:
     ctx.count("world_life", await seed_world_life(ctx.session))
     for key, value in (await flora_backfill(ctx)).items():
@@ -200,7 +222,42 @@ async def flora_cycles(ctx: TickContext) -> None:
 HUSBANDRY_PHASES = (Phase("husbandry", husbandry_cycles), Phase("flora_cycles", flora_cycles))
 
 
-@reads("table.bonds", "table.entities", "table.herds", "table.nodes")
+@reads(
+    "beast.cunning",
+    "beast.danger",
+    "beast.hp",
+    "species.agility",
+    "species.hp",
+    "species.intelligence",
+    "species.strength",
+    "table.beast_profiles",
+    "table.bonds",
+    "table.deep_passages",
+    "table.entities",
+    "table.entity_traits",
+    "table.herds",
+    "table.lineage_marks",
+    "table.mind_facets",
+    "table.name_registry",
+    "table.node_births",
+    "table.nodes",
+    "table.species_uses",
+    "table.state_changes",
+    "table.thoughts",
+)
+@writes(
+    "table.beast_profiles",
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
+    "table.name_registry",
+    "table.node_births",
+    "table.thoughts",
+)
 async def pet_cycles(ctx: TickContext) -> None:
     ctx.count("pets_taken", await adopt_pets(ctx))
     tally = await tend_pets(ctx)

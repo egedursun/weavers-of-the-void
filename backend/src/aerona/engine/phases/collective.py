@@ -484,6 +484,8 @@ async def generations(ctx: TickContext) -> None:
 
 
 @reads(
+    "settlement.population",
+    "table.bonds",
     "table.community_cohorts",
     "table.demographic_transitions",
     "table.diasporas",

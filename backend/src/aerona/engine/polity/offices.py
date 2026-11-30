@@ -445,6 +445,9 @@ async def favoured_heir(ctx: TickContext, ruler_id: int, line: list[EntityRow]) 
 async def name_heir(ctx: TickContext, realm: Realm, line: list[EntityRow]) -> EntityRow | None:
     if realm.ruler_id is None or "heir" in realm.profile.locked:
         return None
+    if not line:
+        adopted = await court_choice(ctx, realm, besides=realm.ruler_id)
+        line = [adopted] if adopted is not None else []
     heir = await favoured_heir(ctx, realm.ruler_id, line)
     await ctx.session.execute(delete(DesignatedHeirRow).where(DesignatedHeirRow.ruler_entity_id == realm.ruler_id))
     designate = next((row for row in realm.offices if row.kind is OfficeKind.HEIR_DESIGNATE), None)
@@ -838,7 +841,7 @@ async def usurper_for(ctx: TickContext, realm: Realm) -> tuple[EntityRow | None,
     return holder, CoupCause.MARSHAL
 
 
-async def court_choice(ctx: TickContext, realm: Realm) -> EntityRow | None:
+async def court_choice(ctx: TickContext, realm: Realm, *, besides: int | None = None) -> EntityRow | None:
     rulers = set(
         await ctx.session.scalars(
             select(OfficeRow.holder_entity_id).where(
@@ -846,7 +849,7 @@ async def court_choice(ctx: TickContext, realm: Realm) -> EntityRow | None:
             )
         )
     )
-    people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal) and mortal.id not in rulers]
+    people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal) and mortal.id not in rulers and mortal.id != besides]
     if not people:
         return None
     scores = {mortal.id: await skill_score(ctx, mortal, OfficeKind.REGENT) for mortal in people}

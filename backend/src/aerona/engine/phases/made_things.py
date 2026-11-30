@@ -158,6 +158,8 @@ async def afflict(ctx: TickContext, realms: RealmBook, item: EntityRow) -> str |
     "table.afflictions",
     "table.applied_fixups",
     "table.assistive_aids",
+    "table.augment_effects",
+    "table.augments",
     "table.bodies",
     "table.body_customs",
     "table.bonds",
@@ -328,6 +330,7 @@ async def item_cycles(ctx: TickContext) -> None:
 )
 async def artwork_cycles(ctx: TickContext) -> None:
     ctx.count("artworks_typed", await typed_backfill.backfill_artworks(ctx))
+    ctx.count("artworks_made_by_their_makers", await art.make_own_works(ctx))
     for work in await art.living_artworks(ctx):
         for key, value in (await art.art_year(ctx, work)).items():
             ctx.count(f"art_{key}", value)

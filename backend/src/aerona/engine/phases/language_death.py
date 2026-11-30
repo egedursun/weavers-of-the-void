@@ -1,10 +1,11 @@
 from sqlalchemy import select
 
+from aerona.constants.units import PERCENT
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import LanguageStandingRow, SpeakerCohortRow
 from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.tongues import DivineTongueRow
+from aerona.db.tables.tongues import DecipherWorkRow, DivineTongueRow
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import SpeakerKind
@@ -58,8 +59,18 @@ async def liturgical(ctx: TickContext, language_id: int) -> bool:
     return used is not None
 
 
+async def unread(ctx: TickContext, language_id: int) -> bool:
+    if await has_flag(ctx.session, language_id, EntityFlag.DECIPHERABLE) or await liturgical(ctx, language_id):
+        return False
+    read = await ctx.session.scalar(
+        select(DecipherWorkRow.language_entity_id).where(DecipherWorkRow.language_entity_id == language_id, DecipherWorkRow.progress >= PERCENT)
+    )
+    return read is None
+
+
 @reads(
     "table.bonds",
+    "table.decipher_works",
     "table.divine_tongues",
     "table.entities",
     "table.entity_flags",
@@ -78,6 +89,9 @@ async def language_death(ctx: TickContext) -> None:
             continue
         dead = await has_flag(ctx.session, language.id, EntityFlag.DEAD_LANGUAGE)
         written = await has_script(ctx.session, language.id)
+        if dead and written and await unread(ctx, language.id):
+            await add_flag(ctx.session, language.id, EntityFlag.DECIPHERABLE, ctx.epoch)
+            await record_incident(ctx, "languages.script_readable", roles={IncidentRole.SUBJECT: language.id})
         assessment = assess_vitality(ctx.epoch - language.birth_epoch, await living_speakers(ctx, language.id), dead, written, rules)
         if assessment is None:
             continue

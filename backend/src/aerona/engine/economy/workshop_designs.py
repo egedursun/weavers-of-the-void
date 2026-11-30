@@ -1,15 +1,25 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
+from aerona.catalog.production import CHAIN_STEPS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
+from aerona.core.grammar import spoken
 from aerona.db.tables.economy import WorkshopDesignRow, WorkshopRow
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.mind import SkillRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.economy import WorkshopKind
+from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.recording.record import record
 
+DESIGN_SKILLS = {step.workshop: step.skill for step in reversed(CHAIN_STEPS) if step.workshop is not None}
 DESIGN_FIELDS = ("output_pct", "capacity_pct", "store_pct", "quality_bonus")
 SCALE_MAX = 500
 
@@ -113,3 +123,47 @@ async def assign_design(ctx: TickContext, workshop: WorkshopRow, design_id: int)
     if row.base_kind is not workshop.kind:
         raise ValidationFailedError("A design is built on the workshop kind it was drawn for.")
     workshop.design_id = row.id
+
+
+async def devise_designs(ctx: TickContext) -> int:
+    table = ctx.rules.refining
+    drawn = 0
+    for workshop in list(await ctx.session.scalars(select(WorkshopRow).where(WorkshopRow.design_id.is_(None)).order_by(WorkshopRow.id))):
+        skill = DESIGN_SKILLS.get(workshop.kind)
+        community = await ctx.session.get(EntityRow, workshop.community_entity_id)
+        if (
+            skill is None
+            or workshop.held
+            or community is None
+            or community.world_id is None
+            or community.status is not EntityStatus.CANON
+            or held(community.id)
+        ):
+            continue
+        here = await present_among(ctx.session, [community.id])
+        master = await ctx.session.scalar(
+            select(EntityRow)
+            .join(SkillRow, SkillRow.holder_node_id == EntityRow.id)
+            .where(here, EntityRow.status == EntityStatus.CANON, SkillRow.skill == skill, SkillRow.level >= table.design_skill)
+            .order_by(SkillRow.level.desc(), EntityRow.id)
+            .limit(1)
+        )
+        if master is None or held(master.id) or not ctx.rng(f"workshop.design.{workshop.id}.{ctx.epoch}").chance(table.design_pct):
+            continue
+        row = WorkshopDesignRow(
+            world_id=community.world_id,
+            base_kind=workshop.kind,
+            name=f"the {spoken(workshop.kind)} of {master.name}",
+            description=None,
+            created_epoch=ctx.epoch,
+            output_pct=PERCENT + table.design_gain,
+            capacity_pct=PERCENT,
+            store_pct=PERCENT,
+            quality_bonus=table.design_quality,
+        )
+        ctx.session.add(row)
+        await ctx.session.flush()
+        workshop.design_id = row.id
+        drawn += 1
+        await record(ctx, "workshop.designed", roles={IncidentRole.MAKER: master.id, IncidentRole.PLACE: community.id}, facts={"workshop": workshop.kind})
+    return drawn

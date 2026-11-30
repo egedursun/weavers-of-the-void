@@ -63,7 +63,7 @@ class BiasRules:
 
 @dataclass(frozen=True)
 class PurityRules(Spanned):
-    culture_from: int = rule(30, -100, 100, R, "Purity a culture must value before it keeps rules of pure and impure")
+    culture_from: int = rule(15, -100, 100, R, "Purity a culture must value before it keeps rules of pure and impure")
     castes_from: int = rule(40, -100, 100, R, "Hierarchy a culture that keeps purity must value before it ranks its folk in hereditary castes")
     sources_per_culture: int = rule(4, 1, 13, R, "Sources of impurity a culture that keeps purity holds when first read")
     methods_per_culture: int = rule(2, 1, 8, R, "Ways of purification a culture that keeps purity holds when first read")

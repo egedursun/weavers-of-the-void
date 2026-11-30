@@ -20,6 +20,7 @@ from aerona.db.tables.ages import (
 from aerona.db.tables.agrarian import FamineLoreRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import AccountRow
+from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.cycles import LongPlanRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
@@ -27,7 +28,7 @@ from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.physics import ImpactEventRow
-from aerona.db.tables.polity import HouseProfileRow
+from aerona.db.tables.polity import HouseProfileRow, PolityProfileRow, PolityTerritoryRow
 from aerona.db.tables.sacred import ForesightRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.domain.enums.ages import AgeCycle, ArcOutcome, ArcRole, ArcStage, ArcTemplate, FormationZone, PayoffKind, SeasonCause, SeasonSpell, SetupKind
@@ -39,9 +40,10 @@ from aerona.domain.enums.economy import GoodsFlow
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.sacred import ForesightSource, ForesightStatus
-from aerona.domain.enums.society import Commodity, NaturalLaw, SocialClass
-from aerona.domain.models.entity_stats import HouseStats, KnowledgeStats, LegendStats, PeopleStats
+from aerona.domain.enums.society import Commodity, KnowledgeBranch, NaturalLaw, SocialClass
+from aerona.domain.models.entity_stats import HouseStats, KnowledgeStats, LegendStats, PeopleStats, PolityStats
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.formation import FormationTally, form_worlds
 from aerona.engine.cosmos.orbits import infer
@@ -60,7 +62,7 @@ from aerona.prompts import PromptId
 from aerona.prompts.catalog import render
 from aerona.prompts.contexts.narrative import VoicesContext
 from aerona.services.integrity.ages_links import mend_ages_links
-from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, mortal, natural_law, settlement, tell_history, tuned_rules
+from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, mortal, natural_law, settlement, surveyed, tell_history, tuned_rules
 
 
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
@@ -190,6 +192,40 @@ async def test_a_plan_remakes_the_land_against_its_climate_and_its_folk(session:
     await session.flush()
     await keep_transformations(ctx, tally)
     assert plan.progress == 4 and work.sabotage == 1 and tally.sabotaged == 1
+
+
+async def test_a_farming_realm_holding_worn_land_sets_out_to_remake_it_once(session: AsyncSession, world: CoreWorld) -> None:
+    await surveyed(session, world)
+    town = await settlement(session, "Furrowby", world, world.regions[0])
+    realm = await entity(session, "Crown of Furrowby", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add_all(
+        [
+            PolityProfileRow(
+                polity_entity_id=realm.id,
+                government=next(iter(GovernmentKind)),
+                decision_rule=next(iter(DecisionRule)),
+                capital_entity_id=town.id,
+                legitimacy=50,
+                stability=50,
+                emblem={},
+                legitimacy_parts={},
+                locked=[],
+            ),
+            PolityTerritoryRow(polity_entity_id=realm.id, region_entity_id=world.regions[0].id, control=100, locked=[]),
+            HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.AGRICULTURE, level=1, locked=[]),
+        ]
+    )
+    land = await session.get(RegionEnvironmentRow, world.regions[0].id)
+    assert land is not None
+    land.soil_fertility = 20
+    await session.flush()
+    ctx = await at(session, 3, eco_transformations={"begin_pct": 100, "sabotage_chance": 0})
+    tally = EcologyTally()
+    await keep_transformations(ctx, tally)
+    await keep_transformations(ctx, tally)
+    plans = list(await session.scalars(select(LongPlanRow).where(LongPlanRow.kind == LongPlanKind.ECOLOGICAL_TRANSFORMATION)))
+    assert [(plan.holder_node_id, plan.target_node_id) for plan in plans] == [(realm.id, world.regions[0].id)] and tally.planned == 1
+    assert await session.get(EcoTransformationRow, plans[0].id) is not None
 
 
 async def test_a_turning_age_carries_tales_loses_arts_and_echoes_a_great_life_into_a_newborn(session: AsyncSession, world: CoreWorld) -> None:

@@ -513,7 +513,7 @@ async def pass_on(ctx: TickContext, circuit: CircuitRow, here: int, there: int) 
     )
 
 
-CIRCUIT_KINDS = (EntityType.SETTLEMENT, EntityType.PEOPLE)
+CIRCUIT_KINDS = (EntityType.SETTLEMENT, EntityType.PEOPLE, EntityType.POLITY, EntityType.FACTION, EntityType.CULT)
 
 
 async def gift_partners(ctx: TickContext) -> dict[int, set[int]]:
@@ -527,40 +527,55 @@ async def gift_partners(ctx: TickContext) -> dict[int, set[int]]:
     return partners
 
 
+def rings(partners: dict[int, set[int]], longest: int) -> list[list[int]]:
+    found: list[list[int]] = []
+
+    def walk(path: list[int]) -> None:
+        for step in sorted(partners.get(path[-1], set())):
+            if step == path[0] and len(path) >= 3 and path[1] < path[-1]:
+                found.append(list(path))
+            elif step > path[0] and step not in path and len(path) < longest:
+                walk([*path, step])
+
+    for first in sorted(partners):
+        walk([first])
+    return sorted(found, key=lambda ring: (len(ring), ring))
+
+
 async def found_circuits(ctx: TickContext, tally: GiftTally) -> None:
     partners = await gift_partners(ctx)
     covered = [set(stops) for stops in await ctx.session.scalars(select(CircuitRow.stops).order_by(CircuitRow.id))]
     begun: set[int] = set()
-    for first in sorted(partners):
-        for second, third in sorted((b, c) for b in partners[first] for c in partners[first] if first < b < c and c in partners.get(b, set())):
-            ring = {first, second, third}
-            if ring & begun or any(ring <= stops for stops in covered) or any(held(stop) for stop in ring):
-                continue
-            if not ctx.rng(f"circuit.found.{first}.{second}.{third}.{ctx.epoch}").chance(ctx.rules.ceremonial_circuits.found_pct):
-                continue
-            opener = await ctx.session.get(EntityRow, first)
-            if opener is None:
-                continue
-            circuit = CircuitRow(
-                name=f"the circuit of {opener.name}",
-                item_entity_id=None,
-                stops=[first, second, third],
-                position=0,
-                passes=0,
-                started_epoch=ctx.epoch,
-                locked=[],
-            )
-            ctx.session.add(circuit)
-            await ctx.session.flush()
-            covered.append(ring)
-            begun |= ring
-            tally.circuits += 1
-            await record(
-                ctx,
-                "circuits.founded",
-                roles={IncidentRole.GIVER: first, IncidentRole.MEMBER: [second, third]},
-                facts={"circuit": circuit.name, "stops": len(ring)},
-            )
+    for stops in rings(partners, ctx.rules.ceremonial_circuits.max_stops):
+        ring = set(stops)
+        first, *others = stops
+        if ring & begun or any(ring <= covered_stops for covered_stops in covered) or any(held(stop) for stop in ring):
+            continue
+        if not ctx.rng(f"circuit.found.{'.'.join(map(str, stops))}.{ctx.epoch}").chance(ctx.rules.ceremonial_circuits.found_pct):
+            continue
+        opener = await ctx.session.get(EntityRow, first)
+        if opener is None:
+            continue
+        circuit = CircuitRow(
+            name=f"the circuit of {opener.name}",
+            item_entity_id=None,
+            stops=stops,
+            position=0,
+            passes=0,
+            started_epoch=ctx.epoch,
+            locked=[],
+        )
+        ctx.session.add(circuit)
+        await ctx.session.flush()
+        covered.append(ring)
+        begun |= ring
+        tally.circuits += 1
+        await record(
+            ctx,
+            "circuits.founded",
+            roles={IncidentRole.GIVER: first, IncidentRole.MEMBER: others},
+            facts={"circuit": circuit.name, "stops": len(ring)},
+        )
 
 
 async def keep_circuits(ctx: TickContext, tally: GiftTally) -> None:

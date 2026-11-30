@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.goods_traits import materials_with
 from aerona.catalog.mind import CRAFT_SKILLS, SKILLS
+from aerona.catalog.thoughts import MOOD_ORDER
+from aerona.constants.units import PERCENT
 from aerona.core.dispatch import Handlers
 from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.entities import EntityRow
@@ -12,6 +14,7 @@ from aerona.db.tables.mind import InspirationRow, SkillRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.body import ConditionKind, HarmCause
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import ItemClass
 from aerona.domain.enums.economy import GoodsFlow
 from aerona.domain.enums.entity import EntityType, MortalRole
@@ -32,6 +35,7 @@ from aerona.engine.mind.preferences import favourite
 from aerona.engine.mind.thoughts import think
 from aerona.engine.mortal.standing import shift_standing
 from aerona.engine.primitives.naming import seed_of
+from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
@@ -145,7 +149,7 @@ async def make_masterwork(ctx: TickContext, mortal: EntityRow, row: InspirationR
         RecordSpec(
             entity_type=EntityType.ITEM,
             name=f"The {row.material.replace('_', ' ').title()} Work of {mortal.name}",
-            body=f"Made by {mortal.name} in a fever of inspiration.",
+            body=f"Made by {mortal.name} while inspired.",
             stats=ItemStats(might=ctx.rules.aspirations.masterwork_quality),
             power=ITEM_POWER,
             location_id=community.id,
@@ -155,6 +159,7 @@ async def make_masterwork(ctx: TickContext, mortal: EntityRow, row: InspirationR
     profile = await profile_of(ctx, item, ItemClass.JEWEL)
     profile.quality = ctx.rules.aspirations.masterwork_quality
     profile.maker_entity_id = mortal.id
+    await connect(ctx.session, mortal.id, item.id, BondKind.OWNS, ctx.epoch, description="made it while inspired")
     row.result_node_id = item.id
     row.state = InspirationState.FULFILLED
     await think(ctx.session, ctx.rules, mortal.id, ThoughtKind.MADE_MASTERWORK, ctx.epoch, subject_id=item.id)
@@ -164,11 +169,14 @@ async def make_masterwork(ctx: TickContext, mortal: EntityRow, row: InspirationR
     return True
 
 
+def inspiration_chance(ctx: TickContext, mood: MoodState) -> float:
+    table = ctx.rules.aspirations
+    return table.inspiration_pct * (table.inspiration_fall_pct / PERCENT) ** MOOD_ORDER.index(mood)
+
+
 async def kindle(ctx: TickContext, mortal: EntityRow) -> str | None:
     profile = await ctx.session.get(MortalProfileRow, mortal.id)
-    if profile is None or profile.mood is not MoodState.ELATED:
-        return None
-    if not ctx.rng(seed_of("inspiration", mortal.id, ctx.epoch)).chance(ctx.rules.aspirations.inspiration_pct):
+    if profile is None or not ctx.rng(seed_of("inspiration", mortal.id, ctx.epoch)).chance(inspiration_chance(ctx, profile.mood)):
         return None
     kind = await kind_for(ctx, mortal)
     if kind is None:

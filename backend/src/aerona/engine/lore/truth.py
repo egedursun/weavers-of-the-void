@@ -1,12 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.theories import DOMAINS
+from aerona.catalog.theories import DOMAINS, RECORDED_ANOMALIES
 from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memo_of, table_names
 from aerona.db.tables.discovery import TheoryAdherentRow, TheoryProfileRow
-from aerona.domain.enums.discovery import TheoryDomain
+from aerona.domain.enums.discovery import AnomalyKind, TheoryDomain
 from aerona.domain.enums.society import KnowledgeBranch
+from aerona.rules.model import keyed
 from aerona.rules.registry import Rules
 
 BRANCH_DOMAINS: dict[KnowledgeBranch, tuple[TheoryDomain, ...]] = {
@@ -15,6 +16,11 @@ BRANCH_DOMAINS: dict[KnowledgeBranch, tuple[TheoryDomain, ...]] = {
 CONTRARY = frozenset({TheoryDomain.MEDICINE})
 ORTHODOXY = "orthodoxy"
 THEORY_TABLES = table_names((TheoryProfileRow, TheoryAdherentRow))
+
+
+def anomaly_weight_of(rules: Rules, kind: AnomalyKind) -> int:
+    table = rules.theories
+    return table.anomaly_weight * (max(1, keyed(table, kind.value, "weight") // 10) if kind in RECORDED_ANOMALIES else 1)
 
 
 async def ruling(session: AsyncSession, holder_id: int, domain: TheoryDomain) -> TheoryProfileRow | None:

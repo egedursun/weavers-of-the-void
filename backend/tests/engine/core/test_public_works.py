@@ -10,7 +10,7 @@ from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.orders import EconomicOrderRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
-from aerona.db.tables.works import PublicWorksRow, StateEnterpriseRow
+from aerona.db.tables.works import PublicWorksRow, PublicWorkStageRow, StateEnterpriseRow
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
@@ -21,6 +21,7 @@ from aerona.domain.enums.works import EnterpriseForm, EnterpriseManagement, Labo
 from aerona.domain.models.entity_stats import FactionStats, PolityStats
 from aerona.engine.context import TickContext
 from aerona.engine.works.building import keep_works
+from aerona.engine.works.commission import commission_works
 from aerona.engine.works.enterprise import keep_enterprises
 from aerona.engine.works.seed import seed_works
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
@@ -152,3 +153,17 @@ async def test_a_town_that_has_ended_gets_no_works_from_its_old_infrastructure(s
     town.status, town.end_epoch = EntityStatus.DESTROYED, ctx.epoch - 1
     await session.flush()
     assert await seed_works(ctx) == 0
+
+
+async def test_a_realm_with_the_treasury_begins_a_road_where_its_town_has_none_and_builds_it_stage_by_stage(
+    session: AsyncSession, world: CoreWorld, ctx: TickContext
+) -> None:
+    realm, town = await realm_with_town(session, world, treasury=1000)
+    eager = tuned(ctx, "public_works", begin_chance_pct=100, labour_per_stage=100)
+    assert await commission_works(eager) == 1
+    works = await session.scalar(select(PublicWorksRow).where(PublicWorksRow.polity_entity_id == realm.id))
+    assert works is not None and works.kind is WorksKind.ROAD and works.place_node_id == town.id and works.status is WorksStatus.BUILDING
+    assert await commission_works(eager) == 0
+    await keep_works(eager)
+    stages = list(await session.scalars(select(PublicWorkStageRow.stage).where(PublicWorkStageRow.works_id == works.id)))
+    assert stages == [1] and "works.begun" in await kinds_of(session)

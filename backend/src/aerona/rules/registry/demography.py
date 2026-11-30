@@ -99,6 +99,9 @@ class LabourRules(Spanned):
     strike_pay: int = rule(1, 0, 100, S, "Coin a worker body's fund pays each worker out in an epoch")
     wage_per_strength: int = rule(50, 0, 200, S, "How far wages move from the customary for each hundred points of difference in strength (%)")
     dispute_gap: int = rule(15, 0, 100, S, "Strength a hirer must hold over a worker body before the body takes to a dispute rather than agree")
+    grievance_below: int = rule(
+        35, 0, 100, S, "Contentment of a trade's workers below which a solid worker body strikes rather than agree with a hirer that is a match for it"
+    )
     lockout_gap: int = rule(30, 0, 100, S, "Strength a hirer must hold over a worker body before it locks the workers out")
     lockout_chance_pct: int = rule(20, 0, 100, S, "Chance in an epoch that a much stronger hirer locks out a body that bargains with it (%)")
     contract_term_years: int = span(5, 1, 500, S, "Years a labour contract runs before it is bargained again")

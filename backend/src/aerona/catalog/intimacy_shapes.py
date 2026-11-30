@@ -1,4 +1,5 @@
-from aerona.domain.enums.intimacy import LegitimacyPath, NormEnforcer, PostnatalCustom, RestraintOccasion
+from aerona.domain.enums.faith import TenetKind
+from aerona.domain.enums.intimacy import LegitimacyPath, NormEnforcer, PostnatalCustom, RestraintOccasion, RestraintRole
 
 POSTNATAL_RECOVERY_PCT: dict[PostnatalCustom, int] = {
     PostnatalCustom.REST_PERIOD: 120,
@@ -30,4 +31,11 @@ PATH_COST_PCT: dict[LegitimacyPath, int] = {
     LegitimacyPath.PAYMENT: 100,
     LegitimacyPath.RITE: 80,
     LegitimacyPath.NONE: 0,
+}
+
+TENET_RESTRAINTS: dict[TenetKind, tuple[RestraintRole, RestraintOccasion]] = {
+    TenetKind.CELIBATE_CLERGY: (RestraintRole.CLERGY, RestraintOccasion.ALWAYS),
+    TenetKind.ASCETICISM: (RestraintRole.ASCETIC, RestraintOccasion.ALWAYS),
+    TenetKind.HOLY_WAR: (RestraintRole.WARRIOR, RestraintOccasion.BEFORE_BATTLE),
+    TenetKind.PURITY_OF_BODY: (RestraintRole.EVERYONE, RestraintOccasion.RITE),
 }

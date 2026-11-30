@@ -41,7 +41,7 @@ from aerona.engine.phases.works import commission_work, engine_works, splendor_g
 from aerona.engine.phases.world_age import end_golden_age, proclaim_golden_age, world_age
 from aerona.engine.phases.writing import writing_systems
 from aerona.engine.primitives.manual import manual_context
-from aerona.engine.primitives.queries import has_flag, spoken_language
+from aerona.engine.primitives.queries import canon, has_flag, spoken_language
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.structures.construction import finish
 from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, knowledge, mortal, settlement, tuned_rules
@@ -299,3 +299,14 @@ async def test_a_fertile_couple_bears_several_children_across_an_epoch_and_no_mo
     await couples_bear_children(ctx)
     born = list(await session.scalars(select(BondRow.target_node_id).where(BondRow.source_node_id == first.id, BondRow.kind == BondKind.PARENT_OF)))
     assert len(born) == 3
+
+
+async def test_native_life_arises_in_every_fertile_land_not_only_the_most_fertile(session: AsyncSession, world: CoreWorld) -> None:
+    rules = tuned_rules(
+        deep_world={"native_species_chance": 100, "native_people_chance": 0}, deep_life={"life_min_fertility": 0}, life_classes={"species_complexity": 0}
+    )
+    ctx = await manual_context(session, "life", rules)
+    await life_seed(ctx)
+    natives = await canon(session, [EntityType.SPECIES], world.world.id)
+    homes = {species.location_id for species in natives if species.name.startswith(("Plants of ", "Creatures of "))}
+    assert homes == {region.id for region in world.regions}

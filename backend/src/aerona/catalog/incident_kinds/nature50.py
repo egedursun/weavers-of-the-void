@@ -4,6 +4,7 @@ from aerona.domain.enums.body_systems import BodySystem, Sensitivity
 from aerona.domain.enums.chronicle import ChronicleKind as K
 from aerona.domain.enums.chronicle import FeedCategory as F
 from aerona.domain.enums.disease_agents import CureClass, DiseaseAgent
+from aerona.domain.enums.ecology import AnimalRole
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.forecasting import ObservationMethod, WeatherAim, WeatherWorkMethod
 from aerona.domain.enums.fossil import Preservation
@@ -194,6 +195,16 @@ BODY: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
         kind=K.LINEAGE,
     ),
+    happening(
+        "body.sensitivity_found",
+        G.BODY,
+        "{subject} was found unable to bear {commodity} ({sensitivity}).",
+        roles=(one(R.SUBJECT),),
+        facts=(chosen("sensitivity", Sensitivity), chosen("commodity", CommodityKind)),
+        place=P.WHEN_KNOWN,
+        clock=C.SEASON,
+        kind=K.LINEAGE,
+    ),
 )
 
 PLANTS: tuple[IncidentKindSpec, ...] = (
@@ -227,6 +238,28 @@ PLANTS: tuple[IncidentKindSpec, ...] = (
         facts=(amount("share", U.PERCENT),),
         steps=(A.SETTLE,),
         place=P.NONE,
+        clock=C.SEASON,
+        kind=K.DOMESTICATION,
+    ),
+    happening(
+        "life.herd_way_devised",
+        G.NATURE,
+        "{actor} devised {way}, its own way to keep {subject} for {use}, adding {gain} to what the herds give.",
+        roles=(one(R.ACTOR), one(R.SUBJECT)),
+        facts=(named("way"), chosen("use", AnimalRole), amount("gain", U.PERCENT)),
+        steps=(A.SETTLE,),
+        place=P.NONE,
+        clock=C.SEASON,
+        kind=K.DOMESTICATION,
+    ),
+    happening(
+        "life.wild_tamed",
+        G.NATURE,
+        "{actor} began to keep {subject} of {place}, a kind of tameability {tameability}.",
+        roles=(one(R.ACTOR), one(R.SUBJECT), one(R.PLACE)),
+        facts=(amount("tameability", U.PERCENT),),
+        steps=(A.BIND,),
+        place=P.REQUIRED,
         clock=C.SEASON,
         kind=K.DOMESTICATION,
     ),

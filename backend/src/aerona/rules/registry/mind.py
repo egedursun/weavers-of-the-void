@@ -548,6 +548,7 @@ class AspirationsRules(Spanned):
     leisure_need: int = rule(60, 0, 100, G, "Need for pleasure at which a mortal with no strong skill takes up a life of leisure")
     focus_learning_pct: int = rule(25, 0, 200, G, "How much faster a mortal learns the skills of their focus (%)")
     inspiration_pct: int = rule(15, 0, 100, G, "Chance each epoch an elated mortal is seized by inspiration (%)")
+    inspiration_fall_pct: int = rule(50, 0, 100, G, "Share of that chance a mortal keeps for each step its mood stands below elated (%)")
     inspiration_years: int = span(3, 1, 500, G, "Years an inspiration burns before it fades")
     inspiration_skill: int = rule(40, 0, 100, G, "Skill a mortal needs for a masterwork fever or an insight")
     masterwork_quality: int = rule(95, 1, 100, G, "Quality of a masterwork made in a fever")

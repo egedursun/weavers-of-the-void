@@ -10,11 +10,13 @@ from aerona.constants.units import PERCENT
 from aerona.core.total import total as every
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cycles import PolityStressRow
+from aerona.db.tables.discovery import TheoryAdherentRow
 from aerona.db.tables.dominion import MiracleRecordRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.faith import SpiritProfileRow
 from aerona.db.tables.folkways import MishapRow
+from aerona.db.tables.means import WrittenWorkRow
 from aerona.db.tables.mind import DreamRow, SkillRow
 from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.mortal import MortalProfileRow
@@ -24,7 +26,7 @@ from aerona.db.tables.sacred import DivinationRow, DivinationSystemRow, Forecast
 from aerona.db.tables.society import ArchiveHoldingRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import ProphecyPredicate, Technique
 from aerona.domain.enums.cycles import LongPlanKind
 from aerona.domain.enums.economy import GoodsFlow
@@ -671,9 +673,17 @@ async def keep_prescience(ctx: TickContext, tally: ForesightTally) -> None:
 async def archive_of(ctx: TickContext, home_id: int | None) -> int:
     if home_id is None:
         return 0
-    archives = select(EntityRow.id).where(EntityRow.location_id == home_id)
-    count = await ctx.session.scalar(select(func.count()).select_from(ArchiveHoldingRow).where(ArchiveHoldingRow.archive_entity_id.in_(archives)))
-    return int(count or 0)
+    here = select(EntityRow.id).where(EntityRow.location_id == home_id)
+    knowledge = select(EntityRow.id).where(EntityRow.entity_type == EntityType.KNOWLEDGE)
+    tallies = (
+        select(func.count()).select_from(ArchiveHoldingRow).where(ArchiveHoldingRow.archive_entity_id.in_(here)),
+        select(func.count()).select_from(WrittenWorkRow).where(WrittenWorkRow.work_entity_id.in_(here)),
+        select(func.count()).select_from(TheoryAdherentRow).where(TheoryAdherentRow.adherent_entity_id == home_id),
+        select(func.count())
+        .select_from(BondRow)
+        .where(BondRow.source_node_id == home_id, BondRow.kind == BondKind.KNOWS, BondRow.state == BondState.ACTIVE, BondRow.target_node_id.in_(knowledge)),
+    )
+    return sum([int(await ctx.session.scalar(query) or 0) for query in tallies])
 
 
 async def counts(ctx: TickContext, home: EntityRow, realm_id: int) -> bool:

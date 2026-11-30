@@ -321,6 +321,16 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CIVILIZATION,
     ),
     IncidentKindSpec(
+        "law.natural_spared",
+        G.LAW,
+        "{actor} spared {beneficiary} from {subject}, a natural law of its own making.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.BENEFICIARY), RoleSpec(R.SUBJECT)),
+        facts=(),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.COSMIC_LAW,
+    ),
+    IncidentKindSpec(
         "law.natural_set",
         G.LAW,
         "{heir} took up {subject}, a natural law no one kept.",
@@ -591,6 +601,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         place=PlaceRule.WHEN_KNOWN,
         clock=ProcessClock.INSTANT,
         chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
+        "polity.rolls_kept",
+        G.LAW,
+        "{subject} began to keep written records of its people and its treasury, guarded at a security of {security}.",
+        roles=(RoleSpec(R.SUBJECT),),
+        facts=(FactSpec("security", FactValue.NUMBER, unit=FactUnit.PERCENT),),
+        clock=ProcessClock.INSTANT,
     ),
     IncidentKindSpec(
         "polity.ruler_succeeded",

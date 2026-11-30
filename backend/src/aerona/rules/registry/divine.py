@@ -148,6 +148,7 @@ class NaturalLawRules:
     rust_wear_pct: int = rule(300, 100, 1000, G, "How much faster metal wears where it rusts fast (%)")
     feud_relation: int = rule(10, 0, 100, G, "Relation lost between the authors of two laws that contest each other")
     adopt_pct: int = rule(20, 0, 100, G, "Chance each epoch that a living son takes up a law whose author is gone")
+    spare_pct: int = rule(20, 0, 100, G, "Chance each epoch the living author of a law spares one of its chosen from it")
     reshape_essence: int = rule(10, 0, 1000, G, "Essence a son pays to reshape a law it did not author")
     theory_offset: int = rule(50, 0, 200, G, "How far a people's first theory of a law may stand from the truth")
     theory_learn: int = rule(10, 0, 100, G, "Points a people's theory of a law moves toward the truth each epoch at full craft")

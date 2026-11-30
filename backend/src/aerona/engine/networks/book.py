@@ -6,7 +6,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memoized
 from aerona.db.tables.economy import CurrencyRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.networks import NetworkNodeRow, NetworkProfileRow
+from aerona.db.tables.networks import NetworkGatewayRow, NetworkNodeRow, NetworkProfileRow
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.networks import NetworkCarrier
 from aerona.engine.primitives.numbers import clamp_percent
@@ -92,3 +92,23 @@ async def reaching_capacities(session: AsyncSession, node_id: int, epoch: int, k
 async def reach_pct(session: AsyncSession, rules: Rules, node_id: int, epoch: int, *, kind: str) -> int:
     weight = rules.networks.rumour_pct if kind == "carries_opinion" else rules.networks.diffusion_pct
     return max([0, *(capacity * weight // PERCENT for capacity in await reaching_capacities(session, node_id, epoch, kind))])
+
+
+async def gateway_route(session: AsyncSession, first: int, second: int, epoch: int) -> tuple[NetworkGatewayRow, int] | None:
+    mine = set(await session.scalars(select(NetworkNodeRow.network_entity_id).where(NetworkNodeRow.member_node_id.in_(await homes(session, first)))))
+    theirs = set(await session.scalars(select(NetworkNodeRow.network_entity_id).where(NetworkNodeRow.member_node_id.in_(await homes(session, second)))))
+    if not mine or not theirs:
+        return None
+    gateways = await session.scalars(
+        select(NetworkGatewayRow)
+        .where(NetworkGatewayRow.first_network_id.in_(sorted(mine | theirs)), NetworkGatewayRow.second_network_id.in_(sorted(mine | theirs)))
+        .order_by(NetworkGatewayRow.id)
+    )
+    for gateway in gateways:
+        ends = (gateway.first_network_id, gateway.second_network_id)
+        if not ((ends[0] in mine and ends[1] in theirs) or (ends[1] in mine and ends[0] in theirs)):
+            continue
+        sides = [await session.get(NetworkProfileRow, network_id) for network_id in ends]
+        if all(side is not None and side.carries_messages and running(side, epoch) for side in sides):
+            return gateway, sum(side.delay_days for side in sides if side is not None)
+    return None

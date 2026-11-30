@@ -1,26 +1,33 @@
 from sqlalchemy import func, select
 
 from aerona.catalog.life.referendums import PETITIONS
+from aerona.catalog.movement_causes import LAW_TARGETS
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
 from aerona.core.total import total
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.communication import PublicOpinionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import MovementProfileRow
+from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.polity import LawJurisdictionRow, LawProfileRow, PolityMemberRow, PolityProfileRow, TreatyPartyRow, TreatyProfileRow
 from aerona.db.tables.referendums import ReferendumRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import DecisionRule, LawKind, TreatyStatus
 from aerona.domain.enums.referendums import ReferendumCaller, ReferendumResult, ReferendumSubject
 from aerona.engine.context import TickContext
+from aerona.engine.lore.theories import faiths_of
 from aerona.engine.polity.laws import ruling_law
 from aerona.engine.polity.signatories import signatories_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import living_entity
 from aerona.engine.recording.record import record
 from aerona.engine.referendums.book import SALIENCE_PCT, ReferendumTally, enfranchised_pct, franchise_at, realm_of_holder, realm_profile
 from aerona.engine.referendums.outcomes import carry_out
+from aerona.engine.services.war import ongoing_wars
 
 ASKING = sorted(cause for cause, subject in PETITIONS.items() if subject is not None)
 APPROVAL_SPAN = 100
@@ -171,13 +178,62 @@ async def asked(ctx: TickContext, holder_id: int, subject: ReferendumSubject) ->
     return await ctx.session.scalar(query.limit(1)) is not None
 
 
+async def petition_target(ctx: TickContext, movement: MovementProfileRow, realm: EntityRow) -> int | None:
+    subject = PETITIONS[movement.cause]
+    asked_law = (
+        LAW_TARGETS.get(movement.cause) if subject is ReferendumSubject.LAW else LawKind.CONSTITUTION if subject is ReferendumSubject.CONSTITUTION else None
+    )
+    if asked_law is not None:
+        law = await ruling_law(ctx.session, realm.id, asked_law)
+        return law.law_entity_id if law is not None else None
+    members = set(await ctx.session.scalars(select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == realm.id)))
+    faction = await ctx.session.get(FactionProfileRow, movement.faction_entity_id)
+    home = await living_entity(ctx.session, faction.home_entity_id) if faction is not None and faction.home_entity_id is not None else None
+    if subject is ReferendumSubject.INDEPENDENCE:
+        return home.id if home is not None and home.id in members else None
+    if subject is ReferendumSubject.FAITH:
+        return await faith_asked(ctx, movement, realm, home)
+    return await foe_of(ctx, {realm.id, *members}) if subject is ReferendumSubject.WAR else None
+
+
+async def foe_of(ctx: TickContext, ours: set[int]) -> int | None:
+    for war in await ongoing_wars(ctx.session):
+        if war.attacker_id in ours and war.defender_id not in ours:
+            return war.defender_id
+        if war.defender_id in ours and war.attacker_id not in ours:
+            return war.attacker_id
+    return None
+
+
+async def faith_asked(ctx: TickContext, movement: MovementProfileRow, realm: EntityRow, home: EntityRow | None) -> int | None:
+    profile = await ctx.session.get(PolityProfileRow, realm.id)
+    state = profile.state_religion_id if profile is not None else None
+    carried = select(BondRow.target_node_id).where(
+        BondRow.source_node_id == movement.faction_entity_id, BondRow.kind == BondKind.SOURCE_OF, BondRow.state == BondState.ACTIVE
+    )
+    reformed = await ctx.session.scalar(
+        select(EntityRow.id)
+        .where(EntityRow.id.in_(carried), EntityRow.entity_type == EntityType.CULT, EntityRow.status == EntityStatus.CANON)
+        .order_by(EntityRow.id)
+        .limit(1)
+    )
+    if reformed is not None:
+        return None if reformed == state else int(reformed)
+    faiths = await faiths_of(ctx.session, home) if home is not None else []
+    return next((faith for faith in faiths if faith != state), None)
+
+
 async def petitions(ctx: TickContext, tally: ReferendumTally) -> None:
     floor = ctx.rules.referendums.petition_threshold_pct
     query = select(MovementProfileRow).where(MovementProfileRow.support >= floor, MovementProfileRow.cause.in_(ASKING))
     for movement in list(await ctx.session.scalars(query.order_by(MovementProfileRow.faction_entity_id))):
         realm = await ctx.session.get(EntityRow, movement.polity_entity_id) if movement.polity_entity_id is not None else None
         subject = PETITIONS[movement.cause]
-        if subject is None or realm is None or held(realm.id) or movement.target_entity_id is None or await asked(ctx, realm.id, subject):
+        if subject is None or realm is None or held(realm.id) or held(movement.faction_entity_id) or await asked(ctx, realm.id, subject):
+            continue
+        if "target_entity_id" not in (movement.locked or []) and await living_entity(ctx.session, movement.target_entity_id) is None:
+            movement.target_entity_id = await petition_target(ctx, movement, realm)
+        if movement.target_entity_id is None:
             continue
         await call_vote(
             ctx, realm, subject, movement.target_entity_id, binding=False, caller=ReferendumCaller.PETITION, called_by=movement.faction_entity_id, tally=tally

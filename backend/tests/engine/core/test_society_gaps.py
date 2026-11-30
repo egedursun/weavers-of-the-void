@@ -8,6 +8,7 @@ from aerona.db.repositories.worlds import WorldRepository
 from aerona.db.tables.culture import CastingRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.lore import ChronicleRow
+from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.domain import Domain
@@ -16,7 +17,10 @@ from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, Ent
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import KnowledgeBranch
+from aerona.domain.enums.war import WarCause, WarEnding, WarSide, WarStatus
+from aerona.domain.models.entity_stats import EventStats
 from aerona.engine.economy.stocks import goods_of
+from aerona.engine.factions.mage_orders import OrderTally, found_laws
 from aerona.engine.lore.control import set_technique
 from aerona.engine.mind.book import set_skill
 from aerona.engine.phases.births import villages
@@ -31,7 +35,7 @@ from aerona.engine.primitives.naming import Namer
 from aerona.engine.primitives.queries import has_flag
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, add_flag, bond, knowledge, mortal, settlement, son_draft, tuned_rules
+from tests.engine.core.factories import CoreWorld, add_flag, bond, entity, knowledge, mortal, settlement, son_draft, tuned_rules
 from tests.engine.warfare.factories import society as seed_society
 
 
@@ -195,3 +199,37 @@ async def test_doom_clock_omen_is_silent_below_the_warning_point(session: AsyncS
     world.cosmos.doom_clock = 0
     await doom_clock(ctx)
     assert not any(key and key.startswith("doom.omen") for key in await keys(session))
+
+
+async def test_veterans_home_from_a_war_found_a_free_company(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "veterans", tuned_rules(factions={"faction_min_population": 100}))
+    town = await faction_town(session, world, warrior=8.0)
+    assert FactionKind.MERCENARY_COMPANY not in await eligible_kinds(ctx, town)
+    event = await entity(session, "The Ford War", EntityType.EVENT, EventStats(), world_id=world.world.id)
+    fought = WarRow(
+        event_entity_id=event.id,
+        world_id=world.world.id,
+        status=WarStatus.ENDED,
+        cause=WarCause.HOSTILITY,
+        started_epoch=ctx.epoch - 1,
+        ended_epoch=ctx.epoch - 1,
+        ending=WarEnding.EXHAUSTION,
+    )
+    session.add(fought)
+    await session.flush()
+    session.add(WarSideRow(war_id=fought.id, entity_id=town.id, side=WarSide.DEFENDER, joined_epoch=ctx.epoch - 1, left_epoch=ctx.epoch - 1))
+    await session.flush()
+    assert FactionKind.MERCENARY_COMPANY in await eligible_kinds(ctx, town)
+
+
+async def test_wizards_living_in_a_town_found_a_mage_order_that_keeps_laws(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "mages", tuned_rules(factions={"faction_min_population": 100}))
+    town = await faction_town(session, world)
+    first = await mortal(session, "Orla", world, town.id)
+    assert FactionKind.MAGE_ORDER not in await eligible_kinds(ctx, town)
+    second = await mortal(session, "Tamsin", world, town.id)
+    for wizard in (first, second):
+        await add_flag(session, wizard.id, EntityFlag.WIZARD)
+    assert FactionKind.MAGE_ORDER in await eligible_kinds(ctx, town)
+    order = await found_faction(ctx, town, FactionKind.MAGE_ORDER)
+    assert await found_laws(ctx, order, OrderTally())

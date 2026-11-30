@@ -14,14 +14,15 @@ from aerona.core.grammar import an
 from aerona.core.total import total
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.settlement import DistrictRow, SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
+from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import SOCIETY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.life_traits import TechniqueTrait
 from aerona.domain.enums.limits import PERCENT_MAX
@@ -43,6 +44,7 @@ from aerona.engine.phase import Phase
 from aerona.engine.phases.warfare import is_uprising
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.laws import LawBook
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.queries import canon, living_entity, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
@@ -164,6 +166,12 @@ async def industrial_kinds(ctx: TickContext, community: EntityRow, shares: Mappi
     return [kind for kind, fits in wanted if fits]
 
 
+async def home_from_war(ctx: TickContext, community_id: int) -> bool:
+    ended = select(WarRow.id).where(WarRow.ended_epoch.is_not(None), WarRow.ended_epoch >= ctx.epoch - 1)
+    fought = await ctx.session.scalar(select(WarSideRow.war_id).where(WarSideRow.entity_id == community_id, WarSideRow.war_id.in_(ended)).limit(1))
+    return fought is not None
+
+
 async def eligible_kinds(ctx: TickContext, community: EntityRow) -> list[FactionKind]:
     rules = ctx.rules.factions
     shares = await class_shares(ctx.session, ctx.rules, community.id)
@@ -182,7 +190,8 @@ async def eligible_kinds(ctx: TickContext, community: EntityRow) -> list[Faction
     at_war = await ongoing_war_count(ctx.session, community.id) > 0
     if warriors >= rules.order_min_warrior_pct or (at_war and warriors >= rules.order_at_war_min_warrior_pct):
         kinds.append(K.WARRIOR_ORDER)
-    if warriors >= rules.mercenary_min_warrior_pct and not at_war:
+    veterans = warriors >= rules.mercenary_veteran_warrior_pct and await home_from_war(ctx, community.id)
+    if not at_war and (warriors >= rules.mercenary_min_warrior_pct or veterans):
         kinds.append(K.MERCENARY_COMPANY)
     if shares[SocialClass.NOBLE] >= rules.noble_min_pct:
         kinds.append(K.NOBLE_COUNCIL)
@@ -223,6 +232,21 @@ async def pirate_bands(ctx: TickContext, community: EntityRow) -> int:
     return int(found or 0)
 
 
+async def wizards_among(ctx: TickContext, community: EntityRow) -> int:
+    wizards = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)
+    found = await ctx.session.scalar(
+        select(func.count())
+        .select_from(EntityRow)
+        .where(
+            await present_among(ctx.session, [community.id]),
+            EntityRow.id.in_(wizards),
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+        )
+    )
+    return int(found or 0)
+
+
 async def wider_kinds(ctx: TickContext, community: EntityRow, shares: Mapping[SocialClass, float], *, trade: bool, at_war: bool) -> list[FactionKind]:
     rules = ctx.rules.factions
     town = await ctx.session.get(SettlementProfileRow, community.id)
@@ -241,6 +265,7 @@ async def wider_kinds(ctx: TickContext, community: EntityRow, shares: Mapping[So
         (K.INTERWORLD_FEDERATION, await foreign_trade(ctx, community)),
         (K.ROUTE_RAIDERS, outcasts >= rules.bandits_outcast_pct and crime >= rules.bandits_crime and trade),
         (K.PIRATE_CONFEDERACY, await pirate_bands(ctx, community) >= 2),
+        (K.MAGE_ORDER, rules.mage_order_wizards > 0 and await wizards_among(ctx, community) >= rules.mage_order_wizards),
     )
     return [kind for kind, fits in wanted if fits]
 
@@ -342,8 +367,10 @@ async def found_factions(ctx: TickContext) -> int:
     "faction.strength",
     "faction.sway",
     "faction.wealth",
+    "mortal.age",
     "mortal.charisma",
     "mortal.intellect",
+    "mortal.lifespan",
     "mortal.strength",
     "people.population",
     "people.prosperity",

@@ -2,6 +2,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.works.building import keep_works
+from aerona.engine.works.commission import commission_works
 from aerona.engine.works.enterprise import keep_enterprises
 from aerona.engine.works.seed import seed_works
 
@@ -41,6 +42,7 @@ from aerona.engine.works.seed import seed_works
 )
 async def public_works(ctx: TickContext) -> None:
     ctx.count("works_seeded", await seed_works(ctx))
+    ctx.count("works_commissioned", await commission_works(ctx))
     works = await keep_works(ctx)
     ctx.count("works_stages", works.stages)
     ctx.count("works_delayed", works.delayed)

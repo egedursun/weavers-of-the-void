@@ -473,6 +473,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.LANGUAGE,
     ),
     IncidentKindSpec(
+        "languages.script_readable",
+        G.KNOWLEDGE,
+        "No one speaks {subject} now, but its writing is left to be read.",
+        roles=(RoleSpec(R.SUBJECT),),
+        facts=(),
+        clock=ProcessClock.YEAR,
+        chronicle_kind=K.LANGUAGE,
+    ),
+    IncidentKindSpec(
         "languages.liturgical",
         G.KNOWLEDGE,
         "No one is raised speaking {subject} any more, yet it lives on in its liturgy.",
@@ -577,6 +586,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "The unpaid archive of {place} lost the saved mind of {subject}.",
         roles=(RoleSpec(R.PLACE), RoleSpec(R.SUBJECT)),
         facts=(),
+        place=PlaceRule.REQUIRED,
+    ),
+    IncidentKindSpec(
+        "mind.archive_founded",
+        G.KNOWLEDGE,
+        "{owner} began keeping made minds in {place}.",
+        roles=(RoleSpec(R.OWNER), RoleSpec(R.PLACE)),
         place=PlaceRule.REQUIRED,
     ),
     IncidentKindSpec(
@@ -763,6 +779,12 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "The will of {subject} grew ({will}); the cause: {cause}.",
         roles=(RoleSpec(R.SUBJECT),),
         facts=(FactSpec("will", FactValue.ENUM, enum=MindWill), FactSpec("cause", FactValue.ENUM, enum=WillCause)),
+    ),
+    IncidentKindSpec(
+        "network.gateway_opened",
+        G.KNOWLEDGE,
+        "{owner} began to pass messages between {subject} and {target}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.TARGET), RoleSpec(R.OWNER)),
     ),
     IncidentKindSpec(
         "network.cut",

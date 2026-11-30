@@ -4,6 +4,7 @@ from typing import Literal
 
 from aerona.core.total import total
 from aerona.domain.enums.minds import MindPurpose
+from aerona.domain.enums.structure import StructureKind
 
 Tended = Literal["mind", "town"]
 
@@ -34,3 +35,5 @@ MIND_PURPOSES: Mapping[MindPurpose, PurposeSpec] = total(
         P.TEACHER: PurposeSpec(90),
     },
 )
+
+ARCHIVE_KINDS = frozenset({StructureKind.LIBRARY, StructureKind.ARCHIVE, StructureKind.COSMIC_ARCHIVE, StructureKind.DATA_CENTRE})

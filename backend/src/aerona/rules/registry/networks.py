@@ -48,3 +48,4 @@ class NetworkRules(Spanned):
     shutdown_unrest: int = rule(40, 0, 100, C, "Unrest of a member town at which its owner may cut the network")
     shutdown_trust: int = rule(5, 0, 100, C, "Regard each member town loses for an owner that cuts its network")
     gateway_reach_pct: int = rule(50, 0, 200, C, "Added spread of prices and techniques a network gains through each town it shares with another network (%)")
+    gateway_toll: int = rule(2, 0, 1000, C, "Coin a town that joins two networks asks for each message it passes from one to the other")

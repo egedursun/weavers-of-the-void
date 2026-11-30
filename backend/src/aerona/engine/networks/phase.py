@@ -6,7 +6,7 @@ from aerona.catalog.life.networks import CARRIER_ENERGY, CARRIER_FAILURE, CAUSE_
 from aerona.constants.units import PERCENT
 from aerona.db.tables.economy import CurrencyRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.networks import NetworkNodeRow, NetworkOutageRow, NetworkProfileRow
+from aerona.db.tables.networks import NetworkGatewayRow, NetworkNodeRow, NetworkOutageRow, NetworkProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
@@ -91,18 +91,53 @@ async def answer_shutdown(ctx: TickContext, profile: NetworkProfileRow, rows: li
             await change_relation(ctx, row.member_node_id, profile.owner_node_id, -ctx.rules.networks.shutdown_trust, MemoryKind.ILL_WILL)
 
 
+async def open_gateway(ctx: TickContext, first_id: int, second_id: int, keeper_id: int) -> bool:
+    low, high = sorted((first_id, second_id))
+    known = await ctx.session.scalar(
+        select(NetworkGatewayRow.id)
+        .where(
+            ((NetworkGatewayRow.first_network_id == low) & (NetworkGatewayRow.second_network_id == high))
+            | ((NetworkGatewayRow.first_network_id == high) & (NetworkGatewayRow.second_network_id == low))
+        )
+        .limit(1)
+    )
+    if known is not None or held(low, high, keeper_id):
+        return False
+    sides = [await ctx.session.get(NetworkProfileRow, network_id) for network_id in (low, high)]
+    strictest = max((side.censorship for side in sides if side is not None), default=0)
+    ctx.session.add(
+        NetworkGatewayRow(
+            first_network_id=low,
+            second_network_id=high,
+            toll=ctx.rules.networks.gateway_toll,
+            filter_pct=clamp_percent(strictest),
+            owner_node_id=keeper_id,
+            locked=[],
+        )
+    )
+    await ctx.session.flush()
+    await record_incident(ctx, "network.gateway_opened", roles={IncidentRole.SUBJECT: low, IncidentRole.TARGET: high, IncidentRole.OWNER: keeper_id})
+    return True
+
+
 async def join_gateways(ctx: TickContext, rows: list[NetworkNodeRow]) -> int:
     joined = 0
     for row in rows:
-        if row.role is NetworkRole.GATEWAY or "role" in row.locked or held(row.member_node_id):
+        if held(row.member_node_id):
             continue
         other = await ctx.session.scalar(
-            select(NetworkNodeRow.id)
+            select(NetworkNodeRow.network_entity_id)
             .where(NetworkNodeRow.member_node_id == row.member_node_id, NetworkNodeRow.network_entity_id != row.network_entity_id)
+            .order_by(NetworkNodeRow.network_entity_id)
             .limit(1)
         )
-        if other is not None and row.role in JOINING_ROLES:
+        if other is None:
+            continue
+        opened = await open_gateway(ctx, row.network_entity_id, other, row.member_node_id)
+        if row.role is not NetworkRole.GATEWAY and "role" not in row.locked and row.role in JOINING_ROLES:
             row.role = NetworkRole.GATEWAY
+            joined += 1
+        elif opened:
             joined += 1
     return joined
 
@@ -315,6 +350,7 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
 @reads(
     "table.bonds",
     "table.community_societies",
+    "table.currencies",
     "table.custom_kinds",
     "table.deep_passages",
     "table.entities",
@@ -324,22 +360,31 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
     "table.name_registry",
     "table.network_nodes",
     "table.network_profiles",
+    "table.node_births",
     "table.nodes",
     "table.polity_members",
     "table.polity_profiles",
     "table.sieges",
     "table.signal_links",
+    "table.state_changes",
 )
 @writes(
     "table.applied_fixups",
     "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.community_relations",
     "table.community_societies",
     "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
     "table.name_registry",
     "table.network_nodes",
     "table.network_outages",
     "table.network_profiles",
+    "table.node_births",
     "table.polity_profiles",
     "table.settlement_profiles",
 )

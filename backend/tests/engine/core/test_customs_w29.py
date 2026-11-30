@@ -118,6 +118,22 @@ async def realm_of(session: AsyncSession, world: CoreWorld, name: str, *towns: i
     return found
 
 
+async def test_drift_pressed_a_little_each_epoch_adds_up_to_a_movement(session: AsyncSession, world: CoreWorld) -> None:
+    town, folk = await home(session, world, "Slowmere", tradition=60)
+    session.add_all(
+        [
+            DriftCauseRow(community_entity_id=town.id, cause=DriftCause.NEIGHBOURS, axis=ValueAxis.TRADITION, amount=-2, total=-18, epoch=7),
+            DriftCauseRow(community_entity_id=town.id, cause=DriftCause.RULER, axis=ValueAxis.HIERARCHY, amount=1, total=14, epoch=7),
+            DriftCauseRow(community_entity_id=town.id, cause=DriftCause.RULER, axis=ValueAxis.LAW, amount=0, total=40, epoch=2),
+        ]
+    )
+    await session.flush()
+    tally = RevivalTally()
+    await keep_revivals(await at(session, 7), tally)
+    assert tally.begun == 1
+    assert await session.scalar(select(RevivalRow).where(RevivalRow.people_entity_id == folk.id)) is not None
+
+
 async def test_a_pressed_people_raises_a_movement_that_passes_its_stages(session: AsyncSession, world: CoreWorld) -> None:
     town, folk = await home(session, world, "Oldwell", tradition=60)
     session.add(DriftCauseRow(community_entity_id=town.id, cause=DriftCause.CONQUEST, axis=ValueAxis.TRADITION, amount=-40, total=-40, epoch=3))
@@ -219,6 +235,18 @@ async def test_youths_form_an_age_set_that_may_not_wed_and_rises_to_warriors(ses
     assert found is not None and found.grade is AgeGrade.YOUNG_ADULTS
     ceremony = await session.scalar(select(GatheringRow).where(GatheringRow.host_node_id == folk.id, GatheringRow.kind == GatheringKind.MILESTONE))
     assert ceremony is not None
+
+
+async def test_a_youth_of_the_people_living_beyond_its_homes_still_joins_its_age_set(session: AsyncSession, world: CoreWorld) -> None:
+    await home(session, world, "Ringhold", tradition=60)
+    away = await settlement(session, "Farmoor", world, world.regions[-1])
+    wanderer = await mortal(session, "Oda", world, away.id)
+    await bond(session, wanderer.id, world.people.id, BondKind.DESCENDS_FROM)
+    session.add(profile(wanderer.id, life_stage=LifeStage.YOUTH))
+    await session.flush()
+    tally = AgeSetTally()
+    await keep_age_sets(await at(session, 3), tally)
+    assert await session.get(AgeSetMemberRow, wanderer.id) is not None and tally.initiated == 1
 
 
 async def test_town_life_eases_poverty_loses_labour_on_the_way_and_pools_means(session: AsyncSession, world: CoreWorld) -> None:

@@ -123,6 +123,27 @@ async def test_a_movement_for_independence_with_support_petitions_a_vote(ctx: Ti
     assert tally.called == 1
 
 
+async def test_a_movement_founded_without_a_target_petitions_for_its_home_and_against_the_law_it_abolishes(
+    ctx: TickContext, session: AsyncSession, world: CoreWorld
+) -> None:
+    realm, _capital, other = await voting_realm(session, world)
+    censorship = await enact(ctx, realm, LawKind.CENSORSHIP)
+    movements = {}
+    for cause in (MovementCause.INDEPENDENCE, MovementCause.LEARNING):
+        faction = await entity(session, f"The {cause.value} cause", EntityType.FACTION, FactionStats(), world_id=world.world.id)
+        session.add(
+            FactionProfileRow(faction_entity_id=faction.id, kind=FactionKind.MOVEMENT, home_entity_id=other.id, influence_over={}, cohort_share={}, locked=[])
+        )
+        movements[cause] = MovementProfileRow(faction_entity_id=faction.id, cause=cause, polity_entity_id=realm.id, support=50, locked=[])
+        session.add(movements[cause])
+    await session.flush()
+    tally = ReferendumTally()
+    await petitions(ctx, tally)
+    asked_of = {row.subject: row.target_node_id for row in await session.scalars(select(ReferendumRow))}
+    assert asked_of == {ReferendumSubject.INDEPENDENCE: other.id, ReferendumSubject.LAW: censorship.id}
+    assert movements[MovementCause.INDEPENDENCE].target_entity_id == other.id and movements[MovementCause.LEARNING].target_entity_id == censorship.id
+
+
 async def test_an_assembly_puts_its_newest_law_to_the_people_and_never_the_same_law_twice(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await manual_context(session, "assembly", tuned_rules(referendums={"assembly_call_pct": 100}))
     realm, _capital, _other = await voting_realm(session, world)

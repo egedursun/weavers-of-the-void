@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.fixups import BORN_CURRENT, settle
+from aerona.db.kind_concepts.crafts import SPECS as CRAFTS
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.session import Database
 from aerona.db.tables.cuisine import CommunityDishRow, DishIngredientRow, DishRow
@@ -57,7 +58,7 @@ def held(concept: KindConcept, kind_id: int, holder_id: int, stance: KindStance,
 
 
 def quiet(rules: Rules, **values: int) -> Rules:
-    base = {"substitution_pct": 0, "fusion_pct": 0, "prestige_gain": 0, "prestige_fade": 0}
+    base = {"substitution_pct": 0, "fusion_pct": 0, "prestige_gain": 0, "prestige_fade": 0, "invent_pct": 0}
     return tuned(rules, "kinds", **{**base, **values})
 
 
@@ -232,3 +233,14 @@ async def test_two_kinds_fuse_once_for_a_holder_however_long_they_stay_strong(se
         await derive_kinds(tick(session, rules))
     fused = list(await session.scalars(select(GoodKindRow).where(GoodKindRow.derived_from_id.in_([first.id, second.id]))))
     assert len(fused) == 1
+
+
+async def test_a_people_with_no_craft_of_its_own_makes_one_of_each_once(session: AsyncSession, cosmos: Cosmos) -> None:
+    people = await make_entity(session, "Ormai", EntityType.PEOPLE, PeopleStats(population=4000), world_id=cosmos.home.id)
+    tongue = await make_entity(session, "Ormai Speech", EntityType.LANGUAGE, LanguageStats(spread=30), world_id=cosmos.home.id)
+    await connect(session, people.id, tongue.id, BondKind.SPEAKS)
+    rules = quiet(Rules(), invent_pct=100)
+    tally = await derive_kinds(tick(session, rules))
+    concepts = {row.concept for row in await holdings_of(session, people)}
+    assert tally.invented == len(CRAFTS) and concepts == {spec.concept for spec in CRAFTS}
+    assert (await derive_kinds(tick(session, rules))).invented == 0

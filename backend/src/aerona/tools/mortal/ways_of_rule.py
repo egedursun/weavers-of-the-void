@@ -12,7 +12,7 @@ from aerona.db.tables.agrarian import LandRingRow
 from aerona.db.tables.body import MaimedCohortRow
 from aerona.db.tables.collective import ArmsRow
 from aerona.db.tables.culture import SpeakerCohortRow
-from aerona.db.tables.ecology import SpeciesUseKindRow
+from aerona.db.tables.ecology import HerdRow, SpeciesCustomUseRow, SpeciesUseKindRow, SpeciesUseRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import MovementProfileRow
 from aerona.db.tables.factions import FactionProfileRow
@@ -81,6 +81,7 @@ from aerona.engine.military.control import set_trait
 from aerona.engine.mind.book import pressures_of
 from aerona.engine.operations.control import set_crew, set_ship
 from aerona.engine.polity.control import create_vassalage
+from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.recording.record import FactInput, RoleValue
@@ -496,9 +497,19 @@ async def draw_blueprint(call: MortalCall, args: DesignInput) -> str:
 
 
 async def devise_use(call: MortalCall, args: UseInput) -> str:
-    await my_people(call)
-    row = SpeciesUseKindRow(name=args.name.strip(), base_use=args.use, output_pct=PERCENT, description=args.description, locked=[])
+    people = await my_people(call)
+    gain = call.rules.domestication.way_gain_pct
+    row = SpeciesUseKindRow(name=args.name.strip(), base_use=args.use, output_pct=PERCENT + gain, description=args.description, locked=[])
     call.session.add(row)
+    await call.session.flush()
+    serving = select(SpeciesUseRow.species_entity_id).where(SpeciesUseRow.use == args.use)
+    kept = await call.session.scalars(
+        select(HerdRow.species_entity_id)
+        .where(HerdRow.community_entity_id.in_(sorted({people.id, *await towns_of_people(call.session, people.id)})), HerdRow.species_entity_id.in_(serving))
+        .distinct()
+        .order_by(HerdRow.species_entity_id)
+    )
+    call.session.add_all(SpeciesCustomUseRow(species_entity_id=species_id, kind_id=row.id) for species_id in kept)
     await call.session.flush()
     return await recorded(
         call, "tools.mortal.devise_use", f"{row.name}, a way to keep beasts for {spoken(args.use)}", roles={}, facts={"name": row.name, "use": args.use}

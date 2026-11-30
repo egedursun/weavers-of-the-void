@@ -216,6 +216,7 @@ async def mysteries(ctx: TickContext) -> None:
     "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
+    "table.purity",
     "table.reincarnations",
     "table.sacraments",
     "table.sons",
@@ -246,8 +247,10 @@ async def mysteries(ctx: TickContext) -> None:
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.mortal_profiles",
     "table.outbreaks",
     "table.personality_values",
+    "table.purity",
     "table.sacraments",
     "table.thoughts",
 )
@@ -304,9 +307,11 @@ async def rites_of_passage(ctx: TickContext) -> None:
     "table.spirit_profiles",
     "table.stars",
     "table.state_changes",
+    "table.theory_adherents",
     "table.wars",
     "table.world_domain_hooks",
     "table.worlds",
+    "table.written_works",
 )
 @writes(
     "table.chronicle",

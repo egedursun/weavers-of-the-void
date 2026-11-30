@@ -39,6 +39,7 @@ from aerona.engine.polity.trials import TrialTally, tend_cases
     "table.settlement_profiles",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.vassalages",
     "table.world_maps",
     "table.worlds",

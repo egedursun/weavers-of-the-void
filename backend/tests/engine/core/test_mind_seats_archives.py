@@ -1,0 +1,52 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from aerona.db.tables.faith import CultDoctrineRow
+from aerona.db.tables.minds import MindArchiveRow, MindSeatRow
+from aerona.db.tables.structures import StructureProfileRow
+from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.made import MadeMindStance
+from aerona.domain.enums.minds import MindOrigin, MindSeat
+from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.models.entity_stats import CultStats, StructureStats
+from aerona.engine.minds.phase import found_archives, seat_hives
+from aerona.engine.minds.profiles import profile_of
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
+from tests.engine.core.test_minds_w44 import at
+from tests.engine.society.factories import link
+
+
+async def test_a_mind_seated_across_the_bodies_of_a_people_has_a_seat_in_every_town_of_that_people(session: AsyncSession, world: CoreWorld) -> None:
+    towns = [await settlement(session, name, world, world.regions[0]) for name in ("Hivehold", "Hivemere")]
+    for town in towns:
+        await link(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
+    ctx = await at(session, 2)
+    mind = await profile_of(session, ctx.rules, world.people.id, ctx.epoch)
+    mind.seat, mind.seat_node_id = MindSeat.BODIES, world.people.id
+    await session.flush()
+    assert await seat_hives(ctx) == 2
+    seats = list(await session.scalars(select(MindSeatRow).where(MindSeatRow.mind_node_id == world.people.id)))
+    assert sorted(seat.part_node_id for seat in seats) == sorted(town.id for town in towns) and not any(seat.vital for seat in seats)
+    assert await seat_hives(ctx) == 0
+
+
+async def test_a_finished_library_whose_faith_keeps_made_minds_becomes_their_archive_once_a_made_mind_lives_there(
+    session: AsyncSession, world: CoreWorld
+) -> None:
+    town = await settlement(session, "Keepwell", world, world.regions[0])
+    cult = await entity(session, "The Keepers", EntityType.CULT, CultStats(), world_id=world.world.id, location_id=town.id)
+    session.add(CultDoctrineRow(cult_entity_id=cult.id, made_afterlife_stance=MadeMindStance.KIN, locked=[]))
+    library = await entity(session, "The Long Shelf", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=town.id)
+    session.add(StructureProfileRow(structure_entity_id=library.id, kind=StructureKind.LIBRARY, construction_state=ConstructionState.COMPLETE, locked=[]))
+    await session.flush()
+    ctx = await at(session, 2)
+    assert await found_archives(ctx) == 0
+    made = await mortal(session, "Echo", world, town.id)
+    mind = await profile_of(session, ctx.rules, made.id, ctx.epoch)
+    mind.origin = MindOrigin.MADE
+    await session.flush()
+    assert await found_archives(ctx) == 1
+    archive = await session.get(MindArchiveRow, library.id)
+    assert archive is not None and archive.holder_node_id == town.id
+    assert await found_archives(ctx) == 0

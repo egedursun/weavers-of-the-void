@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.biology import BURNING_VARIANTS
 from aerona.catalog.goods_traits import workshops_with
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.materials import BUILD_MATERIALS, MATERIALS
 from aerona.catalog.urban import QUARTER_WORKS
 from aerona.catalog.zones import CIVIC_QUARTERED, CIVIC_SERVICE_OF
@@ -14,6 +15,7 @@ from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.core.grammar import spoken
 from aerona.core.total import total
 from aerona.db.read_memo import memoized
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.communication import PublicOpinionRow
 from aerona.db.tables.demography import CohortRow, LabourRow, PeopleCultureRow
 from aerona.db.tables.disease import QuarantineRow
@@ -336,7 +338,7 @@ async def quarter_wants(ctx: TickContext, town: Town) -> list[str]:
     built = list(
         await ctx.session.scalars(
             select(StructureProfileRow.kind).where(
-                StructureProfileRow.host_entity_id == town.entity.id, StructureProfileRow.construction_state == ConstructionState.COMPLETE
+                StructureProfileRow.host_entity_id == town.entity.id, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES))
             )
         )
     )
@@ -1006,8 +1008,28 @@ async def foreigners(ctx: TickContext, town: Town) -> int:
     lived = {key: clamp_int(value * PERCENT / max(population, summed * 5), 0, PERCENT) for key, value in shares.items()}
     kept = PERCENT - ctx.rules.urban.foreigner_fade_pct
     faded = {key: int(value) * kept // PERCENT for key, value in (town.profile.foreigners or {}).items() if key.isdigit() and key not in lived}
+    for key, share in (await arrivals(ctx, town, home)).items():
+        if key not in lived:
+            faded[key] = min(PERCENT, faded.get(key, 0) + share)
     keep(town.profile, "foreigners", {**{key: value for key, value in faded.items() if value > 0}, **lived})
     return sum(town.profile.foreigners.values())
+
+
+async def arrivals(ctx: TickContext, town: Town, home: EntityRow | None) -> dict[str, int]:
+    found: dict[str, int] = {}
+    moves = await ctx.session.scalars(
+        select(BondRow.source_node_id)
+        .where(BondRow.kind == BondKind.MIGRATED_TO, BondRow.target_node_id == town.entity.id, BondRow.epoch == ctx.epoch - 1)
+        .order_by(BondRow.id)
+    )
+    for source_id in list(moves):
+        source = await ctx.session.get(EntityRow, source_id)
+        people = source if source is not None and source.entity_type is EntityType.PEOPLE else (await people_of(ctx.session, source) if source else None)
+        if people is None or (home is not None and people.id == home.id):
+            continue
+        key = str(people.id)
+        found[key] = found.get(key, 0) + ctx.rules.urban.migrant_share_pct
+    return found
 
 
 async def prestige(ctx: TickContext, town: Town) -> None:

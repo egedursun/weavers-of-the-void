@@ -64,6 +64,18 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=ProcessClock.INSTANT,
     ),
     IncidentKindSpec(
+        "art.made",
+        G.MAKING,
+        "{maker} made {product}, a work of {medium} art of quality {quality}.",
+        roles=(RoleSpec(R.MAKER), RoleSpec(R.PRODUCT)),
+        facts=(
+            FactSpec("medium", FactValue.ENUM, enum=ArtMode),
+            FactSpec("quality", FactValue.NUMBER, unit=FactUnit.PERCENT),
+        ),
+        place=PlaceRule.REQUIRED,
+        clock=ProcessClock.INSTANT,
+    ),
+    IncidentKindSpec(
         "art.commissioned",
         G.MAKING,
         "{authority} commissioned {product}, a work of {medium} art of quality {quality}.",
@@ -408,6 +420,18 @@ KINDS: tuple[IncidentKindSpec, ...] = (
             FactSpec("kind", FactValue.NAME),
             FactSpec("stronger", FactValue.NAME),
             FactSpec("weaker", FactValue.NAME),
+        ),
+        place=PlaceRule.NONE,
+        clock=ProcessClock.SEASON,
+    ),
+    IncidentKindSpec(
+        "kinds.invented",
+        G.MAKING,
+        "Among {owner}, {kind} came into use, the first {concept} of their own.",
+        roles=(RoleSpec(R.OWNER),),
+        facts=(
+            FactSpec("concept", FactValue.ENUM, enum=KindConcept),
+            FactSpec("kind", FactValue.NAME),
         ),
         place=PlaceRule.NONE,
         clock=ProcessClock.SEASON,

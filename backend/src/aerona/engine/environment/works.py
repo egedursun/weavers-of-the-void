@@ -3,6 +3,7 @@ from collections import Counter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.db.fixups import fixup_due
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.entities import EntityRow
@@ -15,7 +16,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import RiverClass
 from aerona.domain.enums.settlement import DistrictKind
 from aerona.domain.enums.society import KnowledgeBranch
-from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.environment.book import EnvironmentBook
 from aerona.engine.environment.profile import Works
@@ -126,7 +127,7 @@ async def backfill_typed_works(ctx: TickContext) -> int:
     if not await fixup_due(ctx.session, WORKS_FIXUP):
         return 0
     atlas = await RegionAtlas.load(ctx.session)
-    built = select(StructureProfileRow.structure_entity_id).where(StructureProfileRow.construction_state == ConstructionState.COMPLETE)
+    built = select(StructureProfileRow.structure_entity_id).where(StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
     structures = await ctx.session.scalars(
         select(EntityRow)
         .where(EntityRow.entity_type == EntityType.STRUCTURE, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(built))

@@ -82,6 +82,32 @@ async def test_a_false_ruling_theory_harms_meets_anomalies_and_falls_to_a_truer_
     assert shift is not None and shift.old_theory_id == false.id and shift.new_theory_id == true.id
 
 
+async def test_anomalies_wear_down_a_false_account_until_its_scholars_found_a_rival_in_the_crisis(session: AsyncSession, realm: Realm) -> None:
+    rules = tuned("theories", anomaly_pct=100, crisis_found_pct=100)
+    home = await town(session, realm, "Doubt Town")
+    false = await theories.create_theory(
+        make_ctx(session, rules, epoch=1), home, TheoryDomain.MEDICINE, "The Damp Account", "Sickness rises from damp.", correctness=0
+    )
+    profile = await session.get_one(TheoryProfileRow, false.id)
+    weights: list[int] = []
+    for epoch in range(2, 12):
+        ctx = make_ctx(session, rules, epoch=epoch)
+        await theories.meet_anomalies(ctx)
+        weights.append(await theories.weight_against(session, rules, false.id, epoch + 1))
+        await theories.contests(ctx)
+        rivals = await session.scalars(
+            select(TheoryProfileRow.theory_entity_id).where(TheoryProfileRow.domain == TheoryDomain.MEDICINE, TheoryProfileRow.theory_entity_id != false.id)
+        )
+        if list(rivals):
+            break
+    assert weights[0] == rules.theories.anomaly_weight
+    assert profile.explanatory_power < rules.theories.found_strength
+    rival = await session.scalar(
+        select(TheoryProfileRow).where(TheoryProfileRow.domain == TheoryDomain.MEDICINE, TheoryProfileRow.theory_entity_id != false.id)
+    )
+    assert rival is not None and rival.founder_entity_id == home.id and rival.rival_entity_id in {false.id, None}
+
+
 async def test_learned_scholars_found_a_theory_and_the_god_controls_it(session: AsyncSession, realm: Realm) -> None:
     ctx = make_ctx(session, tuned("theories", found_pct=100, found_level=1))
     home = await town(session, realm, "Star Town")

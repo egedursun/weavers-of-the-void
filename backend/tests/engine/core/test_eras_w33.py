@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.eras import ERA_FLOORS
 from aerona.catalog.units import SUCCESSORS
 from aerona.db.repositories.cosmos import CosmosRepository
-from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
+from aerona.db.tables.culture import BookContentRow, HolderLevelRow, HolderTechniqueRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.eras import TechProgrammeRow
 from aerona.db.tables.military import SpyNetworkRow
@@ -24,13 +24,14 @@ from aerona.domain.models.genesis import GenesisSettings
 from aerona.engine.context import TickContext
 from aerona.engine.eras.effects import era_of, era_techniques, tech_bonus, tech_factor, tech_relief
 from aerona.engine.eras.progress import EraTally, era_doom, keep_floors, keep_programmes
-from aerona.engine.lore.research import ensure_holders
+from aerona.engine.lore.research import ensure_holders, fill_books
+from aerona.engine.lore.written_records import write_down
 from aerona.engine.military.units import era_here, fieldable, settled_successor
 from aerona.engine.phases.factions import eligible_kinds
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.technology.profiles import family_level
-from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, bond, entity, knowledge, mortal, settlement, tuned_rules
 
 
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
@@ -217,3 +218,17 @@ async def test_a_people_of_an_information_age_world_keeps_its_era_whatever_old_l
     newest = {kind: settled_successor(ctx.rules, kind, community_id=world.people.id, knowledge=knowledge, techniques=fielded, era=reach) for kind in SUCCESSORS}
     assert newest[UnitKind.ARCHERS] is UnitKind.GUNNERS and newest[UnitKind.LEVY] is UnitKind.GUNNERS
     assert newest[UnitKind.SHIELD_INFANTRY] is UnitKind.MECHANISED_INFANTRY and newest[UnitKind.CHARIOTS] is UnitKind.VEHICLE_CREW
+
+
+async def test_a_town_that_knows_writing_sets_down_what_it_knows_once(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Inkhold", world, world.regions[0])
+    lore = await knowledge(session, world, "Tide Reckoning", KnowledgeBranch.ASTRONOMY)
+    await bond(session, town.id, lore.id, BondKind.KNOWS)
+    session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.WRITING, level=1, locked=[]))
+    await session.flush()
+    ctx = await at(session, 3, research={"write_down_pct": 100})
+    assert await write_down(ctx) == 1
+    assert await fill_books(ctx) == 1
+    assert await write_down(ctx) == 0
+    contents = list(await session.scalars(select(BookContentRow.knowledge_entity_id)))
+    assert contents == [lore.id]

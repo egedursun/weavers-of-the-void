@@ -981,6 +981,34 @@ async def test_three_towns_that_return_each_others_gifts_begin_a_circuit_once(se
     assert tally.passes >= 1
 
 
+async def test_three_realms_that_return_each_others_gifts_begin_a_circuit_of_their_own(session: AsyncSession, world: CoreWorld) -> None:
+    towns = [await town_of(session, world, name, region) for region, name in enumerate(("Oldcrown", "Newcrown", "Thirdcrown"))]
+    realms = [await realm_of(session, world, town) for town in towns]
+    for giver, receiver in ((0, 1), (1, 2), (2, 0)):
+        session.add(GiftRow(giver_node_id=realms[giver].id, receiver_node_id=realms[receiver].id, value=10, state=GiftState.RETURNED, locked=[]))
+    await session.flush()
+    ctx = await context(session, ceremonial_circuits={"found_pct": 100})
+    tally = GiftTally()
+    await keep_circuits(ctx, tally)
+    circuits = list(await session.scalars(select(CircuitRow)))
+    assert [sorted(row.stops) for row in circuits] == [sorted(realm.id for realm in realms)]
+
+
+async def test_four_towns_that_return_gifts_around_a_ring_begin_one_circuit_through_all_four(session: AsyncSession, world: CoreWorld) -> None:
+    towns = [await town_of(session, world, name, region % 3) for region, name in enumerate(("Northby", "Eastby", "Southby", "Westby"))]
+    for giver, receiver in ((0, 1), (1, 2), (2, 3), (3, 0)):
+        session.add(GiftRow(giver_node_id=towns[giver].id, receiver_node_id=towns[receiver].id, value=10, state=GiftState.RETURNED, locked=[]))
+    await session.flush()
+    ctx = await context(session, ceremonial_circuits={"found_pct": 100})
+    await keep_circuits(ctx, GiftTally())
+    circuits = list(await session.scalars(select(CircuitRow)))
+    assert [sorted(row.stops) for row in circuits] == [sorted(town.id for town in towns)]
+    order = circuits[0].stops
+    assert all(
+        abs(towns.index(next(t for t in towns if t.id == order[i])) - towns.index(next(t for t in towns if t.id == order[i - 1]))) in (1, 3) for i in range(4)
+    )
+
+
 async def test_raiders_who_find_no_coin_are_told_so_plainly_never_as_carrying_off_none(session: AsyncSession, world: CoreWorld) -> None:
     camp_town = await town_of(session, world, "Riders", region=0, population=3000, tier=SizeTier.VILLAGE)
     farm = await town_of(session, world, "Bare Fields", region=1, population=500)

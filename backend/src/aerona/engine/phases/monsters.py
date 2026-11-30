@@ -64,6 +64,9 @@ async def raid(ctx: TickContext, monster: EntityRow, settlement: EntityRow) -> N
 
 @reads(
     "cult.zeal",
+    "item.damage",
+    "item.might",
+    "item.protection",
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
@@ -168,6 +171,7 @@ async def raid(ctx: TickContext, monster: EntityRow, settlement: EntityRow) -> N
     "table.transform_prospects",
     "table.war_sides",
     "table.wars",
+    "table.wills",
     "table.world_domain_hooks",
     "table.world_maps",
     "table.worlds",
@@ -186,6 +190,7 @@ async def raid(ctx: TickContext, monster: EntityRow, settlement: EntityRow) -> N
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_societies",
     "table.community_stocks",
     "table.creature_attacks",
     "table.deed_claims",
@@ -200,6 +205,7 @@ async def raid(ctx: TickContext, monster: EntityRow, settlement: EntityRow) -> N
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
+    "table.incorporeal_rights",
     "table.injuries",
     "table.marriages",
     "table.memories",

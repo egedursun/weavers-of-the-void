@@ -7,18 +7,18 @@ from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.cycles import IndentureRow
 from aerona.db.tables.ecology import SpeciesProfileRow
-from aerona.db.tables.economy import TradeRouteProfileRow
+from aerona.db.tables.economy import ProductionRunRow, TradeRouteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.mortal import MortalProfileRow
-from aerona.db.tables.orders import BillOfExchangeRow
+from aerona.db.tables.orders import BillOfExchangeRow, ChainHoldingRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.ecology import SpeciesClass
-from aerona.domain.enums.economy import TradeMode
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.economy import CommodityKind, TradeMode
+from aerona.domain.enums.entity import EngineKind, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.powers import SourceLocus, SourceRenewal
@@ -35,6 +35,7 @@ from aerona.engine.lore.rites import spellcraft
 from aerona.engine.mass_weapons.book import rivals_of
 from aerona.engine.mythic.heroquests import renown_of
 from aerona.engine.orders import exchange
+from aerona.engine.orders.putting_out import PuttingOutTally, buy_in
 from aerona.engine.phases import factions, knowledge_levels
 from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
@@ -270,3 +271,30 @@ async def test_a_gifted_mortal_studies_the_magic_its_people_keeps(ctx: TickConte
     await session.flush()
     await wizards(ctx)
     assert await spellcraft(session, student.id) > 0
+
+
+async def test_a_merchant_house_at_the_far_end_of_a_route_buys_into_the_making_at_the_near_end(ctx: TickContext, world: CoreWorld) -> None:
+    maker = await settlement(ctx.session, "Loomstead", world, world.regions[0], population=3000)
+    market = await settlement(ctx.session, "Bayward", world, world.regions[1], population=3000)
+    road = await entity(ctx.session, "The Loom Road", EntityType.TRADE_ROUTE, TradeRouteStats(), world_id=world.world.id)
+    house = await entity(ctx.session, "Bayward House", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=market.id)
+    house.engine_kind = EngineKind.MERCHANT_GUILD
+    ctx.session.add_all(
+        [
+            TradeRouteProfileRow(
+                route_entity_id=road.id,
+                first_market_id=maker.id,
+                second_market_id=market.id,
+                mode=next(iter(TradeMode)),
+                status=next(iter(CARRYING_ROUTES)),
+                length=3,
+                founded_epoch=1,
+                last_traffic_epoch=ctx.epoch,
+            ),
+            ProductionRunRow(epoch=ctx.epoch - 1, community_entity_id=maker.id, step="weave", output=CommodityKind.CLOTH, quantity=30, quality=50),
+        ]
+    )
+    await ctx.session.flush()
+    sure = await manual_context(ctx.session, "chains", tuned_rules(putting_out={"chain_chance": 100}))
+    await buy_in(sure, PuttingOutTally())
+    assert await ctx.session.get(ChainHoldingRow, (house.id, maker.id, CommodityKind.CLOTH)) is not None

@@ -530,6 +530,7 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "mortal.intellect",
     "mortal.lifespan",
     "species.danger",
+    "table.armies",
     "table.bodies",
     "table.body_customs",
     "table.bonds",

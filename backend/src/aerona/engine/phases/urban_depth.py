@@ -88,6 +88,7 @@ async def housing_evolution(ctx: TickContext) -> None:
 
 
 @reads("table.districts", "table.entities", "table.faction_profiles", "table.nodes", "table.turf")
+@writes("table.turf")
 async def turf(ctx: TickContext) -> None:
     tally = TurfTally()
     await hold_turf(ctx, tally)
@@ -120,6 +121,7 @@ async def turf(ctx: TickContext) -> None:
     "table.polity_members",
     "table.rackets",
     "table.settlement_profiles",
+    "table.sons",
     "table.stars",
     "table.turf",
     "table.worlds",
@@ -143,6 +145,9 @@ async def turf(ctx: TickContext) -> None:
     "table.node_births",
     "table.oaths",
     "table.organisation_kinds",
+    "table.rackets",
+    "table.settlement_profiles",
+    "table.turf",
 )
 async def crime_orgs(ctx: TickContext) -> None:
     tally = CrimeTally()
@@ -155,7 +160,13 @@ async def crime_orgs(ctx: TickContext) -> None:
     "table.bonds",
     "table.camps",
     "table.community_stocks",
+    "table.cuisines",
+    "table.deep_passages",
+    "table.designs",
+    "table.dishes",
+    "table.drink_kinds",
     "table.entities",
+    "table.equipment_models",
     "table.faction_profiles",
     "table.holder_levels",
     "table.lexemes",
@@ -168,10 +179,12 @@ async def crime_orgs(ctx: TickContext) -> None:
     "table.resource_profiles",
     "table.secrets",
     "table.skills",
+    "table.state_changes",
     "table.structure_designs",
     "table.structure_sections",
     "table.structure_staff",
     "table.trading_posts",
+    "table.unit_designs",
     "table.world_materials",
 )
 @writes(
@@ -217,6 +230,7 @@ async def magical_orders(ctx: TickContext) -> None:
     "settlement.prosperity",
     "settlement.wealth",
     "table.art_form_practitioners",
+    "table.bonds",
     "table.community_cohorts",
     "table.community_dishes",
     "table.convoys",
@@ -228,6 +242,7 @@ async def magical_orders(ctx: TickContext) -> None:
     "table.disease_profiles",
     "table.disease_routes",
     "table.districts",
+    "table.divine_wounds",
     "table.drink_kinds",
     "table.endemic_diseases",
     "table.entities",
@@ -267,6 +282,7 @@ async def magical_orders(ctx: TickContext) -> None:
     "table.vehicle_group_sections",
     "table.vehicle_groups",
     "table.war_sides",
+    "table.world_domain_hooks",
     "table.worlds",
     "trade_route.capacity",
 )

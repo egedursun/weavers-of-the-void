@@ -12,7 +12,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | incident | 5 |
 | tool | 777 |
 | lever | 2298 |
-| screen | 1555 |
+| screen | 1556 |
 | text | 206 |
 
 | Axis | Item | Proven by | Open layers and the rows that close them |
@@ -7173,6 +7173,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | screen | features/epoch/JobItems | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
 | screen | features/epoch/JobsMenu | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
 | screen | features/epoch/PhasePipeline | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
+| screen | features/epoch/RunSeveralEpochs | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
 | screen | features/epoch/ShellActions | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
 | screen | features/epoch/ShellAside | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |
 | screen | features/epoch/ShellBanner | check_hidden_controls.py; check_raw_ids.py; check_frontend_orphans.py; test_frontend_reads_every_field.py | none |

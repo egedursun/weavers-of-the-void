@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.discovery import BLUEPRINT_KINDS
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.methods import METHODS
 from aerona.constants.units import PERCENT
 from aerona.db.record_context import Term
@@ -20,7 +21,6 @@ from aerona.domain.enums.discovery import BlueprintKind, BlueprintSource
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.military import UnitKind
 from aerona.domain.enums.modifier import IncidentRole
-from aerona.domain.enums.structure import ConstructionState
 from aerona.engine.context import TickContext
 from aerona.engine.lore.research import has_technique
 from aerona.engine.lore.research_depth import trade_partners
@@ -116,9 +116,7 @@ async def community(session: AsyncSession, node_id: int | None) -> EntityRow | N
 async def draw_designs(ctx: TickContext) -> int:
     drawn = 0
     finished = await ctx.session.scalars(
-        select(StructureProfileRow).where(
-            StructureProfileRow.construction_state == ConstructionState.COMPLETE, StructureProfileRow.built_epoch >= ctx.epoch - 1
-        )
+        select(StructureProfileRow).where(StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)), StructureProfileRow.built_epoch >= ctx.epoch - 1)
     )
     for profile in list(finished):
         host = await community(ctx.session, profile.host_entity_id)

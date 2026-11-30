@@ -69,9 +69,11 @@ RESTING = frozenset(stance for stance, spec in STANCES.items() if spec.resting)
 
 PERIODIC_BODIES = frozenset({CosmicFeatureKind.PERIODIC_COMET, CosmicFeatureKind.WANDERING_STAR})
 
-STANDING_STATES = frozenset({ConstructionState.COMPLETE, ConstructionState.DAMAGED})
+STANDING_STATES = frozenset({ConstructionState.COMPLETE, ConstructionState.DAMAGED, ConstructionState.RESTORED})
 
 UNFINISHED_STATES = frozenset({ConstructionState.BUILDING, ConstructionState.PLANNED})
+
+WHOLE_STATES = frozenset({ConstructionState.COMPLETE, ConstructionState.RESTORED})
 
 GONE_STATES = frozenset({ConstructionState.RUINED, ConstructionState.ABANDONED, ConstructionState.DISMANTLED})
 

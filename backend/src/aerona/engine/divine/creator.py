@@ -3,15 +3,16 @@ from sqlalchemy import func, select
 from aerona.catalog.backfill_words import ACT_WORDS
 from aerona.catalog.life.divine import KEPT_OR_FREED_PASSIONS, MEMORY_WORKS, TARGET_FOR_CREATOR_PASSIONS, TARGET_FOR_CREATOR_PASSIONS_2
 from aerona.constants.units import PERCENT
-from aerona.db.fixups import fixup_due
+from aerona.db.fixups import marker, settle
 from aerona.db.tables.agency import ActionRecordRow
 from aerona.db.tables.celestial import WorldRow
-from aerona.db.tables.cosmos import AppliedFixupRow, CreatorRow
+from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.creator_bonds import CreatorStandingRow
 from aerona.db.tables.divine import CreatorTabooRow, WorldAttentionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.warfare import CaptiveRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.creator import CreatorPassion
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.node import ActorKind
@@ -23,7 +24,7 @@ from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.words import names_word
 
 P = CreatorPassion
-TABOO_FIXUP = "creator_taboos_typed"
+TABOOS_TYPED = "creator.taboos_typed."
 SCHOLARS = frozenset({MortalRole.SAGE, MortalRole.SCRIBE, MortalRole.SEER, MortalRole.SCIENTIST})
 
 
@@ -53,21 +54,21 @@ async def taboo_wrath(ctx: TickContext, creator: CreatorRow) -> int:
 
 
 async def type_taboos(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, TABOO_FIXUP):
-        return 0
     creator = await creator_row(ctx.session)
-    if creator is None:
+    if creator is None or creator.depth is None or held(creator.id):
+        return 0
+    typed = f"{TABOOS_TYPED}{creator.depth.epoch}"
+    if await marker(ctx.session, typed) is not None:
         return 0
     added = 0
-    prose = list(creator.depth.taboos) if creator.depth is not None else []
-    for text in prose:
+    for text in creator.depth.taboos:
         for act, words in ACT_WORDS.items():
             if names_word(text, words) and await ctx.session.get(CreatorTabooRow, act) is None:
                 ctx.session.add(
                     CreatorTabooRow(act=act, creator_node_id=creator.id, severity=ctx.rules.creator.taboo_default_severity, since_epoch=ctx.epoch, broken=0)
                 )
                 added += 1
-    ctx.session.add(AppliedFixupRow(key=TABOO_FIXUP, result={"taboos": added}))
+    await settle(ctx.session, typed, {"taboos": added})
     await ctx.session.flush()
     return added
 

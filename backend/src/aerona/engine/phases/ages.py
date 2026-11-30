@@ -25,7 +25,7 @@ async def long_seasons(ctx: TickContext) -> None:
     count(ctx, "long_seasons", tally)
 
 
-@reads("table.long_plans")
+@reads("table.bonds", "table.entities", "table.holder_levels", "table.long_plans", "table.nodes", "table.polity_profiles", "table.region_environment")
 async def eco_transformations(ctx: TickContext) -> None:
     tally = EcologyTally()
     await keep_transformations(ctx, tally)

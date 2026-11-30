@@ -220,6 +220,24 @@ async def test_pests_take_to_crops_and_only_strip_the_harvest_of_their_hosts(ctx
     assert await crop_loss(ctx, pest.id, region.id, 1.0) == pytest.approx(rules.flora.pest_loss * 0.4)
 
 
+async def test_small_grazers_of_a_land_take_to_its_fields_while_large_ones_do_not(ctx: TickContext, cosmos: Cosmos, rules: Rules) -> None:
+    region = await make_region(ctx.session, "Grazing Flats", cosmos.home.id)
+    await land(ctx.session, region.id, cosmos.home.id)
+    crop = await plant(ctx, cosmos, "Flat Oat", region.id, PlantYield.GRAIN)
+    small = await make_entity(ctx.session, "Field Nibbler", EntityType.SPECIES, SpeciesStats(), world_id=cosmos.home.id, location_id=region.id)
+    large = await make_entity(ctx.session, "Plains Strider", EntityType.SPECIES, SpeciesStats(), world_id=cosmos.home.id, location_id=region.id)
+    await profile_of(ctx, small, SpeciesSpec(size_class=SizeClass.SMALL, diet=Diet.HERBIVORE))
+    await profile_of(ctx, large, SpeciesSpec(size_class=SizeClass.LARGE, diet=Diet.HERBIVORE))
+    ctx.session.add(RegionCropRow(region_entity_id=region.id, plant_entity_id=crop.id, share=40, since_epoch=1, locked=[]))
+    for species in (small, large):
+        ctx.session.add(SpeciesRangeRow(species_entity_id=species.id, region_entity_id=region.id, abundance=100, since_epoch=0, locked=[]))
+    await ctx.session.flush()
+    eager = tick(ctx.session, tuned(rules, "flora", pest_link_pct=100))
+    assert await link_pests(eager, await CropBook.load(ctx.session, eager.rules)) == 1
+    assert await ctx.session.get(CropPestRow, (crop.id, small.id)) is not None
+    assert await ctx.session.get(CropPestRow, (crop.id, large.id)) is None
+
+
 async def test_a_raging_sickness_of_a_crop_blights_its_fields(ctx: TickContext, cosmos: Cosmos, rules: Rules) -> None:
     region = await make_region(ctx.session, "Blight Moor", cosmos.home.id)
     env = await land(ctx.session, region.id, cosmos.home.id)

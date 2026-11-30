@@ -46,6 +46,7 @@ from aerona.engine.lore import (
     smuggling,
     theories,
     traditions,
+    written_records,
 )
 from aerona.engine.lore.backfill import backfill_typed_kinds
 from aerona.engine.lore.calendar_rites import RiteCalendar, found_sleep_customs
@@ -585,6 +586,9 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "disease.infected",
     "event.severity",
     "faction.wealth",
+    "item.curse",
+    "item.damage",
+    "item.might",
     "item.protection",
     "mortal.age",
     "mortal.agility",
@@ -678,6 +682,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.network_nodes",
     "table.network_profiles",
     "table.node_births",
+    "table.node_materials",
     "table.nodes",
     "table.novelty_stocks",
     "table.occupations",
@@ -696,6 +701,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.research_boosts",
     "table.research_focus",
     "table.research_progress",
+    "table.resource_profiles",
     "table.ruler_currencies",
     "table.school_members",
     "table.settlement_profiles",
@@ -721,6 +727,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.wars",
     "table.world_domain_hooks",
     "table.world_eras",
+    "table.world_materials",
     "table.world_seasons",
     "table.worlds",
     "table.written_works",
@@ -770,11 +777,15 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.incident_terms",
     "table.incidents",
     "table.injuries",
+    "table.item_history",
+    "table.item_profiles",
     "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.node_materials",
     "table.notable_years",
     "table.outbreaks",
+    "table.paradigm_shifts",
     "table.polity_eras",
     "table.polity_profiles",
     "table.region_environment",
@@ -813,6 +824,7 @@ async def research_cycles(ctx: TickContext) -> None:
         for key, value in (await step(ctx)).items():
             ctx.count(key, value)
     ctx.count("works_banned", await printing.censor(ctx))
+    ctx.count("records_written", await written_records.write_down(ctx))
     ctx.count("books_filled", await research.fill_books(ctx))
     ctx.count("books_read", await research.read_books(ctx))
     ctx.count("knowledge_spread_measured", await research.spread_of(ctx))

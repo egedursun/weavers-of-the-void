@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from aerona.core.errors import ConflictError
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.repositories.cosmos import CosmosRepository, CreatorDraft
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.cosmos import CreatorRow
@@ -71,6 +72,22 @@ async def test_breaking_a_taboo_angers_the_creator_and_prose_taboos_become_typed
     creator.depth = GodDepth(taboos=("No slaves shall be kept",), epoch=0)
     assert await type_taboos(ctx) == 1
     assert await realm.session.get(CreatorTabooRow, ActKind.SLAVERY) is not None
+
+
+async def test_a_universe_born_current_types_the_taboos_of_each_new_depth_once(realm: Realm) -> None:
+    creator = await creator_of(realm)
+    await settle(realm.session, BORN_CURRENT, {})
+    ctx = context(realm.session)
+    assert await type_taboos(ctx) == 0
+    creator.depth = GodDepth(taboos=("No slaves shall be kept",), epoch=2)
+    assert await type_taboos(ctx) == 1
+    slavery = await realm.session.get(CreatorTabooRow, ActKind.SLAVERY)
+    assert slavery is not None
+    await realm.session.delete(slavery)
+    await realm.session.flush()
+    assert await type_taboos(ctx) == 0
+    creator.depth = GodDepth(taboos=("No slaves shall be kept", "Let none torture another"), epoch=3)
+    assert await type_taboos(ctx) == 2
 
 
 async def test_a_world_far_from_the_eye_frees_its_sons(realm: Realm) -> None:

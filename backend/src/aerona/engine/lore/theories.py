@@ -26,7 +26,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.lore.blueprints import books_of
 from aerona.engine.lore.research_depth import RESEARCHERS, living_researchers, trade_partners
-from aerona.engine.lore.truth import CONTRARY, holds_orthodoxy, ruling
+from aerona.engine.lore.truth import CONTRARY, anomaly_weight_of, holds_orthodoxy, ruling
 from aerona.engine.mind.ethics import church_of
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.folk import present_among
@@ -36,7 +36,6 @@ from aerona.engine.primitives.stats import set_stats
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.regime.book import inquiry_factor
 from aerona.engine.renown.book import acclaim
-from aerona.rules.model import keyed
 from aerona.rules.registry import Rules
 
 
@@ -199,7 +198,7 @@ async def meet_anomalies(ctx: TickContext) -> int:
                 *(kind for kind in RECORDED_ANOMALIES if profile.domain in ANOMALY_DOMAINS[kind]),
             ]
             kind = rng.pick(kinds)
-            weight = max(1, keyed(table, kind.value, "weight") // 10) if kind in RECORDED_ANOMALIES else 1
+            weight = anomaly_weight_of(ctx.rules, kind)
             ctx.session.add(
                 TheoryAnomalyRow(theory_entity_id=profile.theory_entity_id, kind=kind, weight=weight, witness_entity_id=community.id, epoch=ctx.epoch)
             )
@@ -211,6 +210,8 @@ async def meet_anomalies(ctx: TickContext) -> int:
                     facts={"anomaly": kind, "domain": profile.domain, "weight": weight},
                 )
             struck.add(profile.theory_entity_id)
+            if "explanatory_power" not in profile.locked:
+                profile.explanatory_power = clamp_int(profile.explanatory_power - weight * table.anomaly_erosion_pct // PERCENT, 0, PERCENT)
             met += 1
         else:
             clean.add(profile.theory_entity_id)
@@ -263,6 +264,30 @@ async def shift_paradigm(ctx: TickContext, community: EntityRow, old: TheoryAdhe
     )
 
 
+async def found_in_crisis(ctx: TickContext, community: EntityRow, profile: TheoryProfileRow) -> EntityRow | None:
+    table = ctx.rules.theories
+    rival = await ctx.session.scalar(
+        select(TheoryAdherentRow.theory_entity_id)
+        .join(TheoryProfileRow, TheoryProfileRow.theory_entity_id == TheoryAdherentRow.theory_entity_id)
+        .where(TheoryAdherentRow.adherent_entity_id == community.id, TheoryAdherentRow.orthodox.is_(False), TheoryProfileRow.domain == profile.domain)
+        .limit(1)
+    )
+    rng = ctx.rng(f"theory.crisis.{community.id}.{profile.domain.value}.{ctx.epoch}")
+    if rival is not None or not rng.chance(table.crisis_found_pct):
+        return None
+    spec = DOMAINS[profile.domain]
+    theory = await create_theory(
+        ctx,
+        community,
+        profile.domain,
+        f"The new {spec.label.lower()} of {community.name}",
+        f"The scholars of {community.name} answer what their old account of {spec.subject} could not explain.",
+        correctness=rng.integer(0, PERCENT),
+    )
+    await record_incident(ctx, "theories.founded", roles={IncidentRole.MAKER: community.id, IncidentRole.PRODUCT: theory.id}, facts={"domain": profile.domain})
+    return theory
+
+
 async def contests(ctx: TickContext) -> int:
     table = ctx.rules.theories
     shifted = 0
@@ -274,6 +299,7 @@ async def contests(ctx: TickContext) -> int:
             continue
         if await weight_against(ctx.session, ctx.rules, profile.theory_entity_id, ctx.epoch) <= profile.explanatory_power:
             continue
+        await found_in_crisis(ctx, community, profile)
         rivals = await ctx.session.execute(
             select(TheoryAdherentRow, TheoryProfileRow)
             .join(TheoryProfileRow, TheoryProfileRow.theory_entity_id == TheoryAdherentRow.theory_entity_id)
@@ -388,7 +414,7 @@ async def reveal(ctx: TickContext, community: EntityRow, told: Revelation) -> Th
         TheoryAnomalyRow(
             theory_entity_id=old.theory_entity_id if old is not None else profile.theory_entity_id,
             kind=AnomalyKind.DIVINE_SIGN,
-            weight=1,
+            weight=anomaly_weight_of(ctx.rules, AnomalyKind.DIVINE_SIGN),
             witness_entity_id=community.id,
             epoch=ctx.epoch,
         )

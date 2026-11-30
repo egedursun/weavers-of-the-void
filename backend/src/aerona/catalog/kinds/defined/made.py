@@ -107,7 +107,12 @@ REPLICATOR_OUTPUT = total(
         ReplicatorOutput.GOODS: Defined(
             "Goods",
             checked_by=("catalog.life.made.OUTPUT_GOODS",),
-            used_by=("catalog.life.made.MAKERS", "services.player.minds.LineDraft", "tools.mortal.minds.BuildReplicatorInput"),
+            used_by=(
+                "catalog.life.made.MAKERS",
+                "engine.made.makers.maker_lines",
+                "services.player.minds.LineDraft",
+                "tools.mortal.minds.BuildReplicatorInput",
+            ),
         ),
         ReplicatorOutput.STRUCTURES: Defined("Structures", checked_by=("engine.made.replicators.yield_to",), used_by=("catalog.life.made.MAKERS",)),
         ReplicatorOutput.REPAIR: Defined("Repair", checked_by=("engine.made.replicators.yield_to",), used_by=()),

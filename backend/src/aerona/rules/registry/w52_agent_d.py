@@ -251,6 +251,8 @@ class OuterBargainRules(Spanned):
     knowledge_size: int = rule(60, 0, 100, G, "Progress an outer bargain that gives knowledge grants in a branch the bargainer's faithful lack")
     longevity_size: int = rule(30, 0, 100, G, "Existence an outer bargain that gives a longer span restores to a god")
     world_sanity_weight: int = rule(30, 0, 100, G, "How often an outer being asks a world's sanity as its price")
+    tempt_ambition: int = rule(70, 0, 100, G, "Ambition at which a god bargains with an outer being of its own will")
+    tempt_pct: int = rule(10, 0, 100, G, "Chance each epoch a god that ambitious bargains with an outer being of a world it made or watches over (%)")
     domain_weight: int = rule(20, 0, 100, G, "How often an outer being asks a domain as its price")
     true_name_weight: int = rule(15, 0, 100, G, "How often an outer being asks a true name as its price")
     worshippers_weight: int = rule(20, 0, 100, G, "How often an outer being asks the souls of a god's faithful as its price")

@@ -3,17 +3,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.couplings import DeepSealRow
-from aerona.db.tables.geology import DeepPassageRow, RegionStratumRow
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.geology import DeepPassageRow, PolityDeepKnowledgeRow, RegionStratumRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.domain.enums.couplings import SealKind
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.environment import MovementMode
 from aerona.domain.enums.geology import DeepPassageOrigin, DeepPassageState, UndergroundStratum
 from aerona.engine.environment.cells import (
     DeepTally,
     dig_toward,
+    know_cells,
     lay_natural_passages,
     live_passages,
     make_passage,
+    seed_deep_peoples,
 )
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
@@ -88,3 +92,21 @@ async def test_a_universe_born_current_lays_its_natural_passages_once(session: A
     await session.flush()
     await lay_natural_passages(ctx, DeepTally())
     assert await session.scalar(select(func.count()).select_from(DeepPassageRow)) == 0
+
+
+async def test_a_universe_born_current_settles_its_deep_peoples_once_and_its_realms_come_to_know_their_cells(session: AsyncSession) -> None:
+    world = await seed_core_world(session)
+    await surveyed(session, world)
+    await settle(session, BORN_CURRENT, {})
+    session.add(RegionStratumRow(region_entity_id=world.regions[0].id, stratum=U.CAVERN_UPPER, volume=0, pressure=0, extent=40, locked=[]))
+    await session.flush()
+    ctx = await manual_context(session, "test", tuned_rules(underground={"people_pct": 100}))
+    tally = DeepTally()
+    await seed_deep_peoples(ctx, tally)
+    dwellers = list(await session.scalars(select(EntityRow).where(EntityRow.stratum == U.CAVERN_UPPER, EntityRow.entity_type == EntityType.SETTLEMENT)))
+    assert tally.peoples == 1 and len(dwellers) == 1
+    await know_cells(ctx, tally)
+    assert await session.scalar(select(func.count()).select_from(PolityDeepKnowledgeRow)) == 1
+    again = DeepTally()
+    await seed_deep_peoples(ctx, again)
+    assert again.peoples == 0

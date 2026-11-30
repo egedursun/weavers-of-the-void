@@ -384,6 +384,7 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.community_societies",
     "table.community_stocks",
     "table.conditions",
+    "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
     "table.goods_flows",

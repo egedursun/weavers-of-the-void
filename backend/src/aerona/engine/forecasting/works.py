@@ -59,6 +59,7 @@ OPPOSITE: dict[WeatherAim, WeatherAim] = {
     WeatherAim.SNOW: WeatherAim.WARM,
 }
 LORE_DEPTH = 30
+WATCHED_DOMAINS = (FolkDomain.WEATHER, FolkDomain.WATERS, FolkDomain.LAND)
 LEVELS: tuple[tuple[ObservationMethod, KnowledgeBranch, int], ...] = (
     (ObservationMethod.ALMANAC, KnowledgeBranch.ASTRONOMY, 2),
     (ObservationMethod.INSTRUMENT, KnowledgeBranch.ASTRONOMY, 4),
@@ -99,38 +100,41 @@ def accuracy_of(rules: Rules, method: ObservationMethod) -> int:
     }[method]
 
 
+async def lore_depth(ctx: TickContext, people: EntityRow, domain: FolkDomain) -> int:
+    depth = await ctx.session.scalar(select(FolkKnowledgeRow.depth).where(FolkKnowledgeRow.people_entity_id == people.id, FolkKnowledgeRow.domain == domain))
+    return int(depth or 0)
+
+
+async def ways_of_watching(ctx: TickContext, people: EntityRow, domain: FolkDomain) -> set[ObservationMethod]:
+    known = {ObservationMethod.SIGHT}
+    if await lore_depth(ctx, people, domain) >= LORE_DEPTH:
+        known.add(ObservationMethod.LORE)
+    if await lore_depth(ctx, people, FolkDomain.ANIMALS) >= LORE_DEPTH:
+        known.add(ObservationMethod.ANIMAL_SIGNS)
+    if await lore_depth(ctx, people, FolkDomain.MIND) >= LORE_DEPTH:
+        known.add(ObservationMethod.DREAM)
+    for method, branch, level in LEVELS:
+        reached = await ctx.session.get(HolderLevelRow, (people.id, branch))
+        if domain is FolkDomain.WEATHER and reached is not None and reached.level >= level:
+            known.add(method)
+    return known
+
+
 async def methods_of(ctx: TickContext, people: EntityRow, tally: ForecastTally) -> list[ObservationMethodRow]:
     rows = list(
         await ctx.session.scalars(select(ObservationMethodRow).where(ObservationMethodRow.people_entity_id == people.id).order_by(ObservationMethodRow.id))
     )
-    if rows:
-        return rows
-    known = {ObservationMethod.SIGHT}
-    lore = await ctx.session.scalar(
-        select(FolkKnowledgeRow.depth).where(FolkKnowledgeRow.people_entity_id == people.id, FolkKnowledgeRow.domain == FolkDomain.WEATHER)
-    )
-    if lore is not None and lore >= LORE_DEPTH:
-        known.add(ObservationMethod.LORE)
-    beasts = await ctx.session.scalar(
-        select(FolkKnowledgeRow.depth).where(FolkKnowledgeRow.people_entity_id == people.id, FolkKnowledgeRow.domain == FolkDomain.ANIMALS)
-    )
-    if beasts is not None and beasts >= LORE_DEPTH:
-        known.add(ObservationMethod.ANIMAL_SIGNS)
-    mind = await ctx.session.scalar(
-        select(FolkKnowledgeRow.depth).where(FolkKnowledgeRow.people_entity_id == people.id, FolkKnowledgeRow.domain == FolkDomain.MIND)
-    )
-    if mind is not None and mind >= LORE_DEPTH:
-        known.add(ObservationMethod.DREAM)
-    for method, branch, level in LEVELS:
-        reached = await ctx.session.get(HolderLevelRow, (people.id, branch))
-        if reached is not None and reached.level >= level:
-            known.add(method)
-    for method in sorted(known):
-        row = ObservationMethodRow(people_entity_id=people.id, domain=FolkDomain.WEATHER, method=method, accuracy=accuracy_of(ctx.rules, method), locked=[])
-        ctx.session.add(row)
-        rows.append(row)
-    tally.methods += len(known)
-    return rows
+    watched = {row.domain for row in rows}
+    for domain in WATCHED_DOMAINS:
+        if domain in watched or (domain is not FolkDomain.WEATHER and await lore_depth(ctx, people, domain) < LORE_DEPTH):
+            continue
+        known = await ways_of_watching(ctx, people, domain)
+        for method in sorted(known):
+            row = ObservationMethodRow(people_entity_id=people.id, domain=domain, method=method, accuracy=accuracy_of(ctx.rules, method), locked=[])
+            ctx.session.add(row)
+            rows.append(row)
+        tally.methods += len(known)
+    return [row for row in rows if row.domain is FolkDomain.WEATHER]
 
 
 async def foresee(ctx: TickContext, people: EntityRow, rows: list[ObservationMethodRow], towns: list[EntityRow], tally: ForecastTally) -> None:

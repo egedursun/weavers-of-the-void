@@ -89,6 +89,7 @@ async def deepened_towns(ctx: TickContext) -> None:
     "table.signal_links",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.title_profiles",
     "table.vassalages",
     "table.worlds",

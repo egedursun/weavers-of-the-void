@@ -42,7 +42,7 @@ from aerona.engine.mind.aspirations import (
 )
 from aerona.engine.mind.book import ensure_mind_row, stored_values, write_values
 from aerona.engine.mind.ethics import shift_conviction
-from aerona.engine.mind.inspiration import resolute, tend_inspiration
+from aerona.engine.mind.inspiration import inspiration_chance, resolute, tend_inspiration
 from aerona.engine.mind.split import write_facets
 from aerona.engine.mortal.kinship import marry
 from aerona.engine.mortal.profile import ensure_profile
@@ -173,6 +173,19 @@ async def test_an_elated_mortal_is_seized_and_an_unspent_fever_leaves_visions(re
         later = context(realm.session, ctx.rules, epoch=row.deadline_epoch)
         assert await tend_inspiration(later, hero) == "failed"
         assert await realm.session.scalar(select(ConditionRow).where(ConditionRow.bearer_node_id == hero.id, ConditionRow.kind == ConditionKind.VISIONS))
+
+
+async def test_inspiration_can_seize_a_mortal_in_any_mood_and_comes_more_readily_in_good_spirits(realm: Realm) -> None:
+    ctx = context(realm.session, eager(inspiration_pct=100, inspiration_fall_pct=100))
+    hero = await adult(realm, "Tamsin")
+    realm.session.add(skill(hero.id, SkillKind.SMITHING, 70))
+    profile, _ = await ensure_profile(realm.session, hero.id, ctx.epoch)
+    profile.mood = MoodState.UNEASY
+    await realm.session.flush()
+    assert await tend_inspiration(ctx, hero) is not None
+    graded = context(realm.session, eager(inspiration_pct=40, inspiration_fall_pct=50))
+    chances = [inspiration_chance(graded, mood) for mood in (MoodState.ELATED, MoodState.CONTENT, MoodState.FINE, MoodState.UNHAPPY)]
+    assert chances == [40, 20, 10, 2.5]
 
 
 async def test_conviction_grows_breaks_and_overturns_a_belief_unless_held(realm: Realm) -> None:

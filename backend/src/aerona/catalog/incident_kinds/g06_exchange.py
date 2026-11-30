@@ -11,6 +11,7 @@ from aerona.domain.enums.economy import CommodityKind, MoneyBacking, MoneyForm, 
 from aerona.domain.enums.environment import TemperatureBand
 from aerona.domain.enums.finance import TradePolicyKind
 from aerona.domain.enums.industry import QualityTier
+from aerona.domain.enums.made import CompanyHoldingKind
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.modifier import IncidentRole as R
 from aerona.domain.enums.orders import AllocationMode, Compensation, DistributionRule, OrderLabour, OwnershipRegime, TransitionKind, TransitionStage
@@ -306,6 +307,17 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         ),
         facts=(FactSpec("government", FactValue.ENUM, enum=GovernmentKind),),
         place=PlaceRule.NONE,
+        clock=ProcessClock.INSTANT,
+    ),
+    IncidentKindSpec(
+        "company.holding_taken",
+        G.EXCHANGE,
+        "{owner} took hold of {subject} as {holding:an} of its own.",
+        roles=(
+            RoleSpec(R.OWNER),
+            RoleSpec(R.SUBJECT),
+        ),
+        facts=(FactSpec("holding", FactValue.ENUM, enum=CompanyHoldingKind),),
         clock=ProcessClock.INSTANT,
     ),
     IncidentKindSpec(

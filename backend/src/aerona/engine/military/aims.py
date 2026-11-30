@@ -49,7 +49,7 @@ async def aims_of(ctx: TickContext, war_id: int, side_id: int | None = None) -> 
 
 
 async def wanted(ctx: TickContext, war: WarRow, attacker: EntityRow, defender: EntityRow) -> list[WarAimKind]:
-    kinds: list[WarAimKind] = []
+    kinds: list[WarAimKind] = list(CAUSE_AIMS.get(war.cause, CAUSE_AIMS[WarCause.HOSTILITY]))
     claimed = await ctx.session.scalar(
         select(ClaimRow.id)
         .where(or_(ClaimRow.claimant_entity_id == attacker.id, ClaimRow.backer_entity_id == attacker.id), ClaimRow.ended_epoch.is_(None))
@@ -69,7 +69,6 @@ async def wanted(ctx: TickContext, war: WarRow, attacker: EntityRow, defender: E
     symbols = select(ItemProfileRow.item_entity_id).where(ItemProfileRow.regalia_of_entity_id == defender.id, ItemProfileRow.symbol.is_(True))
     if await ctx.session.scalar(symbols.limit(1)) is not None:
         kinds.append(A.HUMILIATE)
-    kinds.extend(CAUSE_AIMS.get(war.cause, CAUSE_AIMS[WarCause.HOSTILITY]))
     return list(dict.fromkeys(kinds))
 
 

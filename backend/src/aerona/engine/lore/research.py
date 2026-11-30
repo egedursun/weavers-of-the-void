@@ -79,7 +79,12 @@ async def known_techniques(session: AsyncSession, holder_id: int) -> frozenset[T
 
 
 async def techniques_of(session: AsyncSession, holder_id: int) -> set[Technique]:
-    return set(await known_techniques(session, holder_id))
+    known = set(await known_techniques(session, holder_id))
+    realm = await session.get(PolityProfileRow, holder_id)
+    core = realm.core_entity_id if realm is not None else None
+    if core is not None and core != holder_id:
+        known |= await known_techniques(session, core)
+    return known
 
 
 async def holds_technique(session: AsyncSession, holder_id: int, technique: Technique) -> bool:

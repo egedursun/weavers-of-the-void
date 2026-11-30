@@ -73,7 +73,7 @@ async def pressed_on(ctx: TickContext, people_id: int) -> int:
     homes = [people_id, *await towns_of(ctx, people_id)]
     since = ctx.epoch - ctx.rules.revivals.memory_epochs
     rows = await ctx.session.execute(
-        select(func.sum(func.abs(DriftCauseRow.amount))).where(
+        select(func.sum(func.abs(DriftCauseRow.total))).where(
             DriftCauseRow.community_entity_id.in_(homes), DriftCauseRow.cause.in_(list(PRESSING)), DriftCauseRow.epoch >= since
         )
     )

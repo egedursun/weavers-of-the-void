@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Mapping
 
 from sqlalchemy import func, select
 
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.life.structures import BOUNDED
 from aerona.catalog.structure_effects import EFFECTS, STRUCTURE_OWN_EFFECTS
 from aerona.constants.units import PERCENT
@@ -15,7 +16,7 @@ from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.entity import EntityStatus, EntityType
-from aerona.domain.enums.structure import ConstructionState, EffectTarget, StructureEffect, StructureKind
+from aerona.domain.enums.structure import EffectTarget, StructureEffect, StructureKind
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.lore.research_depth import add_progress, research_choices
@@ -123,7 +124,7 @@ async def own_effects(ctx: TickContext, town_id: int) -> dict[StructureEffect, f
     rows = await ctx.session.execute(
         select(StructureProfileRow.kind, StructureProfileRow.level).where(
             StructureProfileRow.host_entity_id == town_id,
-            StructureProfileRow.construction_state == ConstructionState.COMPLETE,
+            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
             StructureProfileRow.condition > 0,
         )
     )

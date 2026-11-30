@@ -23,6 +23,8 @@ from aerona.engine.sacred.astrology import SignTally, sign_births
     "item.protection",
     "mortal.creativity",
     "settlement.population",
+    "settlement.wealth",
+    "table.art_movements",
     "table.art_prices",
     "table.artwork_profiles",
     "table.bonds",
@@ -67,6 +69,7 @@ from aerona.engine.sacred.astrology import SignTally, sign_births
     "table.worlds",
 )
 @writes(
+    "house.wealth",
     "table.applied_fixups",
     "table.art_prices",
     "table.art_sales",
@@ -140,6 +143,7 @@ async def art_movements(ctx: TickContext) -> None:
     "table.entities",
     "table.faction_profiles",
     "table.games",
+    "table.herds",
     "table.holder_techniques",
     "table.kind_holdings",
     "table.leagues",

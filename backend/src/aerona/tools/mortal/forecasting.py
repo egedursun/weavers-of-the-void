@@ -11,6 +11,7 @@ from aerona.db.tables.forecasting import ObservationMethodRow, WeatherWorkRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.agent import AgentKind
+from aerona.domain.enums.folk_knowledge import FolkDomain
 from aerona.domain.enums.forecasting import ObservationMethod, WeatherAim, WeatherWorkMethod
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.models.calendar import epoch_start_year
@@ -60,11 +61,15 @@ async def forecast(call: MortalCall, args: ForecastInput) -> str:
     if region is None or folk is None:
         fail(MortalResult.FORECAST_REFUSED, why="you belong to no people that reads the weather")
     row = await call.session.scalar(
-        select(ObservationMethodRow).where(ObservationMethodRow.people_entity_id == folk.id, ObservationMethodRow.method == args.method).limit(1)
+        select(ObservationMethodRow)
+        .where(ObservationMethodRow.people_entity_id == folk.id, ObservationMethodRow.domain == FolkDomain.WEATHER, ObservationMethodRow.method == args.method)
+        .limit(1)
     )
     if row is None:
         kept = await call.session.scalars(
-            select(ObservationMethodRow.method).where(ObservationMethodRow.people_entity_id == folk.id).order_by(ObservationMethodRow.id)
+            select(ObservationMethodRow.method)
+            .where(ObservationMethodRow.people_entity_id == folk.id, ObservationMethodRow.domain == FolkDomain.WEATHER)
+            .order_by(ObservationMethodRow.id)
         )
         fail(MortalResult.FORECAST_REFUSED, why=f"your people read the weather only by {', '.join(spoken(method) for method in kept) or 'nothing yet'}")
     coming = await call.session.scalar(

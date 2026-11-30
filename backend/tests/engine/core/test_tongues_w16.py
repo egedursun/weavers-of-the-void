@@ -348,3 +348,18 @@ async def test_captors_and_the_captives_they_hold_make_a_pidgin(session: AsyncSe
         select(SpeakerCohortRow).where(SpeakerCohortRow.community_entity_id == captor.id, SpeakerCohortRow.kind == SpeakerKind.SECOND)
     )
     assert cohort is not None
+
+
+async def test_a_dead_tongue_that_holds_a_script_is_left_to_be_read_once_and_never_again_after_its_reading(session: AsyncSession, world: CoreWorld) -> None:
+    silent = await tongue(session, world, "Hushwrit")
+    read = await tongue(session, world, "Plainwrit")
+    for language in (silent, read):
+        await add_flag(session, language.id, EntityFlag.DEAD_LANGUAGE, 1)
+        profile = await session.get(LanguageProfileRow, language.id)
+        assert profile is not None
+        profile.writing_system, profile.script_epoch = WritingSystem.SYLLABARY, 2
+    session.add(DecipherWorkRow(language_entity_id=read.id, progress=100, locked=[]))
+    await session.flush()
+    await language_death(await manual_context(session, "death"))
+    assert await has_flag(session, silent.id, EntityFlag.DECIPHERABLE)
+    assert not await has_flag(session, read.id, EntityFlag.DECIPHERABLE)

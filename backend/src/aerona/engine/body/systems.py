@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import select
 
+from aerona.catalog.commodities import COMMODITIES
 from aerona.catalog.domestication import UNBOUND_BIOCHEMISTRY
 from aerona.catalog.life.limit_ways import LIMIT_WAYS
 from aerona.catalog.life_traits import BODY_SYSTEM_TRAITS, having
@@ -22,7 +23,8 @@ from aerona.db.tables.powers import PowerRow
 from aerona.db.tables.space_weather import WorldFieldRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.body import HarmCause
-from aerona.domain.enums.body_systems import BodySystem, LimitWay
+from aerona.domain.enums.body_systems import BodySystem, LimitWay, Sensitivity
+from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.kind_crafts import GarmentCategory
 from aerona.domain.enums.kinds import KindConcept
@@ -58,6 +60,7 @@ class BodySystemTally:
     recovered: int = 0
     adapted: int = 0
     reactions: int = 0
+    sensitive: int = 0
 
 
 def adapt(rules: Rules, row: BodySystemRow, ground: Ground) -> bool:
@@ -212,6 +215,47 @@ async def settle_systems(ctx: TickContext, people: EntityRow, rows: list[BodySys
             await record(ctx, key, roles=roles, facts={"system": row.system, "excess": over}, place=town_id)
 
 
+def sensitivity_to(commodity: CommodityKind) -> Sensitivity:
+    spec = COMMODITIES[commodity]
+    if spec.nourishment > 0:
+        return Sensitivity.TO_FOOD
+    return Sensitivity.TO_MATERIAL if spec.materials else Sensitivity.TO_SUBSTANCE
+
+
+async def find_sensitivities(ctx: TickContext, tally: BodySystemTally) -> None:
+    table = ctx.rules.body_systems
+    known = select(SensitivityRow.holder_entity_id)
+    mortals = await ctx.session.scalars(
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, EntityRow.location_id.is_not(None), EntityRow.id.not_in(known)
+        )
+        .order_by(EntityRow.id)
+    )
+    for being in list(mortals):
+        rng = ctx.rng(seed_of("sensitivity.born", being.id))
+        if held(being.id) or not rng.chance(table.sensitivity_born_pct):
+            continue
+        stocked = sorted(
+            await ctx.session.scalars(
+                select(CommunityStockRow.commodity).where(CommunityStockRow.community_entity_id == being.location_id, CommunityStockRow.quantity > 0)
+            )
+        )
+        if not stocked:
+            continue
+        commodity = rng.pick(stocked)
+        severity = rng.integer(PERCENT // 10, PERCENT // 2)
+        ctx.session.add(SensitivityRow(holder_entity_id=being.id, kind=sensitivity_to(commodity), trigger_commodity=commodity, severity=severity, locked=[]))
+        tally.sensitive += 1
+        await record(
+            ctx,
+            "body.sensitivity_found",
+            roles={IncidentRole.SUBJECT: being.id},
+            facts={"sensitivity": sensitivity_to(commodity), "commodity": commodity},
+            place=being.location_id,
+        )
+
+
 async def react(ctx: TickContext, tally: BodySystemTally) -> None:
     table = ctx.rules.body_systems
     for row in list(await ctx.session.scalars(select(SensitivityRow).where(SensitivityRow.trigger_commodity.is_not(None)).order_by(SensitivityRow.id))):
@@ -267,5 +311,6 @@ async def keep_body_systems(ctx: TickContext, tally: BodySystemTally) -> None:
         harsher(felt, await strain(ctx, (people, rows), town, ground, tally))
     for people_row, people_rows, felt_rows in worst.values():
         await settle_systems(ctx, people_row, people_rows, felt_rows, tally)
+    await find_sensitivities(ctx, tally)
     await react(ctx, tally)
     await ctx.session.flush()

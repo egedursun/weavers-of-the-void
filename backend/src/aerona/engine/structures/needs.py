@@ -318,3 +318,22 @@ def wanted(rules: Rules, facts: SiteFacts) -> list[StructureKind]:
         if test(rules, facts):
             found.append(kind)
     return found
+
+
+PRESSING: tuple[Need, ...] = (
+    (K.PRISON, lambda rules, f: f.civic("crime") >= rules.construction.need_prison_crime),
+    (K.COURT, lambda rules, f: f.civic("crime") >= rules.construction.need_prison_crime),
+    (K.WATCHTOWER, lambda rules, f: f.civic("crime") >= rules.construction.need_prison_crime),
+    (K.WALL, lambda rules, f: f.at_war),
+    (K.FORT, lambda rules, f: f.at_war),
+    (K.CITADEL, lambda rules, f: f.at_war),
+    (K.BARRACKS, lambda rules, f: f.at_war),
+    (K.HOSPITAL, lambda rules, f: f.outbreak),
+    (K.QUARANTINE_HOUSE, lambda rules, f: f.outbreak),
+    (K.ALMSHOUSE, lambda rules, f: homeless_share(f) >= rules.city_plan.almshouse_need_pct),
+)
+
+
+def plan_weights(rules: Rules, facts: SiteFacts, kinds: list[StructureKind]) -> list[float]:
+    pressing = {kind for kind, test in PRESSING if test(rules, facts)}
+    return [(len(kinds) - index) * (rules.construction.pressing_weight if kind in pressing else 1) for index, kind in enumerate(kinds)]

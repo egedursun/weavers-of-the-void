@@ -253,6 +253,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         facts=(chosen("kind", AccountKind), chosen("stance", AccountStance)),
     ),
     IncidentKindSpec(
+        "workshop.designed",
+        G.MAKING,
+        "{maker} drew a new design of {workshop:an} for {place}.",
+        roles=(RoleSpec(R.MAKER), RoleSpec(R.PLACE)),
+        facts=(chosen("workshop", WorkshopKind),),
+    ),
+    IncidentKindSpec(
         "workshop.founded",
         G.MAKING,
         "{maker} raised {workshop:an}.",

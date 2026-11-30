@@ -13,7 +13,15 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.crafts import SympatheticLinkRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.minds import MindProfileRow
-from aerona.db.tables.powers import MagicSystemLinkRow, MagicSystemRow, PowerRestrictionRow, PowerRow, PowerSourceKnowledgeRow, PowerSourceRow
+from aerona.db.tables.powers import (
+    MagicSystemLinkRow,
+    MagicSystemRow,
+    PowerRestrictionRow,
+    PowerRow,
+    PowerSourceKnowledgeRow,
+    PowerSourceRow,
+    SystemRestrictionRow,
+)
 from aerona.db.write_guard import held
 from aerona.domain.enums.arcana import SpellForm, SpellTechnique
 from aerona.domain.enums.bond import BondKind, BondState
@@ -197,7 +205,14 @@ async def restriction_factor(ctx: TickContext, power: PowerRow, user: EntityRow,
     if await in_null_zone(ctx, user):
         return None
     gain = 0
-    for row in await ctx.session.scalars(select(PowerRestrictionRow).where(PowerRestrictionRow.power_id == power.id, PowerRestrictionRow.broken.is_(False))):
+    rows = list(await ctx.session.scalars(select(PowerRestrictionRow).where(PowerRestrictionRow.power_id == power.id, PowerRestrictionRow.broken.is_(False))))
+    own = {row.kind for row in rows}
+    if power.system_id is not None:
+        bounds = await ctx.session.scalars(
+            select(SystemRestrictionRow.kind).where(SystemRestrictionRow.system_id == power.system_id).order_by(SystemRestrictionRow.id)
+        )
+        rows += [PowerRestrictionRow(power_id=power.id, kind=kind, ref_node_id=None, strength_gain_pct=0, broken=False) for kind in bounds if kind not in own]
+    for row in rows:
         if await BLOCKS[row.kind](ctx, Asked(row, power, user, target)):
             return None
         gain += row.strength_gain_pct

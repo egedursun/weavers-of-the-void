@@ -71,6 +71,7 @@ COMMODITY_KEYS = frozenset(item.value for item in CommodityKind)
 HELD = HELD_TEMPERS
 HOARD_GOODS = commodities_with(CommodityTrait.HOARD)
 GREAT = SIZE_ORDER.index(SizeClass.HUGE)
+CHAMPION_SIZE = SIZE_ORDER.index(SizeClass.LARGE)
 RIDEABLE = having(SIZE_CLASS_TRAITS, SizeClassTrait.RIDEABLE)
 TRIBUTE_PARAMS = {"hoard": True}
 
@@ -169,8 +170,8 @@ async def champions(ctx: TickContext) -> int:
         if by_world[species.world_id] >= table.promotion_cap or species.id in profiled:
             continue
         kind = await ctx.session.get(SpeciesProfileRow, species.id)
-        huge = kind is not None and SIZE_ORDER.index(kind.size_class) >= GREAT
-        mighty = await has_flag(ctx.session, species.id, EntityFlag.MEGAFAUNA) or (huge and (stat(species, "danger") or 0) >= table.promotion_danger)
+        large = kind is not None and SIZE_ORDER.index(kind.size_class) >= CHAMPION_SIZE
+        mighty = await has_flag(ctx.session, species.id, EntityFlag.MEGAFAUNA) or (large and (stat(species, "danger") or 0) >= table.promotion_danger)
         if not mighty or not ctx.rng(f"champion.{species.id}.{ctx.epoch}").chance(table.promotion_chance):
             continue
         if await blocked(ctx, TransformKind.BEAST_PROMOTION, species.id):

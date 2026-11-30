@@ -554,6 +554,7 @@ async def legacy_traits(ctx: TickContext) -> None:
     "table.corvee_levies",
     "table.incident_facts",
     "table.incident_participants",
+    "table.incident_steps",
     "table.incidents",
     "table.indentures",
     "table.manumissions",

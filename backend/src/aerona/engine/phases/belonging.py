@@ -91,6 +91,7 @@ async def belonging(ctx: TickContext) -> None:
 
 @reads(
     "cult.influence",
+    "people.wealth",
     "settlement.wealth",
     "table.bonds",
     "table.captives",
@@ -127,6 +128,7 @@ async def belonging(ctx: TickContext) -> None:
 )
 @writes(
     "cult.influence",
+    "people.wealth",
     "settlement.wealth",
     "table.chronicle",
     "table.chronicle_entities",
@@ -165,6 +167,7 @@ async def sanctuary(ctx: TickContext) -> None:
     "table.satires",
     "table.settlement_profiles",
     "table.social_norms",
+    "table.state_changes",
     "table.structure_profiles",
 )
 @writes(

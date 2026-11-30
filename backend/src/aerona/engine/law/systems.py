@@ -93,6 +93,8 @@ async def favoured(session: AsyncSession, polity: EntityRow) -> LegalSystem:
         return LegalSystem.RELIGIOUS
     if written:
         return LegalSystem.CODIFIED
+    if CourtLevel.HIGH in await courts_of(session, polity.id):
+        return LegalSystem.PRECEDENT
     return LegalSystem.CUSTOMARY
 
 

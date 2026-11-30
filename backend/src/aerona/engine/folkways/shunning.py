@@ -1,12 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.folkways import ImpuritySourceRow, PurityRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.folkways import ImpuritySource, PurityState
-from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.engine.body.customs import people_of
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.rules.registry import Rules
@@ -36,7 +37,7 @@ async def trading_post_at(session: AsyncSession, town_ids: tuple[int, int]) -> b
         select(StructureProfileRow.structure_entity_id)
         .where(
             StructureProfileRow.kind == StructureKind.KONTOR,
-            StructureProfileRow.construction_state == ConstructionState.COMPLETE,
+            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
             StructureProfileRow.host_entity_id.in_(list(town_ids)),
         )
         .limit(1)

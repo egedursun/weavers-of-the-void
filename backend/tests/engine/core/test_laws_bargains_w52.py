@@ -7,20 +7,24 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.afflictions import AfflictionRow
 from aerona.db.tables.culture import HolderLevelRow
+from aerona.db.tables.divine import NaturalLawProfileRow
 from aerona.db.tables.foreign_gods import OuterBargainRow
+from aerona.db.tables.law_grammar import LawExceptionRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.divine import BargainGain, BargainPrice, LawException
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.law_grammar import LawExceptionKind
 from aerona.domain.enums.society import NaturalLaw
 from aerona.domain.models.entity_stats import CultStats, OuterBeingStats, PeopleStats
 from aerona.engine.context import TickContext
-from aerona.engine.cosmos.actions import BargainTerms, bargain_with_outer
+from aerona.engine.cosmos.actions import BargainTerms, ambitious_bargains, bargain_with_outer
 from aerona.engine.divine.control import edit_law
+from aerona.engine.divine.law_grammar import spare_chosen
 from aerona.engine.divine.laws import exempt
 from aerona.engine.divine.outer import due_lines
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat
-from tests.engine.core.factories import CoreWorld, bond, entity, mortal, natural_law
+from tests.engine.core.factories import CoreWorld, bond, entity, mortal, natural_law, settlement, tuned_rules
 
 LAW = next(law for law in NaturalLaw if law is not NaturalLaw.NONE)
 
@@ -76,3 +80,34 @@ async def test_a_line_given_for_knowledge_stays_bound_until_its_span_ends(sessio
     span = ctx.rules.outer_bargains.epochs(ctx.rules.outer_bargains.descendants_years)
     assert await due_lines(await at(session, 4 + span - 1)) == 0 and not row.paid
     assert await due_lines(await at(session, 4 + span)) == 1 and row.paid
+
+
+async def test_an_ambitious_god_bargains_with_an_outer_being_of_its_world_of_its_own_will(session: AsyncSession, world: CoreWorld) -> None:
+    await at(session, 4)
+    ctx = await manual_context(session, "w52_laws", tuned_rules(outer_bargains={"tempt_pct": 100}))
+    being = await entity(session, "The Waiting Hunger", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.world.creator_son_id = world.son.id
+    world.son.ambition = 50
+    await session.flush()
+    assert await ambitious_bargains(ctx) == 0
+    world.son.ambition = 90
+    assert await ambitious_bargains(ctx) == 1
+    assert await session.get(OuterBargainRow, (being.id, world.son.id)) is not None
+    assert await ambitious_bargains(ctx) == 0
+
+
+async def test_the_living_author_of_a_law_spares_its_chosen_from_it(session: AsyncSession, world: CoreWorld) -> None:
+    await at(session, 4)
+    ctx = await manual_context(session, "w52_laws", tuned_rules(natural_laws={"spare_pct": 100}))
+    law = await natural_law(session, world, "The Long Night", LAW)
+    row = NaturalLawProfileRow(law_entity_id=law.id, effect=LAW, world_id=world.world.id, author_node_id=world.son.id, locked=[])
+    session.add(row)
+    town = await settlement(session, "Hallowed", world, world.regions[0])
+    chosen = await mortal(session, "Ilse", world, town.id)
+    chosen.mortal_role = MortalRole.CHOSEN
+    await bond(session, chosen.id, world.son.id, BondKind.WORSHIPS)
+    await session.flush()
+    assert await spare_chosen(ctx, row)
+    spared = await session.scalar(select(LawExceptionRow).where(LawExceptionRow.law_entity_id == law.id))
+    assert spared is not None and spared.node_id == chosen.id and spared.kind is LawExceptionKind.PERSON
+    assert not await spare_chosen(ctx, row)

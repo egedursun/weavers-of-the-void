@@ -8,6 +8,7 @@ from aerona.engine.phase import Phase
 @reads(
     "table.bonds",
     "table.entities",
+    "table.holder_levels",
     "table.incidents",
     "table.language_profiles",
     "table.law_jurisdictions",
@@ -15,11 +16,13 @@ from aerona.engine.phase import Phase
     "table.media_items",
     "table.media_outlets",
     "table.mortal_profiles",
+    "table.node_births",
     "table.nodes",
     "table.polity_members",
     "table.polity_profiles",
     "table.public_opinion",
     "table.record_media",
+    "table.satires",
     "table.settlement_profiles",
     "table.structure_profiles",
 )

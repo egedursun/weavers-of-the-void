@@ -17,6 +17,7 @@ from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.polity import OfficeRow, PolityProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import ArtMode, Technique
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
@@ -427,6 +428,70 @@ async def commission_work(
         place=home.id,
     )
     return work
+
+
+def craft_of(skills: dict[SkillKind, int], level: int) -> tuple[ArtMode, int] | None:
+    best: tuple[ArtMode, int] | None = None
+    for mode, spec in ART_MODES.items():
+        reach = max((skills.get(skill, 0) for skill in spec.skills), default=0)
+        if reach >= level and (best is None or reach > best[1]):
+            best = (mode, reach)
+    return best
+
+
+async def make_own_works(ctx: TickContext) -> int:
+    table = ctx.rules.art_movements
+    made = 0
+    holders = select(SkillRow.holder_node_id).where(SkillRow.level >= table.maker_level).distinct()
+    makers = select(EntityRow).where(EntityRow.id.in_(holders), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
+    for maker in list(await ctx.session.scalars(makers.order_by(EntityRow.id))):
+        home = await living_entity(ctx.session, maker.location_id)
+        if home is None or held(maker.id, home.id):
+            continue
+        skills = {row.skill: row.level for row in await ctx.session.scalars(select(SkillRow).where(SkillRow.holder_node_id == maker.id))}
+        craft = craft_of(skills, table.maker_level)
+        if craft is None or not ctx.rng(f"art.own.{maker.id}.{ctx.epoch}").chance(table.maker_work_pct):
+            continue
+        medium, quality = craft
+        work = await create_record(
+            ctx,
+            RecordSpec(
+                name=f"{ART_MODES[medium].label} by {maker.name}",
+                entity_type=EntityType.ARTWORK,
+                stats=ArtworkStats(renown=PERCENT // HALF // HALF, influence=PERCENT // HALF // HALF),
+                body=f"Made by {maker.name} in {home.name}.",
+                power=HALF,
+                world_id=home.world_id,
+                location_id=home.id,
+            ),
+        )
+        ctx.session.add(
+            ArtworkProfileRow(
+                artwork_entity_id=work.id,
+                medium=medium,
+                performed=medium in PERFORMED_MODES,
+                author_entity_id=maker.id,
+                message={axis.value: value for axis, value in ART_MESSAGES[medium].items()},
+                quality=clamp_int(quality, 0, PERCENT),
+                copies=1,
+                language_entity_id=await spoken(ctx, home.id) if medium in VERBAL_MODES else None,
+                translations=[],
+                propaganda=False,
+                canon=False,
+                updated_epoch=ctx.epoch,
+                locked=[],
+            )
+        )
+        await connect(ctx.session, maker.id, work.id, BondKind.OWNS, ctx.epoch, description="made it")
+        await record(
+            ctx,
+            "art.made",
+            roles={IncidentRole.MAKER: maker.id, IncidentRole.PRODUCT: work.id},
+            facts={"medium": medium, "quality": clamp_int(quality, 0, PERCENT)},
+            place=home.id,
+        )
+        made += 1
+    return made
 
 
 async def canonise(ctx: TickContext, artwork_id: int, *, canon: bool) -> ArtworkProfileRow:

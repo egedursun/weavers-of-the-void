@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.urban import FINE_HOMES, HOUSING_GATES, HOUSING_ORDER, NEEDS
 from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memoized
@@ -17,7 +18,7 @@ from aerona.domain.enums.loops import BalanceLoop
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.settlement import BuildMaterial, DistrictKind
 from aerona.domain.enums.society import Commodity
-from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.domain.enums.urban import HousingLevel
 from aerona.engine.city_rules.effects import above_cap, housing_cap
 from aerona.engine.context import TickContext
@@ -128,7 +129,7 @@ async def almshouse_levels(ctx: TickContext, settlement_id: int) -> int:
         select(StructureProfileRow.level).where(
             StructureProfileRow.kind == StructureKind.ALMSHOUSE,
             StructureProfileRow.host_entity_id == settlement_id,
-            StructureProfileRow.construction_state == ConstructionState.COMPLETE,
+            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
         )
     )
     return int(sum(levels))

@@ -482,3 +482,8 @@ async def test_only_mortals_standing_with_the_quester_may_walk_beside_it(ctx: Ti
     assert await fellows(ctx, quester, [near.id, near.id]) == [near.id]
     assert isinstance(await fellows(ctx, quester, [far.id]), str)
     assert isinstance(await fellows(ctx, quester, [quester.id]), str)
+
+
+def test_a_renowned_and_faithful_mortal_is_likely_to_undertake_a_heroquest_within_a_lifetime_of_two_epochs() -> None:
+    chance = Rules().heroquests.chance_pct / 100
+    assert 1 - (1 - chance) ** 2 >= 0.4

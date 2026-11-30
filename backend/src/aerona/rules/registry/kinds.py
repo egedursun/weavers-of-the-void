@@ -15,6 +15,7 @@ class KindsRules:
     novelty_gain: int = rule(6, 0, 50, G, "Strength a kind gains each epoch while it is new to its holder")
     novelty_fade: int = rule(3, 0, 50, G, "Strength a kind loses each epoch once its novelty has worn off")
     founding_strength: int = rule(60, 1, 100, G, "Strength with which a people holds a kind it has just made")
+    invent_pct: int = rule(15, 0, 100, G, "Chance each epoch a people that holds no kind of a craft of life makes one of its own (%)")
     prestige_hold_pct: int = rule(5, 0, 100, G, "Share of a kind's prestige that holds its strength up each epoch (%)")
     retire_epochs: int = rule(6, 1, 1000, G, "Epochs after which a kind that no one holds any more is retired")
     blessing_strength: int = rule(25, 0, 100, G, "Strength a god's blessing adds to a kind among a people")

@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,749 |
+| Rules | 20,801 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -20,37 +20,37 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 3. [The rules, chapter by chapter](#the-rules-chapter-by-chapter)
    - [Agents and model](#g-agents-and-model) (46)
    - [Cosmos](#g-cosmos) (201)
-   - [Interconnection](#g-interconnection) (203)
+   - [Interconnection](#g-interconnection) (205)
    - [Fate and chronicle](#g-fate-and-chronicle) (221)
-   - [Environment and seasons](#g-environment-and-seasons) (2,038)
+   - [Environment and seasons](#g-environment-and-seasons) (2,041)
    - [Exploration](#g-exploration) (175)
    - [War and diplomacy](#g-war-and-diplomacy) (1,853)
-   - [Minds, values and memory](#g-minds-values-and-memory) (1,079)
+   - [Minds, values and memory](#g-minds-values-and-memory) (1,081)
    - [Reputation](#g-reputation) (226)
    - [Population and growth](#g-population-and-growth) (539)
    - [Engine phases](#g-engine-phases) (509)
    - [Weather](#g-weather) (428)
-   - [Bodies and wounds](#g-bodies-and-wounds) (591)
+   - [Bodies and wounds](#g-bodies-and-wounds) (592)
    - [Religion and language](#g-religion-and-language) (809)
    - [Realms, law and treaties](#g-realms-law-and-treaties) (867)
-   - [Civilization](#g-civilization) (1,235)
-   - [Economy](#g-economy) (1,080)
+   - [Civilization](#g-civilization) (1,244)
+   - [Economy](#g-economy) (1,089)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
-   - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (249)
+   - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (252)
    - [Cosmos and travel](#g-cosmos-and-travel) (462)
-   - [Creatures](#g-creatures) (655)
+   - [Creatures](#g-creatures) (667)
    - [Dimensions and rifts](#g-dimensions-and-rifts) (299)
    - [Language and names](#g-language-and-names) (169)
    - [Mortals](#g-mortals) (252)
-   - [Settlements and cities](#g-settlements-and-cities) (939)
-   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (136)
-   - [The divine](#g-the-divine) (378)
+   - [Settlements and cities](#g-settlements-and-cities) (941)
+   - [Houses, claims and oaths](#g-houses-claims-and-oaths) (137)
+   - [The divine](#g-the-divine) (379)
    - [The god's power](#g-the-god-s-power) (102)
    - [Heroes and mortals](#g-heroes-and-mortals) (659)
-   - [Disease and medicine](#g-disease-and-medicine) (159)
+   - [Disease and medicine](#g-disease-and-medicine) (160)
    - [Death and resurrection](#g-death-and-resurrection) (180)
-   - [Materials and production](#g-materials-and-production) (230)
+   - [Materials and production](#g-materials-and-production) (234)
    - [Mortal agents](#g-mortal-agents) (99)
    - [Chronicle](#g-chronicle) (49)
    - [Records](#g-records) (10)
@@ -58,7 +58,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Apocalypse](#g-apocalypse) (59)
    - [Harshness](#g-harshness) (25)
    - [Intervention](#g-intervention) (57)
-   - [Cosmic horror](#g-cosmic-horror) (148)
+   - [Cosmic horror](#g-cosmic-horror) (150)
    - [Atlas archive](#g-atlas-archive) (19)
    - [Rarity tiers](#g-rarity-tiers) (128)
    - [Awakening of the peoples](#g-awakening-of-the-peoples) (33)
@@ -109,37 +109,37 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 |---|---:|---:|
 | [Agents and model](#g-agents-and-model) | 12 | 46 |
 | [Cosmos](#g-cosmos) | 12 | 201 |
-| [Interconnection](#g-interconnection) | 6 | 203 |
+| [Interconnection](#g-interconnection) | 6 | 205 |
 | [Fate and chronicle](#g-fate-and-chronicle) | 11 | 221 |
-| [Environment and seasons](#g-environment-and-seasons) | 67 | 2,038 |
+| [Environment and seasons](#g-environment-and-seasons) | 67 | 2,041 |
 | [Exploration](#g-exploration) | 6 | 175 |
 | [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,853 |
-| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,079 |
+| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,081 |
 | [Reputation](#g-reputation) | 11 | 226 |
 | [Population and growth](#g-population-and-growth) | 39 | 539 |
 | [Engine phases](#g-engine-phases) | 2 | 509 |
 | [Weather](#g-weather) | 5 | 428 |
-| [Bodies and wounds](#g-bodies-and-wounds) | 19 | 591 |
+| [Bodies and wounds](#g-bodies-and-wounds) | 19 | 592 |
 | [Religion and language](#g-religion-and-language) | 56 | 809 |
 | [Realms, law and treaties](#g-realms-law-and-treaties) | 67 | 867 |
-| [Civilization](#g-civilization) | 75 | 1,235 |
-| [Economy](#g-economy) | 45 | 1,080 |
+| [Civilization](#g-civilization) | 75 | 1,244 |
+| [Economy](#g-economy) | 45 | 1,089 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
-| [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 249 |
+| [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 252 |
 | [Cosmos and travel](#g-cosmos-and-travel) | 21 | 462 |
-| [Creatures](#g-creatures) | 47 | 655 |
+| [Creatures](#g-creatures) | 47 | 667 |
 | [Dimensions and rifts](#g-dimensions-and-rifts) | 4 | 299 |
 | [Language and names](#g-language-and-names) | 17 | 169 |
 | [Mortals](#g-mortals) | 15 | 252 |
-| [Settlements and cities](#g-settlements-and-cities) | 46 | 939 |
-| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 136 |
-| [The divine](#g-the-divine) | 30 | 378 |
+| [Settlements and cities](#g-settlements-and-cities) | 46 | 941 |
+| [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 137 |
+| [The divine](#g-the-divine) | 30 | 379 |
 | [The god's power](#g-the-god-s-power) | 8 | 102 |
 | [Heroes and mortals](#g-heroes-and-mortals) | 50 | 659 |
-| [Disease and medicine](#g-disease-and-medicine) | 10 | 159 |
+| [Disease and medicine](#g-disease-and-medicine) | 10 | 160 |
 | [Death and resurrection](#g-death-and-resurrection) | 10 | 180 |
-| [Materials and production](#g-materials-and-production) | 8 | 230 |
+| [Materials and production](#g-materials-and-production) | 8 | 234 |
 | [Mortal agents](#g-mortal-agents) | 4 | 99 |
 | [Chronicle](#g-chronicle) | 5 | 49 |
 | [Records](#g-records) | 3 | 10 |
@@ -147,7 +147,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Apocalypse](#g-apocalypse) | 13 | 59 |
 | [Harshness](#g-harshness) | 1 | 25 |
 | [Intervention](#g-intervention) | 6 | 57 |
-| [Cosmic horror](#g-cosmic-horror) | 9 | 148 |
+| [Cosmic horror](#g-cosmic-horror) | 9 | 150 |
 | [Atlas archive](#g-atlas-archive) | 1 | 19 |
 | [Rarity tiers](#g-rarity-tiers) | 4 | 128 |
 | [Awakening of the peoples](#g-awakening-of-the-peoples) | 1 | 33 |
@@ -571,7 +571,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Interconnection
 
-203 rules in 6 topics: modifiers, incidents, transform, loops, networks, intrusion.
+205 rules in 6 topics: modifiers, incidents, transform, loops, networks, intrusion.
 
 #### Modifiers
 
@@ -791,6 +791,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-networks-shutdown_unrest"></a>Unrest of a member town at which its owner may cut the network | 40 | 0 to 100 | — |
 | <a id="r-networks-shutdown_trust"></a>Regard each member town loses for an owner that cuts its network | 5 | 0 to 100 | — |
 | <a id="r-networks-gateway_reach_pct"></a>Added spread of prices and techniques a network gains through each town it shares with another network (%) | 50% | 0% to 200% | — |
+| <a id="r-networks-gateway_toll"></a>Coin a town that joins two networks asks for each message it passes from one to the other | 2 | 0 to 1,000 | — |
 
 #### Intrusion
 
@@ -799,6 +800,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-intrusion-skill_pct"></a>Share of the intruder's skill set against the target's security (%) | 60% | 0% to 200% | — |
 | <a id="r-intrusion-insider_bonus"></a>Edge an insider gives an intrusion | 25 | 0 to 100 | — |
 | <a id="r-intrusion-detection_base"></a>Chance a failed or noisy intrusion is found | 30 | 0 to 100 | — |
+| <a id="r-intrusion-rolls_security"></a>Security of the written records a realm that takes a census keeps, before its administration adds half its own | 30 | 0 to 100 | — |
 | <a id="r-intrusion-attribution_chance"></a>Chance a found intrusion is traced to its actor | 40 | 0 to 100 | — |
 | <a id="r-intrusion-false_flag_chance"></a>Chance a traced intrusion is blamed on another | 15 | 0 to 100 | Foes break into each other's networks, stores and made minds to read, alter, deny, seize, plant or extort, and are sometimes found |
 | <a id="r-intrusion-extort_take"></a>Treasury an extortion takes from its victim | 10 | 0 to 1,000 | — |
@@ -1100,7 +1102,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Environment and seasons
 
-2,038 rules in 67 topics: environment, scars, regional danger, hazards, terrain, passability, terrain depth, movement, soils, succession stages, land memory, rocks, underground, rivers, sediment, coasts, cycles, diets, species forms, biochemistry, domestication depth, beast tempers, beast acts, habitats, aversions, beast waking, beast products, transmission, spread, body, damage, injuries, injury states, harm, treatment, body capacities, species roles, plants depth, plant products, seasons, land use, calendars, calendar, named years, seasonal, microbes, plant defences, world cycles, land shaping, boserup, nutrients, perennials, commons, famine foods, long seasons, eco transformations, carrion, fossils, geomorphology, protected nature, sea waves, forecasting, water and ice, planetary climate, terraforming, life classes, world life.
+2,041 rules in 67 topics: environment, scars, regional danger, hazards, terrain, passability, terrain depth, movement, soils, succession stages, land memory, rocks, underground, rivers, sediment, coasts, cycles, diets, species forms, biochemistry, domestication depth, beast tempers, beast acts, habitats, aversions, beast waking, beast products, transmission, spread, body, damage, injuries, injury states, harm, treatment, body capacities, species roles, plants depth, plant products, seasons, land use, calendars, calendar, named years, seasonal, microbes, plant defences, world cycles, land shaping, boserup, nutrients, perennials, commons, famine foods, long seasons, eco transformations, carrion, fossils, geomorphology, protected nature, sea waves, forecasting, water and ice, planetary climate, terraforming, life classes, world life.
 
 #### Environment
 
@@ -3171,6 +3173,9 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-eco_transformations-resistance_pct"></a>Share of the step the world's climate takes back where it pulls against the target (%) | 50% | 0% to 100% | Long ecological transformation: plans remake a world's land a step each epoch against the pull of its climate and the folk who live from it |
 | <a id="r-eco_transformations-sabotage_chance"></a>Chance each epoch that folk who live from the old land sabotage the work (%) | 20 | 0 to 100 | Long ecological transformation: plans remake a world's land a step each epoch against the pull of its climate and the folk who live from it |
 | <a id="r-eco_transformations-sabotage_loss"></a>Steps of progress a sabotage undoes; the land it touches also goes back one step | 1 | 0 to 100 | Long ecological transformation: plans remake a world's land a step each epoch against the pull of its climate and the folk who live from it |
+| <a id="r-eco_transformations-worn_below"></a>Soil fertility below which a realm that knows farming sets out to remake its worn land | 50 | 0 to 100 | — |
+| <a id="r-eco_transformations-begin_pct"></a>Chance each epoch that a realm holding worn land begins to remake it (%) | 25% | 0% to 100% | — |
+| <a id="r-eco_transformations-plan_steps"></a>Steps a realm's own plan to remake its worn land takes | 4 | 1 to 100 | — |
 
 #### Carrion
 
@@ -5682,10 +5687,10 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-war_aims-aims_per_side"></a>War aims each side pursues | 2 | 1 to 10 | Each side pursues aims from the war's cause |
+| <a id="r-war_aims-aims_per_side"></a>War aims each side pursues: the aims of its cause first, then what the field offers | 3 | 1 to 10 | Each side pursues aims from the war's cause |
 | <a id="r-war_aims-occupation_score"></a>Score a season of occupation of an aim's land earns | 30 | 0 to 100 | Occupying an aim's land advances it |
 | <a id="r-war_aims-siege_score"></a>Score a breached or surrendered city earns toward its aim | 40 | 0 to 100 | A taken city advances its aim |
-| <a id="r-war_aims-battle_score"></a>Score a won battle earns toward every aim | 10 | 0 to 100 | Every won battle advances the aims |
+| <a id="r-war_aims-battle_score"></a>Score a won battle earns toward every aim | 25 | 0 to 100 | Every won battle advances the aims |
 
 #### Occupation
 
@@ -6108,7 +6113,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Minds, values and memory
 
-1,079 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
+1,081 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
 
 #### Opinion subjects
 
@@ -6645,6 +6650,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-aspirations-leisure_need"></a>Need for pleasure at which a mortal with no strong skill takes up a life of leisure | 60 | 0 to 100 | — |
 | <a id="r-aspirations-focus_learning_pct"></a>How much faster a mortal learns the skills of their focus (%) | 25% | 0% to 200% | — |
 | <a id="r-aspirations-inspiration_pct"></a>Chance each epoch an elated mortal is seized by inspiration (%) | 15% | 0% to 100% | — |
+| <a id="r-aspirations-inspiration_fall_pct"></a>Share of that chance a mortal keeps for each step its mood stands below elated (%) | 50% | 0% to 100% | — |
 | <a id="r-aspirations-inspiration_years"></a>Years an inspiration burns before it fades | 3 years | 1 year to 500 years | — |
 | <a id="r-aspirations-inspiration_skill"></a>Skill a mortal needs for a masterwork fever or an insight | 40 | 0 to 100 | — |
 | <a id="r-aspirations-masterwork_quality"></a>Quality of a masterwork made in a fever | 95 | 1 to 100 | — |
@@ -7030,7 +7036,8 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-ceremonial_circuits-pass_value"></a>Worth of the treasure each pass of a ceremonial circuit hands on | 20 | 0 to 100,000 | — |
-| <a id="r-ceremonial_circuits-found_pct"></a>Chance each epoch that three communities who have each returned gifts to the others begin a circuit (%) | 30% | 0% to 100% | — |
+| <a id="r-ceremonial_circuits-found_pct"></a>Chance each epoch that a ring of communities, each of which has returned gifts to the next, begins a circuit (%) | 30% | 0% to 100% | — |
+| <a id="r-ceremonial_circuits-max_stops"></a>Most stops a ceremonial circuit can join in one ring | 6 | 3 to 20 | — |
 | <a id="r-ceremonial_circuits-holder_prestige"></a>Standing a stop gains while it holds the circuit's treasure | 3 | 0 to 100 | Ceremonial circuits: a treasure passes from stop to stop, lending standing and binding distant communities |
 | <a id="r-ceremonial_circuits-bond_regard"></a>Regard each pass of a circuit builds between the two stops | 4 | 0 to 100 | Ceremonial circuits: a treasure passes from stop to stop, lending standing and binding distant communities |
 | <a id="r-ceremonial_circuits-hospitality_danger"></a>Danger from outlaws each stop of a ceremonial circuit takes from its land, by its duty of hospitality | 2 | 0 to 100 | Ceremonial circuits: a treasure passes from stop to stop, lending standing and binding distant communities |
@@ -9591,7 +9598,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Bodies and wounds
 
-591 rules in 19 topics: anatomy, injury, capacities, healing, armour, strike, tissues, effect packages, aids, body customs, conditions, prosthetics, maimed, decline, biology variants, augments, harm bands, agentless conditions, body systems.
+592 rules in 19 topics: anatomy, injury, capacities, healing, armour, strike, tissues, effect packages, aids, body customs, conditions, prosthetics, maimed, decline, biology variants, augments, harm bands, agentless conditions, body systems.
 
 #### Anatomy
 
@@ -10279,6 +10286,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-body_systems-power_cost"></a>Prosperity a town spends each epoch on the powers that carry its folk past their limits | 1 | 0 to 20 | — |
 | <a id="r-body_systems-rite_cost"></a>Prosperity a town spends each epoch on the rites that carry its folk past their limits | 1 | 0 to 20 | — |
 | <a id="r-body_systems-sensitivity_reaction_pct"></a>Chance each epoch that a being meets what it is sensitive to when its town holds it (%) | 50% | 0% to 100% | Body systems and sensitivities: what each body bears decides where its people can live and what it cannot meet |
+| <a id="r-body_systems-sensitivity_born_pct"></a>Chance a mortal's body cannot bear one of the goods of its home (%) | 8% | 0% to 100% | — |
 | <a id="r-body_systems-low_gravity_wear"></a>Health a being of a heavier world loses each epoch it lives on a lighter one | 1 | 0 to 20 | — |
 | <a id="r-body_systems-system_loss_capacity_pct"></a>Excess past a tolerance at which a body system fails | 30% | 0% to 100% | Body systems and sensitivities: what each body bears decides where its people can live and what it cannot meet |
 | <a id="r-body_systems-margin"></a>How far past the world it arose on a people's body bears at first | 25 | 0 to 100 | — |
@@ -10295,7 +10303,7 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-purity-culture_from"></a>Purity a culture must value before it keeps rules of pure and impure | 30 | -100 to 100 | Purity and caste: the impure are shut out of gatherings, unions and other ranks' work until purified; ranks pass to children |
+| <a id="r-purity-culture_from"></a>Purity a culture must value before it keeps rules of pure and impure | 15 | -100 to 100 | Purity and caste: the impure are shut out of gatherings, unions and other ranks' work until purified; ranks pass to children |
 | <a id="r-purity-castes_from"></a>Hierarchy a culture that keeps purity must value before it ranks its folk in hereditary castes | 40 | -100 to 100 | Purity and caste: the impure are shut out of gatherings, unions and other ranks' work until purified; ranks pass to children |
 | <a id="r-purity-sources_per_culture"></a>Sources of impurity a culture that keeps purity holds when first read | 4 | 1 to 13 | — |
 | <a id="r-purity-methods_per_culture"></a>Ways of purification a culture that keeps purity holds when first read | 2 | 1 to 8 | — |
@@ -12654,7 +12662,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Civilization
 
-1,235 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
+1,244 rules in 75 topics: revival, incorporeal, clocks, games, numeracy, eras, programmes, fermentation, thermoregulation, senses, estates, movements, companies, scale, examinations, credentials, academic freedom, school lineages, central places, resilience, reconstruction, forgery, canon, art movements, sports, research depth, discovery, theories, kinds, typed traits, office duties, society kinds, dress, colours, scents, household goods, music, substances, art forms, name meanings, holy orders, guild ranks, writing media, security, navigation instruments, building materials, lifecycle ends, made relics, life cycles, remembrance, civilization, coops, deep life, deep world, script, traditions, research, tech graph, ideologies, technique effects, great persons, rights, clubs, settle modes, rumours, art, propaganda, factions, knowledge, pantheon, politics, record schema, wonders, world effects, realm loyalty.
 
 #### Revival
 
@@ -13079,6 +13087,8 @@ The rules counted in years here follow your world's epoch length.
 |---|---:|---|---|
 | <a id="r-art_movements-found_artists"></a>Makers of works in a town from which they band into a movement | 3 | 1 to 100 | Art movements: the makers of a town band into a school with a manifesto, gather patrons, scandalise and may become the orthodoxy |
 | <a id="r-art_movements-found_chance"></a>Chance each epoch that such makers found a movement (%) | 10 | 0 to 100 | — |
+| <a id="r-art_movements-maker_level"></a>Skill in an art at which a mortal makes works of that art of their own accord | 30 | 0 to 100 | — |
+| <a id="r-art_movements-maker_work_pct"></a>Chance each epoch that such a maker finishes a work of their own (%) | 25% | 0% to 100% | — |
 | <a id="r-art_movements-movements_per_epoch"></a>Movements that may be founded on one world in one epoch | 3 | 0 to 1,000 | — |
 | <a id="r-art_movements-scandal_chance"></a>Chance each epoch that a movement breaches the norms of its town (%) | 8 | 0 to 100 | — |
 | <a id="r-art_movements-scandal_agitation"></a>Agitation a scandal stirs in the town's crowd | 10 | 0 to 100 | Art movements: the makers of a town band into a school with a manifesto, gather patrons, scandalise and may become the orthodoxy |
@@ -13238,9 +13248,12 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-theories-found_strength"></a>How firmly a people first holds a theory its scholars founded | 40 | 0 to 100 | Peoples hold theories of each field; a true ruling theory helps the work it guides, a false one meets anomalies until a rival overturns it |
 | <a id="r-theories-spread_pct"></a>Chance each epoch a theory passes to a trade partner or ally of a people that holds it (%) | 8% | 0% to 100% | — |
 | <a id="r-theories-effect_pct"></a>Most a people's ruling theory helps when true or harms when false (%) | 20% | 0% to 100% | Peoples hold theories of each field; a true ruling theory helps the work it guides, a false one meets anomalies until a rival overturns it |
-| <a id="r-theories-anomaly_pct"></a>Chance each epoch a wholly false ruling theory meets an anomaly; a true one never does (%) | 20% | 0% to 100% | — |
+| <a id="r-theories-anomaly_pct"></a>Chance each epoch a wholly false ruling theory meets an anomaly; a true one never does (%) | 60% | 0% to 100% | — |
+| <a id="r-theories-anomaly_weight"></a>Weight against a ruling theory of one anomaly met in its field, set against its explanatory power | 10 | 0 to 100 | — |
+| <a id="r-theories-anomaly_erosion_pct"></a>Share of an anomaly's weight the theory's explanatory power loses when it is met (%) | 50% | 0% to 100% | — |
+| <a id="r-theories-crisis_found_pct"></a>Chance each epoch the scholars of a people whose ruling theory is in crisis found a rival account (%) | 50% | 0% to 100% | — |
 | <a id="r-theories-explanatory_gain"></a>Explanatory power a theory gains each epoch it rules without anomaly | 2 | 0 to 100 | — |
-| <a id="r-theories-anomaly_window_years"></a>Years of anomalies weighed against a theory's explanatory power | 50 years | 1 year to 5,000 years | — |
+| <a id="r-theories-anomaly_window_years"></a>Years of anomalies weighed against a theory's explanatory power | 150 years | 1 year to 5,000 years | — |
 | <a id="r-theories-contest_margin"></a>Score a rival needs above the ruling theory to win a paradigm contest | 10 | 0 to 100 | — |
 | <a id="r-theories-tradition_weight_pct"></a>How much a people's tradition favours the ruling theory in a contest (%) | 50% | 0% to 200% | — |
 | <a id="r-theories-institution_bonus"></a>Contest score an embraced institution or endorsing faith gives a theory | 15 | 0 to 100 | — |
@@ -13262,6 +13275,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-kinds-novelty_gain"></a>Strength a kind gains each epoch while it is new to its holder | 6 | 0 to 50 | — |
 | <a id="r-kinds-novelty_fade"></a>Strength a kind loses each epoch once its novelty has worn off | 3 | 0 to 50 | — |
 | <a id="r-kinds-founding_strength"></a>Strength with which a people holds a kind it has just made | 60 | 1 to 100 | — |
+| <a id="r-kinds-invent_pct"></a>Chance each epoch a people that holds no kind of a craft of life makes one of its own (%) | 15% | 0% to 100% | — |
 | <a id="r-kinds-prestige_hold_pct"></a>Share of a kind's prestige that holds its strength up each epoch (%) | 5% | 0% to 100% | — |
 | <a id="r-kinds-retire_epochs"></a>Epochs after which a kind that no one holds any more is retired | 6 | 1 to 1,000 | — |
 | <a id="r-kinds-blessing_strength"></a>Strength a god's blessing adds to a kind among a people | 25 | 0 to 100 | — |
@@ -13845,6 +13859,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-research-book_diffusion_pct"></a>Weight of books in carrying knowledge without a teacher (%) | 50% | 0% to 300% | Knowledge held by peoples in levels, gated by a branch graph, pushed by need, schools, letters and contact; lost when its practitioners die |
 | <a id="r-research-teacher_pct"></a>Weight of a teacher bond in passing knowledge (%) | 100% | 0% to 300% | Books and masters carry knowledge across the roads |
 | <a id="r-research-book_progress"></a>Progress toward the next level a faithful book gives its readers each epoch | 10 | 0 to 100 | Books teach their readers without a teacher |
+| <a id="r-research-write_down_pct"></a>Chance each epoch that a town that knows writing sets down in a book what it knows and no book of its own holds (%) | 30% | 0% to 100% | — |
 | <a id="r-research-progress_pct"></a>Weight of research pressure in the progress toward a deeper level (%) | 100% | 0% to 500% | Research pressure builds progress toward the next level |
 | <a id="r-research-enlightenment_relief_pct"></a>Share of the world's mean spread of learning that eases the doom each epoch (%) | 10% | 0% to 100% | The spread of learning eases the doom |
 | <a id="r-research-enlightenment_cap"></a>Most doom the spread of learning can ease in an epoch | 5 | 0 to 100 | — |
@@ -14117,6 +14132,8 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-factions-bandits_outcast_pct"></a>Outcast share at which outlaws band together (%) | 10% | 0% to 100% | — |
 | <a id="r-factions-bandits_crime"></a>Crime at which outlaws band together | 40 | 0 to 100 | — |
 | <a id="r-factions-mercenary_min_warrior_pct"></a>Warrior share of a community at peace that founds a free company (%) | 16% | 0% to 100% | — |
+| <a id="r-factions-mage_order_wizards"></a>Wizards living in a community at which they found a mage order (0 for never) | 2 | 0 to 1,000 | — |
+| <a id="r-factions-mercenary_veteran_warrior_pct"></a>Warrior share of a community whose war ended in the last epoch at which its veterans found a free company (%) | 6% | 0% to 100% | — |
 | <a id="r-factions-found_renown"></a>Renown a mortal needs to found a faction in their town | 10 | 0 to 100 | — |
 | <a id="r-factions-found_cost"></a>Wealth a mortal spends to found a faction | 5 | 0 to 100 | — |
 | <a id="r-factions-lower_taxes_weight"></a>How highly a faction puts lower taxes among its goals (%) | 100 | 0 to 100 | — |
@@ -14294,7 +14311,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Economy
 
-1,080 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
+1,089 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
 
 #### Grounds
 
@@ -15047,6 +15064,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-company_power-sovereignty_enclaves"></a>Enclaves at which a company may become a realm of its own | 3 | 1 to 100 | Companies gain influence where they hold things, take enclaves, may capture a realm's rule or answer to no realm |
 | <a id="r-company_power-capture_influence"></a>Influence at which a company captures a realm's rule | 80 | 0 to 100 | Companies gain influence where they hold things, take enclaves, may capture a realm's rule or answer to no realm |
 | <a id="r-company_power-influence_decay"></a>Influence a company loses each epoch it holds nothing new | 2 | 0 to 100 | — |
+| <a id="r-company_power-land_value"></a>Worth at which a company buys the land of the region its seat stands on | 50 | 0 to 100 | — |
 | <a id="r-company_power-guild_privilege_pct"></a>Added influence a company held by a guild draws from a holding in a town where a guild of its craft has its hall (%) | 50% | 0% to 200% | — |
 
 #### Replicators
@@ -15076,6 +15094,12 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-abundance-provision_satisfaction"></a>Satisfaction the jobless gain each epoch under universal provision | 5 | 0 to 100 | Fabrication lowers scarcity and prices, moves workers out of work and pays dividends; patterns earn their holders fees |
 | <a id="r-abundance-scarcity_drop"></a>Scarcity a good loses each epoch at full fabrication | 10 | 0 to 100 | — |
 | <a id="r-abundance-pattern_fee_share"></a>Share of the dividend the holder of a closed pattern takes (%) | 50 | 0 to 100 | — |
+| <a id="r-abundance-pattern_fee"></a>Licence fee of the first pattern the owner of a new line of making machines holds | 2 | 0 to 100 | — |
+| <a id="r-abundance-maker_level"></a>Level a town's computation and materials must both reach before it sets going a line of self-making machines | 10 | 0 to 20 | — |
+| <a id="r-abundance-maker_mass"></a>Mass a new line of making machines starts with in its region | 20 | 1 to 1,000 | — |
+| <a id="r-abundance-maker_growth_pct"></a>Growth of a new line of making machines each epoch (%) | 10% | 0% to 100% | — |
+| <a id="r-abundance-maker_error_pct"></a>Copying errors of a new line of making machines (%) | 2% | 0% to 100% | — |
+| <a id="r-abundance-maker_containment"></a>Containment a new line of making machines starts with | 80 | 0 to 100 | — |
 
 #### Made relics
 
@@ -15196,6 +15220,7 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-public_works-labour_per_stage"></a>Treasury paid labour costs for each stage of a public work | 100 | 1 to 10,000 | Public works built stage by stage by paid, pressed or made labour, kept up or left to decay; state enterprises that earn, skim and are sold |
+| <a id="r-public_works-begin_chance_pct"></a>Chance each epoch that a realm with the treasury for a whole work begins one where its towns lack roads, or walls in a war | 15% | 0% to 100% | — |
 | <a id="r-public_works-terracing_erosion"></a>Erosion finished terraces take from the land of their region | 15 | 0 to 100 | — |
 | <a id="r-public_works-terracing_harvest"></a>Harvest finished terraces open on the slopes of their region (%) | 10 | 0 to 100 | — |
 | <a id="r-public_works-irrigation_harvest"></a>Harvest finished irrigation adds to the land of its region (%) | 15 | 0 to 100 | — |
@@ -15299,6 +15324,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-labour-strike_pay"></a>Coin a worker body's fund pays each worker out in an epoch | 1 | 0 to 100 | — |
 | <a id="r-labour-wage_per_strength"></a>How far wages move from the customary for each hundred points of difference in strength (%) | 50 | 0 to 200 | Organised labour: worker bodies with members, dues and funds, contracts that set wages and conditions, strikes, lockouts and cooperatives |
 | <a id="r-labour-dispute_gap"></a>Strength a hirer must hold over a worker body before the body takes to a dispute rather than agree | 15 | 0 to 100 | — |
+| <a id="r-labour-grievance_below"></a>Contentment of a trade's workers below which a solid worker body strikes rather than agree with a hirer that is a match for it | 35 | 0 to 100 | — |
 | <a id="r-labour-lockout_gap"></a>Strength a hirer must hold over a worker body before it locks the workers out | 30 | 0 to 100 | — |
 | <a id="r-labour-lockout_chance_pct"></a>Chance in an epoch that a much stronger hirer locks out a body that bargains with it (%) | 20% | 0% to 100% | — |
 | <a id="r-labour-contract_term_years"></a>Years a labour contract runs before it is bargained again | 5 years | 1 year to 500 years | — |
@@ -16473,7 +16499,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Phenomena and cosmic beings
 
-249 rules in 8 topics: emotion spirits, power sources, magic systems, powers, cosmic beings, phenomena, phenomenon kinds, being kinds.
+252 rules in 8 topics: emotion spirits, power sources, magic systems, powers, cosmic beings, phenomena, phenomenon kinds, being kinds.
 
 #### Emotion spirits
 
@@ -16515,6 +16541,9 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-power_sources-contention_rivals"></a>Most pairs of users of one overdrawn land who come to resent each other in an epoch | 6 | 0 to 100 | — |
 | <a id="r-power_sources-bought_price"></a>Coin in treasury a user pays the keepers of a source open to those who buy their way in, each time it draws | 10 | 0 to 10,000 | — |
 | <a id="r-power_sources-offering_renewal"></a>Density a source renewed by offerings regains each epoch for each holy place in its land | 3 | 0 to 100 | — |
+| <a id="r-power_sources-tide_amplitude"></a>Swing of a source's tide, as a share of its strength, when the source renews by season or sky | 30 | 0 to 100 | — |
+| <a id="r-power_sources-shared_land_strength"></a>Strength with which two sources drawn the same way from one land contend there | 30 | 0 to 100 | — |
+| <a id="r-power_sources-wielding_gain"></a>Knowledge of its source a holder of a wakeful power gains each epoch, half of it passed to the town where it is used | 10 | 0 to 100 | — |
 
 #### Magic systems
 
@@ -17345,7 +17374,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Creatures
 
-655 rules in 47 topics: symbiosis, dormancy, thermoregulation, senses, island rule, trait evolution, niches, trophic, keystones, feral, lineages, plague responses, biome succession, land shaping, game laws, monster contracts, flora, husbandry, creature anatomy, monsters, ecology, habitat, food web, pests, domestication, extinction, totems, beasts, species nature, living, living methods, genome design, symbionts, clones, designed disease, living production, fortune, creatures, creature traits, deep life, creature groups, plants, mortal tools, son tools, world effects, world engine, world hunt.
+667 rules in 47 topics: symbiosis, dormancy, thermoregulation, senses, island rule, trait evolution, niches, trophic, keystones, feral, lineages, plague responses, biome succession, land shaping, game laws, monster contracts, flora, husbandry, creature anatomy, monsters, ecology, habitat, food web, pests, domestication, extinction, totems, beasts, species nature, living, living methods, genome design, symbionts, clones, designed disease, living production, fortune, creatures, creature traits, deep life, creature groups, plants, mortal tools, son tools, world effects, world engine, world hunt.
 
 #### Symbiosis
 
@@ -17783,6 +17812,11 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-domestication-growth_pct"></a>Growth of a fed herd each year, as far as the fodder it finds can feed it (% per year) | 3% | 0% to 100% | Herds eat fodder and grow, or starve and dwindle |
 | <a id="r-domestication-starve_pct"></a>Share of the head an unfed herd's fodder cannot feed that dies or is slaughtered in an epoch (%) | 100% | 0% to 100% | An unfed herd dwindles |
 | <a id="r-domestication-starting_head"></a>Head of a herd when a community first keeps a tamed beast | 10 | 1 to 10,000 | A tamed kind moves along the path of taming |
+| <a id="r-domestication-way_epochs"></a>Epochs a community must keep a herd before it may devise a way of its own to keep it | 1 | 0 to 100 | — |
+| <a id="r-domestication-way_chance"></a>Chance each epoch that a community keeping a herd devises its own way to keep it, doubled by a master herder (%) | 15 | 0 to 100 | — |
+| <a id="r-domestication-way_gain_pct"></a>Output a way of keeping a herd adds to the use it serves (%) | 20% | 0% to 200% | — |
+| <a id="r-domestication-wild_tame_pct"></a>A settlement tames a wild animal kind of its land in an epoch, per 100 tameability (%) | 20% | 0% to 100% | — |
+| <a id="r-domestication-wild_tame_floor"></a>Tameability below which no settlement tries to keep a wild kind | 40 | 0 to 100 | — |
 | <a id="r-domestication-colony_herd_pct"></a>Share of each herd colonists carry to a new world, where the beasts can live there (%) | 20% | 0% to 100% | Each kind's life is built on a chemistry; it lives, spreads, stows away and is carried by colonists only to worlds that bear that life |
 | <a id="r-domestication-livestock_per_head"></a>Livestock a food herd yields for every ten head | 1 | 0 to 100 | Herds kept for meat serve their keepers; Ways of keeping devised by the Creator work as their base use and scale its yield |
 | <a id="r-domestication-mounts_per_head"></a>Mounts a mount herd yields for every ten head | 1 | 0 to 100 | Herds kept for mount serve their keepers; Herds kept for war serve their keepers |
@@ -17826,8 +17860,8 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-beasts-promotion_danger"></a>Danger a huge kind needs before one of it rises as a named beast | 70 | 0 to 100 | — |
-| <a id="r-beasts-promotion_chance"></a>A fitting kind brings forth a named beast in an epoch (%) | 5 | 0 to 100 | A great kind brings forth a named beast |
+| <a id="r-beasts-promotion_danger"></a>Danger a large or greater kind needs before one of it rises as a named beast | 70 | 0 to 100 | — |
+| <a id="r-beasts-promotion_chance"></a>A fitting kind brings forth a named beast in an epoch (%) | 20 | 0 to 100 | A great kind brings forth a named beast |
 | <a id="r-beasts-promotion_cap"></a>Most named beasts rising in one world in an epoch | 2 | 0 to 1,000 | — |
 | <a id="r-beasts-wake_chance"></a>A sleeping beast wakes of itself in an epoch (%) | 25 | 0 to 100 | — |
 | <a id="r-beasts-disturb_chance"></a>A beast wakes when mining, war or theft disturbs its lair (%) | 60 | 0 to 100 | A beast wakes of itself or when mining, war or theft disturbs its lair; A robbed beast wakes enraged; Deep mining near the lair wakes the beast; War in its land wakes the beast |
@@ -18168,6 +18202,13 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-deep_life-native_species_intelligence_die"></a>Die added to the intelligence of a native species | 30 | 1 to 100 | — |
 | <a id="r-deep_life-native_species_danger"></a>Base danger of a native species | 10 | 0 to 100 | — |
 | <a id="r-deep_life-native_species_danger_die"></a>Die added to the danger of a native species | 50 | 1 to 100 | — |
+| <a id="r-deep_life-native_great_pct"></a>Share of native animal kinds that are large-bodied (%) | 25% | 0% to 100% | — |
+| <a id="r-deep_life-native_great_strength"></a>Base strength of a large-bodied native kind | 70 | 0 to 100 | — |
+| <a id="r-deep_life-native_great_strength_die"></a>Die added to the strength of a large-bodied native kind | 30 | 1 to 100 | — |
+| <a id="r-deep_life-native_great_danger"></a>Base danger of a large-bodied native kind | 30 | 0 to 100 | — |
+| <a id="r-deep_life-native_great_danger_die"></a>Die added to the danger of a large-bodied native kind | 70 | 1 to 100 | — |
+| <a id="r-deep_life-native_great_power"></a>Power level of a large-bodied native kind | 4 | 1 to 12 | — |
+| <a id="r-deep_life-native_huge_strength"></a>Strength from which a large-bodied native kind is huge rather than large | 90 | 0 to 100 | — |
 
 #### Creature groups
 
@@ -19183,7 +19224,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Settlements and cities
 
-939 rules in 46 topics: households, gatherings, desirability, city plan, scale, coverage, housing evolution, homelessness, prevention, morphology, turf, magical orders, collective behaviour, collective, labour regimes, indenture, manumission, integrity, cuisine, dwellings, shortfall, rebuilding, water lift, locks, underworld, fugitives, closures, fashion, museums, gardens, urban, taxation, crime, fire, sanitation, districts, daily life, kin, city rules, deepened, facets, intoxicants, construction, structure functions, structure effects, upkeep.
+941 rules in 46 topics: households, gatherings, desirability, city plan, scale, coverage, housing evolution, homelessness, prevention, morphology, turf, magical orders, collective behaviour, collective, labour regimes, indenture, manumission, integrity, cuisine, dwellings, shortfall, rebuilding, water lift, locks, underworld, fugitives, closures, fashion, museums, gardens, urban, taxation, crime, fire, sanitation, districts, daily life, kin, city rules, deepened, facets, intoxicants, construction, structure functions, structure effects, upkeep.
 
 #### Households
 
@@ -19854,6 +19895,7 @@ The rules counted in years here follow your world's epoch length.
 |---|---:|---|---|
 | <a id="r-urban-village_population"></a>People that make a hamlet a village | 300 | 1 to 10,000,000 | — |
 | <a id="r-urban-foreigner_fade_pct"></a>Share of a town's foreign quarter that fades each epoch unless migrants, trade or service renew it | 50% | 0% to 100% | — |
+| <a id="r-urban-migrant_share_pct"></a>Share of a town that a band of migrants or refugees of another people makes up when it arrives (%) | 10% | 0% to 100% | — |
 | <a id="r-urban-town_population"></a>People that make a village a town (it also needs roads) | 2,000 | 1 to 10,000,000 | — |
 | <a id="r-urban-city_population"></a>People that make a town a city (it also needs a cistern or better and a granary) | 10,000 | 1 to 100,000,000 | Tiers need roads, water, granaries and sewers |
 | <a id="r-urban-metropolis_population"></a>People that make a city a metropolis (it also needs an aqueduct and sewers) | 50,000 | 1 to 1,000,000,000 | — |
@@ -20188,6 +20230,7 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-construction-active_per_site"></a>Most works a settlement keeps under construction at once | 2 | 1 to 50 | — |
+| <a id="r-construction-pressing_weight"></a>Times more likely a settlement begins a work that answers a pressing trouble (crime, war, sickness, homelessness) | 6 | 1 to 100 | — |
 | <a id="r-construction-dismantle_yield_pct"></a>Share of a work's cost its stone and timber give to new building when it is taken apart (%) | 40% | 0% to 100% | — |
 | <a id="r-construction-abandoned_legend_pct"></a>Chance in an epoch that an unfinished work left standing gathers a legend and its treasure-seekers (%) | 10% | 0% to 100% | — |
 | <a id="r-construction-salvage_pct"></a>Chance in an epoch that a living town takes apart an unfinished work in it for its stone (%) | 10% | 0% to 100% | — |
@@ -20374,7 +20417,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Houses, claims and oaths
 
-136 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
+137 rules in 12 topics: titles, scale, heraldry, kinship systems, marriage alliance, segmentary lineages, breeding plans, inheritance, houses, oaths, kin dynamics, honours.
 
 #### Titles
 
@@ -20480,6 +20523,7 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-houses-branch_members"></a>Living members at which a house splits off a cadet branch | 12 | 2 to 1,000 | Houses: membership, prestige, cadet branches, extinction, marriages, claims and heirlooms; Large houses split off cadet branches with claims |
+| <a id="r-houses-heirloom_quality"></a>Quality at which a work a member of a house owns is kept as an heirloom, however little power it holds | 70 | 0 to 100 | — |
 | <a id="r-houses-line_ends_pct"></a>Chance that a house's line ends when its last known member dies, rather than passing to a kin of that member (%) | 40% | 0% to 100% | — |
 | <a id="r-houses-prestige_office"></a>Prestige per office held by a member | 3 | 0 to 100 | Prestige from offices, renown and victories, lost to defeats and maimings |
 | <a id="r-houses-prestige_victory"></a>Prestige per war won by a member's realm | 4 | 0 to 100 | A house belongs to its realm and gains with its victories |
@@ -20584,7 +20628,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### The divine
 
-378 rules in 30 topics: dominion, miracle impression, worship views, god images, thrones, magic sites, divine creatures, global enchantments, heroquests, servitors, cosmic offices, divine spies, celestial bureaucracy, mysticism, theodicy, afterlife belief, prescience, emotion feeding, domains, son goals, divine standing, divine wounds, divine grammar, creator bonds, pantheon life, avatars, god relations, natural laws, outer beings, worship.
+379 rules in 30 topics: dominion, miracle impression, worship views, god images, thrones, magic sites, divine creatures, global enchantments, heroquests, servitors, cosmic offices, divine spies, celestial bureaucracy, mysticism, theodicy, afterlife belief, prescience, emotion feeding, domains, son goals, divine standing, divine wounds, divine grammar, creator bonds, pantheon life, avatars, god relations, natural laws, outer beings, worship.
 
 #### Dominion
 
@@ -21036,6 +21080,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-natural_laws-rust_wear_pct"></a>How much faster metal wears where it rusts fast (%) | 300% | 100% to 1,000% | — |
 | <a id="r-natural_laws-feud_relation"></a>Relation lost between the authors of two laws that contest each other | 10 | 0 to 100 | Natural laws are written as a target, an operator, a value, a condition, exceptions and a span; they press on stats and on made things, contest by strength, and peoples hold theories of them |
 | <a id="r-natural_laws-adopt_pct"></a>Chance each epoch that a living son takes up a law whose author is gone | 20% | 0% to 100% | — |
+| <a id="r-natural_laws-spare_pct"></a>Chance each epoch the living author of a law spares one of its chosen from it | 20% | 0% to 100% | — |
 | <a id="r-natural_laws-reshape_essence"></a>Essence a son pays to reshape a law it did not author | 10 | 0 to 1,000 | — |
 | <a id="r-natural_laws-theory_offset"></a>How far a people's first theory of a law may stand from the truth | 50 | 0 to 200 | — |
 | <a id="r-natural_laws-theory_learn"></a>Points a people's theory of a law moves toward the truth each epoch at full craft | 10 | 0 to 100 | — |
@@ -21380,7 +21425,7 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-heroquests-chance_pct"></a>Chance a mortal of high renown and faith with a fitting legend undertakes a heroquest each epoch (%) | 3% | 0% to 100% | — |
+| <a id="r-heroquests-chance_pct"></a>Chance a mortal of high renown and faith with a fitting legend undertakes a heroquest each epoch (%) | 25% | 0% to 100% | — |
 | <a id="r-heroquests-per_epoch"></a>Heroquests begun on one world each epoch at most | 4 | 0 to 1,000 | — |
 | <a id="r-heroquests-renown_min"></a>Renown a mortal needs before it may undertake a heroquest | 40 | 0 to 100 | — |
 | <a id="r-heroquests-piety_min"></a>Piety of its community a quester needs | 40 | 0 to 100 | — |
@@ -22185,7 +22230,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Disease and medicine
 
-159 rules in 10 topics: pathogen evolution, vectors, carriers, spillover, plague responses, vaccination, cure research, epidemiology, disease, cures.
+160 rules in 10 topics: pathogen evolution, vectors, carriers, spillover, plague responses, vaccination, cure research, epidemiology, disease, cures.
 
 #### Pathogen evolution
 
@@ -22269,10 +22314,10 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-cure_research-per_scholar"></a>Research a scholar of medicine at an institution adds each epoch | 3 | 0 to 100 | — |
+| <a id="r-cure_research-per_scholar"></a>Research a scholar of medicine at an institution adds each epoch | 20 | 0 to 100 | — |
 | <a id="r-cure_research-scholar_skill"></a>Medicine a mortal needs to count as a scholar of an institution | 30 | 0 to 100 | — |
 | <a id="r-cure_research-theory_pct"></a>Extra research when the institution holds a true theory of contagion (%) | 50% | 0% to 300% | Cure research: hospitals, academies and monasteries race for a cure with their scholars and specimens; the cure brings prestige and is sold along trade routes |
-| <a id="r-cure_research-specimen"></a>Research an outbreak in the institution's land adds each epoch | 4 | 0 to 100 | — |
+| <a id="r-cure_research-specimen"></a>Research an outbreak in the institution's land adds each epoch | 20 | 0 to 100 | — |
 | <a id="r-cure_research-threshold"></a>Research a cure needs | 100 | 1 to 100,000 | — |
 | <a id="r-cure_research-prestige"></a>Prestige the community that finds a cure wins | 8 | 0 to 100 | Cure research: hospitals, academies and monasteries race for a cure with their scholars and specimens; the cure brings prestige and is sold along trade routes |
 | <a id="r-cure_research-price"></a>Coin a community pays the holders of a cure to learn it | 30 | 0 to 100,000 | Cure research: hospitals, academies and monasteries race for a cure with their scholars and specimens; the cure brings prestige and is sold along trade routes |
@@ -22353,6 +22398,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-epidemiology-army_size_cap_pct"></a>Most a great host can raise its chance of carrying disease (%) | 300% | 100% to 1,000% | — |
 | <a id="r-epidemiology-endemic_settler_pct"></a>Pull of a land for settlers lost at the heaviest endemic disease load (%) | 80% | 0% to 100% | Endemic disease repels settlers who never met it |
 | <a id="r-epidemiology-host_emergence_pct"></a>Chance a new disease of a land rich in plague-bearing beasts takes the most abundant as its host (%) | 60% | 0% to 100% | — |
+| <a id="r-epidemiology-common_host_pct"></a>Chance, against a plague-bearing kind, that a new disease of a land takes an ordinary animal kind living there as its host (%) | 30% | 0% to 100% | — |
 | <a id="r-epidemiology-host_endemic_pct"></a>Endemic load a host species keeps alive at its greatest abundance, against the full endemic load (%) | 50% | 0% to 100% | — |
 | <a id="r-epidemiology-host_gone_decay_pct"></a>Endemic decay where none of the disease's hosts live any more, against normal decay (%) | 400% | 100% to 2,000% | Killing off a disease's host starves its outbreaks and lets its endemic load fade |
 | <a id="r-epidemiology-sick_share_pct"></a>Share of the infected who lie sick in their community's cohorts at once (%) | 60% | 0% to 100% | Outbreaks lay cohorts sick; the sick die first, work less, bear no children and are not levied |
@@ -22642,7 +22688,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Materials and production
 
-230 rules in 8 topics: scale, armament, building, deep seals, materials, extraction, refining, mining hazards.
+234 rules in 8 topics: scale, armament, building, deep seals, materials, extraction, refining, mining hazards.
 
 #### Scale
 
@@ -22887,6 +22933,10 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-refining-target_index"></a>Supply index of a good its makers work towards before they stop | 200 | 0 to 10,000 | — |
 | <a id="r-refining-household_batches_pct"></a>Share of the artisans' batches a community can run at home without a workshop (%) | 30% | 0% to 100% | — |
 | <a id="r-refining-upgrade_chance"></a>A workshop that ran at full stretch is enlarged (% per epoch) | 15 | 0 to 100 | — |
+| <a id="r-refining-design_skill"></a>Skill in a workshop's craft a maker of its town needs to draw a better design for it | 50 | 0 to 100 | — |
+| <a id="r-refining-design_pct"></a>Chance each epoch such a maker draws a new design for the workshop (%) | 10% | 0% to 100% | — |
+| <a id="r-refining-design_gain"></a>Output a design drawn by a town's own maker adds to its workshop (%) | 10 | 0 to 400 | — |
+| <a id="r-refining-design_quality"></a>Quality a design drawn by a town's own maker adds to the work of its workshop | 5 | 0 to 100 | — |
 
 #### Mining hazards
 
@@ -23803,7 +23853,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Cosmic horror
 
-148 rules in 9 topics: outer bargains, cosmic horror, deep world, pantheon, sky, star types, world effects, world engine, world physics.
+150 rules in 9 topics: outer bargains, cosmic horror, deep world, pantheon, sky, star types, world effects, world engine, world physics.
 
 #### Outer bargains
 
@@ -23817,6 +23867,8 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-outer_bargains-knowledge_size"></a>Progress an outer bargain that gives knowledge grants in a branch the bargainer's faithful lack | 60 | 0 to 100 | — |
 | <a id="r-outer_bargains-longevity_size"></a>Existence an outer bargain that gives a longer span restores to a god | 30 | 0 to 100 | — |
 | <a id="r-outer_bargains-world_sanity_weight"></a>How often an outer being asks a world's sanity as its price | 30 | 0 to 100 | — |
+| <a id="r-outer_bargains-tempt_ambition"></a>Ambition at which a god bargains with an outer being of its own will | 70 | 0 to 100 | — |
+| <a id="r-outer_bargains-tempt_pct"></a>Chance each epoch a god that ambitious bargains with an outer being of a world it made or watches over (%) | 10% | 0% to 100% | — |
 | <a id="r-outer_bargains-domain_weight"></a>How often an outer being asks a domain as its price | 20 | 0 to 100 | — |
 | <a id="r-outer_bargains-true_name_weight"></a>How often an outer being asks a true name as its price | 15 | 0 to 100 | — |
 | <a id="r-outer_bargains-worshippers_weight"></a>How often an outer being asks the souls of a god's faithful as its price | 20 | 0 to 100 | — |

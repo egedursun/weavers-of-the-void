@@ -2,6 +2,7 @@ from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.lifecycle import DesignatedHeirRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -12,7 +13,8 @@ from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.crowning import fill_empty_thrones
 from aerona.engine.polity.formation import refresh_realms
 from aerona.engine.polity.houses import head_ended_houses
-from aerona.engine.polity.offices import fill_ended_seats
+from aerona.engine.polity.laws import LawBook
+from aerona.engine.polity.offices import fill_ended_seats, name_heir, succession_line
 from tests.engine.estates.test_estates import realm_with
 from tests.engine.society.factories import Realm, context, link, make, mortal, settlement
 
@@ -149,3 +151,16 @@ async def test_a_realm_with_no_one_of_note_raises_a_ruler_from_its_core(realm: R
     assert await fill_empty_thrones(context(realm.session)) == 1
     ruler = await realm.session.get(EntityRow, throne.holder_entity_id)
     assert ruler is not None and ruler.location_id == town.id and ruler.id != first.id
+
+
+async def test_a_ruler_without_kin_names_the_ablest_subject_as_heir(realm: Realm) -> None:
+    town = await settlement(realm, "Childless Keep")
+    ruler = await mortal(realm, "Oren", location_id=town.id, age=60)
+    subject = await mortal(realm, "Pell", location_id=town.id, age=35)
+    polity = await realm_with(realm, town, ruler)
+    book = await RealmBook.load(realm.session)
+    ctx = context(realm.session)
+    named = await name_heir(ctx, book.realms[polity.id], await succession_line(ctx, book.realms[polity.id], await LawBook.load(realm.session)))
+    assert named is not None and named.id == subject.id
+    designated = await realm.session.scalar(select(DesignatedHeirRow).where(DesignatedHeirRow.ruler_entity_id == ruler.id))
+    assert designated is not None and designated.heir_entity_id == subject.id

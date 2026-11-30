@@ -70,6 +70,7 @@ ENTITY_FLAG = total(
             checked_by=(),
             used_by=(
                 "engine.phases.language_death.language_death",
+                "engine.phases.language_death.unread",
                 "engine.tongues.control.start_work",
                 "engine.tongues.decipher.decipher_world",
                 "engine.tongues.decipher.study",
@@ -647,7 +648,12 @@ ENTITY_FLAG = total(
         EntityFlag.GHOST: Defined("Ghost", checked_by=(), used_by=("engine.lifecycle.aging.IMMORTAL_FLAGS", "engine.phases.mortals.age_one")),
         EntityFlag.WIZARD: Defined(
             "Wizard",
-            checked_by=("engine.lore.rites.backfill", "engine.lore.rites.enchantments", "engine.phases.heroism.hero_power"),
+            checked_by=(
+                "engine.lore.rites.backfill",
+                "engine.lore.rites.enchantments",
+                "engine.phases.factions.wizards_among",
+                "engine.phases.heroism.hero_power",
+            ),
             used_by=("engine.lifecycle.aging.NOTABLE_FLAGS", "engine.phases.magic.wizards"),
         ),
         EntityFlag.AGE_CHANGER: Defined(

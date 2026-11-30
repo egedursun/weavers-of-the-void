@@ -7,7 +7,7 @@ from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.body import ConditionRow, InjuryRow, MaimedCohortRow
 from aerona.db.tables.demography import CohortRow
 from aerona.db.tables.disease import DiseaseProfileRow, EndemicDiseaseRow, ImmunityRow, OutbreakRow, QuarantineRow
-from aerona.db.tables.ecology import SpeciesHostRow, SpeciesRangeRow
+from aerona.db.tables.ecology import SpeciesHostRow, SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow, EntityTraitRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.interconnect import IncidentRow
@@ -17,6 +17,7 @@ from aerona.domain.enums.body import BodyFunction, Capacity, ConditionKind, Harm
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import AgeBand, CohortCondition, Job
 from aerona.domain.enums.disease import DiseaseTarget, OutbreakStatus, SpreadPath
+from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityType
 from aerona.domain.enums.environment import RiverClass, ScarKind, TemperatureBand
 from aerona.domain.enums.modifier import ModifierOp, ModifierSource
@@ -274,6 +275,17 @@ async def test_a_held_mortal_is_neither_woken_nor_dozed_by_the_engine(realm: Rea
     await set_dormancy(ctx, sleeper.id, dormant=None, hold=False)
     await run_guarded(Phase("test_doze", run), ctx)
     assert await realm.session.get(EntityFlagRow, (sleeper.id, EntityFlag.DORMANT)) is not None
+
+
+async def test_a_new_disease_may_take_an_ordinary_animal_kind_of_its_land_as_host_but_never_a_plant(realm: Realm) -> None:
+    grazers = await host_species(realm, "Valley Grazers", 100, bearer=False)
+    reeds = await host_species(realm, "Valley Reeds", 100, bearer=False)
+    realm.session.add(SpeciesProfileRow(species_entity_id=grazers.id, species_class=SpeciesClass.ANIMAL))
+    realm.session.add(SpeciesProfileRow(species_entity_id=reeds.id, species_class=SpeciesClass.PLANT))
+    await realm.session.flush()
+    rules = tuned(epidemiology={"host_emergence_pct": 100, "common_host_pct": 100})
+    chosen = await host_for(context(realm.session, rules), await book_of(realm), realm.region.id)
+    assert chosen is not None and chosen.id == grazers.id
 
 
 async def test_a_host_species_carries_its_disease_and_its_death_starves_it(realm: Realm) -> None:

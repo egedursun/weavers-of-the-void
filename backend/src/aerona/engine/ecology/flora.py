@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.diets import GRAZERS
 from aerona.catalog.flora import PlantProduct, plant_product_of
 from aerona.catalog.life.domain import GROWN
 from aerona.constants.units import PERCENT
@@ -416,7 +417,16 @@ async def breed_cultivars(ctx: TickContext, book: CropBook, atlas: RegionAtlas) 
 async def pest_ids(session: AsyncSession) -> set[int]:
     traited = set(await session.scalars(select(EntityTraitRow.entity_id).where(EntityTraitRow.trait.in_(list(PEST_TRAITS)))))
     vermin = set(await session.scalars(select(SpeciesProfileRow.species_entity_id).where(SpeciesProfileRow.species_class == SpeciesClass.VERMIN)))
-    return traited | vermin
+    grazers = set(
+        await session.scalars(
+            select(SpeciesProfileRow.species_entity_id).where(
+                SpeciesProfileRow.species_class == SpeciesClass.ANIMAL,
+                SpeciesProfileRow.diet.in_(sorted(GRAZERS)),
+                SpeciesProfileRow.size_class.in_(sorted(SHELLED_SIZES)),
+            )
+        )
+    )
+    return traited | vermin | grazers
 
 
 async def link_pests(ctx: TickContext, book: CropBook) -> int:

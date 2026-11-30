@@ -1026,3 +1026,14 @@ def terrains(*traits: TerrainTrait, every: tuple[TerrainTrait, ...] = (), withou
     return frozenset(
         kind for kind, spec in TERRAIN.items() if (not traits or spec.traits & set(traits)) and set(every) <= spec.traits and not spec.traits & set(without)
     )
+
+
+TERRAIN_BY_VALUE: Mapping[str, TerrainKind] = {kind.value: kind for kind in TerrainKind}
+
+
+def terrain_kinship(first: TerrainKind, second: TerrainKind) -> float:
+    if first is second:
+        return 1.0
+    one, two = TERRAIN[first].traits, TERRAIN[second].traits
+    union = one | two
+    return len(one & two) / len(union) if union else 0.0

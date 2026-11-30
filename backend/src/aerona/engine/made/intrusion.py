@@ -28,11 +28,13 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import give_coin, take_coin
 from aerona.engine.economy.routes import enemies_of
 from aerona.engine.interconnect.annotations import reads, writes
+from aerona.engine.made.rolls import keep_rolls
 from aerona.engine.mind.book import best_skill
 from aerona.engine.minds.kinds import seizure_holds
 from aerona.engine.minds.values import best_level
 from aerona.engine.networks.book import shake_ledger
 from aerona.engine.networks.kinds import ACCESS_GUARD, TAKEN_CONTENT
+from aerona.engine.polity.signatories import realm_of_party
 from aerona.engine.primitives.numbers import clamp_percent, round_half_up
 from aerona.engine.recording.record import StepDraft
 from aerona.engine.recording.record import record as record_incident
@@ -276,6 +278,15 @@ async def intrude(ctx: TickContext, attempt: Attempt) -> IntrusionRow:
 
 
 async def target_of_foe(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, int] | None:
+    realm = await realm_of_party(ctx.session, foe)
+    for owner in dict.fromkeys(item for item in (foe, realm) if item is not None):
+        found = await target_owned_by(ctx, owner)
+        if found is not None:
+            return found
+    return None
+
+
+async def target_owned_by(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, int] | None:
     owned = select(NetworkProfileRow.network_entity_id).where(NetworkProfileRow.owner_node_id == foe)
     gateway = await ctx.session.scalar(
         select(NetworkNodeRow.network_entity_id)
@@ -297,19 +308,28 @@ async def target_of_foe(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, in
 
 
 @reads(
+    "polity.subjects",
     "table.bonds",
     "table.data_store_contents",
     "table.data_stores",
     "table.holder_levels",
     "table.network_nodes",
     "table.network_profiles",
+    "table.node_births",
+    "table.polity_members",
+    "table.polity_profiles",
     "table.skills",
     "table.spy_networks",
 )
 @writes(
     "table.accounts",
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.data_store_contents",
     "table.data_stores",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
     "table.instruction_sets",
     "table.intrusions",
     "table.memories",
@@ -319,6 +339,7 @@ async def target_of_foe(ctx: TickContext, foe: int) -> tuple[IntrusionTarget, in
 )
 async def foes_intrude(ctx: TickContext) -> None:
     table = ctx.rules.intrusion
+    ctx.count("rolls_opened", await keep_rolls(ctx))
     for actor, foe in sorted(await enemies_of(ctx)):
         if held(actor) or held(foe) or await best_level(ctx.session, actor) <= 0:
             continue

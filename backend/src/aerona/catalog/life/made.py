@@ -3,10 +3,12 @@ from collections.abc import Mapping
 from aerona.core.total import partial, total
 from aerona.domain.enums.cosmography import RiftCause
 from aerona.domain.enums.economy import CommodityKind
+from aerona.domain.enums.eras import TechFamily
 from aerona.domain.enums.made import (
     AugmentMake,
     CompanyCharter,
     CompanyHoldingKind,
+    DataContent,
     IntrusionAim,
     IntrusionApproach,
     IntrusionOutcome,
@@ -124,3 +126,6 @@ MAKE_UPKEEP = {AugmentMake.MADE: MindUpkeep.MAINTENANCE, AugmentMake.RITE_BOUND:
 LANDED = frozenset({IntrusionOutcome.SUCCEEDED, IntrusionOutcome.UNDETECTED})
 RESTORABLE = frozenset({RelicState.FAILING, RelicState.BROKEN, RelicState.DORMANT})
 SOURCED_RIFTS = frozenset({RiftCause.MASS_WEAPON, RiftCause.OUTER_BARGAIN})
+
+MAKING_FAMILIES = (TechFamily.COMPUTATION, TechFamily.MATERIALS)
+ROLLED_CONTENTS = (DataContent.IDENTITY, DataContent.LEDGER)

@@ -227,10 +227,10 @@ class CaptivityRules:
 
 @dataclass(frozen=True)
 class WarAimsRules:
-    aims_per_side: int = rule(2, 1, 10, W, "War aims each side pursues")
+    aims_per_side: int = rule(3, 1, 10, W, "War aims each side pursues: the aims of its cause first, then what the field offers")
     occupation_score: int = rule(30, 0, 100, W, "Score a season of occupation of an aim's land earns")
     siege_score: int = rule(40, 0, 100, W, "Score a breached or surrendered city earns toward its aim")
-    battle_score: int = rule(10, 0, 100, W, "Score a won battle earns toward every aim")
+    battle_score: int = rule(25, 0, 100, W, "Score a won battle earns toward every aim")
 
 
 @dataclass(frozen=True)

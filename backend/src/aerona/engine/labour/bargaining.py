@@ -6,7 +6,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.labour.bodies import LabourTally, Parties
 from aerona.engine.labour.contracts import agree, open_contract, setting
 from aerona.engine.labour.disputes import dispute_between, open_dispute
-from aerona.engine.labour.hirers import hirer_strength, worker_strength
+from aerona.engine.labour.hirers import contentment_of, hirer_strength, worker_strength
 
 DISPUTE_SOLIDARITY = 50
 
@@ -29,7 +29,13 @@ async def bargain(ctx: TickContext, parties: Parties, demands: list[LabourDemand
     if gap <= -table.lockout_gap and ctx.rng(f"labour.lockout.{body.faction_node_id}.{hirer.id}.{ctx.epoch}").chance(table.lockout_chance_pct):
         setting(contract, "status", ContractStatus.BARGAINING)
         return Bargain(contract, await open_dispute(ctx, parties, DisputeAct.LOCKOUT, asked[0], tally), gap)
-    if gap <= -table.dispute_gap and body.solidarity >= DISPUTE_SOLIDARITY and body.standing is not LegalStanding.BANNED:
+    contentment = await contentment_of(ctx.session, community.id, trade)
+    aggrieved = contentment is not None and contentment < table.grievance_below
+    if (
+        (gap <= -table.dispute_gap or (aggrieved and gap < table.dispute_gap))
+        and body.solidarity >= DISPUTE_SOLIDARITY
+        and body.standing is not LegalStanding.BANNED
+    ):
         setting(contract, "status", ContractStatus.BARGAINING)
         return Bargain(contract, await open_dispute(ctx, parties, DisputeAct.STRIKE, asked[0], tally), gap)
     await agree(ctx, contract, gap, asked)

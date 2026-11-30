@@ -7,6 +7,7 @@ from aerona.agents.context.scope import load_scope
 from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.agrarian import FamineLoreRow
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import CastingRow, ItemEnchantmentRow, ItemProfileRow, RiteProfileRow
 from aerona.db.tables.disease import OutbreakRow
 from aerona.db.tables.economy import CommunityStockRow
@@ -67,7 +68,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.demography.kinship import may_wed
 from aerona.engine.folkways.biases import BiasTally, keep_biases, lean, lean_community
 from aerona.engine.folkways.control import start_hunt
-from aerona.engine.folkways.mishaps import MishapTally, keep_mishaps
+from aerona.engine.folkways.mishaps import MishapTally, keep_mishaps, make_charm
 from aerona.engine.folkways.nutrition import NutritionTally, keep_nutrition
 from aerona.engine.folkways.purity import PurityTally, apart_at_table, barred_professions, caste_standing, keep_purity, unclean
 from aerona.engine.folkways.shunning import corpse_exposure, outsider_barrier, shunned_sick
@@ -345,6 +346,23 @@ async def test_purity_rules_fade_when_the_culture_stops_valuing_purity(session: 
     await keep_purity(await at(session, 3, purity={"reform_pct": 50}), tally)
     left = {row.source for row in await session.scalars(select(ImpuritySourceRow).where(ImpuritySourceRow.people_entity_id == folk.id))}
     assert left == {ImpuritySource.BIRTH} and tally.reformed == 1
+
+
+async def test_one_who_owns_nothing_takes_up_a_charm_of_its_own_after_a_curse(session: AsyncSession, world: CoreWorld) -> None:
+    town, _ = await home(session, world, "Bareholm")
+    victim = await mortal(session, "Nell", world, town.id)
+    charm = await make_charm(await at(session, 3), victim.id, CharmPower.PROTECTION)
+    assert charm is not None
+    owner = await session.scalar(select(BondRow.source_node_id).where(BondRow.target_node_id == charm.item_entity_id, BondRow.kind == BondKind.OWNS))
+    assert owner == victim.id and await session.get(ItemProfileRow, charm.item_entity_id) is not None
+
+
+async def test_a_people_whose_patron_values_purity_keeps_rules_of_pure_and_impure(session: AsyncSession, world: CoreWorld) -> None:
+    _, folk = await home(session, world, "Clearwater", purity=18)
+    tally = PurityTally()
+    await keep_purity(await at(session, 3), tally)
+    kept = set(await session.scalars(select(ImpuritySourceRow.people_entity_id)))
+    assert kept == {folk.id} and tally.seeded == 1
 
 
 async def test_one_who_decides_without_a_read_character_leans_by_its_culture(session: AsyncSession, world: CoreWorld) -> None:

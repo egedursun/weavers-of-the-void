@@ -17,10 +17,11 @@ from aerona.domain.enums.polity import ClauseKind, DecisionRule, GovernmentKind,
 from aerona.domain.enums.war import BattleOutcome, WarCause, WarSide
 from aerona.domain.models.entity_stats import EventStats, PolityStats
 from aerona.engine.context import TickContext
+from aerona.engine.lore.research import techniques_of
 from aerona.engine.mass_weapons.book import ArsenalTally
 from aerona.engine.mass_weapons.deterrence import DETERRENCE_CAP, declare, deterrence, expose_bluffs
 from aerona.engine.mass_weapons.limits import bind_arsenals, past_limit
-from aerona.engine.mass_weapons.programme import begin, work_on
+from aerona.engine.mass_weapons.programme import begin, seek_arms, work_on
 from aerona.engine.mass_weapons.remnants import after_wars, clear, tend_remnants
 from aerona.engine.mass_weapons.use import use_weapon
 from aerona.engine.primitives.manual import manual_context
@@ -160,3 +161,16 @@ async def test_a_declaration_of_war_on_a_deterring_holder_is_held_back(session: 
     posture.credibility = 100
     assert await held_back(ctx, attacker.id, town.id, brokered=False)
     assert not await held_back(ctx, attacker.id, town.id, brokered=True)
+
+
+async def test_a_realm_seeks_arms_with_what_its_core_community_knows(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "seek", tuned_rules(mass_weapons={"seek_chance_pct": 100}))
+    holder, seat = await realm(session, world, "The Herb Crown")
+    _rival, other = await realm(session, world, "The Far Crown", 1)
+    await bond(session, seat.id, other.id, BondKind.ENEMY)
+    session.add(HolderTechniqueRow(holder_entity_id=seat.id, technique=Technique.HERBALISM, since_epoch=0))
+    await session.flush()
+    assert Technique.HERBALISM in await techniques_of(session, holder.id)
+    await seek_arms(ctx, ArsenalTally())
+    sought = list(await session.scalars(select(MassWeaponRow).where(MassWeaponRow.holder_entity_id == holder.id)))
+    assert [(row.harm, row.reach) for row in sought] == [(MassHarm.POISON, MassReach.SETTLEMENT)]

@@ -11,6 +11,7 @@ from aerona.core.grammar import spoken
 from aerona.db.fixups import fixup_due
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmos import AppliedFixupRow
+from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.mortal import MortalProfileRow
@@ -742,7 +743,10 @@ async def keep_heirlooms(ctx: TickContext, house_id: int, alive: list[EntityRow]
     )
     for item_id in items:
         item = await ctx.session.get(EntityRow, item_id)
-        if item is None or item.entity_type is not EntityType.ITEM or item.id in kept or item.power_level < HEIRLOOM_POWER:
+        if item is None or item.entity_type is not EntityType.ITEM or item.id in kept:
+            continue
+        profile = await ctx.session.get(ItemProfileRow, item.id)
+        if item.power_level < HEIRLOOM_POWER and (profile is None or profile.quality < ctx.rules.houses.heirloom_quality):
             continue
         if ctx.epoch - item.birth_epoch >= 1:
             ctx.session.add(HeirloomRow(item_entity_id=item.id, house_entity_id=house_id, since_epoch=ctx.epoch))

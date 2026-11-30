@@ -11,6 +11,7 @@ from aerona.db.tables.foreign_gods import OuterBargainRow
 from aerona.db.tables.lore import ThreadLinkRow, ThreadRow
 from aerona.db.tables.routes import RouteRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.chronicle import ThreadLinkRole, ThreadStatus
 from aerona.domain.enums.divine import BargainGain, BargainPrice
 from aerona.domain.enums.domain import Domain
@@ -157,3 +158,26 @@ async def bargain_with_outer(ctx: TickContext, son_id: int, outer_id: int, reque
     )
     await ctx.session.flush()
     return max(0, son.essence - before)
+
+
+async def ambitious_bargains(ctx: TickContext) -> int:
+    table = ctx.rules.outer_bargains
+    beings = await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.entity_type == EntityType.OUTER_BEING, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+    )
+    struck = 0
+    for being in list(beings):
+        world = await ctx.session.get(WorldRow, being.world_id) if being.world_id is not None else None
+        if world is None or held(being.id):
+            continue
+        for son_id in dict.fromkeys(item for item in (world.patron_son_id, world.creator_son_id) if item is not None):
+            son = await ctx.session.get(SonRow, son_id)
+            if son is None or son.status is SonStatus.DEAD or held(son.id) or son.ambition < table.tempt_ambition:
+                continue
+            if await ctx.session.get(OuterBargainRow, (being.id, son.id)) is not None:
+                continue
+            if not ctx.rng(f"outer.tempt.{being.id}.{son.id}.{ctx.epoch}").chance(table.tempt_pct):
+                continue
+            await bargain_with_outer(ctx, son.id, being.id, "power beyond its own measure")
+            struck += 1
+    return struck

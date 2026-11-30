@@ -8,6 +8,7 @@ from aerona.catalog.domestication import HOUSED_STAGES, KEPT_STAGES, WILDISH_STA
 from aerona.catalog.evolution import lean
 from aerona.catalog.methods import HERD_PROCESSES
 from aerona.constants.units import PERCENT
+from aerona.core.grammar import spoken
 from aerona.core.random import SeededRandom
 from aerona.db.read_memo import memoized
 from aerona.db.repositories.bonds import BondDraft, BondRepository
@@ -18,6 +19,7 @@ from aerona.db.tables.ecology import (
     SpeciesCustomUseRow,
     SpeciesProductRow,
     SpeciesProfileRow,
+    SpeciesRangeRow,
     SpeciesUseKindRow,
     SpeciesUseRow,
 )
@@ -26,7 +28,7 @@ from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.ecology import SIZE_ORDER, STAGE_ORDER, AnimalRole, BeastTemper, DomesticationStage, HerdTraining, SizeClass
+from aerona.domain.enums.ecology import SIZE_ORDER, STAGE_ORDER, AnimalRole, BeastTemper, DomesticationStage, HerdTraining, SizeClass, SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityStatus, EntityType
 from aerona.domain.enums.industry import ProcessKind
@@ -45,12 +47,14 @@ from aerona.engine.economy.stocks import DEFAULT_QUALITY, GoodsLedger, holding
 from aerona.engine.industry.chosen import method_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.prosperity import add_prosperity
 from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.record import FactInput, RoleValue, record
+from aerona.language.generator import NameKind
 from aerona.rules.registry import Rules
 from aerona.rules.registry.wilds import DomesticationRules
 
@@ -69,6 +73,49 @@ async def keeper_of(ctx: TickContext, tamer: EntityRow) -> EntityRow | None:
     return await living_entity(ctx.session, tamer.location_id)
 
 
+async def tame_wild(ctx: TickContext) -> int:
+    table = ctx.rules.domestication
+    tamed = 0
+    kept = {(bond.source_node_id, bond.target_node_id) for bond in await active_bonds(ctx.session, [BondKind.TAMED])}
+    ranges = await ctx.session.execute(
+        select(SpeciesRangeRow.species_entity_id, SpeciesRangeRow.region_entity_id, SpeciesProfileRow.tameability)
+        .join(SpeciesProfileRow, SpeciesProfileRow.species_entity_id == SpeciesRangeRow.species_entity_id)
+        .where(
+            SpeciesRangeRow.abundance > 0,
+            SpeciesProfileRow.species_class != SpeciesClass.PLANT,
+            SpeciesProfileRow.tameability >= table.wild_tame_floor,
+        )
+        .order_by(SpeciesRangeRow.species_entity_id, SpeciesRangeRow.region_entity_id)
+    )
+    busy: set[int] = set()
+    for species_id, region_id, tameability in ranges.all():
+        species = await living_entity(ctx.session, species_id)
+        if species is None or held(species_id):
+            continue
+        towns = await ctx.session.scalars(
+            select(EntityRow)
+            .where(EntityRow.location_id == region_id, EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON)
+            .order_by(EntityRow.id)
+        )
+        for town in list(towns):
+            if town.id in busy or held(town.id) or (town.id, species_id) in kept or await ctx.session.get(HerdRow, (town.id, species_id)) is not None:
+                continue
+            if not ctx.rng(f"tame_wild.{town.id}.{species_id}.{ctx.epoch}").chance(table.wild_tame_pct * tameability / PERCENT):
+                continue
+            await BondRepository(ctx.session).connect(BondDraft(town.id, species_id, BondKind.TAMED, ctx.epoch, "kept from the wild"))
+            await record(
+                ctx,
+                "life.wild_tamed",
+                roles={IncidentRole.ACTOR: town.id, IncidentRole.SUBJECT: species_id, IncidentRole.PLACE: region_id},
+                facts={"tameability": tameability},
+                place=region_id,
+            )
+            busy.add(town.id)
+            kept.add((town.id, species_id))
+            tamed += 1
+    return tamed
+
+
 async def ensure_herds(ctx: TickContext) -> int:
     opened = 0
     for bond in await active_bonds(ctx.session, [BondKind.TAMED]):
@@ -77,7 +124,7 @@ async def ensure_herds(ctx: TickContext) -> int:
         if tamer is None or species is None or species.entity_type is not EntityType.SPECIES:
             continue
         keeper = await keeper_of(ctx, tamer)
-        if keeper is None or keeper.entity_type not in COMMUNITY_TYPES:
+        if keeper is None or keeper.entity_type not in COMMUNITY_TYPES or held(keeper.id, species.id):
             continue
         if await ctx.session.get(HerdRow, (keeper.id, species.id)) is not None:
             continue
@@ -276,6 +323,35 @@ async def rehome(ctx: TickContext, herd: HerdRow, child: EntityRow, stage: Domes
     await ctx.session.flush()
 
 
+async def devise_way(ctx: TickContext, herd: HerdRow) -> bool:
+    table = ctx.rules.domestication
+    if herd.stage not in KEPT or ctx.epoch - herd.since_epoch < table.way_epochs or held(herd.species_entity_id):
+        return False
+    custom = select(SpeciesCustomUseRow.species_entity_id).where(SpeciesCustomUseRow.species_entity_id == herd.species_entity_id)
+    if await ctx.session.scalar(custom.limit(1)) is not None:
+        return False
+    uses = sorted(await ctx.session.scalars(select(SpeciesUseRow.use).where(SpeciesUseRow.species_entity_id == herd.species_entity_id)))
+    keeper = await living_entity(ctx.session, herd.community_entity_id)
+    if not uses or keeper is None:
+        return False
+    rng = ctx.rng(f"herd_way.{herd.community_entity_id}.{herd.species_entity_id}.{ctx.epoch}")
+    if not rng.chance(table.way_chance * (1 + await master_herder(ctx, keeper.id) / PERCENT)):
+        return False
+    use = rng.pick(uses)
+    named = await Namer(ctx.session, ctx.rules).from_speaker(keeper.id, seed_of("herd_way", keeper.id, herd.species_entity_id, ctx.epoch), NameKind.GENERAL)
+    kind = SpeciesUseKindRow(name=named or f"{keeper.name} {spoken(use)}", base_use=use, output_pct=PERCENT + table.way_gain_pct, locked=[])
+    ctx.session.add(kind)
+    await ctx.session.flush()
+    ctx.session.add(SpeciesCustomUseRow(species_entity_id=herd.species_entity_id, kind_id=kind.id))
+    await record(
+        ctx,
+        "life.herd_way_devised",
+        roles={IncidentRole.ACTOR: keeper.id, IncidentRole.SUBJECT: herd.species_entity_id},
+        facts={"way": kind.name, "use": use, "gain": table.way_gain_pct},
+    )
+    return True
+
+
 async def use_boosts(ctx: TickContext, species_id: int) -> dict[AnimalRole, int]:
     rows = await ctx.session.execute(
         select(SpeciesUseKindRow.base_use, SpeciesUseKindRow.output_pct)
@@ -355,7 +431,8 @@ async def stage_from_herds(ctx: TickContext) -> int:
 
 
 async def husbandry(ctx: TickContext) -> dict[str, int]:
-    counts = {"herds_opened": await ensure_herds(ctx), "fed": 0, "starving": 0, "goods": 0, "advanced": 0, "lost": 0}
+    tamed = await tame_wild(ctx)
+    counts = {"tamed": tamed, "herds_opened": await ensure_herds(ctx), "fed": 0, "starving": 0, "goods": 0, "advanced": 0, "lost": 0}
     made = 0
     herds = list(await ctx.session.scalars(select(HerdRow).order_by(HerdRow.community_entity_id, HerdRow.species_entity_id)))
     most = scaled_cap(ctx.rules.domestication.cap, ctx.rules.domestication.herds_per_extra, len(herds))
@@ -372,6 +449,7 @@ async def husbandry(ctx: TickContext) -> dict[str, int]:
         if "trained" not in herd.locked:
             herd.trained = min(herd.trained, herd.head)
         counts["trained"] = counts.get("trained", 0) + await train(ctx, herd)
+        counts["ways"] = counts.get("ways", 0) + int(await devise_way(ctx, herd))
         advanced = await advance(ctx, herd, made, most)
         if advanced is not None:
             counts["advanced"] += 1

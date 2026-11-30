@@ -1,3 +1,5 @@
+from itertools import combinations
+
 from sqlalchemy import func, select
 
 from aerona.constants.units import PERCENT
@@ -83,9 +85,31 @@ async def unsettle(ctx: TickContext, system: MagicSystemRow) -> int:
     return stirred
 
 
+async def link_roots(ctx: TickContext) -> int:
+    systems = {row.id: row for row in await ctx.session.scalars(select(MagicSystemRow).order_by(MagicSystemRow.id))}
+    drawn: dict[int, set[int]] = {}
+    for system_id, source_id in (await ctx.session.execute(select(MagicSystemSourceRow.system_id, MagicSystemSourceRow.source_id))).all():
+        drawn.setdefault(system_id, set()).add(source_id)
+    linked = {
+        frozenset((first, second))
+        for first, second in (await ctx.session.execute(select(MagicSystemLinkRow.first_system_id, MagicSystemLinkRow.second_system_id))).all()
+    }
+    made = 0
+    for first, second in combinations(sorted(systems), 2):
+        if frozenset((first, second)) in linked or not drawn.get(first, set()) & drawn.get(second, set()):
+            continue
+        if held(systems[first].scope_node_id) or held(systems[second].scope_node_id):
+            continue
+        ctx.session.add(MagicSystemLinkRow(first_system_id=first, second_system_id=second, relation=SystemRelation.SAME_ROOT, locked=[]))
+        made += 1
+    await ctx.session.flush()
+    return made
+
+
 @reads("table.magic_system_links", "table.magic_system_sources", "table.magic_systems", "table.power_source_knowledge", "table.source_density")
-@writes("table.magic_systems")
+@writes("table.magic_system_links", "table.magic_systems")
 async def keep_systems(ctx: TickContext) -> None:
+    ctx.count("systems_linked", await link_roots(ctx))
     for system in list(await ctx.session.scalars(select(MagicSystemRow).order_by(MagicSystemRow.id))):
         if held(system.scope_node_id):
             continue

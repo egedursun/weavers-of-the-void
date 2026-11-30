@@ -112,6 +112,7 @@ async def trophic_flow(ctx: TickContext) -> None:
     "table.incidents",
     "table.region_environment",
     "table.species_profiles",
+    "table.species_ranges",
 )
 async def keystones(ctx: TickContext) -> None:
     tally = KeystoneTally()

@@ -68,7 +68,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import connect, living_entity, spoken_language
+from aerona.engine.primitives.queries import active_bonds, connect, living_entity, spoken_language
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import StepDraft, record
@@ -690,6 +690,15 @@ async def rival_of(ctx: TickContext, mortal_id: int) -> EntityRow | None:
             found = await living_entity(ctx.session, row.subject_node_id)
             if found is not None and found.entity_type is EntityType.MORTAL and not held(found.id):
                 return found
+    return await sworn_enemy(ctx, mortal_id)
+
+
+async def sworn_enemy(ctx: TickContext, mortal_id: int) -> EntityRow | None:
+    for bond in await active_bonds(ctx.session, [BondKind.ENEMY], sources=[mortal_id]) + await active_bonds(ctx.session, [BondKind.ENEMY], targets=[mortal_id]):
+        other = bond.target_node_id if bond.source_node_id == mortal_id else bond.source_node_id
+        found = await living_entity(ctx.session, other)
+        if found is not None and found.entity_type is EntityType.MORTAL and not held(found.id):
+            return found
     return None
 
 

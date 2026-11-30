@@ -947,6 +947,7 @@ async def climate_plague_multipliers(ctx: TickContext) -> dict[int, int]:
     "table.insurers",
     "table.irregular_seasons",
     "table.item_profiles",
+    "table.kin_disownings",
     "table.kind_holdings",
     "table.kinship_systems",
     "table.language_profiles",
@@ -1051,6 +1052,7 @@ async def climate_plague_multipliers(ctx: TickContext) -> dict[int, int]:
     "table.community_societies",
     "table.community_stocks",
     "table.conditions",
+    "table.designated_heirs",
     "table.disease_profiles",
     "table.disease_routes",
     "table.districts",
@@ -1095,6 +1097,7 @@ async def climate_plague_multipliers(ctx: TickContext) -> dict[int, int]:
     "table.spirit_profiles",
     "table.thoughts",
     "table.transformations",
+    "table.wave_warnings",
 )
 async def natural_disasters(ctx: TickContext) -> None:
     views = await world_views(ctx.session, ctx.rules)

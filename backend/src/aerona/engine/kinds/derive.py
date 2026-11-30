@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from aerona.catalog.commodities import COMMODITIES
 from aerona.constants.units import PERCENT
+from aerona.db.kind_concepts.crafts import SPECS as CRAFTS
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.kind_concepts.spec import ConceptSpec
 from aerona.db.record_context import Term
@@ -13,7 +14,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kinds import GoodKindRow, KindHoldingRow, KindRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.kinds import KindConcept, KindSpread, KindStance
 from aerona.domain.enums.loops import BalanceLoop
 from aerona.domain.enums.modifier import IncidentRole
@@ -41,6 +42,7 @@ class DeriveTally:
     substituted: int = 0
     fused: int = 0
     prestige_moved: int = 0
+    invented: int = 0
 
 
 async def good_ties(_ctx: TickContext, kind: KindRow) -> set[CommodityKind]:
@@ -294,9 +296,52 @@ async def tend_prestige(ctx: TickContext, tally: DeriveTally) -> None:
                 tally.prestige_moved += 1
 
 
+async def invent_missing(ctx: TickContext, tally: DeriveTally) -> None:
+    held_concepts: dict[int, set[KindConcept]] = {}
+    for holder_id, concept in await ctx.session.execute(select(KindHoldingRow.holder_node_id, KindHoldingRow.concept)):
+        held_concepts.setdefault(holder_id, set()).add(concept)
+    peoples = await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.entity_type == EntityType.PEOPLE, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+    )
+    for people in list(peoples):
+        if held(people.id):
+            continue
+        for spec in CRAFTS:
+            if spec.concept in held_concepts.get(people.id, set()):
+                continue
+            rng = ctx.rng(seed_of("kind.invent", spec.concept.value, people.id, ctx.epoch))
+            if not rng.chance(ctx.rules.kinds.invent_pct):
+                continue
+            spoken = await Namer(ctx.session, ctx.rules).from_speaker(
+                people.id, seed_of("kind.invent.name", spec.concept.value, people.id, ctx.epoch), NameKind.GENERAL
+            )
+            name = spoken or f"{spec.label} of {people.name}"
+            row = spec.table(name=name, category=rng.pick(list(spec.category)), world_id=people.world_id, origin_node_id=people.id)
+            filled(spec, row)
+            row.created_epoch = ctx.epoch
+            row.locked = []
+            ctx.session.add(row)
+            await ctx.session.flush()
+            ctx.session.add(
+                KindHoldingRow(
+                    concept=spec.concept,
+                    kind_id=row.id,
+                    holder_node_id=people.id,
+                    stance=KindStance.MAKES,
+                    strength=ctx.rules.kinds.founding_strength,
+                    spread=KindSpread.INVENTED,
+                    since_epoch=ctx.epoch,
+                    locked=[],
+                )
+            )
+            tally.invented += 1
+            await record(ctx, "kinds.invented", roles={IncidentRole.OWNER: people.id}, facts={"concept": spec.concept, "kind": row.name})
+
+
 async def derive_kinds(ctx: TickContext) -> DeriveTally:
     tally = DeriveTally()
     await tend_prestige(ctx, tally)
+    await invent_missing(ctx, tally)
     holdings = [row for row in await ctx.session.scalars(select(KindHoldingRow).order_by(KindHoldingRow.id)) if not held(row.holder_node_id)]
     by_holder: dict[int, list[KindHoldingRow]] = {}
     for holding in holdings:

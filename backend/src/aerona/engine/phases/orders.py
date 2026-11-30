@@ -16,6 +16,7 @@ from aerona.engine.phases.dominion import count
     "table.mind_attributes",
     "table.polity_members",
     "table.polity_profiles",
+    "table.pressures",
     "table.savings",
     "table.settlement_profiles",
     "table.wars",

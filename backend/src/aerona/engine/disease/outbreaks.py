@@ -7,12 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.medicine import MEDICINE, tier_of
 from aerona.constants.units import PERCENT
 from aerona.db.tables.disease import DiseaseProfileRow, OutbreakRow
+from aerona.db.tables.ecology import SpeciesProfileRow
 from aerona.db.tables.entities import EntityRow, EntityTraitRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.disease import ClimateMoisture, ClimateWarmth, OutbreakStatus, SpreadPath
 from aerona.domain.enums.divine import DomainHook
+from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.environment import TemperatureBand
 from aerona.domain.enums.evolution import PlagueResponse
 from aerona.domain.enums.mortal import HarshnessScale
@@ -57,14 +59,22 @@ async def disease_for(ctx: TickContext, book: DiseaseBook, region: EntityRow, *,
 
 
 async def host_for(ctx: TickContext, book: DiseaseBook, region_id: int) -> EntityRow | None:
+    table = ctx.rules.epidemiology
     bearers = set(await ctx.session.scalars(select(EntityTraitRow.entity_id).where(EntityTraitRow.trait == CreatureTrait.PLAGUE_BEARER)))
+    animals = set(await ctx.session.scalars(select(SpeciesProfileRow.species_entity_id).where(SpeciesProfileRow.species_class != SpeciesClass.PLANT)))
     found = sorted(
-        ((abundance, species_id) for (species_id, place), abundance in book.ranges.items() if place == region_id and species_id in bearers), reverse=True
+        (
+            (species_id in bearers, abundance, species_id)
+            for (species_id, place), abundance in book.ranges.items()
+            if place == region_id and species_id in animals | bearers
+        ),
+        reverse=True,
     )
     if not found:
         return None
-    abundance, species_id = found[0]
-    if not ctx.rng(f"disease.host.{region_id}.{len(book.diseases)}").chance(ctx.rules.epidemiology.host_emergence_pct * min(PERCENT, abundance) / PERCENT):
+    bearing, abundance, species_id = found[0]
+    chance = table.host_emergence_pct * min(PERCENT, abundance) / PERCENT * (1.0 if bearing else table.common_host_pct / PERCENT)
+    if not ctx.rng(f"disease.host.{region_id}.{len(book.diseases)}").chance(chance):
         return None
     return await ctx.session.get(EntityRow, species_id)
 

@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.collective import CAREER_ROLES
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.faith import CultTenetRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intimacy import ChildRecognitionRow, IntimacyNormRow, LegitimacyRuleRow, ReproductiveCourseRow, RestraintCustomRow
 from aerona.db.tables.mind import CultureEthicRow, CultureValueRow
@@ -15,6 +16,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.collective import RoleKind
 from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.intimacy import (
     BirthAttendant,
     ChildLegitimacy,
@@ -25,13 +27,14 @@ from aerona.domain.enums.intimacy import (
     ParentUnion,
     PostnatalCustom,
     RelationContext,
+    RestraintOccasion,
     RestraintRole,
 )
 from aerona.domain.enums.mind import ActKind, EthicalStance, ValueAxis
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.polity import OathKind, OathStatus
 from aerona.domain.enums.relations import RelationType
-from aerona.domain.models.entity_stats import HouseStats, revised
+from aerona.domain.models.entity_stats import CultStats, HouseStats, revised
 from aerona.engine.collective.roles import career_open
 from aerona.engine.context import AgingState, TickContext
 from aerona.engine.intimacy.course import birth_course
@@ -151,6 +154,35 @@ async def test_customs_of_restraint_bring_vows_and_a_lover_breaks_them(session: 
     oath = await session.scalar(select(OathRow).where(OathRow.swearer_entity_id == priest.id, OathRow.kind == OathKind.CELIBACY))
     assert oath is not None and oath.status is OathStatus.BROKEN and tally.broken == 1
     assert await kinds_of(session, "unions.vow") == ["unions.vow_taken", "unions.vow_broken"]
+
+
+async def test_the_standing_of_a_child_born_outside_a_union_follows_how_much_its_people_hold_to_tradition(
+    session: AsyncSession, world: CoreWorld, ctx: TickContext
+) -> None:
+    value = CultureValueRow(entity_id=world.people.id, axis=ValueAxis.TRADITION, value=30)
+    session.add(value)
+    await session.flush()
+    await seed_intimacy(ctx)
+    rule = await session.get(LegitimacyRuleRow, (world.people.id, ParentUnion.OUTSIDE_UNION))
+    assert rule is not None and rule.standing is ChildLegitimacy.PARTIAL and rule.path is LegitimacyPath.RECOGNITION
+    value.value = 0
+    await session.flush()
+    await seed_intimacy(ctx)
+    assert rule.standing is ChildLegitimacy.FULL and rule.path is LegitimacyPath.NONE
+
+
+async def test_a_people_whose_faith_teaches_asceticism_keeps_a_custom_of_restraint_for_its_ascetics(
+    session: AsyncSession, world: CoreWorld, ctx: TickContext
+) -> None:
+    church = await entity(session, "The Bare Way", EntityType.CULT, CultStats(), world_id=world.world.id)
+    await bond(session, church.id, world.son.id, BondKind.WORSHIPS)
+    await bond(session, world.people.id, world.son.id, BondKind.WORSHIPS)
+    session.add(CultTenetRow(cult_entity_id=church.id, tenet=TenetKind.ASCETICISM, since_epoch=0))
+    await session.flush()
+    await seed_intimacy(ctx)
+    await seed_intimacy(ctx)
+    customs = list(await session.scalars(select(RestraintCustomRow).where(RestraintCustomRow.people_entity_id == world.people.id)))
+    assert [(row.role, row.occasion) for row in customs] == [(RestraintRole.ASCETIC, RestraintOccasion.ALWAYS)]
 
 
 async def test_seeding_reads_the_ethics_of_a_people_and_weighs_affairs(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:

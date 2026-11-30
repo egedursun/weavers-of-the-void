@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from aerona.catalog.laws import CRIME_TERMS, penal_cruelty
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.law_depth import OutlawRow, PrisonerRow, PrisonRow
@@ -14,7 +15,7 @@ from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.society import Commodity
-from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.engine.belonging.refuge import sheltered
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
@@ -51,7 +52,7 @@ async def prison_in(ctx: TickContext, town_id: int | None) -> StructureProfileRo
         .where(
             StructureProfileRow.kind == StructureKind.PRISON,
             StructureProfileRow.host_entity_id == town_id,
-            StructureProfileRow.construction_state == ConstructionState.COMPLETE,
+            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
         )
         .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)
         .limit(1)
@@ -202,7 +203,7 @@ async def keep_prison(ctx: TickContext, structure: StructureProfileRow, tally: P
 async def keep_prisons(ctx: TickContext, tally: PrisonTally) -> None:
     structures = await ctx.session.scalars(
         select(StructureProfileRow)
-        .where(StructureProfileRow.kind == StructureKind.PRISON, StructureProfileRow.construction_state == ConstructionState.COMPLETE)
+        .where(StructureProfileRow.kind == StructureKind.PRISON, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
         .order_by(StructureProfileRow.structure_entity_id)
     )
     for structure in list(structures):

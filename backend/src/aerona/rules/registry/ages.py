@@ -78,6 +78,9 @@ class EcoTransformationRules:
     resistance_pct: int = rule(50, 0, 100, E, "Share of the step the world's climate takes back where it pulls against the target (%)")
     sabotage_chance: int = rule(20, 0, 100, E, "Chance each epoch that folk who live from the old land sabotage the work (%)")
     sabotage_loss: int = rule(1, 0, 100, E, "Steps of progress a sabotage undoes; the land it touches also goes back one step")
+    worn_below: int = rule(50, 0, 100, E, "Soil fertility below which a realm that knows farming sets out to remake its worn land")
+    begin_pct: int = rule(25, 0, 100, E, "Chance each epoch that a realm holding worn land begins to remake it (%)")
+    plan_steps: int = rule(4, 1, 100, E, "Steps a realm's own plan to remake its worn land takes")
 
 
 @dataclass(frozen=True)

@@ -8293,6 +8293,17 @@ CATALOGUE: tuple[ComplianceRow, ...] = (
         (),
     ),
     ComplianceRow(
+        "52.131",
+        ("wills", "will_heirs"),
+        ("mortal_survey",),
+        ("record_row:create", "record_row:edit", "record_row:delete"),
+        ("RecordRowsSection", "section-records"),
+        ("mortal_context",),
+        (),
+        ("inheritance.",),
+        (),
+    ),
+    ComplianceRow(
         "S3.1b",
         ("mortal_profiles",),
         ("attraction", "cognitive_decline"),

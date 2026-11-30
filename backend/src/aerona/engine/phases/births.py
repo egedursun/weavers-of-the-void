@@ -801,6 +801,7 @@ async def sapience(ctx: TickContext, atlas: RegionAtlas, born: WorldQuota) -> No
     "settlement.population",
     "settlement.prosperity",
     "species.intelligence",
+    "species.strength",
     "table.allele_pools",
     "table.bonds",
     "table.community_societies",
@@ -833,6 +834,7 @@ async def sapience(ctx: TickContext, atlas: RegionAtlas, born: WorldQuota) -> No
     "table.stars",
     "table.state_changes",
     "table.storytellers",
+    "table.transform_prospects",
     "table.world_maps",
     "table.worlds",
 )
@@ -858,6 +860,7 @@ async def sapience(ctx: TickContext, atlas: RegionAtlas, born: WorldQuota) -> No
     "table.language_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.transformations",
 )
 async def spontaneous_births(ctx: TickContext) -> None:
     await single_rule(ctx)

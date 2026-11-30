@@ -1,4 +1,5 @@
 from aerona.engine.context import TickContext
+from aerona.engine.cosmos.actions import ambitious_bargains
 from aerona.engine.divine.activity import tend_domain_economy
 from aerona.engine.divine.avatars import avatar_cycles
 from aerona.engine.divine.council_order import keep_council_order
@@ -403,6 +404,7 @@ async def natural_laws(ctx: TickContext) -> None:
 async def outer_hunger(ctx: TickContext) -> None:
     ctx.count("fed", await outer_feeding(ctx))
     ctx.count("void_rites", await void_rites(ctx))
+    ctx.count("outer_bargains", await ambitious_bargains(ctx))
     ctx.count("outer_aims", await outer_agency(ctx))
     ctx.count("lines_freed", await due_lines(ctx))
 

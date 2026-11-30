@@ -124,9 +124,20 @@ async def rite_for(ctx: TickContext, mortal: EntityRow) -> FuneralCustom:
     return kept or FuneralCustom.BURIAL
 
 
+async def god_kept_in_life(session: AsyncSession, mortal: EntityRow) -> SonRow | None:
+    kept = await session.scalar(
+        select(BondRow.target_node_id)
+        .join(SonRow, SonRow.id == BondRow.target_node_id)
+        .where(BondRow.source_node_id == mortal.id, BondRow.kind == BondKind.WORSHIPS)
+        .order_by(BondRow.epoch.desc(), BondRow.id.desc())
+        .limit(1)
+    )
+    god_id = kept if kept is not None else (await patron_node(session, mortal.location_id) if mortal.location_id is not None else None)
+    return await session.get(SonRow, god_id) if god_id is not None else None
+
+
 async def judgement_for(ctx: TickContext, mortal: EntityRow) -> tuple[SonRow | None, JudgementDoctrine, set[TenetKind]]:
-    god_id = await patron_node(ctx.session, mortal.id)
-    son = await ctx.session.get(SonRow, god_id) if god_id is not None else None
+    son = await god_kept_in_life(ctx.session, mortal)
     home = mortal.location_id
     tenets = await faith_tenets(ctx.session, home) if home is not None else set()
     if son is None:
@@ -284,6 +295,7 @@ async def profile_for(ctx: TickContext, spirit: EntityRow, mortal: EntityRow) ->
         return profile
     values = await values_for(ctx.session, mortal.id)
     rite = await rite_for(ctx, mortal)
+    patron = await god_kept_in_life(ctx.session, mortal)
     profile = SpiritProfileRow(
         spirit_entity_id=spirit.id,
         origin_mortal_id=mortal.id,
@@ -295,6 +307,7 @@ async def profile_for(ctx: TickContext, spirit: EntityRow, mortal: EntityRow) ->
         alignment=SpiritAlignment.NEUTRAL,
         state=AfterlifeState.WANDERING,
         rite=rite,
+        patron_son_id=patron.id if patron is not None else None,
         sealed=FUNERALS[rite].seals,
         seal_strength=ctx.rules.afterlife.nameless_seal if FUNERALS[rite].seals else 0,
         updated_epoch=ctx.epoch,

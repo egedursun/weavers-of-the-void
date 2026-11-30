@@ -88,6 +88,11 @@ async def hirer_strength(ctx: TickContext, hirer: EntityRow, community_id: int) 
     return clamp_int(strength, 0, PERCENT)
 
 
+async def contentment_of(session: AsyncSession, community_id: int, trade: Job) -> int | None:
+    society = await session.get(CommunitySocietyRow, community_id)
+    return int(getattr(society, f"satisfaction_{TRADE_CLASS[trade].value}")) if society is not None else None
+
+
 async def shift_contentment(ctx: TickContext, community_id: int, trade: Job, amount: int) -> None:
     society = await ctx.session.get(CommunitySocietyRow, community_id)
     if society is None or not amount:

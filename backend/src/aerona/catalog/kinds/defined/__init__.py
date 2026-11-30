@@ -375,7 +375,6 @@ DEFINITIONS: dict[str, Mapping[Any, Defined]] = {
     "powers.PowerVisibility": powers.POWER_VISIBILITY,
     "powers.RestrictionKind": powers.RESTRICTION_KIND,
     "powers.SourceRelation": powers.SOURCE_RELATION,
-    "powers.SourceRenewal": powers.SOURCE_RENEWAL,
     "prehistory.PrehistoryKind": prehistory.PREHISTORY_KIND,
     "presence.SpeakerGroup": presence.SPEAKER_GROUP,
     "protected_nature.ProtectedUse": protected_nature.PROTECTED_USE,

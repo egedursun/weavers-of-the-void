@@ -8,6 +8,7 @@ from aerona.db.tables.agrarian import BrandRow
 from aerona.db.tables.commerce import LeaseRow, PromotionRow, ShopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.commerce import LeaseDefault, LeaseThing, PromotionMedium
@@ -78,12 +79,20 @@ async def promote_brands(ctx: TickContext, tally: DealingsTally) -> None:
             await start_promotion(ctx, owner, brand, tally)
 
 
+async def premises_owners(session: AsyncSession, structure_id: int) -> list[int]:
+    owners = [bond.source_node_id for bond in await active_bonds(session, [BondKind.OWNS], targets=[structure_id])]
+    if owners:
+        return owners
+    profile = await session.get(StructureProfileRow, structure_id)
+    return [profile.builder_entity_id] if profile is not None and profile.builder_entity_id is not None else []
+
+
 async def lease_shops(ctx: TickContext, tally: DealingsTally) -> None:
     leased = {(row.owner_node_id, row.lessee_node_id, row.thing_node_id) for row in await ctx.session.scalars(select(LeaseRow))}
     for shop in list(await ctx.session.scalars(select(ShopRow).where(ShopRow.structure_entity_id.is_not(None)).order_by(ShopRow.id))):
         if shop.structure_entity_id is None or held(shop.keeper_node_id) or held(shop.structure_entity_id):
             continue
-        owners = [bond.source_node_id for bond in await active_bonds(ctx.session, [BondKind.OWNS], targets=[shop.structure_entity_id])]
+        owners = await premises_owners(ctx.session, shop.structure_entity_id)
         owner_id = min((owner for owner in owners if owner != shop.keeper_node_id), default=None)
         if owner_id is None or shop.keeper_node_id in owners or held(owner_id) or (owner_id, shop.keeper_node_id, shop.structure_entity_id) in leased:
             continue

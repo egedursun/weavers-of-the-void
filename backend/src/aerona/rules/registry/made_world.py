@@ -37,6 +37,7 @@ class IntrusionRules:
     skill_pct: int = rule(60, 0, 200, C, "Share of the intruder's skill set against the target's security (%)")
     insider_bonus: int = rule(25, 0, 100, C, "Edge an insider gives an intrusion")
     detection_base: int = rule(30, 0, 100, C, "Chance a failed or noisy intrusion is found")
+    rolls_security: int = rule(30, 0, 100, C, "Security of the written records a realm that takes a census keeps, before its administration adds half its own")
     attribution_chance: int = rule(40, 0, 100, C, "Chance a found intrusion is traced to its actor")
     false_flag_chance: int = rule(15, 0, 100, C, "Chance a traced intrusion is blamed on another")
     extort_take: int = rule(10, 0, 1000, C, "Treasury an extortion takes from its victim")
@@ -81,6 +82,7 @@ class CompanyPowerRules:
     sovereignty_enclaves: int = rule(3, 1, 100, E, "Enclaves at which a company may become a realm of its own")
     capture_influence: int = rule(80, 0, 100, E, "Influence at which a company captures a realm's rule")
     influence_decay: int = rule(2, 0, 100, E, "Influence a company loses each epoch it holds nothing new")
+    land_value: int = rule(50, 0, 100, E, "Worth at which a company buys the land of the region its seat stands on")
     guild_privilege_pct: int = rule(
         50, 0, 200, E, "Added influence a company held by a guild draws from a holding in a town where a guild of its craft has its hall (%)"
     )
@@ -110,6 +112,12 @@ class AbundanceRules:
     provision_satisfaction: int = rule(5, 0, 100, E, "Satisfaction the jobless gain each epoch under universal provision")
     scarcity_drop: int = rule(10, 0, 100, E, "Scarcity a good loses each epoch at full fabrication")
     pattern_fee_share: int = rule(50, 0, 100, E, "Share of the dividend the holder of a closed pattern takes (%)")
+    pattern_fee: int = rule(2, 0, 100, E, "Licence fee of the first pattern the owner of a new line of making machines holds")
+    maker_level: int = rule(10, 0, 20, E, "Level a town's computation and materials must both reach before it sets going a line of self-making machines")
+    maker_mass: int = rule(20, 1, 1000, E, "Mass a new line of making machines starts with in its region")
+    maker_growth_pct: int = rule(10, 0, 100, E, "Growth of a new line of making machines each epoch (%)")
+    maker_error_pct: int = rule(2, 0, 100, E, "Copying errors of a new line of making machines (%)")
+    maker_containment: int = rule(80, 0, 100, E, "Containment a new line of making machines starts with")
 
 
 @dataclass(frozen=True)

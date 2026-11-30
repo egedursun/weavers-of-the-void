@@ -10,16 +10,23 @@ from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.media import MediaItemRow, MediaOutletRow, RecordMediumRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.urban import MarketPlayRow
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.communication import OpinionSubject
 from aerona.domain.enums.customs import EvidenceKind
 from aerona.domain.enums.economy import CommodityKind
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.media import MediaItemKind, RecordForm
 from aerona.domain.enums.mortal import CrimeKind
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.urban import MarketPlay
+from aerona.domain.models.entity_stats import PolityStats
 from aerona.engine.context import TickContext
 from aerona.engine.media.press import keep_media, recorded_evidence
-from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
+from aerona.engine.media.seed import seed_media
+from tests.engine.core.factories import CoreWorld, bond, entity, knowledge, mortal, settlement, tuned_rules
 
 
 async def outlet_in(session: AsyncSession, world: CoreWorld, **values: object) -> tuple[EntityRow, EntityRow, MediaOutletRow]:
@@ -115,3 +122,28 @@ async def test_alarming_news_of_a_town_sends_its_folk_to_hoard_what_it_is_shorte
     play = await session.get(MarketPlayRow, (town.id, town.id, CommodityKind.FISH, MarketPlay.CORNER))
     assert play is not None and play.strength == 60 and tally.alarmed == 1
     assert "media.market_alarmed" in await kinds_of(session)
+
+
+async def test_a_writing_people_keeps_a_written_record_and_a_writing_realm_posts_notices_at_its_seat(
+    session: AsyncSession, world: CoreWorld, ctx: TickContext
+) -> None:
+    seat = await settlement(session, "Quillhold", world, world.regions[0], population=4000)
+    crown = await entity(session, "The Quill Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    crown_seat = seat.id
+    rule = next(iter(DecisionRule))
+    session.add(
+        PolityProfileRow(
+            polity_entity_id=crown.id, government=next(iter(GovernmentKind)), decision_rule=rule, core_entity_id=seat.id, capital_entity_id=crown_seat
+        )
+    )
+    for holder in (seat.id, world.people.id):
+        lore = await knowledge(session, world, f"Letters {holder}", KnowledgeBranch.WRITING)
+        await bond(session, holder, lore.id, BondKind.KNOWS)
+    await session.flush()
+    await seed_media(ctx)
+    written = await session.scalar(select(RecordMediumRow).where(RecordMediumRow.holder_node_id == world.people.id, RecordMediumRow.form == RecordForm.WRITTEN))
+    outlet = await session.scalar(select(MediaOutletRow).where(MediaOutletRow.seat_entity_id == seat.id))
+    assert written is not None and outlet is not None and outlet.owner_node_id == crown.id
+    medium = await session.get(RecordMediumRow, outlet.medium_id)
+    assert medium is not None and medium.form is RecordForm.WRITTEN and "media.outlet_founded" in await kinds_of(session)
+    assert await seed_media(ctx) == 0

@@ -56,7 +56,8 @@ async def mantling(ctx: TickContext) -> None:
     count(ctx, "mantling", tally)
 
 
-@reads("table.servitors", "table.spirit_profiles")
+@reads("table.divine_standing", "table.entities", "table.node_births", "table.nodes", "table.servitors", "table.spirit_profiles")
+@writes("table.chronicle", "table.chronicle_entities", "table.incident_facts", "table.incident_participants", "table.incidents", "table.servitors")
 async def servitors(ctx: TickContext) -> None:
     tally = ServitorTally()
     await tend_servitors(ctx, tally)

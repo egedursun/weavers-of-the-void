@@ -101,6 +101,7 @@ from aerona.engine.polity.revenue import RevenueTally, tend_revenue
     "table.secrets",
     "table.settlement_profiles",
     "table.skills",
+    "table.social_norms",
     "table.sons",
     "table.speaker_cohorts",
     "table.stars",
@@ -119,6 +120,8 @@ from aerona.engine.polity.revenue import RevenueTally, tend_revenue
 )
 @writes(
     "mortal.hp",
+    "mortal.intellect",
+    "people.piety",
     "settlement.piety",
     "settlement.population",
     "settlement.prosperity",
@@ -155,6 +158,7 @@ from aerona.engine.polity.revenue import RevenueTally, tend_revenue
     "table.research_progress",
     "table.resolution_votes",
     "table.resolutions",
+    "table.satires",
     "table.schemes",
     "table.secrets",
     "table.settlement_profiles",

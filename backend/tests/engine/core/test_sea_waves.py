@@ -7,6 +7,7 @@ from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.celestial import WorldMapRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
+from aerona.db.tables.folk_knowledge import FolkKnowledgeRow
 from aerona.db.tables.forecasting import ObservationMethodRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.sea_waves import SeaWaveCoastRow, SeaWaveRow, WaveWarningRow
@@ -18,6 +19,7 @@ from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.sea_waves import WaveOrigin
 from aerona.domain.enums.water import CoastForm
 from aerona.engine.context import TickContext
+from aerona.engine.forecasting.works import ForecastTally, methods_of
 from aerona.engine.phases.disasters import apply_disaster
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.sea_waves.waves import raise_wave
@@ -128,3 +130,21 @@ async def test_a_world_mapped_without_open_water_still_sends_a_wave_along_its_co
     assert wave is not None and wave.sea_region_id is None
     struck = set(await session.scalars(select(SeaWaveCoastRow.region_entity_id).where(SeaWaveCoastRow.wave_id == wave.id)))
     assert struck == {world.regions[0].id, world.regions[1].id}
+
+
+async def test_a_people_learned_in_the_waters_comes_to_watch_them_and_warns_its_coast(session: AsyncSession, world: CoreWorld) -> None:
+    await with_sea(session, world)
+    ctx = await manual_context(session, "watch", rules_with(observation_floor=40))
+    near = world.regions[1].id
+    town = await settlement(session, "Shorewatch", world, world.regions[1])
+    await BondRepository(session).connect(BondDraft(world.people.id, town.id, BondKind.LIVES_IN, 0, role=BondRole.HOMELAND))
+    for domain in (FolkDomain.WATERS, FolkDomain.ANIMALS):
+        session.add(FolkKnowledgeRow(people_entity_id=world.people.id, domain=domain, depth=60))
+    await session.flush()
+    weather = await methods_of(ctx, world.people, ForecastTally())
+    assert weather and all(row.domain is FolkDomain.WEATHER for row in weather)
+    domains = set(await session.scalars(select(ObservationMethodRow.domain).where(ObservationMethodRow.people_entity_id == world.people.id)))
+    assert domains == {FolkDomain.WEATHER, FolkDomain.WATERS}
+    await raise_wave(ctx, near, WaveOrigin.DIVINE, 1.0, strike=Recorder(), sure=True)
+    warning = await session.scalar(select(WaveWarningRow).where(WaveWarningRow.region_entity_id == near))
+    assert warning is not None and warning.method is ObservationMethod.ANIMAL_SIGNS

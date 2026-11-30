@@ -28,6 +28,7 @@ from aerona.domain.enums.place import PlaceKind
 from aerona.domain.enums.polity import GovernmentKind
 from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
+from aerona.engine.made.makers import maker_lines
 from aerona.engine.mind.book import values_for
 from aerona.engine.minds.profiles import profile_of
 
@@ -213,5 +214,5 @@ async def substrates(ctx: TickContext) -> int:
 
 
 async def keep_made_kinds(ctx: TickContext) -> int:
-    made = await prostheses(ctx) + await terraformers(ctx) + await farms(ctx) + await ruins(ctx)
+    made = await prostheses(ctx) + await terraformers(ctx) + await maker_lines(ctx) + await farms(ctx) + await ruins(ctx)
     return made + await cores(ctx) + await doctrines(ctx) + await substrates(ctx)

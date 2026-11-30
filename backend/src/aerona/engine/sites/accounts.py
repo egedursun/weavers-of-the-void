@@ -20,10 +20,9 @@ from aerona.domain.enums.place import SecretKind
 from aerona.domain.enums.site import BattlefieldFeature, ExcavationRisk
 from aerona.engine.context import TickContext
 from aerona.engine.environment.columns import POROUS, columns_by_region
-from aerona.engine.lore.truth import ruling
+from aerona.engine.lore.truth import anomaly_weight_of, ruling
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.recording.record import record
-from aerona.rules.model import keyed
 
 SITES_FIXUP = "sites.w52"
 
@@ -39,7 +38,7 @@ async def unsettle_accounts(ctx: TickContext, finder: EntityRow, kind: AnomalyKi
     home = await home_of(ctx, finder)
     if home is None:
         return 0
-    weight = max(1, keyed(ctx.rules.theories, kind.value, "weight") // 10)
+    weight = anomaly_weight_of(ctx.rules, kind)
     shaken = 0
     for domain in ANOMALY_DOMAINS[kind]:
         held_theory = await ruling(ctx.session, home.id, domain)

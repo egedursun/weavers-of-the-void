@@ -132,6 +132,7 @@ async def unit_types(ctx: TickContext) -> None:
     "table.applied_fixups",
     "table.armies",
     "table.army_profiles",
+    "table.army_units",
     "table.bonds",
     "table.cuisines",
     "table.design_components",

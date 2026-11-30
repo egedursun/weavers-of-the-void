@@ -114,6 +114,17 @@ async def test_realms_take_the_system_their_faith_favours(session: AsyncSession,
     assert (await session.get(LegalSystemRow, sacred.id)).system is LegalSystem.RELIGIOUS
 
 
+async def test_a_realm_with_a_high_court_and_no_written_code_rules_by_precedent(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await settlement(session, "Benchford", world, world.regions[0])
+    judged = await realm_of(session, world, town)
+    justice = await mortal(session, "Arlo", world, town.id)
+    session.add(OfficeRow(polity_entity_id=judged.id, kind=OfficeKind.HIGH_JUDGE, holder_entity_id=justice.id))
+    await session.flush()
+    await adopt_systems(ctx, SystemTally())
+    assert (await session.get(LegalSystemRow, judged.id)).system is LegalSystem.PRECEDENT
+
+
 async def test_friends_who_swear_acquit_under_custom_but_not_under_a_code(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await context(session, legal_systems={"compurgator_weight": 40}, trials={"standard": 50, "friend_at": 10})
     town = await settlement(session, "Ashby", world, world.regions[0])
@@ -285,6 +296,21 @@ async def test_who_flees_the_court_is_outlawed_and_hunted_for_the_bounty(session
     await hunt_outlaws(ctx, tally)
     assert tally.caught == 1 and await session.get(OutlawRow, fled.id) is None
     assert polity_row.treasury < 500
+
+
+async def test_the_case_of_an_accused_who_died_before_trial_is_dropped_not_fled(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await settlement(session, "Ashby", world, world.regions[0])
+    polity = await realm_of(session, world, town)
+    gone = await mortal(session, "Tamsin", world, town.id)
+    case = case_for(town, polity, gone)
+    session.add(case)
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    tally = TrialTally()
+    await try_case(ctx, case, await LawBook.load(session), tally)
+    assert case.verdict is Verdict.DROPPED and tally.dropped == 1 and tally.fled == 0
+    assert await session.get(OutlawRow, gone.id) is None
 
 
 async def prison_in(session: AsyncSession, world: CoreWorld, town: EntityRow) -> EntityRow:

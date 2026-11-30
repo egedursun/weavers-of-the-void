@@ -212,7 +212,7 @@ GOODS_FLOW = total(
             used_by=(
                 "engine.constructs.orders.do_replicate",
                 "engine.economy.markets.raise_district",
-                "engine.economy.refining.build_workshops",
+                "engine.economy.refining.found_workshop",
                 "engine.structures.construction.advance",
                 "engine.structures.construction.charge_builder",
                 "engine.structures.upkeep.pay_goods",

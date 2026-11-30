@@ -1,19 +1,23 @@
 from pathlib import Path
 
 from aerona.catalog.laws import LAW_PARAMS
+from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.polity import ClaimRow, HouseMemberRow, HouseProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.demography import InheritanceCustom, MartialStyle
 from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.mind import TraitKind, TraitSource
-from aerona.domain.enums.polity import ClaimBasis, LawKind, OfficeKind, SexRule
+from aerona.domain.enums.polity import ClaimBasis, LawKind, OfficeKind, SexRule, SuccessionRule
 from aerona.domain.enums.settlement import SizeTier
-from aerona.domain.models.entity_stats import FactionStats, HouseStats
+from aerona.domain.models.entity_stats import FactionStats, HouseStats, PeopleStats
 from aerona.engine.context import TickContext
 from aerona.engine.mind.book import add_trait
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
+from aerona.engine.polity.governance import wanted_laws
+from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.offices import backing, divine_favour, house_of, living_mortal, regency, sex_rank, support
 from aerona.engine.primitives.queries import add_flag, connect
 from tests.engine.society.factories import Realm as World
@@ -112,3 +116,23 @@ async def test_a_claimant_weighs_house_factions_and_discontent_against_the_thron
     backers, throne = await support(ctx, state, claim)
     assert backers > claim.strength and throne >= state.profile.legitimacy
     assert ruler.id == state.ruler_id
+
+
+async def test_a_realm_whose_seat_is_a_town_takes_its_law_of_succession_from_the_custom_of_the_towns_people(realm: World) -> None:
+    ctx, state, capital, _ruler = await kingdom(realm)
+    folk = await make(realm.session, "Choosers", EntityType.PEOPLE, PeopleStats(population=900), world_id=realm.world.id)
+    await connect(realm.session, capital.id, folk.id, BondKind.DESCENDS_FROM, 0)
+    realm.session.add(
+        PeopleCultureRow(
+            people_entity_id=folk.id,
+            cohesion=50,
+            literacy=0,
+            urbanisation=0,
+            martial_style=next(iter(MartialStyle)),
+            inheritance=InheritanceCustom.ELECTIVE,
+        )
+    )
+    state.profile.tier = 1
+    await realm.session.flush()
+    wants = await wanted_laws(ctx, state, await LawBook.load(realm.session), {}, lost=False, fighting=False)
+    assert (LawKind.SUCCESSION_RULE, {"rule": SuccessionRule.ELECTIVE.value}) in wants

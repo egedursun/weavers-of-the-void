@@ -144,6 +144,7 @@ async def lifecycle_ends(ctx: TickContext) -> None:
     "table.chronicle_entities",
     "table.community_societies",
     "table.community_stocks",
+    "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
     "table.goods_flows",

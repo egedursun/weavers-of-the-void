@@ -13,6 +13,7 @@ from aerona.engine.phase import Phase
     "table.entities",
     "table.holder_custom_techniques",
     "table.holder_techniques",
+    "table.league_members",
     "table.mass_weapons",
     "table.nodes",
     "table.polity_members",
@@ -21,7 +22,19 @@ from aerona.engine.phase import Phase
     "table.war_sides",
     "table.wars",
 )
-@writes("table.applied_fixups", "table.deterrence_postures", "table.mass_weapons", "table.treaty_clauses", "table.treaty_profiles", "table.war_remnants")
+@writes(
+    "table.applied_fixups",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.deterrence_postures",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.mass_weapons",
+    "table.treaty_clauses",
+    "table.treaty_profiles",
+    "table.war_remnants",
+)
 async def mass_weapons(ctx: TickContext) -> None:
     for key, value in asdict(await tend_arsenals(ctx)).items():
         ctx.count(f"mass_weapons_{key}", value)

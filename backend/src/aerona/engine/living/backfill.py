@@ -8,7 +8,8 @@ from aerona.db.tables.cuisine import DishRow
 from aerona.db.tables.ecology import SpeciesProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.industry import CommunityMethodRow
-from aerona.db.tables.living import GeneBankRow, LivingLineRow, LivingProfileRow
+from aerona.db.tables.living import GeneBankRow, LivingLineRow, LivingLineSourceRow, LivingLineTraitRow, LivingProfileRow
+from aerona.db.tables.polity import HouseMemberRow
 from aerona.db.tables.regime import BreedingPlanRow
 from aerona.db.tables.structures import StructureDesignRow, StructureProfileRow
 from aerona.db.write_guard import held
@@ -21,6 +22,7 @@ from aerona.domain.enums.living import CultivationMethod, Fertility, GrowthStage
 from aerona.domain.enums.structure import BuildingForm, StructureKind
 from aerona.domain.enums.vehicles import VehicleFrame
 from aerona.engine.context import TickContext
+from aerona.engine.living.lines import germline_traits
 from aerona.engine.living.society import doctrine_stances
 
 LEGACY_FIXUP = "living.legacy_backfill"
@@ -147,7 +149,40 @@ async def bred_lines(ctx: TickContext) -> int:
             )
         )
         made += 1
+    await ctx.session.flush()
+    await bred_sources(ctx)
     return made
+
+
+async def bred_from(ctx: TickContext, line: LivingLineRow) -> list[int]:
+    if line.species_entity_id is not None:
+        return [] if held(line.species_entity_id) else [line.species_entity_id]
+    if line.owner_node_id is None or held(line.owner_node_id):
+        return []
+    members = (
+        select(HouseMemberRow.mortal_entity_id)
+        .join(EntityRow, EntityRow.id == HouseMemberRow.mortal_entity_id)
+        .where(HouseMemberRow.house_entity_id == line.owner_node_id, EntityRow.status == EntityStatus.CANON)
+        .order_by(HouseMemberRow.mortal_entity_id)
+    )
+    return [member for member in await ctx.session.scalars(members) if not held(member)]
+
+
+async def bred_sources(ctx: TickContext) -> int:
+    sourced = select(LivingLineSourceRow.line_id)
+    lines = (
+        select(LivingLineRow).where(LivingLineRow.method == CultivationMethod.SELECTIVE_BREEDING, LivingLineRow.id.not_in(sourced)).order_by(LivingLineRow.id)
+    )
+    seeded = 0
+    for line in list(await ctx.session.scalars(lines)):
+        sources = await bred_from(ctx, line)
+        if not sources:
+            continue
+        ctx.session.add_all(LivingLineSourceRow(line_id=line.id, organism_node_id=source, locked=[]) for source in sources)
+        for trait, strength in (await germline_traits(ctx, sources)).items():
+            ctx.session.add(LivingLineTraitRow(line_id=line.id, trait=trait, strength=strength, side_effect=False, locked=[]))
+        seeded += 1
+    return seeded
 
 
 async def vat_food(ctx: TickContext) -> int:

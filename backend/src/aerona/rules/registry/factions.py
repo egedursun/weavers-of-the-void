@@ -91,6 +91,10 @@ class FactionsRules:
     bandits_outcast_pct: int = rule(10, 0, 100, RuleGroup.CIVILIZATION, "Outcast share at which outlaws band together (%)")
     bandits_crime: int = rule(40, 0, 100, RuleGroup.CIVILIZATION, "Crime at which outlaws band together")
     mercenary_min_warrior_pct: int = rule(16, 0, 100, RuleGroup.CIVILIZATION, "Warrior share of a community at peace that founds a free company (%)")
+    mage_order_wizards: int = rule(2, 0, 1000, RuleGroup.CIVILIZATION, "Wizards living in a community at which they found a mage order (0 for never)")
+    mercenary_veteran_warrior_pct: int = rule(
+        6, 0, 100, RuleGroup.CIVILIZATION, "Warrior share of a community whose war ended in the last epoch at which its veterans found a free company (%)"
+    )
     found_renown: int = rule(10, 0, 100, RuleGroup.CIVILIZATION, "Renown a mortal needs to found a faction in their town")
     found_cost: int = rule(5, 0, 100, RuleGroup.CIVILIZATION, "Wealth a mortal spends to found a faction")
     lower_taxes_weight: int = rule(100, 0, 100, RuleGroup.CIVILIZATION, "How highly a faction puts lower taxes among its goals (%)")

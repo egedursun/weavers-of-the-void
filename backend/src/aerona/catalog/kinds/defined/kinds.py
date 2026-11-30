@@ -134,7 +134,7 @@ KIND_CONCEPT = total(
         KindConcept.DIVINE_OFFICE: Defined("Divine office", checked_by=(), used_by=("db.kind_concepts.nature.OFFICE_SPEC",)),
         KindConcept.REALM: Defined("Realm", checked_by=(), used_by=("db.kind_concepts.nature.REALM_SPEC",)),
         KindConcept.TRAIT: Defined(
-            "Trait", checked_by=("engine.kinds.nature.keep_traits",), used_by=("db.kind_concepts.nature.TRAIT_SPEC", "engine.kinds.nature.legacy_traits")
+            "Trait", checked_by=("engine.kinds.nature.keep_traits",), used_by=("db.kind_concepts.nature.TRAIT_SPEC", "engine.kinds.nature.trait_holdings")
         ),
         KindConcept.TENET: Defined(
             "Tenet",

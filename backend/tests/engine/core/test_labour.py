@@ -26,6 +26,7 @@ from aerona.engine.labour.cooperatives import tend_works
 from aerona.engine.labour.disputes import open_dispute, tend_dispute
 from aerona.engine.labour.founding import found_body, maybe_found
 from aerona.engine.labour.guild_strikes import guild_strikes
+from aerona.engine.labour.hirers import hirer_strength, worker_strength
 from aerona.engine.labour.legacy import apply_legacy
 from aerona.engine.labour.stoppage import stoppage
 from aerona.engine.labour.tend import bargain_round
@@ -293,3 +294,22 @@ async def test_a_craft_guild_strike_opens_a_journeyman_dispute_in_any_universe(s
     assert society_body is not None and dispute is not None
     assert dispute.body_node_id == society_body.faction_node_id and dispute.act is DisputeAct.STRIKE and dispute.trade is CRAFT
     assert await guild_strikes(ctx, LabourTally()) == 0
+
+
+async def test_a_discontented_body_strikes_a_hirer_that_is_its_match_while_a_content_one_agrees(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "grievance", tuned_rules(labour={"lockout_chance_pct": 0}))
+    town = await works_town(session, world, artisans=20)
+    body = await found_body(ctx, town, [CRAFT], WorkerBodyForm.MUTUAL_AID)
+    body.members, body.fund, body.solidarity = 100, 0, 60
+    strength = await worker_strength(ctx, body, town.id, CRAFT)
+    hirer = await owner(session, world, town, wealth=min(100, strength * 100 // 60))
+    assert abs(strength - await hirer_strength(ctx, hirer, town.id)) < ctx.rules.labour.dispute_gap
+    struck = await bargain(ctx, Parties(body, hirer, town, CRAFT), [LabourDemand.WAGE], LabourTally())
+    assert struck.dispute is not None and struck.dispute.act is DisputeAct.STRIKE
+    row = await session.get(CommunitySocietyRow, town.id)
+    assert row is not None
+    row.satisfaction_artisan = 60
+    calm = await found_body(ctx, town, [CRAFT], WorkerBodyForm.MUTUAL_AID)
+    calm.members, calm.fund, calm.solidarity = 100, 0, 60
+    agreed = await bargain(ctx, Parties(calm, hirer, town, CRAFT), [LabourDemand.WAGE], LabourTally())
+    assert agreed.dispute is None and agreed.contract.status is ContractStatus.AGREED

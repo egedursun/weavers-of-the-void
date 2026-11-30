@@ -11,11 +11,13 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.commerce import LeaseDefault, PromotionMedium, ShopForm, SupplyTier
 from aerona.domain.enums.economy import CommodityKind, TradeMode, TradeRouteStatus, WorkshopKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.settlement import SizeTier
+from aerona.domain.enums.structure import StructureKind
 from aerona.domain.models.entity_stats import StructureStats, TradeRouteStats
 from aerona.engine.commerce.dealings import DealingsTally, lease_shops, promote_brands
 from aerona.engine.commerce.seed import seed_commerce
@@ -199,3 +201,19 @@ async def test_a_brand_owner_spreads_word_by_the_means_of_its_age_and_a_keeper_r
     await promote_brands(ctx, tally)
     await lease_shops(ctx, tally)
     assert tally.promotions == 1 and tally.leases == 1
+
+
+async def test_a_keeper_in_a_hall_the_town_built_rents_it_from_the_town(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    home = await town(session, world)
+    weaver = await trader(session, world, "Sela", home.id)
+    hall = await entity(session, "Guild Hall", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=home.id)
+    session.add(StructureProfileRow(structure_entity_id=hall.id, kind=StructureKind.MARKET, builder_entity_id=home.id, locked=[]))
+    session.add(
+        ShopRow(
+            settlement_entity_id=home.id, structure_entity_id=hall.id, keeper_node_id=weaver.id, form=ShopForm.HOUSE_TRADE, margin=20, opened_epoch=0, locked=[]
+        )
+    )
+    await session.flush()
+    await lease_shops(ctx, DealingsTally())
+    lease = await session.scalar(select(LeaseRow).where(LeaseRow.lessee_node_id == weaver.id))
+    assert lease is not None and lease.owner_node_id == home.id and lease.thing_node_id == hall.id

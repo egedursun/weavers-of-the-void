@@ -67,19 +67,28 @@ from aerona.engine.phase import Phase
     "table.applied_fixups",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.colour_terms",
     "table.dish_ingredients",
     "table.dishes",
     "table.drink_kinds",
     "table.emblem_systems",
+    "table.furnishing_kinds",
+    "table.games",
+    "table.garment_kinds",
     "table.good_kinds",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_terms",
     "table.incidents",
+    "table.instrument_kinds",
     "table.kind_holdings",
     "table.language_profiles",
     "table.loop_signals",
+    "table.music_traditions",
     "table.organisation_kinds",
+    "table.scent_kinds",
+    "table.substance_kinds",
+    "table.tool_kinds",
 )
 async def ways_of_life(ctx: TickContext) -> None:
     for name, count in (await keep_holdings(ctx)).items():
@@ -92,11 +101,15 @@ async def ways_of_life(ctx: TickContext) -> None:
     ctx.count("kinds_substituted", derived.substituted)
     ctx.count("kinds_fused", derived.fused)
     ctx.count("kinds_prestige_moved", derived.prestige_moved)
+    ctx.count("kinds_invented", derived.invented)
 
 
 @reads(
+    "settlement.prosperity",
+    "table.age_sets",
     "table.applied_fixups",
     "table.arms",
+    "table.bonds",
     "table.colour_meanings",
     "table.colour_terms",
     "table.emblem_systems",
@@ -111,6 +124,7 @@ async def ways_of_life(ctx: TickContext) -> None:
     "table.music_traditions",
     "table.nodes",
     "table.polity_members",
+    "table.purity_ranks",
     "table.scent_kinds",
     "table.settlement_profiles",
     "table.substance_kinds",

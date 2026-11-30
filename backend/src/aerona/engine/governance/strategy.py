@@ -97,12 +97,13 @@ async def courses_open(ctx: TickContext, org: EntityRow, profile: FactionProfile
 
 async def set_course(ctx: TickContext, row: OrgGovernanceRow, org: EntityRow) -> bool:
     profile = await ctx.session.get(FactionProfileRow, org.id)
-    if profile is None or row.head_node_id is None or STRATEGY_LOCK in (row.locked or []):
+    if profile is None or STRATEGY_LOCK in (row.locked or []):
         return False
     if not ctx.rng(f"governance.course.{org.id}.{ctx.epoch}").chance(ctx.rules.governance.course_change_pct):
         return False
     options = [course for course in await courses_open(ctx, org, profile) if course is not row.strategy]
     if not options:
         return False
-    await set_strategy(ctx, row, ctx.rng(f"governance.course_pick.{org.id}.{ctx.epoch}").pick(options), row.head_node_id, "the head set a new course")
+    reason = "the head set a new course" if row.head_node_id is not None else "its members set a new course"
+    await set_strategy(ctx, row, ctx.rng(f"governance.course_pick.{org.id}.{ctx.epoch}").pick(options), row.head_node_id, reason)
     return True

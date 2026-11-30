@@ -3,7 +3,8 @@ from collections.abc import Awaitable, Callable
 
 from sqlalchemy import func, select
 
-from aerona.catalog.kinds.minds import MIND_PURPOSES
+from aerona.catalog.kinds.minds import ARCHIVE_KINDS, MIND_PURPOSES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.catalog.life_traits import MEMORY_KIND_TRAITS, having
 from aerona.constants.units import PERCENT
 from aerona.core.dispatch import Handlers
@@ -15,6 +16,7 @@ from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.minds import MindArchiveRow, MindProfileRow, MindSeatRow, MindStateRow, MindWillChangeRow, RemoteBodyRow
 from aerona.db.tables.powers import PowerRow, SourceDensityRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.constructs import MindWill
@@ -28,14 +30,16 @@ from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
 from aerona.engine.interconnect.annotations import reads, writes
+from aerona.engine.made.doctrine import doctrine_here
 from aerona.engine.minds.continuity import keep_disputes
 from aerona.engine.minds.instructions import conflict_of
 from aerona.engine.minds.kinds import ARCHIVE_UPKEEP, fade_state, tend_purpose, will_cause, will_pull
+from aerona.engine.minds.law import KEEPING_STANCES
 from aerona.engine.minds.profiles import WILL_ORDER, is_made, law_for, law_lets_will_grow, seed_missing, will_allowed, will_rank, world_of
 from aerona.engine.minds.seat_loss import lose_seat, seat_lost
 from aerona.engine.networks.book import members_of
 from aerona.engine.networks.energy import starved
-from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import close
 from aerona.engine.primitives.standing import ended_ids
@@ -257,6 +261,49 @@ async def awaken(ctx: TickContext, row: MindProfileRow, parts: Counter[int]) -> 
     await record_incident(ctx, "mind.awakened", roles={IncidentRole.SUBJECT: row.node_id}, facts={"capacity": row.capacity})
 
 
+async def seat_hives(ctx: TickContext) -> int:
+    seated = select(MindSeatRow.mind_node_id)
+    hives = select(MindProfileRow).where(MindProfileRow.seat == MindSeat.BODIES, MindProfileRow.node_id.not_in(seated)).order_by(MindProfileRow.node_id)
+    made = 0
+    for row in list(await ctx.session.scalars(hives)):
+        if held(row.node_id) or "seat" in row.locked:
+            continue
+        towns = [town for town in await towns_of_people(ctx.session, row.seat_node_id or row.node_id) if not held(town)]
+        for town in towns:
+            ctx.session.add(MindSeatRow(mind_node_id=row.node_id, part_node_id=town, share_pct=max(1, PERCENT // len(towns)), vital=len(towns) == 1, locked=[]))
+            made += 1
+    return made
+
+
+async def found_archives(ctx: TickContext) -> int:
+    founded = 0
+    kept = set(await ctx.session.scalars(select(MindArchiveRow.structure_entity_id)))
+    keepers = select(StructureProfileRow).where(
+        StructureProfileRow.kind.in_(sorted(ARCHIVE_KINDS)), StructureProfileRow.construction_state.in_(sorted(STANDING_STATES))
+    )
+    for structure in list(await ctx.session.scalars(keepers.order_by(StructureProfileRow.structure_entity_id))):
+        building = await ctx.session.get(EntityRow, structure.structure_entity_id)
+        if structure.structure_entity_id in kept or building is None or building.status is not EntityStatus.CANON or held(building.id):
+            continue
+        town = await ctx.session.get(EntityRow, building.location_id) if building.location_id is not None else None
+        doctrine = await doctrine_here(ctx.session, building)
+        keeps = doctrine is not None and doctrine.made_afterlife_stance in KEEPING_STANCES
+        if town is None or not keeps or not await made_minds_near(ctx, town.id):
+            continue
+        ctx.session.add(MindArchiveRow(structure_entity_id=building.id, holder_node_id=structure.builder_entity_id or town.id, locked=[]))
+        founded += 1
+        await record_incident(
+            ctx, "mind.archive_founded", roles={IncidentRole.PLACE: building.id, IncidentRole.OWNER: structure.builder_entity_id or town.id}, place=building.id
+        )
+    return founded
+
+
+async def made_minds_near(ctx: TickContext, town_id: int) -> bool:
+    here = select(EntityRow.id).where(await present_among(ctx.session, [town_id]))
+    minds = await ctx.session.scalars(select(MindProfileRow).where(MindProfileRow.node_id.in_(here)).order_by(MindProfileRow.node_id))
+    return any(is_made(row) for row in minds)
+
+
 async def keep_archives(ctx: TickContext) -> int:
     lost = 0
     limit = ctx.rules.minds.archive_unpaid_limit
@@ -374,6 +421,7 @@ async def keep_remote_bodies(ctx: TickContext) -> int:
 
 
 @reads(
+    "cult.zeal",
     "table.bonds",
     "table.constructs",
     "table.creator",
@@ -392,11 +440,13 @@ async def keep_remote_bodies(ctx: TickContext) -> int:
     "table.remote_bodies",
     "table.sons",
     "table.stars",
+    "table.structure_profiles",
     "table.worlds",
 )
 @writes("table.memories", "table.mind_archives", "table.mind_profiles", "table.mind_states", "table.mind_will_changes", "table.remote_bodies")
 async def minds(ctx: TickContext) -> None:
     ctx.count("minds_seeded", await seed_missing(ctx.session, ctx.rules, ctx.epoch))
+    ctx.count("hive_seats_found", await seat_hives(ctx))
     living = select(MindProfileRow).where(MindProfileRow.node_id.not_in(ended_ids())).order_by(MindProfileRow.node_id)
     made = [row for row in await ctx.session.scalars(living) if is_made(row) and not held(row.node_id)]
     harms, cares = await memory_counts(ctx, [row.node_id for row in made])
@@ -415,6 +465,7 @@ async def minds(ctx: TickContext) -> None:
         await depart(ctx, row)
         await tend_purpose(ctx, row)
         await awaken(ctx, row, parts)
+    ctx.count("archives_founded", await found_archives(ctx))
     ctx.count("archives_lost", await keep_archives(ctx))
     ctx.count("copy_disputes", await keep_disputes(ctx))
     ctx.count("remote_bodies_stranded", await keep_remote_bodies(ctx))

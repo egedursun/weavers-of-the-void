@@ -6,7 +6,7 @@ from aerona.db.tables.entities import EntityRow, LanguageProfileRow
 from aerona.db.tables.made import PeopleSubstrateRow, ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.tables.military import ArmyUnitRow
 from aerona.db.tables.minds import MindProfileRow, MindStateRow
-from aerona.db.tables.networks import NetworkNodeRow
+from aerona.db.tables.networks import NetworkGatewayRow, NetworkNodeRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -29,8 +29,8 @@ from aerona.engine.minds.making import missing_craft
 from aerona.engine.minds.phase import tend_seat
 from aerona.engine.minds.profiles import profile_of, seed_missing
 from aerona.engine.minds.sentences import suffer_in_mind
-from aerona.engine.networks.book import command_factor
-from aerona.engine.networks.phase import keep_ledger
+from aerona.engine.networks.book import command_factor, gateway_route
+from aerona.engine.networks.phase import join_gateways, keep_ledger
 from aerona.engine.primitives.language_profile import DEFAULT_PHONOLOGY
 from aerona.engine.primitives.queries import connect
 from aerona.engine.sites.digs import sleepers_at, wake_sleepers
@@ -180,6 +180,27 @@ async def test_a_money_network_keeps_a_ledger_that_loses_trust_when_it_goes_down
     before = ledger.trust
     await control.cut_network(ctx, network.network_entity_id, OutageCause.STORM, 1, 50)
     assert ledger.trust < before
+
+
+async def test_two_networks_meeting_in_one_town_open_a_gateway_that_carries_messages_between_them(session: AsyncSession, world: CoreWorld) -> None:
+    west = await settlement(session, "Westwire", world, world.regions[0])
+    middle = await settlement(session, "Midlink", world, world.regions[0])
+    east = await settlement(session, "Eastwire", world, world.regions[1])
+    keeper = await mortal(session, "Orla", world, middle.id)
+    ctx = await at(session, 2)
+    first = await control.found_network(ctx, keeper.id, "West line", NetworkCarrier.WIRED, west.id)
+    second = await control.found_network(ctx, keeper.id, "East line", NetworkCarrier.WIRED, east.id)
+    for network, towns in ((first, (west, middle)), (second, (middle, east))):
+        network.carries_messages = True
+        for town in towns:
+            await control.join_network(ctx, network.network_entity_id, town.id, NetworkRole.HUB)
+    rows = list(await session.scalars(select(NetworkNodeRow).where(NetworkNodeRow.network_entity_id == first.network_entity_id)))
+    await join_gateways(ctx, rows)
+    await join_gateways(ctx, rows)
+    gateways = list(await session.scalars(select(NetworkGatewayRow)))
+    assert [(row.owner_node_id, row.toll) for row in gateways] == [(middle.id, ctx.rules.networks.gateway_toll)]
+    route = await gateway_route(session, west.id, east.id, ctx.epoch)
+    assert route is not None and route[0].id == gateways[0].id
 
 
 async def test_a_dig_wakes_the_minds_asleep_in_its_ruin(session: AsyncSession, world: CoreWorld) -> None:

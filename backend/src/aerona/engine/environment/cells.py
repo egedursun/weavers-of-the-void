@@ -482,7 +482,7 @@ async def found_below(ctx: TickContext, region: EntityRow, world_id: int, label:
 
 
 async def seed_deep_peoples(ctx: TickContext, tally: DeepTally) -> None:
-    if not await fixup_due(ctx.session, PEOPLES_FIXUP):
+    if not await layout_due(ctx.session, PEOPLES_FIXUP):
         return
     table = ctx.rules.underground
     atlas = await RegionAtlas.load(ctx.session)

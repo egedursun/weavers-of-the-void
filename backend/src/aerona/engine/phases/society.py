@@ -52,13 +52,27 @@ REBELS_SUBTYPE = "rebels"
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.lexemes",
+    "table.name_registry",
+    "table.node_births",
     "table.nodes",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.world_maps",
     "table.worlds",
 )
-@writes("table.bonds")
+@writes(
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.incident_participants",
+    "table.incidents",
+    "table.lexemes",
+    "table.name_registry",
+    "table.node_births",
+)
 async def language_and_faith(ctx: TickContext) -> None:
     session = ctx.session
     excluded: set[int] = set()

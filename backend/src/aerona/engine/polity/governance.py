@@ -47,7 +47,7 @@ from aerona.domain.enums.settlement import BuildMaterial, DistrictKind, Treasury
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.unions import PluralSide, UnionForm
 from aerona.domain.enums.war import WarCause
-from aerona.engine.body.customs import culture_of
+from aerona.engine.body.customs import culture_of, people_of
 from aerona.engine.communication.opinion import mean_approval
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import held_coin
@@ -220,9 +220,11 @@ async def wanted_laws(
     rng = ctx.rng(f"wanted_laws.{polity.id}.{ctx.epoch}")
     wants: list[tuple[LawKind, dict[str, int | str | bool]]] = []
     if laws.in_force(polity.id, LawKind.SUCCESSION_RULE) is None and realm.profile.tier >= 1:
-        core = await ctx.session.get(PeopleCultureRow, realm.profile.core_entity_id or -1)
+        heart = await ctx.session.get(EntityRow, realm.profile.core_entity_id) if realm.profile.core_entity_id is not None else None
+        folk = await people_of(ctx.session, heart) if heart is not None else None
+        core = await ctx.session.get(PeopleCultureRow, folk.id) if folk is not None else None
         rule = INHERITANCE_RULES[core.inheritance].value if core is not None else SuccessionRule.PRIMOGENITURE.value
-        union = await ctx.session.get(UnionCustomRow, realm.profile.core_entity_id or -1)
+        union = await ctx.session.get(UnionCustomRow, folk.id) if folk is not None else None
         if values.get(ValueAxis.KINSHIP, 0) <= -LEAN and core is not None and spousing_of(union).plural_on(PluralSide.SECOND):
             rule = SuccessionRule.THROUGH_SECOND_LINE.value
         wants.append((LawKind.SUCCESSION_RULE, {"rule": rule}))

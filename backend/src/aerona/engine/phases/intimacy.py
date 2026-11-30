@@ -10,9 +10,16 @@ from aerona.engine.phase import Phase
 @reads(
     "table.bonds",
     "table.child_recognitions",
+    "table.cosmos",
+    "table.cult_tenets",
     "table.culture_ethics",
     "table.culture_values",
+    "table.dimensional_events",
+    "table.dimensions",
     "table.entities",
+    "table.galactic_structures",
+    "table.galaxies",
+    "table.galaxy_clusters",
     "table.intimacy_norms",
     "table.kin_group_members",
     "table.kin_role_duties",
@@ -20,6 +27,8 @@ from aerona.engine.phase import Phase
     "table.marriages",
     "table.mind_profiles",
     "table.mortal_profiles",
+    "table.natural_law_profiles",
+    "table.node_births",
     "table.nodes",
     "table.oaths",
     "table.people_reproduction",
@@ -27,8 +36,11 @@ from aerona.engine.phase import Phase
     "table.relationships",
     "table.reproductive_courses",
     "table.restraint_customs",
+    "table.sons",
+    "table.stars",
     "table.war_sides",
     "table.wars",
+    "table.worlds",
 )
 @writes(
     "table.chronicle",
@@ -45,6 +57,7 @@ from aerona.engine.phase import Phase
     "table.oaths",
     "table.relationships",
     "table.reproductive_courses",
+    "table.restraint_customs",
     "table.secrets",
 )
 async def unions_and_birth(ctx: TickContext) -> None:
@@ -52,6 +65,7 @@ async def unions_and_birth(ctx: TickContext) -> None:
     ctx.count("intimacy_seeded_norms", seeded.norms)
     ctx.count("intimacy_seeded_courses", seeded.courses)
     ctx.count("intimacy_seeded_legitimacy", seeded.legitimacy)
+    ctx.count("intimacy_seeded_restraints", seeded.restraints)
     pairs = await lover_pairs(ctx)
     restraint = RestraintTally()
     await vow_customs(ctx, restraint)

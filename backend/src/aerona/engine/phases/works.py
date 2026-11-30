@@ -31,7 +31,7 @@ from aerona.engine.primitives.queries import active_bonds, canon, living_entity
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.structures.construction import Commission, active_at, advance, begin, finish
-from aerona.engine.structures.needs import GROWING, commission_level, facts_for, founding_order, wanted
+from aerona.engine.structures.needs import GROWING, commission_level, facts_for, founding_order, plan_weights, wanted
 from aerona.engine.structures.spec import resolve, slots_for, tier_allows, works_at_once
 from aerona.rules.registry import Rules
 
@@ -94,7 +94,7 @@ async def plan_work(ctx: TickContext, site: EntityRow, knowledge: KnowledgeMap, 
     if not viable:
         return None
     rng = ctx.rng(f"plan_work.{site.id}.{ctx.epoch}")
-    kind = growing[0] if growing else rng.weighted(viable, [len(viable) - index for index in range(len(viable))])
+    kind = growing[0] if growing else rng.weighted(viable, plan_weights(ctx.rules, facts, viable))
     work, _ = await begin(ctx, Commission(site=site, kind=kind, level=commission_level(ctx.rules, facts, kind)))
     if kind is StructureKind.TEMPLE:
         await judged(ctx, site.id, site.id, ActKind.BUILDING_TEMPLES, note=work.name)

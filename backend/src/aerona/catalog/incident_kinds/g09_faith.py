@@ -302,6 +302,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=ProcessClock.PHASE,
     ),
     IncidentKindSpec(
+        "lore.records_written",
+        G.FAITH,
+        "{owner} set down what it knows in {subject}.",
+        roles=(RoleSpec(R.OWNER), RoleSpec(R.SUBJECT)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.PHASE,
+    ),
+    IncidentKindSpec(
         "lore.creed_founded",
         G.FAITH,
         "A new creed was taught{founded:?: #}.",

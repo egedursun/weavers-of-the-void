@@ -8,10 +8,11 @@ from aerona.db.tables.agrarian import PerennialRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.ecology import SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.genetics import GenomeRow
 from aerona.db.tables.industry import CommunityMethodRow
 from aerona.db.tables.living import GeneBankRow, GeneBankSampleRow, LivingLineRow, LivingLineSourceRow, LivingLineTraitRow, LivingProfileRow
 from aerona.db.tables.mortal import MortalProfileRow
-from aerona.db.tables.polity import TreatyClauseRow
+from aerona.db.tables.polity import HouseMemberRow, TreatyClauseRow
 from aerona.domain.enums.agrarian import PerennialKind
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.ecology import DomesticationStage
@@ -21,12 +22,12 @@ from aerona.domain.enums.industry import MethodKind, ProcessKind
 from aerona.domain.enums.living import CultivationMethod, GrowthStage, LineTrait, LivingCraftStance, Metabolism
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.polity import ClauseKind
-from aerona.domain.models.entity_stats import DiseaseStats, SpeciesStats, StructureStats, TreatyStats
+from aerona.domain.models.entity_stats import DiseaseStats, HouseStats, SpeciesStats, StructureStats, TreatyStats
 from aerona.engine.disease.designed import designed_aim
 from aerona.engine.disease.emergence import ensure_profile
-from aerona.engine.living.backfill import LEGACY_FIXUP, legacy_backfill
+from aerona.engine.living.backfill import LEGACY_FIXUP, bred_sources, legacy_backfill
 from aerona.engine.living.kin import clone, keep_banks, sampled
-from aerona.engine.living.lines import LineDraft, escape, make_line
+from aerona.engine.living.lines import LineDraft, escape, germline_traits, make_line
 from aerona.engine.living.production import blight_monocultures, keep_living_works
 from aerona.engine.living.profiles import keep_profiles
 from aerona.engine.living.society import living_stance
@@ -263,3 +264,24 @@ async def test_a_kept_bank_samples_the_endangered_kind_of_its_region_first_and_n
         await session.scalars(select(GeneBankSampleRow.organism_node_id).where(GeneBankSampleRow.bank_entity_id == vault.id).order_by(GeneBankSampleRow.id))
     )
     assert banked == [rare.id, common.id]
+
+
+async def test_a_house_line_bred_by_marriage_is_drawn_from_its_living_members_and_carries_their_germline(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Milenford", world, world.regions[0])
+    house = await entity(session, "House Milen", EntityType.HOUSE, HouseStats(), world_id=world.world.id)
+    tall = await mortal(session, "Aro", world, town.id)
+    kin = await mortal(session, "Bel", world, town.id)
+    gone = await mortal(session, "Cyr", world, town.id)
+    gone.status, gone.end_epoch = EntityStatus.DEAD, 2
+    session.add_all(HouseMemberRow(house_entity_id=house.id, mortal_entity_id=member.id) for member in (tall, kin, gone))
+    session.add(GenomeRow(holder_node_id=tall.id, genes={"height": ["tall", "tall"]}))
+    line = line_of("the line House Milen seeks by marriage", house.id, None)
+    session.add(line)
+    await session.flush()
+    ctx = await at(session, 3)
+    assert await bred_sources(ctx) == 1
+    sources = set(await session.scalars(select(LivingLineSourceRow.organism_node_id).where(LivingLineSourceRow.line_id == line.id)))
+    traits = set(await session.scalars(select(LivingLineTraitRow.trait).where(LivingLineTraitRow.line_id == line.id)))
+    assert sources == {tall.id, kin.id}
+    assert traits == set(await germline_traits(ctx, [tall.id, kin.id])) and traits
+    assert await bred_sources(ctx) == 0

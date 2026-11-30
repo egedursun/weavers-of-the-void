@@ -90,6 +90,7 @@ class TrialTally:
     acquitted: int = 0
     wrongful: int = 0
     fled: int = 0
+    dropped: int = 0
 
 
 JUDGE = "judge_entity_id"
@@ -590,11 +591,14 @@ async def seek_confession(ctx: TickContext, case: CrimeCaseRow, accused: EntityR
 
 async def try_case(ctx: TickContext, case: CrimeCaseRow, laws: LawBook, tally: TrialTally) -> None:
     accused = await living_entity(ctx.session, case.accused_entity_id) if case.accused_entity_id is not None else None
-    if accused is None or accused.location_id != case.settlement_entity_id:
+    if accused is None:
+        close(ctx, case, Verdict.DROPPED)
+        tally.dropped += 1
+        return
+    if accused.location_id != case.settlement_entity_id:
         close(ctx, case, Verdict.FLED)
         tally.fled += 1
-        if accused is not None:
-            await declare_outlaw(ctx, accused, case.polity_entity_id)
+        await declare_outlaw(ctx, accused, case.polity_entity_id)
         return
     if case.judge_entity_id is not None and JUDGE not in (case.locked or []) and not await still_standing(ctx.session, case.judge_entity_id):
         judge = await judge_for(ctx, case.polity_entity_id, accused.location_id) if accused.location_id is not None else None

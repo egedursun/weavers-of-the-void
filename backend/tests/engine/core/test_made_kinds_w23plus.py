@@ -46,7 +46,7 @@ from aerona.engine.primitives.renames import rename_everywhere
 from aerona.engine.primitives.stats import stat
 from aerona.engine.structures.integrity import overall, strike_rows
 from aerona.engine.vehicles.fleet import borne_baggage
-from aerona.engine.vehicles.groups import add_vehicles, read
+from aerona.engine.vehicles.groups import add_vehicles, groups_of, read
 from aerona.engine.vehicles.production import buildable, vehicle_works
 from aerona.engine.vehicles.sections import strike_group
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
@@ -337,3 +337,17 @@ def test_a_mount_tries_its_slots_in_one_fixed_order_whatever_order_they_come_in(
     slots = [ArmamentSlot.MISSILE_WEAPON, ArmamentSlot.HAND_WEAPON, ArmamentSlot.VEHICLE_WEAPON]
     assert slot_order(slots) == slot_order(reversed(slots)) == slot_order(set(slots))
     assert slot_order(slots)[0] is ArmamentSlot.VEHICLE_WEAPON
+
+
+async def test_a_standing_army_takes_the_ships_its_town_builds_after_it_was_raised(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "vehicle_works")
+    town = await settlement(session, "Keelhaven", world, world.regions[0], wealth=100)
+    host = await entity(session, "Keelhaven Fleet", EntityType.ARMY, ArmyStats(size=60), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(ArmyRow(entity_id=host.id, owner_entity_id=town.id, raised_epoch=0))
+    session.add(ArmyUnitRow(army_entity_id=host.id, kind=UnitKind.NAVAL_CREW, count=60))
+    galley = await draw_design(ctx, town, VehicleFrame.GALLEY)
+    await add_vehicles(session, town.id, galley, 4, epoch=0, region_id=world.regions[0].id)
+    await session.flush()
+    tally = await vehicle_works(ctx)
+    held_by_army = sum(group.count for group in await groups_of(session, host.id))
+    assert tally.outfitted > 0 and held_by_army > 0

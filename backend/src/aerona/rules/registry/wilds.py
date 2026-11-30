@@ -75,6 +75,11 @@ class DomesticationRules(Spanned):
     growth_pct: int = rule(3, 0, 100, G, "Growth of a fed herd each year, as far as the fodder it finds can feed it (% per year)")
     starve_pct: int = rule(100, 0, 100, G, "Share of the head an unfed herd's fodder cannot feed that dies or is slaughtered in an epoch (%)")
     starting_head: int = rule(10, 1, 10000, G, "Head of a herd when a community first keeps a tamed beast")
+    way_epochs: int = rule(1, 0, 100, G, "Epochs a community must keep a herd before it may devise a way of its own to keep it")
+    way_chance: int = rule(15, 0, 100, G, "Chance each epoch that a community keeping a herd devises its own way to keep it, doubled by a master herder (%)")
+    way_gain_pct: int = rule(20, 0, 200, G, "Output a way of keeping a herd adds to the use it serves (%)")
+    wild_tame_pct: int = rule(20, 0, 100, G, "A settlement tames a wild animal kind of its land in an epoch, per 100 tameability (%)")
+    wild_tame_floor: int = rule(40, 0, 100, G, "Tameability below which no settlement tries to keep a wild kind")
     colony_herd_pct: int = rule(20, 0, 100, G, "Share of each herd colonists carry to a new world, where the beasts can live there (%)")
     livestock_per_head: int = rule(1, 0, 100, G, "Livestock a food herd yields for every ten head")
     mounts_per_head: int = rule(1, 0, 100, G, "Mounts a mount herd yields for every ten head")
@@ -121,8 +126,8 @@ class ExtinctionRules:
 
 @dataclass(frozen=True)
 class BeastsRules(Spanned):
-    promotion_danger: int = rule(70, 0, 100, G, "Danger a huge kind needs before one of it rises as a named beast")
-    promotion_chance: int = rule(5, 0, 100, G, "A fitting kind brings forth a named beast in an epoch (%)")
+    promotion_danger: int = rule(70, 0, 100, G, "Danger a large or greater kind needs before one of it rises as a named beast")
+    promotion_chance: int = rule(20, 0, 100, G, "A fitting kind brings forth a named beast in an epoch (%)")
     promotion_cap: int = rule(2, 0, 1000, G, "Most named beasts rising in one world in an epoch")
     wake_chance: int = rule(25, 0, 100, G, "A sleeping beast wakes of itself in an epoch (%)")
     disturb_chance: int = rule(60, 0, 100, G, "A beast wakes when mining, war or theft disturbs its lair (%)")

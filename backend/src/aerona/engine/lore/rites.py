@@ -6,6 +6,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.arcana import COMMANDING_TECHNIQUES, SCHOOL_GRAMMAR, TARGETS
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.lore import DESPERATE_SCHOOLS, DOMAIN_SCHOOLS, RITE_TEMPLATES
 from aerona.catalog.mythic import GEAS_ACTS
 from aerona.constants.units import PERCENT
@@ -65,7 +66,6 @@ from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.records import FactUnit, InstrumentKind, StepAction, StepOutcome
 from aerona.domain.enums.settlement import TreasuryEntry
 from aerona.domain.enums.society import NaturalLaw
-from aerona.domain.enums.structure import ConstructionState
 from aerona.domain.enums.world import SkyEventKind
 from aerona.domain.models.entity_stats import RiteStats, SpiritStats
 from aerona.engine.arcana.casting import corrupted_effect, shape_casting
@@ -689,7 +689,7 @@ async def named_by(ctx: TickContext, spirit: SpiritProfileRow, caster: EntityRow
 async def bind_wandering(ctx: TickContext, work: Working, spirit: SpiritProfileRow) -> str:
     keep = await ctx.session.scalar(
         select(StructureProfileRow.structure_entity_id)
-        .where(StructureProfileRow.host_entity_id == work.caster.location_id, StructureProfileRow.construction_state == ConstructionState.COMPLETE)
+        .where(StructureProfileRow.host_entity_id == work.caster.location_id, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
         .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)
         .limit(1)
     )

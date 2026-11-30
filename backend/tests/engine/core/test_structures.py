@@ -32,6 +32,7 @@ from aerona.engine.structures.backfill import BACKFILL_FIXUP, FALLBACK, backfill
 from aerona.engine.structures.construction import Commission, abandon, advance, begin, finish
 from aerona.engine.structures.control import commission, create_design
 from aerona.engine.structures.functions import run_functions
+from aerona.engine.structures.needs import plan_weights
 from aerona.engine.structures.profiles import effect_of, material_props, refresh, resolved_of
 from aerona.engine.structures.readers import gate_opened, palace_legitimacy, rite_keeping, workshop_output
 from aerona.engine.structures.settlement import serve_town
@@ -329,6 +330,20 @@ async def test_a_full_town_still_raises_the_power_it_lacks_and_a_people_without_
     assert await works.plan_work(ctx, town, knowledge_map, await RegionAtlas.load(ctx.session)) is None
     lone = await entity(ctx.session, "Wanderers", EntityType.PEOPLE, PeopleStats(population=9000), world_id=world.world.id, location_id=world.regions[1].id)
     assert await site_of(ctx, lone) is lone
+
+
+async def test_a_town_beset_by_crime_is_far_likelier_to_begin_a_prison_than_its_place_in_the_list_gives(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, population=500)
+    await surveyed(ctx, town)
+    profile = await ctx.session.get(SettlementProfileRow, town.id)
+    assert profile is not None
+    kinds = [StructureKind.GRANARY, StructureKind.MARKET, StructureKind.PRISON]
+    profile.crime = 0
+    calm = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
+    profile.crime = ctx.rules.construction.need_prison_crime + 10
+    beset = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
+    assert calm == [3, 2, 1]
+    assert beset == [3, 2, ctx.rules.construction.pressing_weight]
 
 
 async def test_a_small_work_with_many_builders_asks_only_for_what_it_still_needs_and_is_finished(ctx: TickContext, world: CoreWorld) -> None:

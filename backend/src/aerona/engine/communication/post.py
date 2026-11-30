@@ -23,9 +23,10 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.works import EnterpriseForm
 from aerona.engine.context import TickContext
 from aerona.engine.ecology.domestication import kept_for
+from aerona.engine.economy.purse import give_coin, take_coin
 from aerona.engine.eras.effects import tech_bonus
 from aerona.engine.lore.civics import holders_know
-from aerona.engine.networks.book import message_epochs, shared_networks
+from aerona.engine.networks.book import gateway_route, message_epochs, shared_networks
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.queries import spoken_language
 from aerona.engine.recording.record import record
@@ -86,6 +87,23 @@ async def state_post(ctx: TickContext, owner_id: int) -> bool:
     return found is not None
 
 
+async def through_gateway(ctx: TickContext, sender_id: int, recipient_id: int) -> int | None:
+    route = await gateway_route(ctx.session, sender_id, recipient_id, ctx.epoch)
+    sender = await ctx.session.get(EntityRow, sender_id)
+    if route is None or sender is None:
+        return None
+    gateway, days = route
+    if ctx.rng(f"gateway.{gateway.id}.{sender_id}.{recipient_id}.{ctx.epoch}").chance(gateway.filter_pct):
+        return None
+    keeper = await ctx.session.get(EntityRow, gateway.owner_node_id) if gateway.owner_node_id is not None else None
+    if keeper is not None and keeper.id != sender.id and gateway.toll > 0:
+        if held(sender.id) or not await take_coin(ctx.session, ctx.rules, sender, gateway.toll):
+            return None
+        if not held(keeper.id):
+            await give_coin(ctx.session, ctx.rules, keeper, gateway.toll)
+    return -(-days // max(1, ctx.rules.networks.per_epoch(ctx.rules.networks.days_per_epoch)))
+
+
 async def delay(ctx: TickContext, atlas: RegionAtlas, origin_id: int, recipient_id: int, *, medium: Medium, owner_id: int) -> int:
     if medium in INSTANT:
         return 0
@@ -93,6 +111,9 @@ async def delay(ctx: TickContext, atlas: RegionAtlas, origin_id: int, recipient_
         linked = await message_epochs(ctx.session, ctx.rules, owner_id, recipient_id, ctx.epoch)
         if linked is not None:
             return linked
+        bridged = await through_gateway(ctx, owner_id, recipient_id)
+        if bridged is not None:
+            return bridged
         medium = Medium.LETTER
     table = ctx.rules.communication
     origin = await ctx.session.get(EntityRow, origin_id)

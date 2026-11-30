@@ -3,6 +3,7 @@ from sqlalchemy import func, select
 from aerona.catalog.life.made import CHARTER_REACH, HOLDING_WEIGHT
 from aerona.constants.units import PERCENT
 from aerona.db.faction_kinds import of_kinds
+from aerona.db.tables.economy import TradeRouteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.factions import FactionProfileRow
@@ -31,10 +32,45 @@ async def holding_places(ctx: TickContext, company_id: int) -> list[tuple[int, i
         if holding.kind is CompanyHoldingKind.LAND and thing.entity_type is EntityType.REGION:
             places += [(town, HOLDING_WEIGHT[holding.kind]) for town in await towns_on(ctx, thing.id)]
             continue
+        if holding.kind is CompanyHoldingKind.ROUTE:
+            places += [(town, HOLDING_WEIGHT[holding.kind]) for town in await route_towns(ctx, thing.id)]
+            continue
         town = thing if thing.entity_type is EntityType.SETTLEMENT else await ctx.session.get(EntityRow, thing.location_id) if thing.location_id else None
         if town is not None and town.entity_type is EntityType.SETTLEMENT:
             places.append((town.id, HOLDING_WEIGHT[holding.kind]))
     return places
+
+
+async def route_towns(ctx: TickContext, route_id: int) -> list[int]:
+    route = await ctx.session.get(TradeRouteProfileRow, route_id)
+    return [town for town in (route.first_market_id, route.second_market_id) if town is not None] if route is not None else []
+
+
+async def charter_holdings(ctx: TickContext, company: EntityRow, row: CompanyProfileRow) -> int:
+    seat = await ctx.session.get(EntityRow, row.headquarters_entity_id) if row.headquarters_entity_id is not None else None
+    wanted: list[tuple[int | None, CompanyHoldingKind]] = [
+        (seat.id if seat is not None and seat.entity_type is EntityType.SETTLEMENT else None, CompanyHoldingKind.STRUCTURE),
+        (row.route_entity_id, CompanyHoldingKind.ROUTE),
+        (row.region_entity_id, CompanyHoldingKind.LAND),
+    ]
+    if seat is not None and row.value >= ctx.rules.company_power.land_value:
+        wanted.append((seat.location_id, CompanyHoldingKind.LAND))
+    known = {
+        (holding.holding_node_id, holding.kind)
+        for holding in await ctx.session.scalars(select(CompanyHoldingRow).where(CompanyHoldingRow.company_entity_id == company.id))
+    }
+    taken = 0
+    for node_id, kind in wanted:
+        if node_id is None or (node_id, kind) in known or held(node_id):
+            continue
+        thing = await ctx.session.get(EntityRow, node_id)
+        if thing is None or thing.status is not EntityStatus.CANON:
+            continue
+        ctx.session.add(CompanyHoldingRow(company_entity_id=company.id, holding_node_id=node_id, kind=kind, locked=[]))
+        known.add((node_id, kind))
+        taken += 1
+        await record(ctx, "company.holding_taken", roles={IncidentRole.OWNER: company.id, IncidentRole.SUBJECT: node_id}, facts={"holding": kind})
+    return taken
 
 
 async def towns_on(ctx: TickContext, region_id: int) -> list[int]:
@@ -125,12 +161,21 @@ async def grow(ctx: TickContext, company: EntityRow, row: CompanyProfileRow) -> 
         await secede(ctx, company)
 
 
-@reads("table.company_holdings", "table.company_profiles", "table.enclaves", "table.entities", "table.polity_members", "table.polity_profiles")
-@writes("table.company_presences", "table.enclaves", "table.polity_profiles", "table.settlement_profiles")
+@reads(
+    "table.company_holdings",
+    "table.company_profiles",
+    "table.enclaves",
+    "table.entities",
+    "table.polity_members",
+    "table.polity_profiles",
+    "table.trade_route_profiles",
+)
+@writes("table.company_holdings", "table.company_presences", "table.enclaves", "table.polity_profiles", "table.settlement_profiles")
 async def keep_company_power(ctx: TickContext) -> None:
     for row in list(await ctx.session.scalars(select(CompanyProfileRow).order_by(CompanyProfileRow.faction_entity_id))):
         company = await ctx.session.get(EntityRow, row.faction_entity_id)
         if company is None or company.status is not EntityStatus.CANON or held(company.id):
             continue
+        ctx.count("holdings_taken", await charter_holdings(ctx, company, row))
         await grow(ctx, company, row)
         ctx.count("companies_weighed")

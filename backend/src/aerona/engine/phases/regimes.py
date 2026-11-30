@@ -237,6 +237,7 @@ async def kin_politics(ctx: TickContext) -> None:
 @reads(
     "mortal.age",
     "table.academic_freedom",
+    "table.bonds",
     "table.credentials",
     "table.deep_passages",
     "table.entities",

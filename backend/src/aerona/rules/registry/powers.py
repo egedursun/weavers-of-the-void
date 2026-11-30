@@ -33,6 +33,11 @@ class PowerSourceRules:
     contention_rivals: int = rule(6, 0, 100, P, "Most pairs of users of one overdrawn land who come to resent each other in an epoch")
     bought_price: int = rule(10, 0, 10000, P, "Coin in treasury a user pays the keepers of a source open to those who buy their way in, each time it draws")
     offering_renewal: int = rule(3, 0, 100, P, "Density a source renewed by offerings regains each epoch for each holy place in its land")
+    tide_amplitude: int = rule(30, 0, 100, P, "Swing of a source's tide, as a share of its strength, when the source renews by season or sky")
+    shared_land_strength: int = rule(30, 0, 100, P, "Strength with which two sources drawn the same way from one land contend there")
+    wielding_gain: int = rule(
+        10, 0, 100, P, "Knowledge of its source a holder of a wakeful power gains each epoch, half of it passed to the town where it is used"
+    )
 
 
 @dataclass(frozen=True)

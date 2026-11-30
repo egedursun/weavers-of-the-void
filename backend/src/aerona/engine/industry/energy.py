@@ -3,6 +3,7 @@ from collections import Counter
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.life.domain import WHOLE_STATES
 from aerona.catalog.life.industry import FOOD_JOBS
 from aerona.catalog.methods import COLD, FUEL_HEAT
 from aerona.constants.units import PERCENT
@@ -25,7 +26,7 @@ from aerona.domain.enums.environment import CoastKind, RiverClass, TemperatureBa
 from aerona.domain.enums.industry import EnergyKind
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.society import SocialClass
-from aerona.domain.enums.structure import ConstructionState, StructureKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.ecology.domestication import kept_for
 from aerona.engine.economy.book import EconomyBook
@@ -213,7 +214,7 @@ def warm_from_power(rules: Rules, book: EconomyBook, community_id: int, heat: in
 @memoized(StructureProfileRow)
 async def levels_by_host(session: AsyncSession, kinds: frozenset[StructureKind]) -> dict[int, int]:
     statement = select(StructureProfileRow.host_entity_id, StructureProfileRow.level).where(
-        StructureProfileRow.kind.in_(list(kinds)), StructureProfileRow.construction_state == ConstructionState.COMPLETE
+        StructureProfileRow.kind.in_(list(kinds)), StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES))
     )
     found: dict[int, int] = {}
     for host, level in await session.execute(statement):

@@ -9,6 +9,7 @@ from aerona.catalog.beast_products import BEAST_PRODUCTS, BY_PRODUCT_NAME
 from aerona.catalog.diets import GRAZERS, HUNTERS
 from aerona.catalog.domestication import HOUSED_STAGES, SOCIALITIES
 from aerona.catalog.senses import TRACKING
+from aerona.catalog.terrain import TERRAIN_BY_VALUE, terrain_kinship
 from aerona.constants.units import PERCENT
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.celestial import WorldRow
@@ -195,7 +196,14 @@ async def sacred_and_sick(ctx: TickContext, wilds: Wilds) -> None:
 
 def terrain_fit(rules: Rules, profile: SpeciesProfileRow, land: RegionEnvironmentRow, traits: set[CreatureTrait]) -> float:
     table = rules.habitat
-    fit = profile.habitat.get(land.dominant_terrain.value, table.terrain_default) / PERCENT
+    named = profile.habitat.get(land.dominant_terrain.value)
+    base = table.terrain_default
+    kin = [
+        base + (value - base) * terrain_kinship(kind, land.dominant_terrain)
+        for key, value in profile.habitat.items()
+        if (kind := TERRAIN_BY_VALUE.get(key)) is not None
+    ]
+    fit = (named if named is not None else max([base, *kin])) / PERCENT
     if traits & {T.AQUATIC, T.AMPHIBIOUS} and land.coast_kind.value != "none":
         fit = max(fit, table.water_fit / PERCENT)
     return fit

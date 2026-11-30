@@ -11,7 +11,7 @@ from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.db.tables.collective import DesignRow
 from aerona.db.tables.economy import TradeRouteProfileRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.military import ArmyProfileRow
+from aerona.db.tables.military import ArmyProfileRow, ArmyUnitRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.tables.vehicles import DesignTechniqueRow, VehicleGroupRow
 from aerona.db.tables.warfare import ArmyRow
@@ -34,7 +34,7 @@ from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import headcount, stat_or
 from aerona.engine.renown.currencies import realm_of_community
 from aerona.engine.vehicles.caravans import carrier_design, carries, ground_of
-from aerona.engine.vehicles.fleet import land_cargo, role_design
+from aerona.engine.vehicles.fleet import land_cargo, outfit_army, role_design
 from aerona.engine.vehicles.groups import add_vehicles, burn_fuel, groups_of, move_vehicles, repair_group
 
 W = WorkshopKind
@@ -52,6 +52,7 @@ class WorksTally:
     laid_up: int = 0
     repaired: int = 0
     upkeep_unpaid: int = 0
+    outfitted: int = 0
 
 
 async def builder_of(ctx: TickContext, community_id: int) -> EntityRow | None:
@@ -144,6 +145,16 @@ async def supply_trains(ctx: TickContext, tally: WorksTally) -> None:
                 tally.trains += moved
 
 
+async def refit_armies(ctx: TickContext, knowledge: KnowledgeMap, tally: WorksTally) -> None:
+    for army_row in list(await ctx.session.scalars(select(ArmyRow).where(ArmyRow.disbanded_epoch.is_(None)).order_by(ArmyRow.entity_id))):
+        army = await living_entity(ctx.session, army_row.entity_id)
+        owner = await living_entity(ctx.session, army_row.owner_entity_id) if army is not None else None
+        if army is None or owner is None:
+            continue
+        rows = list(await ctx.session.scalars(select(ArmyUnitRow).where(ArmyUnitRow.army_entity_id == army.id, ArmyUnitRow.count > 0).order_by(ArmyUnitRow.id)))
+        tally.outfitted += await outfit_army(ctx, army, owner, rows, knowledge)
+
+
 async def trade_mode(ctx: TickContext, town_id: int) -> TradeMode:
     from_routes = await ctx.session.scalar(
         select(TradeRouteProfileRow.mode)
@@ -216,5 +227,6 @@ async def vehicle_works(ctx: TickContext) -> WorksTally:
     await cartwrights(ctx, knowledge, tally)
     await space_works(ctx, knowledge, tally)
     await supply_trains(ctx, tally)
+    await refit_armies(ctx, knowledge, tally)
     await keep_fleets(ctx, tally)
     return tally

@@ -1,6 +1,6 @@
 from sqlalchemy import select
 
-from aerona.catalog.life.domain import GONE_STATES, STANDING_STATES
+from aerona.catalog.life.domain import GONE_STATES, STANDING_STATES, WHOLE_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
@@ -110,7 +110,7 @@ async def keep(ctx: TickContext, work: EntityRow, profile: StructureProfileRow) 
     if profile.construction_state is ConstructionState.RUINED:
         await fall_to_ruin(ctx, work, profile, RuinCause.UNKEPT if profile.condition > 0 else RuinCause.CRUMBLED)
         return
-    if before is ConstructionState.COMPLETE and profile.construction_state is ConstructionState.DAMAGED:
+    if before in WHOLE_STATES and profile.construction_state is ConstructionState.DAMAGED:
         await record(
             ctx,
             "structures.neglected",

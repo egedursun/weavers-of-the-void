@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from aerona.catalog.commodities import COMMODITIES
 from aerona.catalog.goods_tables import PUT_OUT
@@ -130,12 +130,18 @@ async def buy_in(ctx: TickContext, tally: PuttingOutTally) -> None:
     for house in await merchant_houses(ctx):
         if held(house.id) or not ctx.rng(seed_of("chain.buy", house.id, ctx.epoch)).chance(table.chain_chance):
             continue
-        partner = await ctx.session.scalar(
-            select(TradeRouteProfileRow.second_market_id)
-            .where(TradeRouteProfileRow.first_market_id == house.location_id, TradeRouteProfileRow.status.in_(CARRYING_ROUTES))
-            .order_by(TradeRouteProfileRow.route_entity_id)
-            .limit(1)
-        )
+        ends = (
+            await ctx.session.execute(
+                select(TradeRouteProfileRow.first_market_id, TradeRouteProfileRow.second_market_id)
+                .where(
+                    or_(TradeRouteProfileRow.first_market_id == house.location_id, TradeRouteProfileRow.second_market_id == house.location_id),
+                    TradeRouteProfileRow.status.in_(CARRYING_ROUTES),
+                )
+                .order_by(TradeRouteProfileRow.route_entity_id)
+                .limit(1)
+            )
+        ).first()
+        partner = None if ends is None else (ends[1] if ends[0] == house.location_id else ends[0])
         if partner is None or held(partner):
             continue
         product = await ctx.session.scalar(

@@ -177,10 +177,10 @@ class VaccinationRules:
 
 @dataclass(frozen=True)
 class CureResearchRules:
-    per_scholar: int = rule(3, 0, 100, D, "Research a scholar of medicine at an institution adds each epoch")
+    per_scholar: int = rule(20, 0, 100, D, "Research a scholar of medicine at an institution adds each epoch")
     scholar_skill: int = rule(30, 0, 100, D, "Medicine a mortal needs to count as a scholar of an institution")
     theory_pct: int = rule(50, 0, 300, D, "Extra research when the institution holds a true theory of contagion (%)")
-    specimen: int = rule(4, 0, 100, D, "Research an outbreak in the institution's land adds each epoch")
+    specimen: int = rule(20, 0, 100, D, "Research an outbreak in the institution's land adds each epoch")
     threshold: int = rule(100, 1, 100000, D, "Research a cure needs")
     prestige: int = rule(8, 0, 100, D, "Prestige the community that finds a cure wins")
     price: int = rule(30, 0, 100000, D, "Coin a community pays the holders of a cure to learn it")
