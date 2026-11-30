@@ -385,6 +385,7 @@ class ThoughtsRules(Spanned):
     anniversary_years: int = span(10, 1, 2500, G, "Years between the anniversaries of a formative memory")
     relive_pct_of_original: int = rule(60, 0, 100, G, "Strength of a relived feeling against the original (%)")
     need_met_above: int = rule(80, 0, 100, G, "Satisfaction above which a need gives a good thought")
+    met_weight_pct: int = rule(50, 0, 200, G, "Strength of the good thought of a need met as usual, against the bad thought of one unmet (%)")
     need_unmet_below: int = rule(30, 0, 100, G, "Satisfaction below which a need gives a bad thought")
     need_felt_above_pct: int = rule(60, 0, 200, G, "Importance a need must have before its satisfaction is thought about (%)")
     mood_damping: int = rule(100, 1, 1000, G, "Feeling strength that steadies mood, so a few faint feelings leave a mortal near fine")

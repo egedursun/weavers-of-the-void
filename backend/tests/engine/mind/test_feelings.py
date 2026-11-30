@@ -32,7 +32,7 @@ from aerona.engine.mind.thoughts import need_importance, settle_mood, think
 from aerona.engine.mortal.kinship import marry
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.rules.registry import Rules
-from tests.engine.society.factories import Realm, context, mortal
+from tests.engine.society.factories import Realm, context, mortal, tuned
 
 RULES = Rules()
 
@@ -166,3 +166,20 @@ def test_no_need_starts_below_the_line_where_it_is_felt_as_unmet() -> None:
     tables = [name for name in vars(RULES) if name.startswith("needs")]
     starts = {f"{table}.{name}": value for table in tables for name, value in vars(getattr(RULES, table)).items() if name.endswith("_base")}
     assert starts and {name: value for name, value in starts.items() if value < line} == {}
+
+
+async def test_a_need_met_as_usual_is_felt_at_the_weight_of_met_needs(realm: Realm) -> None:
+    sizes = []
+    for name, weight in (("Xen", 100), ("Yara", 50)):
+        one = await mortal(realm, name)
+        ctx = context(realm.session, tuned(thoughts={"met_weight_pct": weight}))
+        await ensure_mind_row(realm.session, one, ctx.epoch)
+        await write_values(realm.session, ValueHolder.PERSONAL, one.id, {ValueAxis.KNOWLEDGE: 80})
+        await write_needs(realm.session, one.id, {NeedKind.LEARNING: 100})
+        await feel(ctx, one)
+        found = await realm.session.scalar(
+            select(ThoughtRow.intensity).where(ThoughtRow.holder_node_id == one.id, ThoughtRow.kind == ThoughtKind.LEARNED_SOMETHING)
+        )
+        sizes.append(found or 0)
+    full, half = sizes
+    assert half > 0 and abs(full - 2 * half) <= 1

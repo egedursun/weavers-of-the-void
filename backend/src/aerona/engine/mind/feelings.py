@@ -91,7 +91,7 @@ async def need_thoughts(ctx: TickContext, mortal: EntityRow) -> int:
             continue
         spec = NEEDS[need]
         if value >= table.need_met_above:
-            size = THOUGHTS[spec.met].intensity * weight / PERCENT
+            size = THOUGHTS[spec.met].intensity * weight / PERCENT * table.met_weight_pct / PERCENT
             made += 1 if await think(ctx.session, ctx.rules, mortal.id, spec.met, ctx.epoch, intensity=size) else 0
         elif value < table.need_unmet_below:
             depth = (table.need_unmet_below - value) / max(1, table.need_unmet_below)

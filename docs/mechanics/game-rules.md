@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,802 |
+| Rules | 20,803 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -25,7 +25,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Environment and seasons](#g-environment-and-seasons) (2,041)
    - [Exploration](#g-exploration) (175)
    - [War and diplomacy](#g-war-and-diplomacy) (1,853)
-   - [Minds, values and memory](#g-minds-values-and-memory) (1,081)
+   - [Minds, values and memory](#g-minds-values-and-memory) (1,082)
    - [Reputation](#g-reputation) (226)
    - [Population and growth](#g-population-and-growth) (539)
    - [Engine phases](#g-engine-phases) (509)
@@ -114,7 +114,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Environment and seasons](#g-environment-and-seasons) | 67 | 2,041 |
 | [Exploration](#g-exploration) | 6 | 175 |
 | [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,853 |
-| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,081 |
+| [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,082 |
 | [Reputation](#g-reputation) | 11 | 226 |
 | [Population and growth](#g-population-and-growth) | 39 | 539 |
 | [Engine phases](#g-engine-phases) | 2 | 509 |
@@ -6113,7 +6113,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Minds, values and memory
 
-1,081 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
+1,082 rules in 69 topics: opinion subjects, biases, identities, identity, peer groups, satire, culture drift, traits, skills, mind split, ideas, needs depth, needs wider, preference depth, belief depth, norm depth, witchcraft depth, thoughts, grief, dreams, preferences, ethics, aspirations, social, relations, interactions, circles, passions, persuasion, pecking, contests, belief state, collective behaviour, norms, volition, social learning, generations, role norms, asabiyya, challenge response, reciprocity, potlatch, ceremonial circuits, nomadism, legacy traits, mind, careers, emotions, breaks, memory, opinion, needs, stress, loyalty, acts, minds, mind making, mind awakening, mind will, continuity, interfaces, made realms, made peoples, mind law, instructions, gifts, folk knowledge, presence, community relations.
 
 #### Opinion subjects
 
@@ -6503,6 +6503,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-thoughts-anniversary_years"></a>Years between the anniversaries of a formative memory | 10 years | 1 year to 2,500 years | — |
 | <a id="r-thoughts-relive_pct_of_original"></a>Strength of a relived feeling against the original (%) | 60 | 0 to 100 | — |
 | <a id="r-thoughts-need_met_above"></a>Satisfaction above which a need gives a good thought | 80 | 0 to 100 | — |
+| <a id="r-thoughts-met_weight_pct"></a>Strength of the good thought of a need met as usual, against the bad thought of one unmet (%) | 50% | 0% to 200% | — |
 | <a id="r-thoughts-need_unmet_below"></a>Satisfaction below which a need gives a bad thought | 30 | 0 to 100 | — |
 | <a id="r-thoughts-need_felt_above_pct"></a>Importance a need must have before its satisfaction is thought about (%) | 60% | 0% to 200% | — |
 | <a id="r-thoughts-mood_damping"></a>Feeling strength that steadies mood, so a few faint feelings leave a mortal near fine | 100 | 1 to 1,000 | — |
