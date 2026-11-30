@@ -176,7 +176,7 @@ class ResearchRules:
     write_down_pct: int = rule(
         30, 0, 100, C, "Chance each epoch that a town that knows writing sets down in a book what it knows and no book of its own holds (%)"
     )
-    progress_pct: int = rule(100, 0, 500, C, "Weight of research pressure in the progress toward a deeper level (%)")
+    progress_pct: int = rule(200, 0, 500, C, "Weight of research pressure in the progress toward a deeper level (%)")
     enlightenment_relief_pct: int = rule(10, 0, 100, C, "Share of the world's mean spread of learning that eases the doom each epoch (%)")
     enlightenment_cap: int = rule(5, 0, 100, C, "Most doom the spread of learning can ease in an epoch")
 
