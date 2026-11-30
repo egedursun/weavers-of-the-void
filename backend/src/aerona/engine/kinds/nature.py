@@ -7,9 +7,7 @@ from aerona.catalog.materials import BUILD_MATERIALS, MATERIALS
 from aerona.catalog.methods import METHODS, MethodSpec
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
-from aerona.db.fixups import fixup_due
 from aerona.db.kind_concepts.nature import FUNCTION_DANGER, FUNCTION_STEPS, LEGACY_TRAITS, OFFICE_DUTY, REALM_FUNCTION, TRAIT_STATS
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import PeopleBiologyRow
 from aerona.db.tables.economy import WorldMaterialRow
 from aerona.db.tables.entities import EntityRow, EntityTraitRow
@@ -195,12 +193,7 @@ async def burn_factors(session: AsyncSession, rules: Rules, districts: list[Dist
     return found
 
 
-TRAIT_FIXUP = "kinds.legacy_traits"
-
-
-async def legacy_traits(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, TRAIT_FIXUP):
-        return 0
+async def trait_holdings(ctx: TickContext) -> int:
     built = {row.built_in_key: row.id for row in await ctx.session.scalars(select(TraitKindRow).where(TraitKindRow.built_in.is_(True)))}
     pairs: list[tuple[int, str]] = []
     for entity_id, trait in await ctx.session.execute(select(EntityTraitRow.entity_id, EntityTraitRow.trait)):
@@ -214,6 +207,5 @@ async def legacy_traits(ctx: TickContext) -> int:
         kind_id = built.get(key)
         if kind_id is not None and await give(ctx, KindConcept.TRAIT, kind_id, holder_id, PERCENT):
             given += 1
-    ctx.session.add(AppliedFixupRow(key=TRAIT_FIXUP, result={"traits": given}))
     await ctx.session.flush()
     return given

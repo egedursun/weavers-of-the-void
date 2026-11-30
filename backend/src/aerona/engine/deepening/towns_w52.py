@@ -44,7 +44,7 @@ from aerona.engine.economy.stocks import goods_of
 from aerona.engine.lore.research_depth import add_progress
 from aerona.engine.mind.skills import practise
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -70,6 +70,21 @@ def nudge(profile: SettlementProfileRow, field: str, amount: int, key: str) -> N
         return
     term(key, amount)
     setattr(profile, field, clamp_int(getattr(profile, field) + amount, 0, PERCENT))
+
+
+async def trading_people(ctx: TickContext, town: EntityRow) -> int | None:
+    home = await people_of(ctx.session, town)
+    partners: set[int] = set()
+    for bond in await active_bonds(ctx.session, [BondKind.TRADES_WITH], sources=[town.id]):
+        partners.add(bond.target_node_id)
+    for bond in await active_bonds(ctx.session, [BondKind.TRADES_WITH], targets=[town.id]):
+        partners.add(bond.source_node_id)
+    for partner_id in sorted(partners):
+        partner = await living_entity(ctx.session, partner_id)
+        people = await people_of(ctx.session, partner) if partner is not None else None
+        if people is not None and (home is None or people.id != home.id):
+            return people.id
+    return None
 
 
 async def town_of(ctx: TickContext, town_id: int) -> tuple[EntityRow, SettlementProfileRow] | None:
@@ -99,7 +114,10 @@ async def live_quarters(ctx: TickContext, tally: TownTally) -> None:
             elif district.kind is DistrictKind.CARAVAN_QUARTER:
                 term("deepened.caravan_prosperity", table.caravan_prosperity)
                 shift_stat(town, "prosperity", table.caravan_prosperity)
-                profile.foreigners = {**profile.foreigners, "traders": int(profile.foreigners.get("traders", 0)) + table.caravan_foreigners}
+                traders = await trading_people(ctx, town)
+                if traders is not None:
+                    key = str(traders)
+                    profile.foreigners = {**profile.foreigners, key: int(profile.foreigners.get(key, 0)) + table.caravan_foreigners}
             elif ground is not None and ground.wetland >= table.floating_wet_at:
                 term("deepened.floating_rise", table.floating_rise)
                 district.condition = clamp_int(district.condition + table.floating_rise, 0, PERCENT)

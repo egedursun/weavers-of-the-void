@@ -12,6 +12,7 @@ from aerona.domain.enums.demography import Job
 from aerona.domain.enums.discovery import BlueprintKind
 from aerona.domain.enums.divine import DomainHook
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.industry import ProcessKind
 from aerona.domain.enums.material import MaterialKind
@@ -22,6 +23,7 @@ from aerona.engine.crafts.works import etched, glazed, inked
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.materials import alloy_inputs, workable
 from aerona.engine.economy.stocks import epoch_need, goods_of, holding, lots_of
+from aerona.engine.economy.survey import missing_workshops
 from aerona.engine.economy.workshop_designs import capacity_scale, output_scale, quality_bonus
 from aerona.engine.eras.effects import era_order, tech_factor
 from aerona.engine.factions.guilds import guild_standard
@@ -381,6 +383,34 @@ def needed_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow) 
     return wanted
 
 
+async def found_workshop(ctx: TickContext, book: EconomyBook, community: EntityRow, kind: WorkshopKind, tally: RefiningTally) -> bool:
+    table = ctx.rules.refining
+    if (
+        await holding(ctx.session, community.id, CommodityKind.TIMBER) < table.build_timber
+        or await holding(ctx.session, community.id, CommodityKind.STONE) < table.build_stone
+    ):
+        return False
+    await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.TIMBER, table.build_timber, GoodsFlow.CONSTRUCTION)
+    await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.STONE, table.build_stone, GoodsFlow.CONSTRUCTION)
+    row = WorkshopRow(community_entity_id=community.id, kind=kind, level=1, built_epoch=ctx.epoch)
+    ctx.session.add(row)
+    book.workshops.setdefault(community.id, {})[kind] = row
+    tally.built += 1
+    await record(
+        ctx,
+        "refining.workshop_built",
+        roles={IncidentRole.MAKER: community.id},
+        facts={"workshop": kind, "timber": table.build_timber, "stone": table.build_stone},
+        place=community.id,
+    )
+    return True
+
+
+def structures_of(book: EconomyBook, community_id: int) -> dict[int, list[EntityRow]]:
+    found = [entity for entity in book.entities.values() if entity.entity_type is EntityType.STRUCTURE and entity.location_id == community_id]
+    return {community_id: found}
+
+
 async def build_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow, tally: RefiningTally) -> None:
     table = ctx.rules.refining
     rng = ctx.rng(f"workshop.{community.id}")
@@ -392,25 +422,11 @@ async def build_workshops(ctx: TickContext, book: EconomyBook, community: Entity
                 has_inputs = True
         if not has_inputs or not rng.chance(table.build_chance):
             continue
-        if (
-            await holding(ctx.session, community.id, CommodityKind.TIMBER) < table.build_timber
-            or await holding(ctx.session, community.id, CommodityKind.STONE) < table.build_stone
-        ):
-            continue
-        await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.TIMBER, table.build_timber, GoodsFlow.CONSTRUCTION)
-        await goods_of(ctx.session, ctx.epoch).take(community.id, CommodityKind.STONE, table.build_stone, GoodsFlow.CONSTRUCTION)
-        row = WorkshopRow(community_entity_id=community.id, kind=kind, level=1, built_epoch=ctx.epoch)
-        ctx.session.add(row)
-        book.workshops.setdefault(community.id, {})[kind] = row
-        tally.built += 1
-        await record(
-            ctx,
-            "refining.workshop_built",
-            roles={IncidentRole.MAKER: community.id},
-            facts={"workshop": kind, "timber": table.build_timber, "stone": table.build_stone},
-            place=community.id,
-        )
-        return
+        if await found_workshop(ctx, book, community, kind, tally):
+            return
+    wanted = missing_workshops(book, community, structures_of(book, community.id))
+    if wanted and rng.chance(table.build_chance):
+        await found_workshop(ctx, book, community, wanted[0], tally)
 
 
 async def hull_for(ctx: TickContext, book: EconomyBook, community: EntityRow) -> tuple[tuple[CommodityKind, int], ...] | None:

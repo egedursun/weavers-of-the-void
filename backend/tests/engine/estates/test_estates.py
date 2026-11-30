@@ -15,6 +15,7 @@ from aerona.domain.models.entity_stats import FactionStats, PolityStats
 from aerona.engine.factions.estates import EstateTally, exempt_share, grant, immune, tend_estates
 from aerona.engine.factions.guilds import GuildTally, rank_members
 from aerona.engine.factions.movements import MovementTally, tend_movements
+from aerona.engine.lore.research import has_technique
 from tests.engine.society.factories import Realm, context, make, mortal, settlement, tuned
 
 
@@ -121,3 +122,17 @@ async def test_the_estates_and_movements_of_an_ended_realm_dissolve_with_it_unle
     moved = MovementTally()
     await tend_movements(ctx, moved)
     assert movement.status is not EntityStatus.CANON and moved.ended_with_realm == 1
+
+
+async def test_a_realm_knows_a_technique_its_core_community_knows(realm: Realm) -> None:
+    town = await settlement(realm, "Cipherhold")
+    ruler = await mortal(realm, "Sel", location_id=town.id)
+    polity = await realm_with(realm, town, ruler)
+    profile = await realm.session.get(PolityProfileRow, polity.id)
+    assert profile is not None
+    assert not await has_technique(realm.session, polity.id, Technique.CRYPTOGRAPHY)
+    profile.core_entity_id = town.id
+    realm.session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=Technique.CRYPTOGRAPHY, since_epoch=1))
+    await realm.session.flush()
+    assert await has_technique(realm.session, polity.id, Technique.CRYPTOGRAPHY)
+    assert await has_technique(realm.session, town.id, Technique.CRYPTOGRAPHY)

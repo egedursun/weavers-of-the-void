@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,742 |
+| Rules | 20,745 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -27,7 +27,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [War and diplomacy](#g-war-and-diplomacy) (1,853)
    - [Minds, values and memory](#g-minds-values-and-memory) (1,078)
    - [Reputation](#g-reputation) (226)
-   - [Population and growth](#g-population-and-growth) (537)
+   - [Population and growth](#g-population-and-growth) (539)
    - [Engine phases](#g-engine-phases) (509)
    - [Weather](#g-weather) (428)
    - [Bodies and wounds](#g-bodies-and-wounds) (591)
@@ -43,7 +43,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Dimensions and rifts](#g-dimensions-and-rifts) (299)
    - [Language and names](#g-language-and-names) (169)
    - [Mortals](#g-mortals) (252)
-   - [Settlements and cities](#g-settlements-and-cities) (938)
+   - [Settlements and cities](#g-settlements-and-cities) (939)
    - [Houses, claims and oaths](#g-houses-claims-and-oaths) (134)
    - [The divine](#g-the-divine) (378)
    - [The god's power](#g-the-god-s-power) (102)
@@ -116,7 +116,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [War and diplomacy](#g-war-and-diplomacy) | 103 | 1,853 |
 | [Minds, values and memory](#g-minds-values-and-memory) | 69 | 1,078 |
 | [Reputation](#g-reputation) | 11 | 226 |
-| [Population and growth](#g-population-and-growth) | 39 | 537 |
+| [Population and growth](#g-population-and-growth) | 39 | 539 |
 | [Engine phases](#g-engine-phases) | 2 | 509 |
 | [Weather](#g-weather) | 5 | 428 |
 | [Bodies and wounds](#g-bodies-and-wounds) | 19 | 591 |
@@ -132,7 +132,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Dimensions and rifts](#g-dimensions-and-rifts) | 4 | 299 |
 | [Language and names](#g-language-and-names) | 17 | 169 |
 | [Mortals](#g-mortals) | 15 | 252 |
-| [Settlements and cities](#g-settlements-and-cities) | 46 | 938 |
+| [Settlements and cities](#g-settlements-and-cities) | 46 | 939 |
 | [Houses, claims and oaths](#g-houses-claims-and-oaths) | 12 | 134 |
 | [The divine](#g-the-divine) | 30 | 378 |
 | [The god's power](#g-the-god-s-power) | 8 | 102 |
@@ -7854,7 +7854,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Population and growth
 
-537 rules in 39 topics: harvest, nutrition, time budgets, age sets, taverns, welfare, commuting, cooperatives, scale, generations, diaspora, demographic transition, sex ratio, structural demography, reproduction systems, clones, climate effects, climate world type, deep life, deep world, disasters, cohorts, demography, childhood, unions and birth, youth, population policy, fertility means, peoples, biology, customs, empty world, limits, mortal tools, society, son tools, world effects, world engine, world epoch transition.
+539 rules in 39 topics: harvest, nutrition, time budgets, age sets, taverns, welfare, commuting, cooperatives, scale, generations, diaspora, demographic transition, sex ratio, structural demography, reproduction systems, clones, climate effects, climate world type, deep life, deep world, disasters, cohorts, demography, childhood, unions and birth, youth, population policy, fertility means, peoples, biology, customs, empty world, limits, mortal tools, society, son tools, world effects, world engine, world epoch transition.
 
 #### Harvest
 
@@ -8238,7 +8238,9 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-deep_world-ethnogenesis_chance"></a>An isolated settlement turns into a new people (%) | 20 | 0 to 100 | — |
 | <a id="r-deep_world-sapience_chance"></a>An intelligent species turns into a people (%) | 12 | 0 to 100 | — |
 | <a id="r-deep_world-native_people_chance"></a>A native people appears on a world without a people (%) | 20 | 0 to 100 | — |
-| <a id="r-deep_world-native_species_chance"></a>A living species appears on a world without species (%) | 25 | 0 to 100 | — |
+| <a id="r-deep_world-native_species_chance"></a>A new native species arises in a fertile region below its share of species, each epoch (%) | 25 | 0 to 100 | — |
+| <a id="r-deep_world-native_species_per_region"></a>Native species a fertile region holds before no new one arises there | 4 | 0 to 100 | — |
+| <a id="r-deep_world-native_plant_share_pct"></a>Share of new native species that are plants (%) | 50% | 0% to 100% | — |
 | <a id="r-deep_world-refugee_chance"></a>Refugee migration after war or disaster (%) | 40 | 0 to 100 | — |
 
 #### Disasters
@@ -19179,7 +19181,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Settlements and cities
 
-938 rules in 46 topics: households, gatherings, desirability, city plan, scale, coverage, housing evolution, homelessness, prevention, morphology, turf, magical orders, collective behaviour, collective, labour regimes, indenture, manumission, integrity, cuisine, dwellings, shortfall, rebuilding, water lift, locks, underworld, fugitives, closures, fashion, museums, gardens, urban, taxation, crime, fire, sanitation, districts, daily life, kin, city rules, deepened, facets, intoxicants, construction, structure functions, structure effects, upkeep.
+939 rules in 46 topics: households, gatherings, desirability, city plan, scale, coverage, housing evolution, homelessness, prevention, morphology, turf, magical orders, collective behaviour, collective, labour regimes, indenture, manumission, integrity, cuisine, dwellings, shortfall, rebuilding, water lift, locks, underworld, fugitives, closures, fashion, museums, gardens, urban, taxation, crime, fire, sanitation, districts, daily life, kin, city rules, deepened, facets, intoxicants, construction, structure functions, structure effects, upkeep.
 
 #### Households
 
@@ -19849,6 +19851,7 @@ The rules counted in years here follow your world's epoch length.
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
 | <a id="r-urban-village_population"></a>People that make a hamlet a village | 300 | 1 to 10,000,000 | — |
+| <a id="r-urban-foreigner_fade_pct"></a>Share of a town's foreign quarter that fades each epoch unless migrants, trade or service renew it | 50% | 0% to 100% | — |
 | <a id="r-urban-town_population"></a>People that make a village a town (it also needs roads) | 2,000 | 1 to 10,000,000 | — |
 | <a id="r-urban-city_population"></a>People that make a town a city (it also needs a cistern or better and a granary) | 10,000 | 1 to 100,000,000 | Tiers need roads, water, granaries and sewers |
 | <a id="r-urban-metropolis_population"></a>People that make a city a metropolis (it also needs an aqueduct and sewers) | 50,000 | 1 to 1,000,000,000 | — |
@@ -21824,7 +21827,7 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-rites-weather_power"></a>Power a weather rite needs | 4 | 1 to 10 | A rite of weather change is worked on the world; Rites of fourteen schools drawn from ley, gods, blood, souls, reagents or the void; licences, backlash, wards and enchantment |
 | <a id="r-rites-desperate_mercy"></a>Mercy below which a desperate caster turns to blood and void | -20 | -100 to 100 | A merciless caster turns to blood and void |
 | <a id="r-rites-wizard_skill"></a>Spellcraft a mortal needs before the world counts them a wizard | 30 | 0 to 100 | A rite is worked only where its requirements are met |
-| <a id="r-rites-spellcraft_xp"></a>Spellcraft a learned mortal who knows magic gains from study each epoch | 4 | 0 to 100 | Learned mortals who know magic study spellcraft until they become wizards |
+| <a id="r-rites-spellcraft_xp"></a>Spellcraft a learned mortal who knows magic, or lives where it is taught, gains from study each epoch | 600 | 0 to 2,000 | Learned mortals who know magic study spellcraft until they become wizards |
 | <a id="r-rites-hp_per_captive"></a>Harm a blood rite would cost that one captive's blood pays instead | 8 | 1 to 1,000 | Blood rites drink the blood of captives first |
 | <a id="r-rites-regrow_power"></a>Power at which a healing rite makes lost limbs whole | 7 | 1 to 10 | A mighty healing rite makes lost limbs whole |
 | <a id="r-rites-raise_dead_pct"></a>Share of a battle's dead, not already raised on the field, that a rite of raising can call back (%) | 50% | 0% to 100% | A raising rite makes soldiers of the battle dead |

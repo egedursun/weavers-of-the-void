@@ -106,6 +106,7 @@ async def structure_upkeep(ctx: TickContext) -> None:
 
 
 @reads(
+    "knowledge.spread",
     "mortal.agility",
     "mortal.charisma",
     "mortal.creativity",
@@ -128,8 +129,10 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.charms",
     "table.entities",
     "table.incubating_ideas",
+    "table.node_births",
     "table.nodes",
     "table.people_culture",
+    "table.polity_members",
     "table.skills",
     "table.sons",
     "table.structure_profiles",
@@ -148,7 +151,9 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.chronicle",
     "table.chronicle_entities",
     "table.entities",
+    "table.incident_facts",
     "table.incident_participants",
+    "table.incident_steps",
     "table.incidents",
     "table.injuries",
     "table.people_culture",

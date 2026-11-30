@@ -593,6 +593,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CIVILIZATION,
     ),
     IncidentKindSpec(
+        "polity.ruler_succeeded",
+        G.LAW,
+        "{subject} became ruler of {target}{predecessor:? after #}{basis:?, as #}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.TARGET), RoleSpec(R.PREDECESSOR, required=False)),
+        facts=(FactSpec("basis", FactValue.NAME, required=False),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+    ),
+    IncidentKindSpec(
         "polity.succession_war",
         G.LAW,
         "{actor} would not bow: with {ally} behind them, a war of succession broke out over {target}{opponent:? against #}.",

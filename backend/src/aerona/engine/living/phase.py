@@ -1,6 +1,6 @@
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.living.backfill import keep_kinds_alive, legacy_backfill
+from aerona.engine.living.backfill import bred_lines, keep_kinds_alive, legacy_backfill
 from aerona.engine.living.disease import loose_designed
 from aerona.engine.living.kin import keep_banks, keep_symbionts
 from aerona.engine.living.line_works import trait_works
@@ -39,6 +39,7 @@ async def keep_living(ctx: TickContext) -> None:
     ctx.count("living_things_kept", await keep_profiles(ctx))
     ctx.count("kinds_brought_to_life", await keep_kinds_alive(ctx))
     ctx.count("living_lines_kept", await keep_lines(ctx))
+    ctx.count("bred_lines_kept", await bred_lines(ctx))
     ctx.count("bank_samples_lost", await keep_banks(ctx))
     ctx.count("symbionts_spread", await keep_symbionts(ctx))
     ctx.count("living_works_lapsed", await keep_living_works(ctx))

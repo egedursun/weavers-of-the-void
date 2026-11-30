@@ -364,9 +364,11 @@ async def language_stats(ctx: TickContext) -> int:
     "table.lexemes",
     "table.name_registry",
     "table.network_nodes",
+    "table.node_births",
     "table.nodes",
     "table.polity_profiles",
     "table.speaker_cohorts",
+    "table.state_changes",
     "table.trade_flows",
     "table.trade_route_profiles",
     "table.trade_route_regions",
@@ -387,6 +389,7 @@ async def language_stats(ctx: TickContext) -> int:
     "table.language_profiles",
     "table.lexemes",
     "table.name_registry",
+    "table.node_births",
 )
 async def language_contact(ctx: TickContext) -> None:
     table = ctx.rules.language_contact

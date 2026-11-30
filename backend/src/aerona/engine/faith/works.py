@@ -334,7 +334,7 @@ async def saints(ctx: TickContext, church: Church, *, since: int | None = None) 
         await present_among(ctx.session, homes),
         EntityRow.mortal_role.in_(list(CLERGY_SAINTS)),
     )
-    statement = statement.where(EntityRow.end_epoch == ctx.epoch) if since is None else statement.where(EntityRow.end_epoch >= since)
+    statement = statement.where(EntityRow.end_epoch == ctx.epoch - 1) if since is None else statement.where(EntityRow.end_epoch >= since)
     found = []
     for mortal in await ctx.session.scalars(statement.order_by(EntityRow.id)):
         piety = (await values_for(ctx.session, mortal.id)).get(ValueAxis.PIETY, 0)

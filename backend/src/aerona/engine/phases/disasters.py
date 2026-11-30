@@ -968,6 +968,7 @@ async def climate_plague_multipliers(ctx: TickContext) -> dict[int, int]:
     "table.node_births",
     "table.node_materials",
     "table.nodes",
+    "table.nutrition_scores",
     "table.observation_methods",
     "table.outbreaks",
     "table.passions",

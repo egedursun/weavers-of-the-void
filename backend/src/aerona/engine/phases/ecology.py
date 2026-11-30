@@ -40,7 +40,7 @@ from aerona.engine.ecology.ranges import (
     spread,
 )
 from aerona.engine.ecology.w52_life import backfill_biochemistry, backfill_hunting_role, backfill_social
-from aerona.engine.ecology.w52_products import backfill_beast_products, backfill_products, backfill_regulation
+from aerona.engine.ecology.w52_products import backfill_beast_products, backfill_regulation, plant_yield_names
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.distance import RegionAtlas
@@ -278,6 +278,9 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.gatherings",
     "table.goods_flows",
     "table.herds",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
     "table.node_births",
     "table.nodes",
     "table.outbreaks",
@@ -368,7 +371,7 @@ async def ecology(ctx: TickContext) -> None:
         warnings = await track_endangered(ctx, item, marks, warnings)
     ctx.count("extinct", extinct)
     resin = set(await ctx.session.scalars(select(PlantPartRow.species_entity_id).where(PlantPartRow.part == PlantPart.RESIN)))
-    ctx.count("products_moved", await backfill_products(ctx))
+    ctx.count("products_moved", await plant_yield_names(ctx))
     ctx.count("beast_products_moved", await backfill_beast_products(ctx))
     ctx.count("made_athermic", await backfill_regulation(ctx))
     ctx.count("swarms_named", await backfill_social(ctx))

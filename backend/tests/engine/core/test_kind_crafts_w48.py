@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.collective import ArmsRow
 from aerona.db.tables.cosmos import AppliedFixupRow
@@ -223,6 +224,7 @@ async def test_a_rare_fashionable_garment_regains_its_pull_and_comes_back(sessio
 
 
 async def test_heraldry_becomes_the_built_in_emblem_system_and_every_arms_bearer_uses_it(session: AsyncSession, world: CoreWorld) -> None:
+    await settle(session, BORN_CURRENT, {})
     town, _ = await town_of(session, world, "Armsford")
     realm = await realm_over(session, world, town)
     other = await realm_over(session, world, await settlement(session, "Farhold", world, world.regions[0]))

@@ -532,9 +532,9 @@ async def raise_freed(ctx: TickContext, tally: BondageTally) -> None:
 async def keep_bondage(ctx: TickContext, tally: BondageTally) -> None:
     await lay_corvees(ctx, tally)
     await work_corvees(ctx, tally)
+    await serve_terms(ctx, tally)
     await bind_debtors(ctx, tally)
     await bind_migrants(ctx, tally)
-    await serve_terms(ctx, tally)
     await keep_markets(ctx, tally)
     await slave_risings(ctx, tally)
     await raise_freed(ctx, tally)

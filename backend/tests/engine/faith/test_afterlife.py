@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import LegendProfileRow
@@ -24,7 +25,7 @@ from aerona.domain.enums.mind import ValueAxis, ValueHolder
 from aerona.domain.models.entity_stats import HouseStats
 from aerona.domain.models.faith import StratumCriteria
 from aerona.engine.body.conditions import condition_of, end_condition
-from aerona.engine.faith.backfill import CRITERIA_FIXUP, PROFILES_FIXUP, backfill_faith
+from aerona.engine.faith.backfill import CRITERIA_FIXUP, backfill_faith
 from aerona.engine.faith.book import FaithBook
 from aerona.engine.faith.judgement import default_criteria, judge, leave_realm, new_stratum, profile_for, route, score_of
 from aerona.engine.faith.souls import (
@@ -299,8 +300,15 @@ async def test_backfill_gives_old_spirits_profiles_and_typed_strata(session: Asy
     assert orphan_profile is not None and orphan_profile.alignment is SpiritAlignment.VENGEFUL
     assert legacy.criteria == default_criteria(rules.afterlife, StratumKind.COMMON).stored()
     assert legacy.population == 0
-    assert await session.get(AppliedFixupRow, PROFILES_FIXUP) is not None
     assert await session.get(AppliedFixupRow, CRITERIA_FIXUP) is not None
     rows = list(await session.scalars(select(SpiritProfileRow)))
     await backfill_faith(ctx, await FaithBook.load(session))
     assert len(list(await session.scalars(select(SpiritProfileRow)))) == len(rows)
+
+
+async def test_a_spirit_of_a_universe_born_current_gets_its_profile(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
+    await settle(session, BORN_CURRENT, {})
+    wisp = await spirit(session, world, world.region, "Young Wisp", unrest=95)
+    await backfill_faith(tick(session, rules), await FaithBook.load(session))
+    profile = await session.get(SpiritProfileRow, wisp.id)
+    assert profile is not None and profile.alignment is SpiritAlignment.VENGEFUL

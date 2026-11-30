@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from sqlalchemy import select
 
-from aerona.db.tables.cosmos import AppliedFixupRow
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.mind import AttributeRow, CultureValueRow, FacetRow, IdeaRow, TraitRow
 from aerona.domain.enums.mind import Attribute, Facet, IdeaKind, IdeaSource, IdeaState, SkillKind, TraitKind, TraitSource, ValueAxis, ValueHolder
 from aerona.engine.mind.book import add_trait, ensure_mind_row, stored_values, write_values
@@ -18,7 +18,7 @@ from aerona.engine.mind.split import (
     weather_attributes,
     write_facets,
 )
-from aerona.engine.phases.mind import AXES_FIXUP, backfill_axes
+from aerona.engine.phases.mind import fill_axes
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
@@ -93,16 +93,16 @@ async def test_an_idea_that_grates_against_beliefs_is_let_go(realm: Realm) -> No
     assert tally.rejected == 1 and row is not None and row.state is IdeaState.REJECTED
 
 
-async def test_old_cultures_gain_the_new_belief_axes_once(realm: Realm) -> None:
+async def test_cultures_gain_their_missing_belief_axes_in_every_universe_once(realm: Realm) -> None:
+    await settle(realm.session, BORN_CURRENT, {})
     folk = await people(realm, "Hallow")
     realm.session.add_all(CultureValueRow(entity_id=folk.id, axis=axis, value=value) for axis, value in {ValueAxis.HONOUR: 80, ValueAxis.KINSHIP: 60}.items())
     await realm.session.flush()
     ctx = context(realm.session)
-    assert await backfill_axes(ctx) == 1
+    assert await fill_axes(ctx) == 1
     values = await stored_values(realm.session, ValueHolder.CULTURE, folk.id)
     assert values[ValueAxis.TRUTH] > 0 and values[ValueAxis.LOYALTY] > 0 and values[ValueAxis.FAMILY] > 0
-    assert await realm.session.get(AppliedFixupRow, AXES_FIXUP) is not None
-    assert await backfill_axes(ctx) == 0
+    assert await fill_axes(ctx) == 0
 
 
 async def test_a_mind_touched_before_it_was_seeded_stays_whole_and_weathers(realm: Realm) -> None:

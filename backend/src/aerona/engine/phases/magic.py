@@ -126,7 +126,15 @@ async def enemy_in_reach(ctx: TickContext, mortal: EntityRow, row: RiteProfileRo
 
 
 @reads(
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.creativity",
+    "mortal.endurance",
     "mortal.intellect",
+    "mortal.perception",
+    "mortal.strength",
+    "mortal.willpower",
+    "mortal.wisdom",
     "settlement.prosperity",
     "table.augment_effects",
     "table.augments",
@@ -135,6 +143,7 @@ async def enemy_in_reach(ctx: TickContext, mortal: EntityRow, row: RiteProfileRo
     "table.creator",
     "table.cult_doctrines",
     "table.cult_tenets",
+    "table.deep_passages",
     "table.dimensions",
     "table.entities",
     "table.entity_flags",
@@ -154,6 +163,7 @@ async def enemy_in_reach(ctx: TickContext, mortal: EntityRow, row: RiteProfileRo
     "table.minds",
     "table.mortal_equipment",
     "table.mortal_profiles",
+    "table.node_births",
     "table.nodes",
     "table.offices",
     "table.personality_values",
@@ -169,6 +179,7 @@ async def enemy_in_reach(ctx: TickContext, mortal: EntityRow, row: RiteProfileRo
     "table.sky_events",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.traits",
     "table.vassalages",
     "table.world_maps",
@@ -198,7 +209,8 @@ async def wizards(ctx: TickContext) -> None:
     worked = 0
     limit = await casting_limit(ctx)
     for mortal in ctx.rng("wizards.order").shuffled(await canon(ctx.session, [EntityType.MORTAL])):
-        if mortal.status is not EntityStatus.CANON or not knowledge.knows(mortal.id, KnowledgeBranch.MAGIC):
+        taught = mortal.location_id is not None and knowledge.knows(mortal.location_id, KnowledgeBranch.MAGIC)
+        if mortal.status is not EntityStatus.CANON or not (knowledge.knows(mortal.id, KnowledgeBranch.MAGIC) or taught):
             continue
         if (stat(mortal, "intellect") or 0) >= rules.world_effects.sorcerer_min_intellect:
             await practise_any(ctx.session, rules, mortal.id, (SkillKind.SPELLCRAFT,), rules.rites.spellcraft_xp, epoch=ctx.epoch)

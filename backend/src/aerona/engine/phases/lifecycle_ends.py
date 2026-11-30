@@ -6,7 +6,8 @@ from aerona.engine.lifecycle.ends import EndTally, keep_ends
 from aerona.engine.phase import Phase
 from aerona.engine.phases.dominion import count
 from aerona.engine.polity.formation import close_landless_realms
-from aerona.engine.polity.houses import close_emptied_houses, settle_house_stats
+from aerona.engine.polity.houses import close_emptied_houses, head_ended_houses, settle_house_stats
+from aerona.engine.polity.offices import fill_ended_seats
 from aerona.engine.services.war_resolution import close_fallen_wars
 
 
@@ -88,8 +89,10 @@ async def lifecycle_ends(ctx: TickContext) -> None:
     "table.insurers",
     "table.item_profiles",
     "table.kin_disownings",
+    "table.kin_group_members",
     "table.law_jurisdictions",
     "table.law_profiles",
+    "table.legitimacy_rules",
     "table.lexemes",
     "table.marriages",
     "table.mass_weapons",
@@ -105,6 +108,7 @@ async def lifecycle_ends(ctx: TickContext) -> None:
     "table.passions",
     "table.personality_values",
     "table.polity_members",
+    "table.relationships",
     "table.replicator_lines",
     "table.replicator_presence",
     "table.rifts",
@@ -137,8 +141,11 @@ async def lifecycle_ends(ctx: TickContext) -> None:
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_societies",
+    "table.community_stocks",
     "table.entities",
     "table.entity_flags",
+    "table.goods_flows",
     "table.griefs",
     "table.incident_facts",
     "table.incident_participants",
@@ -168,6 +175,7 @@ async def world_ends(ctx: TickContext) -> None:
 
 
 @reads(
+    "mortal.age",
     "mortal.agility",
     "mortal.charisma",
     "mortal.creativity",
@@ -179,23 +187,42 @@ async def world_ends(ctx: TickContext) -> None:
     "mortal.strength",
     "mortal.willpower",
     "mortal.wisdom",
+    "polity.subjects",
     "table.allele_pools",
     "table.armies",
     "table.bonds",
+    "table.captives",
     "table.claims",
+    "table.coalition_members",
+    "table.community_relations",
+    "table.cosmos",
     "table.creator",
+    "table.credentials",
+    "table.culture_honour",
+    "table.deep_passages",
+    "table.designated_heirs",
+    "table.dimensional_events",
     "table.dimensions",
     "table.entities",
     "table.entity_flags",
+    "table.estate_privileges",
+    "table.estate_profiles",
+    "table.exam_sittings",
     "table.faction_memberships",
     "table.faction_profiles",
     "table.foreign_gods",
+    "table.fugitives",
+    "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
     "table.gatherings",
     "table.gifts",
     "table.heirlooms",
     "table.hero_quests",
+    "table.holder_custom_techniques",
+    "table.holder_levels",
+    "table.holder_techniques",
+    "table.hooks",
     "table.house_members",
     "table.house_profiles",
     "table.household_members",
@@ -207,20 +234,35 @@ async def world_ends(ctx: TickContext) -> None:
     "table.law_profiles",
     "table.lexemes",
     "table.mandates",
+    "table.manumissions",
+    "table.membership_categories",
+    "table.memberships",
+    "table.memories",
     "table.messages",
     "table.mind_attributes",
+    "table.mortal_profiles",
     "table.name_registry",
+    "table.natural_law_profiles",
     "table.node_births",
     "table.nodes",
+    "table.oaths",
     "table.offices",
     "table.org_governance",
     "table.org_seats",
     "table.patronage_ties",
+    "table.peer_members",
     "table.polity_members",
+    "table.polity_profiles",
+    "table.polity_territories",
+    "table.prisoners",
+    "table.regimes",
+    "table.settlement_profiles",
     "table.sieges",
+    "table.skills",
     "table.sons",
     "table.stars",
     "table.state_changes",
+    "table.vassalages",
     "table.war_sides",
     "table.wars",
     "table.worlds",
@@ -255,6 +297,8 @@ async def world_ends(ctx: TickContext) -> None:
     "table.messages",
     "table.name_registry",
     "table.node_births",
+    "table.oaths",
+    "table.office_history",
     "table.offices",
     "table.org_governance",
     "table.org_seats",
@@ -270,6 +314,10 @@ async def affairs_of_the_ended(ctx: TickContext) -> None:
     ctx.count("houses_died_out", await close_emptied_houses(ctx))
     ctx.count("landless_realms_closed", await close_landless_realms(ctx))
     ctx.count("fallen_wars_closed", await close_fallen_wars(ctx))
+    succeeded, refilled = await fill_ended_seats(ctx)
+    ctx.count("rulers_succeeded", succeeded)
+    ctx.count("seats_refilled", refilled)
+    ctx.count("houses_headed", await head_ended_houses(ctx))
     await close_affairs(ctx, closed)
     ctx.count("house_stats_settled", await settle_house_stats(ctx))
     ctx.count("affairs_closed", closed.affairs)

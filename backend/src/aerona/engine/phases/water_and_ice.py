@@ -20,6 +20,7 @@ from aerona.engine.water.ice import WaterTally, keep_water
     "table.node_births",
     "table.nodes",
     "table.outbreaks",
+    "table.place_environment",
     "table.region_cryosphere",
     "table.region_environment",
     "table.river_shifts",
@@ -43,6 +44,8 @@ from aerona.engine.water.ice import WaterTally, keep_water
     "table.outbreaks",
     "table.region_cryosphere",
     "table.region_environment",
+    "table.region_geomorphology",
+    "table.river_shifts",
     "table.sediment_flows",
 )
 async def water_and_ice(ctx: TickContext) -> None:

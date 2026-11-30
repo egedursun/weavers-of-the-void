@@ -156,6 +156,8 @@ async def prisons(ctx: TickContext) -> None:
 
 
 @reads(
+    "mortal.age",
+    "mortal.lifespan",
     "table.defections",
     "table.mind_facets",
     "table.mortal_profiles",
@@ -165,6 +167,7 @@ async def prisons(ctx: TickContext) -> None:
     "table.spy_agents",
     "table.spy_cells",
     "table.spy_networks",
+    "table.state_changes",
     "table.thoughts",
 )
 @writes(

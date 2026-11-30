@@ -8,13 +8,14 @@ from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.settlement import DistrictRow, SettlementInfrastructureRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import RiverClass
 from aerona.domain.enums.settlement import DistrictKind
 from aerona.domain.enums.society import KnowledgeBranch
-from aerona.domain.enums.structure import StructureKind
+from aerona.domain.enums.structure import ConstructionState, StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.environment.book import EnvironmentBook
 from aerona.engine.environment.profile import Works
@@ -125,8 +126,11 @@ async def backfill_typed_works(ctx: TickContext) -> int:
     if not await fixup_due(ctx.session, WORKS_FIXUP):
         return 0
     atlas = await RegionAtlas.load(ctx.session)
+    built = select(StructureProfileRow.structure_entity_id).where(StructureProfileRow.construction_state == ConstructionState.COMPLETE)
     structures = await ctx.session.scalars(
-        select(EntityRow).where(EntityRow.entity_type == EntityType.STRUCTURE, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+        select(EntityRow)
+        .where(EntityRow.entity_type == EntityType.STRUCTURE, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(built))
+        .order_by(EntityRow.id)
     )
     bridges = harbours = 0
     named_bridges: dict[int, int] = {}

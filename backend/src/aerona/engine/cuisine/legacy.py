@@ -14,6 +14,16 @@ from aerona.engine.economy.good_kinds import GoodBook, ensure_built_in_goods
 FOODWAYS_FIXUP = "w48_goods_and_foodways"
 
 
+async def dish_first_steps(ctx: TickContext) -> int:
+    stepped = select(DishStepRow.dish_id)
+    added = 0
+    for dish in list(await ctx.session.scalars(select(DishRow).where(DishRow.id.not_in(stepped)).order_by(DishRow.id))):
+        ctx.session.add(DishStepRow(dish_id=dish.id, step=1, method=dish.method, duration=1, locked=[]))
+        added += 1
+    await ctx.session.flush()
+    return added
+
+
 async def first_steps(ctx: TickContext) -> int:
     stepped = set(await ctx.session.scalars(select(DishStepRow.dish_id)))
     added = 0

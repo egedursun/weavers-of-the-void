@@ -86,6 +86,7 @@ async def watch(ctx: TickContext, polity_id: int) -> int:
     "table.bonds",
     "table.data_stores",
     "table.entities",
+    "table.information_trust",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.network_profiles",

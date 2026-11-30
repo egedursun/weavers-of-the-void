@@ -2,11 +2,13 @@ from sqlalchemy import func, select
 
 from aerona.catalog.life.military import HIRE_MERCENARIES_CONTRACT_STATUSS
 from aerona.constants.units import PERCENT
+from aerona.db.faction_kinds import of_kinds
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.military import ArmyProfileRow, MercenaryContractRow, OccupationRow
 from aerona.db.tables.warfare import ArmyRow, WarRow, WarSideRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.military import ContractStatus, Stance
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import FactUnit, StepAction
@@ -30,7 +32,7 @@ from aerona.engine.services.sides import SideIndex
 from aerona.engine.services.war import declare_war, ongoing_wars, raise_army, soldier_count
 from aerona.engine.services.war_geography import Neighbourhood
 
-COMPANY_KINDS = frozenset({EngineKind.WARRIOR_BAND})
+COMPANY_KINDS = frozenset({FactionKind.MERCENARY_COMPANY})
 
 
 async def drill_armies(ctx: TickContext) -> int:
@@ -59,9 +61,7 @@ async def hire_mercenaries(ctx: TickContext) -> int:
     companies = [
         company
         for company in await ctx.session.scalars(
-            select(EntityRow).where(
-                EntityRow.entity_type == EntityType.FACTION, EntityRow.status == EntityStatus.CANON, EntityRow.engine_kind.in_(COMPANY_KINDS)
-            )
+            select(EntityRow).where(EntityRow.entity_type == EntityType.FACTION, EntityRow.status == EntityStatus.CANON, of_kinds(COMPANY_KINDS))
         )
         if company.id not in taken
     ]

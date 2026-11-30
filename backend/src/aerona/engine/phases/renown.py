@@ -152,6 +152,7 @@ async def ruler_currencies(ctx: TickContext) -> None:
     "table.polity_map_knowledge",
     "table.prophecy_conditions",
     "table.reputations",
+    "table.true_names",
     "table.world_maps",
 )
 @writes(

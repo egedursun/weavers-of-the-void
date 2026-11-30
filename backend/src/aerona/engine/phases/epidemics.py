@@ -7,7 +7,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.disease.book import DiseaseBook
 from aerona.engine.disease.course import camp_disease, carry_by_armies, carry_by_journeys, fade_immunity, mutate, run_course, settle_endemic
 from aerona.engine.disease.emergence import ensure_profile
-from aerona.engine.disease.history import backfill_plagues
+from aerona.engine.disease.history import keep_plague_outbreaks
 from aerona.engine.disease.seasons import season_disease
 from aerona.engine.disease.sickness import sicken_cohorts
 from aerona.engine.disease.stigma import build_hospitals, expel_sick, keep_colonies_under_founders
@@ -127,7 +127,7 @@ async def ensure_profiles(ctx: TickContext) -> int:
 )
 async def epidemics(ctx: TickContext) -> None:
     await ensure_profiles(ctx)
-    for key, value in (await backfill_plagues(ctx)).items():
+    for key, value in (await keep_plague_outbreaks(ctx)).items():
         ctx.count(f"backfilled_{key}", value)
     book = await DiseaseBook.load(ctx.session, ctx.rules, ctx.epoch)
     ctx.count("seasoned_regions", await season_disease(ctx, book))

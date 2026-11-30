@@ -44,7 +44,11 @@ class DeepWorldRules(Spanned):
     legendization_chance: int = rule(25, 0, 100, RuleGroup.RELIGION_AND_LANGUAGE, "An old violent event turns into a legend (%)")
     fairy_tale_chance: int = rule(15, 0, 100, RuleGroup.RELIGION_AND_LANGUAGE, "An old legend turns into a fairy tale (%)")
     native_people_chance: int = rule(20, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "A native people appears on a world without a people (%)")
-    native_species_chance: int = rule(25, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "A living species appears on a world without species (%)")
+    native_species_chance: int = rule(
+        25, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "A new native species arises in a fertile region below its share of species, each epoch (%)"
+    )
+    native_species_per_region: int = rule(4, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "Native species a fertile region holds before no new one arises there")
+    native_plant_share_pct: int = rule(50, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "Share of new native species that are plants (%)")
     new_people_worship_creator_chance: int = rule(
         50, 0, 100, RuleGroup.RELIGION_AND_LANGUAGE, "A new godless people worships the Creator (otherwise seeks a god) (%)"
     )

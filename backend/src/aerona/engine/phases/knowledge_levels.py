@@ -27,7 +27,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.disease.load import DiseaseLoads, endemic_regions
 from aerona.engine.eras.effects import era_floors
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.lore.research import gate_open, holder_levels, raise_holder, research_factor
+from aerona.engine.lore.research import Levels, gate_open, holder_levels, raise_holder, research_factor
 from aerona.engine.phase import Phase
 from aerona.engine.phases.society_support.knowledge import teach
 from aerona.engine.primitives.knowledge import knowledge_level
@@ -168,12 +168,32 @@ async def progressed(ctx: TickContext, holder_id: int, branch: KnowledgeBranch, 
     return True
 
 
+def branch_knowledge(scene: KnowledgeScene) -> dict[tuple[int | None, KnowledgeBranch], EntityRow]:
+    found: dict[tuple[int | None, KnowledgeBranch], EntityRow] = {}
+    for item in sorted(scene.knowledge.values(), key=lambda entity: entity.id):
+        if item.knowledge_branch is not None and item.id not in scene.lost:
+            found.setdefault((item.world_id, item.knowledge_branch), item)
+    return found
+
+
+def leveled_options(
+    ctx: TickContext, scene: KnowledgeScene, of_branch: dict[tuple[int | None, KnowledgeBranch], EntityRow], community: EntityRow, levels: Levels
+) -> list[EntityRow]:
+    found: list[EntityRow] = []
+    for branch, level in sorted(levels.get(community.id, {}).items(), key=lambda item: item[0].value):
+        entity = of_branch.get((community.world_id, branch))
+        if level > 0 and level < ctx.rules.knowledge.level_cap and entity is not None and not frozen(entity.id):
+            found.append(entity)
+    return found
+
+
 async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     table = ctx.rules.knowledge
     deepened = 0
     loads = await DiseaseLoads.load(ctx.session, ctx.rules)
     sick = await endemic_regions(ctx.session)
     levels = await holder_levels(ctx.session)
+    of_branch = branch_knowledge(scene)
     for community in ctx.rng("deepen.order").shuffled(unheld(scene.communities)):
         if at_cap(deepened, table.deepen_cap):
             break
@@ -181,7 +201,7 @@ async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
             scene.knowledge[item]
             for item in scene.held.get(community.id, [])
             if item not in scene.lost and not frozen(item) and knowledge_level(ctx.rules, scene.knowledge[item]) < table.level_cap
-        ]
+        ] or leveled_options(ctx, scene, of_branch, community, levels)
         if not options or stat_or(community, PROSPERITY_KEY, table.deepen_min_prosperity) < table.deepen_min_prosperity:
             continue
         rng = ctx.rng(f"deepen.{community.id}")

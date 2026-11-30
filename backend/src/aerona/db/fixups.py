@@ -6,6 +6,16 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from aerona.db.tables.cosmos import AppliedFixupRow
 
 BORN_CURRENT = "universe.born_current"
+PAST_REWRITES: frozenset[str] = frozenset(
+    {
+        "economy.w4_backfill",
+        "goods.w52",
+        "lore.rumours_backfill",
+        "mind.relation_history",
+        "renown.w52",
+        "unit_types.reach_the_world",
+    }
+)
 MARKER_PREFIXES = (
     "history_repairs",
     "divine_will_index_mark",

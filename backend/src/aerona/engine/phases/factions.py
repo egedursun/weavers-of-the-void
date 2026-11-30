@@ -301,6 +301,15 @@ async def factions_by_home(session: AsyncSession) -> dict[int, int]:
     return {int(home): int(count) for home, count in (await session.execute(statement)).all() if home is not None}
 
 
+async def kinds_at_home(session: AsyncSession, community_id: int) -> set[FactionKind]:
+    statement = (
+        select(FactionProfileRow.kind)
+        .join(EntityRow, EntityRow.id == FactionProfileRow.faction_entity_id)
+        .where(FactionProfileRow.home_entity_id == community_id, EntityRow.status == EntityStatus.CANON)
+    )
+    return set(await session.scalars(statement))
+
+
 async def found_factions(ctx: TickContext) -> int:
     rules = ctx.rules.factions
     rng = ctx.rng("founding")
@@ -316,12 +325,14 @@ async def found_factions(ctx: TickContext) -> int:
         if population < rules.faction_min_population or room <= 0:
             continue
         kinds = await eligible_kinds(ctx, community)
-        discontent = await founding_factor(ctx.session, ctx.rules, community.id, kinds[0]) if kinds else 1.0
+        present = await kinds_at_home(ctx.session, community.id)
+        kind = rng.pick_or_none([item for item in kinds if item not in present] or kinds)
+        discontent = await founding_factor(ctx.session, ctx.rules, community.id, kind) if kind is not None else 1.0
         stress = await stress_factor(ctx.session, community.id, ctx.rules.structural_demography.faction_lift)
         if not rng.chance(rules.faction_chance * room * await faction_drive(ctx.session, ctx.rules, community.id) * discontent * stress):
             continue
-        if kinds:
-            await found_faction(ctx, community, kinds[0])
+        if kind is not None:
+            await found_faction(ctx, community, kind)
             founded += 1
     return founded
 

@@ -129,7 +129,9 @@ async def emerge(ctx: TickContext) -> EntityRow | None:
         if mortal.id in founders or (stat(mortal, "intellect") or 0) < FOUNDER_INTELLECT:
             continue
         if ctx.rng(f"creed.{mortal.id}.{ctx.epoch}").chance(ctx.rules.ideologies.emergence_chance * await media_factor(ctx, mortal)):
-            return await found(ctx, mortal)
+            creed = await found(ctx, mortal)
+            if creed is not None:
+                return creed
     return None
 
 

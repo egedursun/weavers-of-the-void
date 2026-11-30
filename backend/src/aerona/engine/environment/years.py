@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from aerona.domain.models.calendar import epoch_start_year
 from aerona.engine.context import TickEnvironment
@@ -11,6 +11,7 @@ SUB_STEPS_EXTRAPOLATED = "sub_steps.extrapolated"
 class SampledYear:
     offset: int
     year: int
+    weight: float = 1.0
 
 
 def grant_sub_steps(environment: TickEnvironment, wanted: int) -> int:
@@ -38,4 +39,6 @@ def world_years(environment: TickEnvironment, world_id: int, system: str) -> lis
     if granted is None:
         granted = max(1, grant_sub_steps(environment, len(years)))
         environment.stats.grants[key] = granted
-    return years[:granted]
+    kept = years[:granted]
+    weight = len(years) / len(kept) if kept else 1.0
+    return [replace(year, weight=weight) for year in kept]

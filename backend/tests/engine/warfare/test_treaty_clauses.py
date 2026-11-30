@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.polity import TreatyClauseRow, TreatyProfileRow
 from aerona.db.tables.warfare import WarSideRow
@@ -9,10 +10,10 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.polity import ClauseKind, PartyRole, TreatyKind
 from aerona.domain.enums.war import WarStatus
 from aerona.engine.polity.accords import Clause, sign
-from aerona.engine.polity.treaties import champion_for, guard, keep_hostage, send_levies, tribute_terms
+from aerona.engine.polity.treaties import adopt_bonds, champion_for, guard, keep_hostage, send_levies, tribute_terms
 from aerona.engine.services.war import open_war
 from aerona.rules.registry import Rules
-from tests.engine.warfare.factories import make, make_ctx, tune
+from tests.engine.warfare.factories import bond, make, make_ctx, tune
 
 
 async def profile_of(session: AsyncSession, treaty_id: int) -> TreatyProfileRow:
@@ -82,3 +83,15 @@ async def test_a_champion_clause_and_a_vassals_levies_follow_their_lord(session:
     assert await send_levies(ctx, vassal.id, lord.id, 100) == 1
     joined = await session.get(WarSideRow, (war.id, vassal.id))
     assert joined is not None
+
+
+async def test_a_trade_bond_of_a_universe_born_current_becomes_a_trade_pact_once(session: AsyncSession, world_id: int) -> None:
+    await settle(session, BORN_CURRENT, {})
+    first = await make(session, "Harbourtown", EntityType.SETTLEMENT, world_id)
+    second = await make(session, "Hilltown", EntityType.SETTLEMENT, world_id)
+    await bond(session, first.id, second.id, BondKind.TRADES_WITH)
+    ctx = make_ctx(session)
+    assert await adopt_bonds(ctx) == 1
+    pacts = list(await session.scalars(select(TreatyProfileRow)))
+    assert [row.kind for row in pacts] == [TreatyKind.TRADE_PACT] and pacts[0].source_bond_id is not None
+    assert await adopt_bonds(ctx) == 0

@@ -84,6 +84,7 @@ class ArmedTally:
     "table.worlds",
 )
 @writes(
+    "settlement.population",
     "table.cascades",
     "table.chronicle",
     "table.chronicle_entities",
@@ -92,6 +93,7 @@ class ArmedTally:
     "table.community_societies",
     "table.crowd_feelings",
     "table.crowd_moods",
+    "table.entities",
     "table.incident_collections",
     "table.incident_facts",
     "table.incident_participants",

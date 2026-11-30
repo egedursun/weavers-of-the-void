@@ -24,7 +24,7 @@ KIND_MECHANICS: tuple[Mechanic, ...] = (
         subsystem=S.CULTURE,
         phases=("ways_of_life",),
         surface=Surface(drawer=WAYS, layer="map-layer-cuisines"),
-        backfill="kinds.legacy_holdings: towns hold the goods they store, the dishes they cook and the ranks of their folk; factions their organisation",
+        backfill="kinds.holdings: every epoch towns hold the goods they store, the dishes they cook and the ranks of their folk; factions their organisation",
         templates=("awakening.people",),
         tables=(KindHoldingRow.__tablename__, GoodKindRow.__tablename__),
         exposure=Exposure.TOOL,

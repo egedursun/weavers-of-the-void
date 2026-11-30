@@ -176,7 +176,6 @@ async def legacy_backfill(ctx: TickContext) -> int:
         "bioships": await bioships(ctx),
         "grown_works": await grown_works(ctx),
         "banks": await banks(ctx),
-        "bred_lines": await bred_lines(ctx),
         "vat_food": await vat_food(ctx),
         "stances": await doctrine_stances(ctx),
     }

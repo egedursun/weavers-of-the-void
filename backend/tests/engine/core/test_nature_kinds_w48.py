@@ -3,8 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.goods_tables import ORIGIN_SOURCE
 from aerona.catalog.methods import METHODS
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.kind_concepts.nature import CREATURE_TRAITS, HOUSE_TRAITS, NATURAL_TRAITS, OFFICE_DUTY, PRODUCT_PARTS, REALM_FUNCTION
 from aerona.db.tables.economy import WorldMaterialRow
+from aerona.db.tables.entities import EntityTraitRow
 from aerona.db.tables.industry import CommunityMethodRow
 from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.mythic import CosmicOfficeRow
@@ -16,9 +18,10 @@ from aerona.domain.enums.kinds import KindConcept, KindStance
 from aerona.domain.enums.mythic import CosmicOffice, MythicRealm, OfficeChoice
 from aerona.domain.enums.nature_kinds import MaterialSource, OfficeDuty, ProductPart, RealmFunction, TraitFunction
 from aerona.domain.enums.settlement import BuildMaterial, DistrictKind
+from aerona.domain.enums.society import CreatureTrait
 from aerona.engine.context import TickContext
 from aerona.engine.industry.chosen import method_of
-from aerona.engine.kinds.nature import build_of, ensure_built_ins, keep_traits, office_duty, realm_kind_for, realm_kind_of, sturdiness
+from aerona.engine.kinds.nature import build_of, ensure_built_ins, keep_traits, office_duty, realm_kind_for, realm_kind_of, sturdiness, trait_holdings
 from aerona.engine.primitives.stats import stat
 from tests.engine.core.factories import CoreWorld, settlement
 
@@ -118,3 +121,17 @@ def test_every_origin_names_a_source_and_every_product_key_a_part() -> None:
     assert set(ORIGIN_SOURCE) == set(MaterialOrigin)
     assert ORIGIN_SOURCE[MaterialOrigin.DEAD_GOD] is MaterialSource.GOD
     assert PRODUCT_PARTS["milk"] is ProductPart.MILK and PRODUCT_PARTS["timber"] is ProductPart.WOOD
+
+
+async def test_a_creature_trait_of_a_universe_born_current_is_held_as_its_trait_kind_once(ctx: TickContext, world: CoreWorld) -> None:
+    await settle(ctx.session, BORN_CURRENT, {})
+    await ensure_built_ins(ctx.session)
+    town = await settlement(ctx.session, "Hornmoor", world, world.regions[0])
+    trait = next(iter(CreatureTrait))
+    ctx.session.add(EntityTraitRow(entity_id=town.id, trait=trait))
+    await ctx.session.flush()
+    assert await trait_holdings(ctx) == 1
+    kind = await ctx.session.scalar(select(TraitKindRow).where(TraitKindRow.built_in_key == f"creature.{trait.value}"))
+    held = await ctx.session.scalar(select(KindHoldingRow).where(KindHoldingRow.holder_node_id == town.id, KindHoldingRow.concept == KindConcept.TRAIT))
+    assert kind is not None and held is not None and held.kind_id == kind.id
+    assert await trait_holdings(ctx) == 0

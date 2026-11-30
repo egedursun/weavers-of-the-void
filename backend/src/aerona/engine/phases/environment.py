@@ -77,7 +77,7 @@ from aerona.engine.environment.glaze import ColdHarm, late_frost_loss, suffer_co
 from aerona.engine.environment.ley import LeyWeb, candidate_lines, cut_by_land, pair
 from aerona.engine.environment.ley_works import backfill_attunement, empower_works
 from aerona.engine.environment.long_seasons import winter_share
-from aerona.engine.environment.notable import backfill_notable_years, remember_years
+from aerona.engine.environment.notable import keep_notable_years, remember_years
 from aerona.engine.environment.onsets import draw_onsets, failed_wet, onset_growth
 from aerona.engine.environment.place_backfill import ensure_profiles
 from aerona.engine.environment.place_traits import places_by_region, ways_by_region
@@ -632,7 +632,7 @@ async def run_backfills(ctx: TickContext) -> None:
     "table.worlds",
 )
 async def environment_survey(ctx: TickContext) -> None:
-    ctx.count("notable_years_backfilled", await backfill_notable_years(ctx))
+    ctx.count("notable_years_kept", await keep_notable_years(ctx))
     ctx.count("notable_years_remembered", await remember_years(ctx))
     moons = await moons_by_world(ctx)
     worlds = list(await ctx.session.scalars(select(WorldRow).where(WorldRow.discovery != Discovery.FORGOTTEN).order_by(WorldRow.id)))
@@ -1410,6 +1410,7 @@ async def harvest(ctx: TickContext) -> None:
     "table.applied_fixups",
     "table.bonds",
     "table.calendars",
+    "table.deep_passages",
     "table.entities",
     "table.forced_weather",
     "table.irregular_seasons",
@@ -1420,8 +1421,10 @@ async def harvest(ctx: TickContext) -> None:
     "table.nodes",
     "table.notable_years",
     "table.place_environment",
+    "table.plant_profiles",
     "table.region_environment",
     "table.sky_events",
+    "table.species_ranges",
     "table.stars",
     "table.tradition_effects",
     "table.tradition_profiles",

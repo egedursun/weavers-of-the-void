@@ -522,6 +522,7 @@ async def commemorations(ctx: TickContext, atlas: RegionAtlas) -> None:
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.commemorations",
     "table.community_societies",
     "table.community_stocks",
     "table.culture_values",
@@ -556,6 +557,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     celebrated: dict[int, int] = {}
     for tradition in ctx.rng("tradition_order").shuffled(unheld(await canon(ctx.session, [EntityType.TRADITION]))):
         profile = await traditions.profile_of(ctx, tradition)
+        ctx.count("tradition_effects_seeded", await traditions.seed_effects(ctx, profile))
         kind = profile.kind
         for community in unheld(await traditions.celebrants(ctx, tradition.id)):
             rite_rows.bind(profile, tradition, community)
@@ -674,6 +676,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.mortal_profiles",
     "table.name_registry",
     "table.network_nodes",
+    "table.network_profiles",
     "table.node_births",
     "table.nodes",
     "table.novelty_stocks",

@@ -16,7 +16,6 @@ from aerona.domain.enums.nature import Thermoregulation
 from aerona.domain.enums.nature_kinds import ProductPart
 from aerona.engine.context import TickContext
 
-PRODUCTS_FIXUP = "plant_products.w52"
 REGULATION_FIXUP = "thermo.w52"
 KNOWN = frozenset(item.value for item in PlantYield)
 
@@ -39,10 +38,7 @@ async def renamed(ctx: TickContext, row: SpeciesProductRow, product: str, part: 
     return fresh
 
 
-async def backfill_products(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, PRODUCTS_FIXUP):
-        return 0
-    ctx.session.add(AppliedFixupRow(key=PRODUCTS_FIXUP, result={}))
+async def plant_yield_names(ctx: TickContext) -> int:
     plants = select(SpeciesProfileRow.species_entity_id).where(SpeciesProfileRow.species_class != SpeciesClass.ANIMAL)
     rows = list(
         await ctx.session.scalars(

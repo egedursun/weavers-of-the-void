@@ -145,20 +145,33 @@ def wanted_workshops(book: EconomyBook, community: EntityRow, structures: list[E
     return wanted
 
 
-async def backfill_workshops(ctx: TickContext, book: EconomyBook) -> int:
+def structures_by_place(book: EconomyBook) -> dict[int, list[EntityRow]]:
     structures: dict[int, list[EntityRow]] = {}
     for entity in book.entities.values():
         if entity.entity_type is EntityType.STRUCTURE and entity.location_id is not None:
             structures.setdefault(entity.location_id, []).append(entity)
+    return structures
+
+
+def owned_profiles(book: EconomyBook, community: EntityRow) -> list[ResourceProfileRow]:
+    return [
+        book.profiles[resource]
+        for resource, owners in book.owners.items()
+        if resource in book.profiles and any(book.affiliated.get(owner) == community.id for owner in owners)
+    ]
+
+
+def missing_workshops(book: EconomyBook, community: EntityRow, structures: dict[int, list[EntityRow]]) -> list[WorkshopKind]:
+    wanted = wanted_workshops(book, community, structures.get(community.id, []), owned_profiles(book, community))
+    return [kind for kind in sorted(wanted, key=lambda item: item.value) if book.workshop(community.id, kind) is None]
+
+
+async def backfill_workshops(ctx: TickContext, book: EconomyBook) -> int:
+    structures = structures_by_place(book)
     made = 0
     for community in book.communities:
-        owned = [
-            book.profiles[resource]
-            for resource, owners in book.owners.items()
-            if resource in book.profiles and any(book.affiliated.get(owner) == community.id for owner in owners)
-        ]
         anchors = structures.get(community.id, [])
-        for kind in sorted(wanted_workshops(book, community, anchors, owned), key=lambda item: item.value):
+        for kind in missing_workshops(book, community, structures):
             if book.workshop(community.id, kind) is not None:
                 continue
             anchor = next(

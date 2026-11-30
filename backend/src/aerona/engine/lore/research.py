@@ -19,6 +19,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.governance import OrgResearchRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.networks import NetworkNodeRow
+from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import WarSideRow
 from aerona.db.write_guard import held
@@ -81,12 +82,20 @@ async def techniques_of(session: AsyncSession, holder_id: int) -> set[Technique]
     return set(await known_techniques(session, holder_id))
 
 
-async def has_technique(session: AsyncSession, holder_id: int | None, technique: Technique) -> bool:
-    if holder_id is None:
-        return False
+async def holds_technique(session: AsyncSession, holder_id: int, technique: Technique) -> bool:
     if await session.get(HolderTechniqueRow, (holder_id, technique)) is not None:
         return True
     return technique in await custom_bases(session, holder_id)
+
+
+async def has_technique(session: AsyncSession, holder_id: int | None, technique: Technique) -> bool:
+    if holder_id is None:
+        return False
+    if await holds_technique(session, holder_id, technique):
+        return True
+    realm = await session.get(PolityProfileRow, holder_id)
+    core = realm.core_entity_id if realm is not None else None
+    return core is not None and core != holder_id and await holds_technique(session, core, technique)
 
 
 async def known_bonds(session: AsyncSession) -> list[tuple[int, int, KnowledgeBranch, int, int]]:

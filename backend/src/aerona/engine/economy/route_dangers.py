@@ -20,7 +20,7 @@ from aerona.db.tables.warfare import ArmyRow
 from aerona.db.tables.works import PublicWorksRow
 from aerona.domain.enums.ecology import BeastTemper
 from aerona.domain.enums.economy import CommodityKind, TradeLoss, TradeMode
-from aerona.domain.enums.entity import EngineKind, EntityType
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.environment import CoastKind, TerrainTrait, WeatherEffect
 from aerona.domain.enums.life_traits import StanceTrait, TradeModeTrait, WeatherEffectTrait
 from aerona.domain.enums.modifier import IncidentRole
@@ -37,7 +37,6 @@ from aerona.engine.recording.record import StepDraft, record
 from aerona.rules.registry import Rules
 
 PATROLS = having(STANCE_TRAITS, StanceTrait.PATROLS)
-BANDIT_KINDS = frozenset({EngineKind.REBELS, EngineKind.ROUTE_RAIDERS})
 CARAVAN_TERRAIN = terrains(TerrainTrait.ARID)
 PASS_TERRAIN = terrains(every=(TerrainTrait.HIGH, TerrainTrait.COLD))
 TEMPER_WEIGHT: MappingProxyType[BeastTemper, Callable[[Rules], int]] = total(
@@ -160,9 +159,7 @@ def bandits_on(book: EconomyBook, path: list[int]) -> EntityRow | None:
     found = [
         entity
         for entity in book.entities.values()
-        if entity.entity_type is EntityType.FACTION
-        and (entity.engine_kind in BANDIT_KINDS or entity.id in book.robbers)
-        and book.ground.atlas.top_region(entity.id) in halfway
+        if entity.entity_type is EntityType.FACTION and entity.id in book.robbers and book.ground.atlas.top_region(entity.id) in halfway
     ]
     return min(found, key=lambda entity: entity.id) if found else None
 

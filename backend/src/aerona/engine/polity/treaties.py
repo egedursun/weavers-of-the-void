@@ -7,10 +7,8 @@ from aerona.catalog.life_traits import CLAUSE_KIND_TRAITS, TREATY_KIND_TRAITS, h
 from aerona.catalog.pacts import BINDING_STATES, PARTY_ROLES, PRINCIPAL_ROLES, TERM_CLAUSES
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
-from aerona.db.fixups import fixup_due
 from aerona.db.tables.belonging import FugitiveRow
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.economy import TradeRouteTollRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.polity import OathRow, PolityMemberRow, PolityProfileRow, TreatyBreachRow, TreatyClauseRow, TreatyPartyRow, TreatyProfileRow, VassalageRow
@@ -72,7 +70,6 @@ BOND_KINDS = MappingProxyType(
         BondKind.TRADES_WITH: TreatyKind.TRADE_PACT,
     }
 )
-ADOPT_FIXUP = "treaties_from_bonds"
 KIND = "kind"
 PEACEFUL = having(CLAUSE_KIND_TRAITS, ClauseKindTrait.PEACEFUL)
 OFFENSIVE = having(TREATY_KIND_TRAITS, TreatyKindTrait.OFFENSIVE)
@@ -80,8 +77,6 @@ DEFENSIVE = having(TREATY_KIND_TRAITS, TreatyKindTrait.DEFENSIVE)
 
 
 async def adopt_bonds(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, ADOPT_FIXUP):
-        return 0
     linked = set(await ctx.session.scalars(select(TreatyProfileRow.source_bond_id).where(TreatyProfileRow.source_bond_id.is_not(None))))
     made = 0
     bonds = await ctx.session.scalars(select(BondRow).where(BondRow.state == BondState.ACTIVE, BondRow.kind.in_(list(BOND_KINDS))).order_by(BondRow.id))
@@ -90,6 +85,8 @@ async def adopt_bonds(ctx: TickContext) -> int:
             continue
         first, second = await living_entity(ctx.session, bond.source_node_id), await living_entity(ctx.session, bond.target_node_id)
         if first is None or second is None or first.entity_type not in COMMUNITY_TYPES or second.entity_type not in COMMUNITY_TYPES:
+            continue
+        if held(first.id, second.id):
             continue
         kind = BOND_KINDS[bond.kind]
         parties = [(first.id, PartyRole.SIGNATORY), (second.id, PartyRole.SIGNATORY)]
@@ -107,7 +104,6 @@ async def adopt_bonds(ctx: TickContext) -> int:
             clauses.append(Clause(ClauseKind.CALL_TO_ARMS, second.id, first.id))
         await sign(ctx, kind, parties, clauses=clauses, until=until, bond=bond, witnessed=False)
         made += 1
-    ctx.session.add(AppliedFixupRow(key=ADOPT_FIXUP, result={"treaties": made}))
     await ctx.session.flush()
     return made
 

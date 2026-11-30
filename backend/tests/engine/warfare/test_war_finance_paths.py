@@ -2,10 +2,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.constants.units import PERCENT
+from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.military import ArmyProfileRow, MercenaryContractRow
 from aerona.db.tables.mind import CultureValueRow
 from aerona.db.tables.warfare import WarSideRow
-from aerona.domain.enums.entity import EngineKind, EntityType
+from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.military import ContractStatus
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.war import WarStatus
@@ -57,7 +59,9 @@ async def test_an_outnumbered_side_with_coin_hires_a_free_company(session: Async
     ctx = make_ctx(session)
     small = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=600, wealth=100)
     great = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=20000)
-    await make(session, "The Grey Company", EntityType.FACTION, world_id, engine_kind=EngineKind.WARRIOR_BAND, sway=50)
+    company = await make(session, "The Grey Company", EntityType.FACTION, world_id, sway=50)
+    session.add(FactionProfileRow(faction_entity_id=company.id, kind=FactionKind.MERCENARY_COMPANY, treasury=0, influence_over={}, cohort_share={}, locked=[]))
+    await session.flush()
     await society(session, great.id, warrior=30.0)
     war = await open_war(ctx, great, small)
     war.status = WarStatus.ONGOING

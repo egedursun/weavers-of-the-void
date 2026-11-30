@@ -26,7 +26,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.collective import RoleKind
 from aerona.domain.enums.customs import MemberRight
 from aerona.domain.enums.demography import SexKind
-from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.folkways import BiasedDecision
 from aerona.domain.enums.intrigue import FavourOrigin, HookDemand
 from aerona.domain.enums.life_traits import OfficeKindTrait
@@ -333,8 +333,8 @@ async def second_side_of(ctx: TickContext, ruler: EntityRow) -> str:
     return second_sex(system) if system is not None else PAIRED.get(drawn_side(people_id or ruler.id), SexKind.BOTH).value
 
 
-async def succession_line(ctx: TickContext, realm: Realm, laws: LawBook) -> list[EntityRow]:
-    ruler = await living_entity(ctx.session, realm.ruler_id) if realm.ruler_id is not None else None
+async def succession_line(ctx: TickContext, realm: Realm, laws: LawBook, *, of_ruler: EntityRow | None = None) -> list[EntityRow]:
+    ruler = of_ruler or (await living_entity(ctx.session, realm.ruler_id) if realm.ruler_id is not None else None)
     if ruler is None:
         return []
     polity = realm.entity.id
@@ -836,3 +836,60 @@ async def usurper_for(ctx: TickContext, realm: Realm) -> tuple[EntityRow | None,
     if holder is None or TraitKind.AMBITIOUS not in await traits_of(ctx.session, holder.id):
         return None, CoupCause.MARSHAL
     return holder, CoupCause.MARSHAL
+
+
+async def court_choice(ctx: TickContext, realm: Realm) -> EntityRow | None:
+    people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal)]
+    if not people:
+        return None
+    scores = {mortal.id: await skill_score(ctx, mortal, OfficeKind.REGENT) for mortal in people}
+    return max(people, key=lambda mortal: (scores[mortal.id], -mortal.id))
+
+
+async def seat_ruler(ctx: TickContext, realm: Realm, laws: LawBook) -> EntityRow | None:
+    seat = realm.office(OfficeKind.RULER)
+    if seat is None or held(realm.entity.id) or "offices" in realm.profile.locked or "holder" in seat.locked:
+        return None
+    ended = await ctx.session.get(EntityRow, seat.holder_entity_id) if seat.holder_entity_id is not None else None
+    if ended is not None and ended.status not in ENDED_STATUSES:
+        return None
+    designate = realm.office(OfficeKind.HEIR_DESIGNATE)
+    heir = await living_mortal(ctx, designate.holder_entity_id) if designate is not None and designate.holder_entity_id is not None else None
+    basis = "the named heir"
+    if heir is None and ended is not None:
+        line = await succession_line(ctx, realm, laws, of_ruler=ended)
+        heir = line[0] if line else None
+        basis = "next in the line"
+    if heir is None:
+        heir = await court_choice(ctx, realm)
+        basis = "the choice of the court"
+    if heir is None:
+        return None
+    await appoint(ctx, realm, seat, heir, by_id=None, reason="succeeded to the throne")
+    if seat.holder_entity_id != heir.id:
+        return None
+    if designate is not None and designate.holder_entity_id == heir.id:
+        designate.holder_entity_id = None
+    roles: dict[IncidentRole, int | list[int]] = {IncidentRole.SUBJECT: heir.id, IncidentRole.TARGET: realm.entity.id}
+    if ended is not None:
+        roles[IncidentRole.PREDECESSOR] = ended.id
+    await record(ctx, "polity.ruler_succeeded", roles=roles, facts={"basis": basis}, place=realm.profile.capital_entity_id)
+    return heir
+
+
+async def fill_ended_seats(ctx: TickContext) -> tuple[int, int]:
+    book = await RealmBook.load(ctx.session)
+    laws = await LawBook.load(ctx.session)
+    succeeded = filled = 0
+    for realm in list(book.realms.values()):
+        if held(realm.entity.id) or realm.entity.status is not EntityStatus.CANON:
+            continue
+        succeeded += int(await seat_ruler(ctx, realm, laws) is not None)
+        if any([seat.holder_entity_id is None or await ended_holder(ctx, seat.holder_entity_id) for seat in realm.offices]):
+            filled += await staff(ctx, book, realm, set())
+    return succeeded, filled
+
+
+async def ended_holder(ctx: TickContext, holder_id: int) -> bool:
+    found = await ctx.session.get(EntityRow, holder_id)
+    return found is None or found.status in ENDED_STATUSES

@@ -72,16 +72,35 @@ async def economic_orders(ctx: TickContext) -> None:
 
 
 @reads(
+    "faction.wealth",
+    "settlement.population",
+    "settlement.prosperity",
     "table.chain_holdings",
     "table.community_stocks",
     "table.entities",
+    "table.node_births",
     "table.nodes",
     "table.production_runs",
     "table.putting_out",
+    "table.research_progress",
     "table.settlement_profiles",
     "table.trade_route_profiles",
 )
-@writes("table.chain_holdings", "table.community_stocks", "table.putting_out")
+@writes(
+    "faction.wealth",
+    "settlement.prosperity",
+    "table.chain_holdings",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.community_stocks",
+    "table.entities",
+    "table.goods_flows",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.putting_out",
+    "table.research_progress",
+)
 async def putting_out(ctx: TickContext) -> None:
     tally = PuttingOutTally()
     await keep_putting_out(ctx, tally)

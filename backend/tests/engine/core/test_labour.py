@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.demography import LabourRow
 from aerona.db.tables.economy import WorkshopRow
 from aerona.db.tables.entities import EntityRow
@@ -24,6 +25,7 @@ from aerona.engine.labour.contracts import tend_contract
 from aerona.engine.labour.cooperatives import tend_works
 from aerona.engine.labour.disputes import open_dispute, tend_dispute
 from aerona.engine.labour.founding import found_body, maybe_found
+from aerona.engine.labour.guild_strikes import guild_strikes
 from aerona.engine.labour.legacy import apply_legacy
 from aerona.engine.labour.stoppage import stoppage
 from aerona.engine.labour.tend import bargain_round
@@ -269,3 +271,25 @@ async def test_a_body_whose_trade_left_its_town_dissolves_while_a_held_one_stand
     assert faction.status is not EntityStatus.CANON and tally.dissolved == 1
     told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind == "labour.body_dissolved")))
     assert told == ["labour.body_dissolved"]
+
+
+async def test_a_craft_guild_strike_opens_a_journeyman_dispute_in_any_universe(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    await settle(session, BORN_CURRENT, {})
+    town = await works_town(session, world)
+    await owner(session, world, town, wealth=60)
+    guild = await entity(session, "Striking Guild", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(
+        FactionProfileRow(
+            faction_entity_id=guild.id, kind=FactionKind.CRAFT_GUILD, home_entity_id=town.id, treasury=0, influence_over={}, cohort_share={}, locked=[]
+        )
+    )
+    await session.flush()
+    await record(
+        ctx, "faction.strike", roles={IncidentRole.ACTOR: guild.id, IncidentRole.PLACE: town.id}, facts={"unrest": 5, "prosperity_lost": 3}, place=town.id
+    )
+    assert await guild_strikes(ctx, LabourTally()) == 1
+    dispute = await session.scalar(select(LabourDisputeRow))
+    society_body = await session.scalar(select(WorkerBodyRow).where(WorkerBodyRow.form == WorkerBodyForm.COMPANION_SOCIETY))
+    assert society_body is not None and dispute is not None
+    assert dispute.body_node_id == society_body.faction_node_id and dispute.act is DisputeAct.STRIKE and dispute.trade is CRAFT
+    assert await guild_strikes(ctx, LabourTally()) == 0

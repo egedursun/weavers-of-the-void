@@ -41,15 +41,55 @@ def engine_kind(node: ast.AST) -> bool:
     return isinstance(node, ast.Attribute) and node.attr == "engine_kind"
 
 
+def constants(tree: ast.Module) -> dict[str, ast.AST]:
+    return {
+        target.id: node.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+
+
+def resolved(node: ast.AST, named: dict[str, ast.AST]) -> ast.AST:
+    return named.get(node.id, node) if isinstance(node, ast.Name) else node
+
+
+def faction_typed(node: ast.Call) -> bool:
+    return any(
+        isinstance(item, ast.Attribute) and item.attr == "FACTION" and isinstance(item.value, ast.Name) and item.value.id == "EntityType"
+        for argument in node.args
+        for item in ast.walk(argument)
+    )
+
+
+def any_kind(node: ast.AST) -> list[str]:
+    return [item.attr for item in ast.walk(node) if isinstance(item, ast.Attribute) and isinstance(item.value, ast.Name) and item.value.id == "EngineKind"]
+
+
+def engine_kind_filters(node: ast.Call) -> list[ast.AST]:
+    found: list[ast.AST] = []
+    for argument in node.args:
+        if isinstance(argument, ast.Compare) and any(engine_kind(item) for item in [argument.left, *argument.comparators]):
+            found.extend(item for item in argument.comparators if not engine_kind(item))
+        if isinstance(argument, ast.Call) and isinstance(argument.func, ast.Attribute) and argument.func.attr in {"in_", "not_in"} and engine_kind(argument.func.value):
+            found.extend(argument.args)
+    return found
+
+
 def reads_in(text: str, kinds: frozenset[str]) -> list[tuple[int, str]]:
-    found: list[tuple[int, str]] = []
-    for node in ast.walk(ast.parse(text)):
+    tree = ast.parse(text)
+    named = constants(tree)
+    found: set[tuple[int, str]] = set()
+    for node in ast.walk(tree):
         if isinstance(node, ast.Compare):
             operands = [node.left, *node.comparators]
             if any(engine_kind(item) for item in operands):
-                found.extend((node.lineno, kind) for item in operands if not engine_kind(item) for kind in named_kinds(item, kinds))
+                found.update((node.lineno, kind) for item in operands if not engine_kind(item) for kind in named_kinds(resolved(item, named), kinds))
         elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in {"in_", "not_in"} and engine_kind(node.func.value):
-            found.extend((node.lineno, kind) for argument in node.args for kind in named_kinds(argument, kinds))
+            found.update((node.lineno, kind) for argument in node.args for kind in named_kinds(resolved(argument, named), kinds))
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "where" and faction_typed(node):
+            found.update((node.lineno, kind) for item in engine_kind_filters(node) for kind in any_kind(resolved(item, named)))
     return sorted(found)
 
 

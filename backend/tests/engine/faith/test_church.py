@@ -30,7 +30,7 @@ from aerona.engine.environment.places import holy_place_ids
 from aerona.engine.faith.book import FaithBook
 from aerona.engine.faith.church import clergy_sway
 from aerona.engine.faith.doctrine import divine_king, liturgy_reach, passion_tenets, staff, wanted_tenets
-from aerona.engine.faith.works import alms, canonise, credit, devotion, pilgrimage, release_lapsed, survey_holdings, tithe
+from aerona.engine.faith.works import alms, canonise, credit, devotion, pilgrimage, release_lapsed, saints, survey_holdings, tithe
 from aerona.engine.faith.zeal import doom_omens, scandals
 from aerona.engine.faith.zealotry import heretics, inquisition, investiture
 from aerona.engine.lore.items import relic_year
@@ -307,3 +307,15 @@ async def test_a_church_holds_only_settlements_as_land_and_lets_go_of_what_has_e
     assert guild.id not in held_as
     assert fallen.id not in held_as
     assert held_as.get(shrine.id) is HoldingKind.HOLY_PLACE
+
+
+async def test_a_holy_priest_who_died_after_last_epochs_faith_step_is_still_made_a_saint(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
+    faith = await faithful(session, world)
+    priest = await mortal(session, world, faith.town, "Blessed Oru", dead=True, role=MortalRole.PRIEST)
+    priest.stats = priest.stats.model_copy(update={"charisma": 100})
+    await session.flush()
+    church = await church_of(session, faith.cult.id)
+    later = tick(session, rules, epoch=(priest.end_epoch or 0) + 1)
+    assert [saint.id for saint in await saints(later, church)] == [priest.id]
+    again = tick(session, rules, epoch=(priest.end_epoch or 0) + 2)
+    assert await saints(again, church) == []

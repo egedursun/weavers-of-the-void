@@ -21,7 +21,7 @@ from aerona.engine.lore.control import set_technique
 from aerona.engine.mind.book import set_skill
 from aerona.engine.phases.births import villages
 from aerona.engine.phases.doom import doom_clock, doom_items
-from aerona.engine.phases.factions import eligible_kinds, factions
+from aerona.engine.phases.factions import eligible_kinds, factions, found_faction
 from aerona.engine.phases.magic import wizards
 from aerona.engine.phases.world_age import world_age
 from aerona.engine.primitives.distance import RegionAtlas
@@ -117,7 +117,7 @@ async def test_priests_council_needs_priests_and_a_god(session: AsyncSession, wo
     assert FactionKind.PRIESTHOOD not in await eligible_kinds(ctx, town)
     await bond(session, town.id, world.son.id, BondKind.WORSHIPS)
     assert FactionKind.PRIESTHOOD in await eligible_kinds(ctx, town)
-    await factions(ctx)
+    await found_faction(ctx, town, FactionKind.PRIESTHOOD)
     council = await session.scalar(select(EntityRow).where(EntityRow.entity_type == EntityType.FACTION, EntityRow.affiliated_entity_id == town.id))
     assert council is not None and council.engine_kind is EngineKind.PRIESTS_COUNCIL
     assert await BondRepository(session).exists_between(council.id, world.son.id, BondKind.WORSHIPS)

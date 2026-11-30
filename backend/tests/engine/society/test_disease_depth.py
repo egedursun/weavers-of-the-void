@@ -3,8 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.demography import FIGHTING_BANDS
 from aerona.catalog.transmission import DISEASE_ROUTES
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.body import ConditionRow, InjuryRow, MaimedCohortRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import CohortRow
 from aerona.db.tables.disease import DiseaseProfileRow, EndemicDiseaseRow, ImmunityRow, OutbreakRow, QuarantineRow
 from aerona.db.tables.ecology import SpeciesHostRow, SpeciesRangeRow
@@ -33,7 +33,7 @@ from aerona.engine.disease.book import DiseaseBook
 from aerona.engine.disease.control import DiseaseDesign, ProfileValue, create_disease, edit_disease
 from aerona.engine.disease.course import army_weight, host_gone, run_course, settle_endemic
 from aerona.engine.disease.harm import disease_harm, lasting_illness, sick_levy, sick_work, struck_part
-from aerona.engine.disease.history import PLAGUE_FIXUP, backfill_plagues
+from aerona.engine.disease.history import keep_plague_outbreaks
 from aerona.engine.disease.load import endemic_repel
 from aerona.engine.disease.outbreaks import STATUS_LOCK, host_for, open_outbreak, spread_factor
 from aerona.engine.disease.sickness import sicken_cohorts
@@ -327,7 +327,8 @@ async def test_endemic_disease_repels_settlers_who_never_met_it(realm: Realm) ->
     assert await endemic_repel(realm.session, RULES, realm.far_region.id, home.id) == 1.0
 
 
-async def test_past_plagues_become_diseases_outbreaks_and_immunity_once(realm: Realm) -> None:
+async def test_plague_events_become_diseases_outbreaks_and_immunity_in_every_universe_once(realm: Realm) -> None:
+    await settle(realm.session, BORN_CURRENT, {})
     town = await settlement(realm, "Old Plague", population=8000)
     event = await make(
         realm.session,
@@ -340,13 +341,12 @@ async def test_past_plagues_become_diseases_outbreaks_and_immunity_once(realm: R
     )
     await link(realm.session, event.id, town.id, BondKind.CAUSED, description="1200 lives lost")
     ctx = context(realm.session, epoch=3)
-    result = await backfill_plagues(ctx)
+    result = await keep_plague_outbreaks(ctx)
     assert result["outbreaks"] == 1 and result["diseases"] == 1
     outbreak = await realm.session.scalar(select(OutbreakRow).where(OutbreakRow.event_entity_id == event.id))
     assert outbreak is not None and outbreak.dead == 1200
     assert list(await realm.session.scalars(select(ImmunityRow).where(ImmunityRow.community_entity_id == town.id)))
-    assert await realm.session.get(AppliedFixupRow, PLAGUE_FIXUP) is not None
-    assert await backfill_plagues(ctx) == {}
+    assert (await keep_plague_outbreaks(ctx)).get("outbreaks", 0) == 0
 
 
 async def test_army_and_journey_spread_respect_size_and_path(realm: Realm) -> None:

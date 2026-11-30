@@ -313,12 +313,15 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
 
 
 @reads(
+    "table.bonds",
     "table.community_societies",
     "table.custom_kinds",
+    "table.deep_passages",
     "table.entities",
     "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
+    "table.name_registry",
     "table.network_nodes",
     "table.network_profiles",
     "table.nodes",
@@ -329,9 +332,11 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
 )
 @writes(
     "table.applied_fixups",
+    "table.bonds",
     "table.community_relations",
     "table.community_societies",
     "table.entities",
+    "table.name_registry",
     "table.network_nodes",
     "table.network_outages",
     "table.network_profiles",

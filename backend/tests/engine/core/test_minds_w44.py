@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.communication import SignalLinkRow
@@ -37,6 +38,7 @@ from aerona.domain.models.entity_stats import FactionStats, PeopleStats, SpiritS
 from aerona.engine.augments import install, keep_augments, seek_enhancements
 from aerona.engine.context import TickContext
 from aerona.engine.made import control
+from aerona.engine.made.backfill import keep_made_kinds
 from aerona.engine.made.realms import keep_realms
 from aerona.engine.made.replicators import run_replicators
 from aerona.engine.mind.book import effective_skill
@@ -251,3 +253,13 @@ async def test_the_mind_of_one_that_has_ended_no_longer_runs(session: AsyncSessi
     await minds(ctx)
     runs = {row.node_id: row.run_epochs for row in await session.scalars(select(MindProfileRow).where(MindProfileRow.node_id.in_([kept.id, gone.id])))}
     assert runs[gone.id] == 0 and runs[kept.id] == 1
+
+
+async def test_every_people_of_a_universe_born_current_is_minded_in_the_body(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    await settle(session, BORN_CURRENT, {})
+    folk = await entity(session, "Folk of the First Morning", EntityType.PEOPLE, PeopleStats(population=500), world_id=world.world.id)
+    assert await keep_made_kinds(ctx) >= 1
+    rows = list(await session.scalars(select(PeopleSubstrateRow).where(PeopleSubstrateRow.people_entity_id == folk.id)))
+    assert [(row.seat, row.origin, row.share_pct) for row in rows] == [(MindSeat.BODY, MindOrigin.BORN, 100)]
+    await keep_made_kinds(ctx)
+    assert len(list(await session.scalars(select(PeopleSubstrateRow).where(PeopleSubstrateRow.people_entity_id == folk.id)))) == 1

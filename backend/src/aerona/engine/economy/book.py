@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from aerona.catalog.domestication import KEPT_STAGES
 from aerona.constants.units import PERCENT
+from aerona.db.faction_kinds import kinds_by_faction
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import HolderTechniqueRow
 from aerona.db.tables.demography import LabourRow
@@ -23,6 +24,7 @@ from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.economy import WorkshopKind
 from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.industry import ProcessKind
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.polity import ClauseKind, TreatyStatus
@@ -39,6 +41,9 @@ from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import headcount
 
 HOME_BONDS = (BondKind.LIVES_IN, BondKind.MEMBER_OF)
+
+
+ROBBER_KINDS = frozenset({FactionKind.BANDITS, FactionKind.ROUTE_RAIDERS, FactionKind.REBELS})
 
 
 @dataclass
@@ -139,6 +144,7 @@ class EconomyBook:
         await book.load_industry(ctx)
         book.blockaded = set(await session.scalars(select(ArmyProfileRow.blockade_entity_id).where(ArmyProfileRow.blockade_entity_id.is_not(None))))
         book.closed = await closed_borders(ctx.session, ctx.epoch)
+        book.robbers = frozenset(faction for faction, kind in (await kinds_by_faction(session)).items() if kind in ROBBER_KINDS)
         return book
 
     async def load_industry(self, ctx: TickContext) -> None:

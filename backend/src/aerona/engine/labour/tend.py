@@ -10,6 +10,7 @@ from aerona.engine.labour.contracts import contract_for, tend_contract
 from aerona.engine.labour.cooperatives import tend_works
 from aerona.engine.labour.disputes import tend_dispute
 from aerona.engine.labour.founding import maybe_found
+from aerona.engine.labour.guild_strikes import guild_strikes
 from aerona.engine.labour.hirers import hirer_of, own_side
 from aerona.engine.labour.legacy import apply_legacy
 from aerona.engine.labour.spread import spread_from
@@ -35,6 +36,7 @@ async def bargain_round(ctx: TickContext, body: WorkerBodyRow, tally: LabourTall
 async def tend_labour(ctx: TickContext) -> LabourTally:
     tally = LabourTally()
     await apply_legacy(ctx)
+    await guild_strikes(ctx, tally)
     await ensure_rows(ctx)
     standing = select(WorkerBodyRow).where(WorkerBodyRow.faction_node_id.not_in(ended_ids())).order_by(WorkerBodyRow.faction_node_id)
     bodies = []

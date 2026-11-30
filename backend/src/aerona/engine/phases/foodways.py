@@ -1,7 +1,7 @@
 from aerona.engine.context import TickContext
 from aerona.engine.cuisine.cuisines import keep_cuisines
 from aerona.engine.cuisine.drinks import keep_drinks
-from aerona.engine.cuisine.legacy import foodways_backfill
+from aerona.engine.cuisine.legacy import dish_first_steps, foodways_backfill
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 
@@ -65,6 +65,7 @@ from aerona.engine.phase import Phase
 )
 async def foodways(ctx: TickContext) -> None:
     ctx.count("foodways_backfilled", await foodways_backfill(ctx))
+    ctx.count("dish_steps_added", await dish_first_steps(ctx))
     drinks = await keep_drinks(ctx)
     ctx.count("drinks_founded", drinks.founded)
     ctx.count("drinks_derived", drinks.derived)

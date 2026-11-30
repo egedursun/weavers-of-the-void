@@ -17,7 +17,7 @@ from aerona.engine.finance.credit import interest_for
 from aerona.engine.monetary.authorities import MonetaryTally, establish, price_factor
 from aerona.engine.monetary.policy import tend_authority
 from aerona.engine.monetary.rescue import rescue_bank, spread_run
-from aerona.engine.monetary.tend import apply_legacy
+from aerona.engine.monetary.tend import establish_missing
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat
 from tests.engine.core.factories import CoreWorld, entity, settlement, tuned_rules
@@ -49,7 +49,7 @@ async def test_each_currency_gets_an_authority_and_a_debased_one_funds_the_state
     town, sound = await minted(session, world)
     _other, debased = await minted(session, world, "Ashmark", debased=0)
     tally = MonetaryTally()
-    await apply_legacy(ctx, tally)
+    await establish_missing(ctx, tally)
     rows = {row.currency_id: row for row in await session.scalars(select(MonetaryAuthorityRow))}
     assert tally.founded == 2 and rows[sound.id].aim is MonetaryAim.STABLE_VALUE and rows[debased.id].aim is MonetaryAim.FUND_THE_STATE
     assert rows[sound.id].independence == 0 and rows[sound.id].holder_node_id == town.id and rows[sound.id].issuer_node_id == town.id

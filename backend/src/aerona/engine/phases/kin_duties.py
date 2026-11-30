@@ -19,6 +19,7 @@ from aerona.engine.phase import Phase
     "table.house_members",
     "table.house_profiles",
     "table.household_members",
+    "table.incident_participants",
     "table.kin_group_members",
     "table.kin_groups",
     "table.kin_role_duties",

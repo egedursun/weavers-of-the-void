@@ -105,7 +105,6 @@ from aerona.engine.services.community_relations import change_relation, lend_set
 from aerona.engine.services.war import ongoing_wars
 
 HISTORY_FIXUP = "mind.relation_history"
-AXES_FIXUP = "mind.belief_axes"
 AID_TYPES = frozenset({EntityType.SETTLEMENT, EntityType.PEOPLE})
 BEGGAR_TAG = "beggar"
 HISTORY_NOTE = "the weight of older history"
@@ -347,7 +346,7 @@ async def mind_survey(ctx: TickContext) -> None:
         if god.id not in known and await seed_mind(ctx, god):
             created += 1
     ctx.count("minds", created)
-    ctx.count("belief_axes", await backfill_axes(ctx))
+    ctx.count("belief_axes", await fill_axes(ctx))
     ctx.count("minds_split", await backfill_split(ctx, minds))
     ctx.count("depth_traits", await backfill_depth(ctx.session, ctx.rules, [entity for entity in minds if entity.entity_type is EntityType.MORTAL], ctx.epoch))
     settled = await settle_history(ctx)
@@ -367,9 +366,7 @@ async def axis_vectors(ctx: TickContext) -> tuple[dict[int, dict[ValueAxis, int]
     return cultures, persons
 
 
-async def backfill_axes(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, AXES_FIXUP):
-        return 0
+async def fill_axes(ctx: TickContext) -> int:
     cultures, persons = await axis_vectors(ctx)
     filled = 0
     for owner, vector in cultures.items():
@@ -380,7 +377,6 @@ async def backfill_axes(ctx: TickContext) -> int:
         missing = {axis: value for axis, value in derived_axes(vector).items() if axis not in vector}
         ctx.session.add_all(PersonalityValueRow(node_id=owner, axis=axis, value=value) for axis, value in missing.items())
         filled += 1 if missing else 0
-    ctx.session.add(AppliedFixupRow(key=AXES_FIXUP, result={"holders": filled}))
     await ctx.session.flush()
     return filled
 
@@ -533,6 +529,7 @@ async def at_war(ctx: TickContext, fighter: EntityRow) -> bool:
     "table.galaxy_clusters",
     "table.genomes",
     "table.holder_levels",
+    "table.incidents",
     "table.incubating_ideas",
     "table.injuries",
     "table.item_profiles",
@@ -725,6 +722,7 @@ async def mind_memories(ctx: TickContext) -> None:
     "table.sons",
     "table.species_ranges",
     "table.stars",
+    "table.state_changes",
     "table.time_budgets",
     "table.traits",
     "table.war_sides",

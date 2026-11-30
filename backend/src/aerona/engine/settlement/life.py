@@ -785,6 +785,7 @@ def festivals_and_alms(ctx: TickContext, town: Town, society: CommunitySocietyRo
 class FireYear:
     wet: int = 0
     wind: int = 0
+    weight: float = 1.0
 
 
 def fire_season(book: EnvironmentBook, world_id: int) -> WorldSeasonRow | None:
@@ -795,12 +796,12 @@ def fire_season(book: EnvironmentBook, world_id: int) -> WorldSeasonRow | None:
 def fire_years(ctx: TickContext, town: Town, ground: RegionEnvironmentRow | None, book: EnvironmentBook | None) -> list[FireYear]:
     years = world_years(ctx.environment, town.entity.world_id or 0, "fires")
     if ground is None or book is None:
-        return [FireYear() for _ in years]
+        return [FireYear(weight=year.weight) for year in years]
     season = fire_season(book, ground.world_id)
     found: list[FireYear] = []
     for year in years:
         weather = book.weather(ctx.environment.world_seed, ctx.epoch, ground, season, f"fire.{town.entity.id}.{year.year}")
-        found.append(FireYear(wet=weather.effect(WeatherEffect.WET), wind=weather.effect(WeatherEffect.WIND)))
+        found.append(FireYear(wet=weather.effect(WeatherEffect.WET), wind=weather.effect(WeatherEffect.WIND), weight=year.weight))
     return found
 
 
@@ -849,7 +850,7 @@ async def fires(ctx: TickContext, town: Town, ground: RegionEnvironmentRow | Non
     nature = await folk_biology(ctx.session, town.entity)
     for year in fire_years(ctx, town, ground, book):
         damp = 1 - year.wet / PERCENT * table.wet_damp_pct / PERCENT
-        if not rng.chance(table.chance_pct * town.profile.fire_risk / PERCENT * dry * max(0.0, damp)):
+        if not rng.chance(min(PERCENT, table.chance_pct * town.profile.fire_risk / PERCENT * dry * max(0.0, damp) * year.weight)):
             continue
         timber = [district for district in town.districts if district.material is BuildMaterial.TIMBER] or town.districts
         if not timber:
@@ -1002,7 +1003,10 @@ async def foreigners(ctx: TickContext, town: Town) -> int:
         shares[str(people.id)] = weight
         summed += weight
     population = max(1, stat(town.entity, "population") or 0)
-    keep(town.profile, "foreigners", {key: clamp_int(value * PERCENT / max(population, summed * 5), 0, PERCENT) for key, value in shares.items()})
+    lived = {key: clamp_int(value * PERCENT / max(population, summed * 5), 0, PERCENT) for key, value in shares.items()}
+    kept = PERCENT - ctx.rules.urban.foreigner_fade_pct
+    faded = {key: int(value) * kept // PERCENT for key, value in (town.profile.foreigners or {}).items() if key.isdigit() and key not in lived}
+    keep(town.profile, "foreigners", {**{key: value for key, value in faded.items() if value > 0}, **lived})
     return sum(town.profile.foreigners.values())
 
 

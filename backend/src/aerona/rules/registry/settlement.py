@@ -9,6 +9,7 @@ G = RuleGroup.SETTLEMENTS
 @dataclass(frozen=True)
 class UrbanRules:
     village_population: int = rule(300, 1, 10000000, G, "People that make a hamlet a village")
+    foreigner_fade_pct: int = rule(50, 0, 100, G, "Share of a town's foreign quarter that fades each epoch unless migrants, trade or service renew it")
     town_population: int = rule(2000, 1, 10000000, G, "People that make a village a town (it also needs roads)")
     city_population: int = rule(10000, 1, 100000000, G, "People that make a town a city (it also needs a cistern or better and a granary)")
     metropolis_population: int = rule(50000, 1, 1000000000, G, "People that make a city a metropolis (it also needs an aqueduct and sewers)")

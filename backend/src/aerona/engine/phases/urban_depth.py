@@ -87,7 +87,7 @@ async def housing_evolution(ctx: TickContext) -> None:
     count(ctx, "housing", tally)
 
 
-@reads("table.entities", "table.faction_profiles", "table.nodes", "table.turf")
+@reads("table.districts", "table.entities", "table.faction_profiles", "table.nodes", "table.turf")
 async def turf(ctx: TickContext) -> None:
     tally = TurfTally()
     await hold_turf(ctx, tally)
@@ -97,22 +97,32 @@ async def turf(ctx: TickContext) -> None:
 @reads(
     "faction.wealth",
     "table.bonds",
+    "table.cosmos",
     "table.crime_payroll",
     "table.crime_stances",
+    "table.dimensional_events",
+    "table.dimensions",
     "table.districts",
     "table.entities",
     "table.faction_memberships",
     "table.faction_profiles",
+    "table.galactic_structures",
+    "table.galaxies",
+    "table.galaxy_clusters",
     "table.hooks",
     "table.name_registry",
+    "table.natural_law_profiles",
     "table.node_births",
     "table.nodes",
+    "table.oaths",
     "table.offices",
     "table.organisation_kinds",
     "table.polity_members",
     "table.rackets",
     "table.settlement_profiles",
+    "table.stars",
     "table.turf",
+    "table.worlds",
     "table.youth_groups",
 )
 @writes(
@@ -121,6 +131,7 @@ async def turf(ctx: TickContext) -> None:
     "table.chronicle",
     "table.chronicle_entities",
     "table.crime_payroll",
+    "table.crime_stances",
     "table.entities",
     "table.faction_profiles",
     "table.hooks",
@@ -130,6 +141,7 @@ async def turf(ctx: TickContext) -> None:
     "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.oaths",
     "table.organisation_kinds",
 )
 async def crime_orgs(ctx: TickContext) -> None:

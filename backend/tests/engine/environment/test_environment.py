@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from aerona.constants.units import PERCENT
 from aerona.core.random import SeededRandom
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import CalendarRow, LeyLineRow, NotableYearRow, PlaceEnvironmentRow, RegionEnvironmentRow, WorldSeasonRow
@@ -27,7 +28,7 @@ from aerona.engine.environment.control import (
     sever_ley,
     unlock_region_field,
 )
-from aerona.engine.environment.notable import backfill_notable_years
+from aerona.engine.environment.notable import keep_notable_years
 from aerona.engine.environment.places import write_kind
 from aerona.engine.environment.profile import Geography, Ground, Surroundings, Works, climate_factor, passability_of, temperature_of
 from aerona.engine.environment.seasons import season_drafts, world_calendar
@@ -297,14 +298,15 @@ async def test_an_old_notable_year_becomes_a_legend(realm: Realm) -> None:
     assert legend is not None and legend.entity_type is EntityType.LEGEND and "Year of Plenty" in legend.name
 
 
-async def test_old_famines_and_plagues_are_backfilled_as_notable_years(realm: Realm) -> None:
+async def test_famines_and_plagues_become_notable_years_in_every_universe_once(realm: Realm) -> None:
+    await settle(realm.session, BORN_CURRENT, {})
     for name, kind in (("Old Famine", EngineKind.FAMINE), ("Old Plague", EngineKind.PLAGUE)):
         await make(
             realm.session, name, EntityType.EVENT, EventStats(severity=70), world_id=realm.region.world_id, location_id=realm.region.id, engine_kind=kind
         )
     ctx = context(realm.session)
-    assert await backfill_notable_years(ctx) == 2
-    assert await backfill_notable_years(ctx) == 0
+    assert await keep_notable_years(ctx) == 2
+    assert await keep_notable_years(ctx) == 0
     kinds = {row.kind for row in await realm.session.scalars(select(NotableYearRow))}
     assert kinds == {NotableYearKind.HUNGER, NotableYearKind.PESTILENCE}
 

@@ -5,9 +5,7 @@ from sqlalchemy import func, select
 
 from aerona.catalog.life.demography import MINOR_BANDS
 from aerona.constants.units import PERCENT
-from aerona.db.fixups import fixup_due
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.disease import EndemicDiseaseRow, ImmunityRow, OutbreakRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
@@ -26,7 +24,6 @@ from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.stats import stat
 
-PLAGUE_FIXUP = "disease.plague_history"
 LIVES_LOST = re.compile(r"(\d+) lives lost")
 ENDEMIC_REPEATS = 2
 
@@ -96,9 +93,7 @@ async def remember_endemic(ctx: TickContext, book: DiseaseBook, region_id: int, 
     return True
 
 
-async def backfill_plagues(ctx: TickContext) -> dict[str, int]:
-    if not await fixup_due(ctx.session, PLAGUE_FIXUP):
-        return {}
+async def keep_plague_outbreaks(ctx: TickContext) -> dict[str, int]:
     book = await DiseaseBook.load(ctx.session, ctx.rules, ctx.epoch)
     table = ctx.rules.epidemiology
     covered = set(await ctx.session.scalars(select(OutbreakRow.event_entity_id).where(OutbreakRow.event_entity_id.is_not(None))))
@@ -162,7 +157,5 @@ async def backfill_plagues(ctx: TickContext) -> dict[str, int]:
     for (region_id, disease_id), count in sorted(seen.items()):
         if count >= ENDEMIC_REPEATS and await remember_endemic(ctx, book, region_id, disease_id, last[(region_id, disease_id)]):
             result["endemic"] += 1
-    found = dict(result)
-    ctx.session.add(AppliedFixupRow(key=PLAGUE_FIXUP, result=found))
     await ctx.session.flush()
-    return found
+    return dict(result)

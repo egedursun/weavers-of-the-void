@@ -233,6 +233,8 @@ async def tend_diasporas(ctx: TickContext, tally: DemographyTally) -> None:
         if held(town.id):
             continue
         for key, share in sorted(profile.foreigners.items()):
+            if not key.isdigit():
+                continue
             people_id = int(key)
             if held(people_id) or await ctx.session.get(EntityRow, people_id) is None:
                 continue

@@ -4,13 +4,16 @@ from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.db.write_guard import held
+from aerona.domain.enums.ecology import Diet, SpeciesClass
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.physics import LifeComplexity
 from aerona.domain.enums.world import Discovery
 from aerona.domain.models.entity_stats import PeopleStats, SpeciesStats
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.lifeforms import life_of, may_arise, raise_life, rank
+from aerona.engine.ecology.profiles import SpeciesSpec, profile_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.first_bonds import bind_language_and_faith
@@ -83,22 +86,22 @@ async def native_people(ctx: TickContext, world: WorldRow, region: EntityRow) ->
     return people
 
 
-async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow) -> EntityRow:
+async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow, *, plant: bool = False) -> EntityRow:
     life = ctx.rules.deep_life
-    rng = ctx.rng(f"native_species.{world.id}")
+    rng = ctx.rng(f"native_species.{world.id}.{region.id}")
     species = await open_record(
         ctx.session,
         ctx.epoch,
         RecordSpec(
             entity_type=EntityType.SPECIES,
-            name=f"Creatures of {region.name}",
-            body=f"The first species stirred on the lands of {region.name} in {world.name}.",
+            name=f"{'Plants' if plant else 'Creatures'} of {region.name}",
+            body=f"A native {'plant' if plant else 'species'} of the lands of {region.name} in {world.name}.",
             stats=SpeciesStats(
                 hp=life.native_species_hp + rng.die(life.native_species_hp_die),
                 strength=clamp_int(life.native_species_strength + rng.die(life.native_species_strength_die), 0, PERCENT),
                 agility=clamp_int(life.native_species_agility + rng.die(life.native_species_agility_die), 0, PERCENT),
                 intelligence=clamp_int(life.native_species_intelligence + rng.die(life.native_species_intelligence_die), 0, PERCENT),
-                danger=clamp_int(life.native_species_danger + rng.die(life.native_species_danger_die), 0, PERCENT),
+                danger=0 if plant else clamp_int(life.native_species_danger + rng.die(life.native_species_danger_die), 0, PERCENT),
             ),
             power=life.native_species_power,
             location_id=region.id,
@@ -107,6 +110,8 @@ async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow) -
             flags=(EntityFlag.NATIVE,),
         ),
     )
+    if plant:
+        await profile_of(ctx, species, SpeciesSpec(species_class=SpeciesClass.PLANT, diet=Diet.PHOTOSYNTHETIC))
     await record(
         ctx,
         "life.native_species",
@@ -121,15 +126,20 @@ async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow) -
 @reads(
     "region.fertility",
     "species.danger",
+    "species.intelligence",
+    "species.might",
+    "species.strength",
     "table.bonds",
     "table.deep_passages",
     "table.entities",
+    "table.entity_traits",
     "table.lexemes",
     "table.name_registry",
     "table.node_births",
     "table.nodes",
     "table.sons",
     "table.state_changes",
+    "table.world_biochemistries",
     "table.world_life",
     "table.worlds",
 )
@@ -147,6 +157,9 @@ async def native_species(ctx: TickContext, world: WorldRow, region: EntityRow) -
     "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.plant_profiles",
+    "table.species_products",
+    "table.species_profiles",
 )
 async def life_seed(ctx: TickContext) -> None:
     rules = ctx.rules
@@ -163,13 +176,23 @@ async def life_seed(ctx: TickContext) -> None:
         if not has_people and ((rng.chance(rules.deep_world.native_people_chance) and await may_arise(ctx.session, rules, world, people=True)) or promised):
             await native_people(ctx, world, rng.pick(top))
             await raise_life(ctx.session, ctx.rules, world, LifeComplexity.SAPIENT)
-        if (
-            not await canon(ctx.session, [EntityType.SPECIES], world.id)
-            and rng.chance(rules.deep_world.native_species_chance)
-            and await may_arise(ctx.session, rules, world, people=False)
-        ):
-            await native_species(ctx, world, rng.pick(top))
+        native = await native_counts(ctx, world)
+        for region in top:
+            if native.get(region.id, 0) >= rules.deep_world.native_species_per_region or held(region.id):
+                continue
+            if not rng.chance(rules.deep_world.native_species_chance) or not await may_arise(ctx.session, rules, world, people=False):
+                continue
+            await native_species(ctx, world, region, plant=rng.chance(rules.deep_world.native_plant_share_pct))
             await raise_life(ctx.session, ctx.rules, world, LifeComplexity.COMPLEX)
+
+
+async def native_counts(ctx: TickContext, world: WorldRow) -> dict[int, int]:
+    statement = (
+        select(EntityRow.location_id, func.count())
+        .where(EntityRow.entity_type == EntityType.SPECIES, EntityRow.status == EntityStatus.CANON, EntityRow.world_id == world.id)
+        .group_by(EntityRow.location_id)
+    )
+    return {int(place): int(count) for place, count in (await ctx.session.execute(statement)).all() if place is not None}
 
 
 async def seed_life(ctx: TickContext, world_id: int, people: bool) -> EntityRow:

@@ -441,7 +441,7 @@ async def roll_hazards(
     if hazard in ROLL_HAZARDS_HAZARD_KINDS:
         chance = round_half_up(chance * shaft_factor(ctx, book, resource, profile, community=community, hazard=hazard))
     for year in world_years(ctx.environment, resource.world_id or 0, "mining"):
-        if ctx.rng(f"hazard.{resource.id}.{community.id}.{year.year}").chance(chance):
+        if ctx.rng(f"hazard.{resource.id}.{community.id}.{year.year}").chance(min(PERCENT, chance * year.weight)):
             await strike_hazard(ctx, book, resource, profile, community, workers=workers, hazard=hazard)
             return hazard
     return None

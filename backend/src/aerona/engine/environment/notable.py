@@ -3,10 +3,8 @@ from sqlalchemy import select
 from aerona.catalog.life_traits import WAR_ENDING_TRAITS, having
 from aerona.catalog.named_years import year_name
 from aerona.constants.units import PERCENT
-from aerona.db.fixups import fixup_due
 from aerona.db.tables.ages import IrregularSeasonRow
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.discovery import EraDeedRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import NotableYearRow
@@ -25,7 +23,6 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.stats import stat, stat_or
 
-BACKFILL_FIXUP = "environment.notable_years_backfill"
 EVENT_YEARS: dict[EngineKind, NotableYearKind] = {
     EngineKind.FAMINE: NotableYearKind.HUNGER,
     EngineKind.PLAGUE: NotableYearKind.PESTILENCE,
@@ -158,9 +155,7 @@ async def founding_years(ctx: TickContext, atlas: RegionAtlas) -> int:
     return made
 
 
-async def backfill_notable_years(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, BACKFILL_FIXUP):
-        return 0
+async def keep_notable_years(ctx: TickContext) -> int:
     atlas = await RegionAtlas.load(ctx.session)
     known = {(row.world_id, row.region_entity_id, row.epoch, row.kind) for row in await ctx.session.scalars(select(NotableYearRow))}
     events = await ctx.session.scalars(
@@ -175,6 +170,5 @@ async def backfill_notable_years(ctx: TickContext) -> int:
             continue
         if await remember_event_year(ctx, event, atlas, epoch=event.birth_epoch) is not None:
             made += 1
-    ctx.session.add(AppliedFixupRow(key=BACKFILL_FIXUP, result={"years": made}))
     await ctx.session.flush()
     return made

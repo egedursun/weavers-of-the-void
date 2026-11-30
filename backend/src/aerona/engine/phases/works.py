@@ -89,14 +89,16 @@ async def plan_work(ctx: TickContext, site: EntityRow, knowledge: KnowledgeMap, 
     full = await free_slots(ctx, site) <= 0
     facts = await facts_for(ctx, site, knowledge, atlas)
     tier = facts.town.size_tier if facts.town is not None else None
-    for kind in sorted(wanted(ctx.rules, facts), key=lambda kind: kind not in GROWING):
-        if (full and kind not in GROWING) or (tier is not None and not tier_allows(tier, resolve(kind))):
-            continue
-        work, _ = await begin(ctx, Commission(site=site, kind=kind, level=commission_level(ctx.rules, facts, kind)))
-        if kind is StructureKind.TEMPLE:
-            await judged(ctx, site.id, site.id, ActKind.BUILDING_TEMPLES, note=work.name)
-        return work
-    return None
+    viable = [kind for kind in wanted(ctx.rules, facts) if not ((full and kind not in GROWING) or (tier is not None and not tier_allows(tier, resolve(kind))))]
+    growing = [kind for kind in viable if kind in GROWING]
+    if not viable:
+        return None
+    rng = ctx.rng(f"plan_work.{site.id}.{ctx.epoch}")
+    kind = growing[0] if growing else rng.weighted(viable, [len(viable) - index for index in range(len(viable))])
+    work, _ = await begin(ctx, Commission(site=site, kind=kind, level=commission_level(ctx.rules, facts, kind)))
+    if kind is StructureKind.TEMPLE:
+        await judged(ctx, site.id, site.id, ActKind.BUILDING_TEMPLES, note=work.name)
+    return work
 
 
 async def site_of(ctx: TickContext, builder: EntityRow) -> EntityRow | None:
@@ -337,7 +339,7 @@ async def engine_works(ctx: TickContext) -> None:
         if site is None or held(builder.id, site.id):
             continue
         for year in world_years(ctx.environment, site.world_id or 0, "works"):
-            if not ctx.rng(f"works.{builder.id}.{year.year}").chance(rules.deep_world.structure_chance):
+            if not ctx.rng(f"works.{builder.id}.{year.year}").chance(min(PERCENT, rules.deep_world.structure_chance * year.weight)):
                 continue
             if await plan_work(ctx, site, knowledge, atlas) is not None:
                 ctx.count("built")

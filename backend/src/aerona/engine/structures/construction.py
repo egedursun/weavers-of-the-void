@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from sqlalchemy import func, select
 
 from aerona.catalog.peoples import STYLE_AXES, Style
-from aerona.catalog.structures import STRUCTURE_ENGINE_KINDS
+from aerona.catalog.structures import STRUCTURE_ENGINE_KINDS, STRUCTURES, function_kind
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import an, spoken
@@ -12,7 +12,7 @@ from aerona.db.tables.demography import LabourRow
 from aerona.db.tables.economy import CommunityStockRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import SkillRow
-from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
+from aerona.db.tables.settlement import DistrictRow, SettlementProfileRow, SettlementTreasuryRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.structures import ConstructionRow, StructureDesignRow, StructureProfileRow
 from aerona.db.write_guard import held
@@ -26,7 +26,7 @@ from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
-from aerona.domain.enums.settlement import TreasuryEntry
+from aerona.domain.enums.settlement import BuildMaterial, DistrictKind, TreasuryEntry
 from aerona.domain.enums.society import Commodity, KnowledgeBranch, NaturalLaw
 from aerona.domain.enums.structure import AbandonCause, BuildScale, ConstructionState, ConstructionStatus, StructureKind
 from aerona.domain.enums.world import Gravity
@@ -379,6 +379,15 @@ def style_splendour(rules: Rules, work: Style | None, onlookers: Style | None) -
     return table.aesthetic_fit if gap <= table.style_match_gap else -table.aesthetic_clash
 
 
+async def open_district(ctx: TickContext, host_id: int, kind: DistrictKind) -> None:
+    host = await ctx.session.get(EntityRow, host_id)
+    if host is None or host.entity_type is not EntityType.SETTLEMENT or held(host_id):
+        return
+    found = await ctx.session.scalar(select(DistrictRow.id).where(DistrictRow.settlement_entity_id == host_id, DistrictRow.kind == kind).limit(1))
+    if found is None:
+        ctx.session.add(DistrictRow(settlement_entity_id=host_id, kind=kind, level=1, material=BuildMaterial.TIMBER, built_epoch=ctx.epoch, locked=[]))
+
+
 async def finish(ctx: TickContext, construction: ConstructionRow, *, by_hand: bool = False) -> EntityRow | None:
     work = await ctx.session.get(EntityRow, construction.structure_entity_id)
     profile = await ctx.session.get(StructureProfileRow, construction.structure_entity_id)
@@ -406,6 +415,9 @@ async def finish(ctx: TickContext, construction: ConstructionRow, *, by_hand: bo
     completion_gift(ctx.rules, construction.kind, site)
     if resolved.workshop is not None and profile.host_entity_id is not None:
         await link_workshop(ctx, profile.host_entity_id, resolved.workshop, work.id)
+    district = STRUCTURES[function_kind(resolved.kind)].district
+    if district is not None and profile.host_entity_id is not None:
+        await open_district(ctx, profile.host_entity_id, district)
     await record(
         ctx,
         "structures.finished_by_hand" if by_hand else "structures.finished",

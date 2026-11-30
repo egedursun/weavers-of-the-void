@@ -1,0 +1,219 @@
+import pytest
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from aerona.catalog.life_traits import CARRYING_ROUTES
+from aerona.db.tables.culture import HolderLevelRow
+from aerona.db.tables.cycles import IndentureRow
+from aerona.db.tables.ecology import SpeciesProfileRow
+from aerona.db.tables.economy import TradeRouteProfileRow
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.factions import FactionProfileRow
+from aerona.db.tables.orders import BillOfExchangeRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
+from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
+from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.ecology import SpeciesClass
+from aerona.domain.enums.economy import TradeMode
+from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.faction import FactionKind
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.enums.settlement import SizeTier
+from aerona.domain.enums.society import KnowledgeBranch
+from aerona.domain.models.entity_stats import FactionStats, KnowledgeStats, PeopleStats, PolityStats, SpeciesStats, TradeRouteStats
+from aerona.engine.context import TickContext
+from aerona.engine.cycles import bondage
+from aerona.engine.cycles.bondage import BondageTally, keep_bondage
+from aerona.engine.environment.years import SUB_STEPS_USED, world_years
+from aerona.engine.lore import ideology
+from aerona.engine.lore.rites import spellcraft
+from aerona.engine.mass_weapons.book import rivals_of
+from aerona.engine.orders import exchange
+from aerona.engine.phases import factions, knowledge_levels
+from aerona.engine.phases.life_seed import life_seed
+from aerona.engine.phases.magic import wizards
+from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.queries import canon
+from aerona.engine.settlement.book import Town
+from aerona.engine.settlement.life import foreigners
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
+from tests.engine.society.factories import link
+
+
+async def realm_over(session: AsyncSession, world: CoreWorld, name: str, town_id: int) -> int:
+    polity = await entity(session, name, EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(
+        PolityProfileRow(
+            polity_entity_id=polity.id, government=GovernmentKind.CHIEFDOM, decision_rule=DecisionRule.AUTOCRATIC, emblem={}, legitimacy_parts={}, locked=[]
+        )
+    )
+    session.add(PolityMemberRow(polity_entity_id=polity.id, member_entity_id=town_id))
+    await session.flush()
+    return polity.id
+
+
+async def test_a_realm_sees_as_rivals_the_realms_its_communities_are_enemies_with(session: AsyncSession, world: CoreWorld) -> None:
+    ours = await settlement(session, "Ourhold", world, world.regions[0])
+    theirs = await settlement(session, "Theirhold", world, world.regions[1])
+    mine = await realm_over(session, world, "Realm of Ourhold", ours.id)
+    other = await realm_over(session, world, "Realm of Theirhold", theirs.id)
+    await link(session, ours.id, theirs.id, BondKind.ENEMY)
+    assert await rivals_of(session, mine) == {other}
+    assert await rivals_of(session, other) == {mine}
+
+
+async def test_a_contract_bound_this_epoch_is_still_served_at_its_end(ctx: TickContext, world: CoreWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    town = await settlement(ctx.session, "Debtmark", world, world.regions[0])
+
+    async def bind(inner: TickContext, tally: BondageTally) -> None:
+        inner.session.add(IndentureRow(community_entity_id=town.id, count=10, term_epochs=1, debt=50, locked=[]))
+        await inner.session.flush()
+
+    async def idle(_inner: TickContext, _tally: BondageTally) -> None:
+        return None
+
+    for name in ("lay_corvees", "work_corvees", "bind_migrants", "keep_markets", "slave_risings", "raise_freed"):
+        monkeypatch.setattr(bondage, name, idle)
+    monkeypatch.setattr(bondage, "bind_debtors", bind)
+    await keep_bondage(ctx, BondageTally())
+    assert len(list(await ctx.session.scalars(select(IndentureRow).where(IndentureRow.community_entity_id == town.id)))) == 1
+
+
+async def test_a_foreign_share_lent_by_trade_fades_instead_of_vanishing(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Portmeet", world, world.regions[0], population=4000)
+    traders = await entity(ctx.session, "Sea Folk", EntityType.PEOPLE, PeopleStats(population=900), world_id=world.world.id)
+    profile = SettlementProfileRow(settlement_entity_id=town.id, size_tier=SizeTier.TOWN, locked=[], foreigners={str(traders.id): 40, "traders": 5})
+    ctx.session.add(profile)
+    await ctx.session.flush()
+    infrastructure = await ctx.session.get(SettlementInfrastructureRow, town.id) or SettlementInfrastructureRow(settlement_entity_id=town.id)
+    await foreigners(ctx, Town(entity=town, profile=profile, infrastructure=infrastructure, districts=[]))
+    kept = ctx.rules.urban.foreigner_fade_pct
+    assert profile.foreigners == {str(traders.id): 40 * (100 - kept) // 100}
+
+
+async def test_a_community_founds_a_kind_of_faction_it_lacks(ctx: TickContext, world: CoreWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    town = await settlement(ctx.session, "Guildmoot", world, world.regions[0], population=50000)
+    guild = await entity(ctx.session, "Old Guild", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    ctx.session.add(
+        FactionProfileRow(
+            faction_entity_id=guild.id, kind=FactionKind.MERCHANT_GUILD, home_entity_id=town.id, treasury=0, influence_over={}, cohort_share={}, locked=[]
+        )
+    )
+    await ctx.session.flush()
+
+    async def eligible(_ctx: TickContext, _community: object) -> list[FactionKind]:
+        return [FactionKind.MERCHANT_GUILD, FactionKind.SCHOLARS_ACADEMY]
+
+    founded: list[FactionKind] = []
+
+    async def found(_ctx: TickContext, _community: object, kind: FactionKind) -> None:
+        founded.append(kind)
+
+    async def certain(*_args: object, **_kwargs: object) -> float:
+        return 1.0
+
+    monkeypatch.setattr(factions, "eligible_kinds", eligible)
+    monkeypatch.setattr(factions, "found_faction", found)
+    monkeypatch.setattr(factions, "canon", lambda *_args, **_kwargs: _towns(town))
+    for name in ("faction_drive", "founding_factor", "stress_factor"):
+        monkeypatch.setattr(factions, name, certain)
+    sure = await manual_context(ctx.session, "found", tuned_rules(factions={"faction_chance": 100, "faction_min_population": 1}))
+    await factions.found_factions(sure)
+    assert founded == [FactionKind.SCHOLARS_ACADEMY]
+
+
+async def _towns(town: object) -> list[object]:
+    return [town]
+
+
+async def test_a_route_that_carried_goods_this_epoch_draws_a_bill(ctx: TickContext, world: CoreWorld, monkeypatch: pytest.MonkeyPatch) -> None:
+    first = await settlement(ctx.session, "Bankmouth", world, world.regions[0], population=6000)
+    second = await settlement(ctx.session, "Ledgerford", world, world.regions[1], population=5000)
+    road = await entity(ctx.session, "The Ledger Road", EntityType.TRADE_ROUTE, TradeRouteStats(), world_id=world.world.id)
+    ctx.session.add(
+        TradeRouteProfileRow(
+            route_entity_id=road.id,
+            first_market_id=first.id,
+            second_market_id=second.id,
+            mode=next(iter(TradeMode)),
+            status=next(iter(CARRYING_ROUTES)),
+            length=3,
+            founded_epoch=1,
+            last_traffic_epoch=ctx.epoch,
+        )
+    )
+    await ctx.session.flush()
+
+    async def banking(*_args: object) -> bool:
+        return True
+
+    monkeypatch.setattr(exchange, "banking_between", banking)
+    tally = exchange.ExchangeTally()
+    await exchange.draw_bills(ctx, tally)
+    assert tally.drawn == 1
+    assert await ctx.session.scalar(select(BillOfExchangeRow).where(BillOfExchangeRow.from_entity_id == first.id)) is not None
+
+
+async def test_a_community_that_holds_a_branch_level_but_no_knowledge_record_deepens_it(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Furrowby", world, world.regions[0], population=5000, prosperity=80)
+    lore = await entity(ctx.session, "Lore of Sowing", EntityType.KNOWLEDGE, KnowledgeStats(level=1, spread=20), world_id=world.world.id)
+    lore.knowledge_branch = KnowledgeBranch.AGRICULTURE
+    ctx.session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.AGRICULTURE, level=1, progress=0))
+    await ctx.session.flush()
+    sure = await manual_context(ctx.session, "deepen", tuned_rules(knowledge={"deepen_chance": 100}, research={"progress_pct": 500}))
+    assert await knowledge_levels.deepen_round(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 1
+    row = await ctx.session.get(HolderLevelRow, (town.id, KnowledgeBranch.AGRICULTURE))
+    assert row is not None and row.level == 2
+
+
+async def test_a_gifted_mortal_studies_the_magic_its_town_teaches(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Runeward", world, world.regions[0], population=4000)
+    ctx.session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.MAGIC, level=1, progress=0))
+    student = await mortal(ctx.session, "Ilse", world, town.id, intellect=90)
+    await ctx.session.flush()
+    await wizards(ctx)
+    assert await spellcraft(ctx.session, student.id) > 0
+
+
+async def test_a_world_that_already_has_a_species_still_grows_native_life_and_plants(world: CoreWorld, session: AsyncSession) -> None:
+    await entity(session, "Old Grazers", EntityType.SPECIES, SpeciesStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    rules = tuned_rules(
+        deep_world={"native_species_chance": 100, "native_plant_share_pct": 100, "native_people_chance": 0},
+        deep_life={"life_min_fertility": 0},
+        life_classes={"species_complexity": 0},
+    )
+    ctx = await manual_context(session, "life", rules)
+    before = len(await canon(session, [EntityType.SPECIES], world.world.id))
+    await life_seed(ctx)
+    grown = await canon(session, [EntityType.SPECIES], world.world.id)
+    assert len(grown) > before
+    fresh = [species for species in grown if species.name.startswith("Plants of ")]
+    profiles = [await session.get(SpeciesProfileRow, species.id) for species in fresh]
+    assert fresh and all(profile is not None and profile.species_class is SpeciesClass.PLANT for profile in profiles)
+
+
+async def test_a_system_cut_short_by_the_epoch_budget_weighs_each_year_for_the_years_it_lost(ctx: TickContext) -> None:
+    environment = ctx.environment
+    full = world_years(environment, 1, "first")
+    assert full and all(year.weight == 1.0 for year in full)
+    environment.stats.count(SUB_STEPS_USED, environment.rules.engine_budget.max_sub_steps_per_epoch)
+    starved = world_years(environment, 1, "late")
+    assert len(starved) == 1 and starved[0].weight == len(full)
+
+
+async def test_a_scholar_who_cannot_found_a_creed_leaves_the_chance_to_the_next(
+    world: CoreWorld, session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    town = await settlement(session, "Lyceum", world, world.regions[0])
+    first = await mortal(session, "Mira", world, town.id, intellect=95)
+    second = await mortal(session, "Noor", world, town.id, intellect=95)
+    tried: list[int] = []
+
+    async def found(_ctx: TickContext, founder: EntityRow) -> EntityRow | None:
+        tried.append(founder.id)
+        return founder if founder.id == second.id else None
+
+    monkeypatch.setattr(ideology, "found", found)
+    ctx = await manual_context(session, "creed", tuned_rules(ideologies={"emergence_chance": 100}))
+    assert await ideology.emerge(ctx) is second
+    assert tried == [first.id, second.id]

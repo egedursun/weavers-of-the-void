@@ -32,6 +32,17 @@ def creation():
 
 def other(row):
     return row.engine_kind is EngineKind.FLEET
+
+
+COMPANIES = frozenset({EngineKind.REBELS})
+
+
+def named_set():
+    return select(EntityRow).where(EntityRow.engine_kind.in_(COMPANIES))
+
+
+def unmapped():
+    return select(EntityRow).where(EntityRow.entity_type == EntityType.FACTION, EntityRow.engine_kind.in_(BANDS))
 """
 
 
@@ -48,7 +59,17 @@ def test_a_faction_kind_read_through_engine_kind_is_caught_and_creation_and_othe
     module = checker()
     kinds = module.faction_engine_kinds(MAPPING)
     assert kinds == frozenset({"MERCHANT_GUILD", "REBELS"})
-    assert module.reads_in(SOURCE, kinds) == [(3, "MERCHANT_GUILD"), (7, "MERCHANT_GUILD"), (11, "REBELS"), (15, "REBELS")]
+    assert module.reads_in(SOURCE, kinds) == [(3, "MERCHANT_GUILD"), (7, "MERCHANT_GUILD"), (11, "REBELS"), (15, "REBELS"), (30, "REBELS")]
+
+
+def test_an_unmapped_engine_kind_filtered_beside_the_faction_type_is_caught() -> None:
+    module = checker()
+    text = (
+        "BANDS = frozenset({EngineKind.WARRIOR_BAND})\n\n\n"
+        "def hire():\n"
+        "    return select(EntityRow).where(EntityRow.entity_type == EntityType.FACTION, EntityRow.engine_kind.in_(BANDS))\n"
+    )
+    assert module.reads_in(text, frozenset({"REBELS"})) == [(5, "WARRIOR_BAND")]
 
 
 def test_the_source_reads_every_faction_kind_from_the_profile() -> None:

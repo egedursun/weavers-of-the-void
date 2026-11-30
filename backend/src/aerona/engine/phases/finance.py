@@ -72,6 +72,7 @@ async def trade_policy(ctx: TickContext) -> None:
 
 @reads(
     "faction.wealth",
+    "settlement.population",
     "table.bonds",
     "table.community_societies",
     "table.community_stocks",
@@ -191,6 +192,7 @@ async def speculation(ctx: TickContext) -> None:
     "table.deep_passages",
     "table.economic_indicators",
     "table.entities",
+    "table.faction_profiles",
     "table.forced_weather",
     "table.herds",
     "table.holder_levels",

@@ -268,6 +268,8 @@ async def resource_market(ctx: TickContext) -> None:
 
 @reads(
     "cult.followers",
+    "faction.strength",
+    "faction.sway",
     "people.martiality",
     "people.population",
     "people.prosperity",
@@ -297,9 +299,13 @@ async def resource_market(ctx: TickContext) -> None:
     "table.held_identities",
     "table.holder_levels",
     "table.incident_participants",
+    "table.interpretations",
+    "table.language_grammar",
+    "table.language_intelligibility",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.minds",
+    "table.name_registry",
     "table.node_births",
     "table.nodes",
     "table.offices",
@@ -309,10 +315,13 @@ async def resource_market(ctx: TickContext) -> None:
     "table.relationships",
     "table.reputations",
     "table.settlement_profiles",
+    "table.skills",
     "table.speaker_cohorts",
     "table.stars",
     "table.tradition_profiles",
     "table.traits",
+    "table.treaty_profiles",
+    "table.tributes",
     "table.worlds",
 )
 @writes(
@@ -334,8 +343,13 @@ async def resource_market(ctx: TickContext) -> None:
     "table.incident_participants",
     "table.incidents",
     "table.memories",
+    "table.name_registry",
     "table.reputations",
     "table.settlement_profiles",
+    "table.treaty_clauses",
+    "table.treaty_parties",
+    "table.treaty_profiles",
+    "table.tributes",
 )
 async def market(ctx: TickContext) -> None:
     tally = MarketTally()

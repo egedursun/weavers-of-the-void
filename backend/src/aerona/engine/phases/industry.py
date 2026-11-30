@@ -306,6 +306,7 @@ async def industry_aftermath(ctx: TickContext) -> None:
     "table.holder_levels",
     "table.holder_techniques",
     "table.house_profiles",
+    "table.incidents",
     "table.irregular_seasons",
     "table.kin_disownings",
     "table.kin_group_members",

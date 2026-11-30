@@ -403,6 +403,7 @@ async def trade_flow(ctx: TickContext) -> None:
     "table.faction_profiles",
     "table.forced_weather",
     "table.geasa",
+    "table.held_identities",
     "table.herds",
     "table.holder_levels",
     "table.holder_techniques",

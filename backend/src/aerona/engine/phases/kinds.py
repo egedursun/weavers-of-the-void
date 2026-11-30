@@ -2,9 +2,9 @@ from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.kinds.crafts_life import keep_crafts_of_life
 from aerona.engine.kinds.derive import derive_kinds
-from aerona.engine.kinds.legacy import legacy_holdings
+from aerona.engine.kinds.legacy import keep_holdings
 from aerona.engine.kinds.life import keep_kinds
-from aerona.engine.kinds.nature import ensure_built_ins, keep_traits, legacy_traits
+from aerona.engine.kinds.nature import ensure_built_ins, keep_traits, trait_holdings
 from aerona.engine.phase import Phase
 
 
@@ -14,6 +14,7 @@ from aerona.engine.phase import Phase
     "table.bonds",
     "table.colour_terms",
     "table.community_dishes",
+    "table.community_stocks",
     "table.creator",
     "table.cuisines",
     "table.dimensions",
@@ -81,8 +82,8 @@ from aerona.engine.phase import Phase
     "table.organisation_kinds",
 )
 async def ways_of_life(ctx: TickContext) -> None:
-    for name, count in (await legacy_holdings(ctx)).items():
-        ctx.count(f"kinds_legacy_{name}", count)
+    for name, count in (await keep_holdings(ctx)).items():
+        ctx.count(f"kinds_held_{name}", count)
     tally = await keep_kinds(ctx)
     ctx.count("kinds_spread", tally.spread)
     ctx.count("kinds_faded", tally.faded)
@@ -141,6 +142,11 @@ async def crafts_of_life(ctx: TickContext) -> None:
 
 
 @reads(
+    "house.prestige",
+    "house.wealth",
+    "species.abundance",
+    "species.danger",
+    "species.might",
     "table.applied_fixups",
     "table.divine_office_kinds",
     "table.entity_traits",
@@ -152,9 +158,14 @@ async def crafts_of_life(ctx: TickContext) -> None:
     "table.trait_kinds",
 )
 @writes(
+    "house.prestige",
+    "house.wealth",
+    "species.abundance",
+    "species.danger",
     "species.strength",
     "table.applied_fixups",
     "table.divine_office_kinds",
+    "table.entities",
     "table.kind_holdings",
     "table.production_method_kinds",
     "table.realm_kinds",
@@ -162,7 +173,7 @@ async def crafts_of_life(ctx: TickContext) -> None:
 )
 async def traits_and_works(ctx: TickContext) -> None:
     ctx.count("nature_built_ins", await ensure_built_ins(ctx.session))
-    ctx.count("traits_legacy", await legacy_traits(ctx))
+    ctx.count("traits_held", await trait_holdings(ctx))
     ctx.count("traits_shifted", (await keep_traits(ctx)).shifted)
 
 

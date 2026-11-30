@@ -61,6 +61,7 @@ from aerona.engine.phase import Phase
     "table.sons",
     "table.spirit_profiles",
     "table.stars",
+    "table.state_changes",
     "table.structure_profiles",
     "table.thoughts",
     "table.tradition_profiles",

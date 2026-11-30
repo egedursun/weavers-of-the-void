@@ -883,7 +883,7 @@ async def creature_migration_phase(ctx: TickContext) -> None:
     await creature_migration(ctx)
 
 
-@reads("species.danger", "species.intelligence")
+@reads("species.danger", "species.intelligence", "table.entities", "table.nodes")
 @writes(
     "cult.followers",
     "people.population",

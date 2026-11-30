@@ -80,6 +80,7 @@ async def curser_of(ctx: TickContext, entity: EntityRow) -> int | None:
     "table.nutrition_scores",
     "table.prostheses",
     "table.sense_profiles",
+    "table.state_changes",
     "table.traits",
 )
 @writes(

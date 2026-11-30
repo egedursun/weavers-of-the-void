@@ -169,7 +169,7 @@ async def banking_between(ctx: TickContext, first_id: int, second_id: int) -> bo
 async def draw_bills(ctx: TickContext, tally: ExchangeTally) -> None:
     table = ctx.rules.exchange_rates
     routes = await ctx.session.scalars(
-        select(TradeRouteProfileRow).where(TradeRouteProfileRow.status.in_(CARRYING_ROUTES), TradeRouteProfileRow.last_traffic_epoch == ctx.epoch - 1)
+        select(TradeRouteProfileRow).where(TradeRouteProfileRow.status.in_(CARRYING_ROUTES), TradeRouteProfileRow.last_traffic_epoch >= ctx.epoch - 1)
     )
     for route in list(routes):
         first, second = route.first_market_id, route.second_market_id

@@ -1,0 +1,90 @@
+from sqlalchemy import select
+
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow
+from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.polity import OfficeKind
+from aerona.domain.models.entity_stats import HouseStats
+from aerona.engine.polity.houses import head_ended_houses
+from aerona.engine.polity.offices import fill_ended_seats
+from tests.engine.estates.test_estates import realm_with
+from tests.engine.society.factories import Realm, context, link, make, mortal, settlement
+
+
+async def seat_of(realm: Realm, polity_id: int, kind: OfficeKind) -> OfficeRow | None:
+    return await realm.session.scalar(select(OfficeRow).where(OfficeRow.polity_entity_id == polity_id, OfficeRow.kind == kind))
+
+
+async def die(realm: Realm, someone: EntityRow) -> None:
+    someone.status = EntityStatus.DEAD
+    someone.end_epoch = 3
+    await realm.session.flush()
+
+
+async def test_the_named_heir_takes_the_throne_the_moment_the_ruler_dies(realm: Realm) -> None:
+    town = await settlement(realm, "Crownmere")
+    ruler = await mortal(realm, "Aldis", location_id=town.id, age=70)
+    heir = await mortal(realm, "Bren", location_id=town.id, age=30)
+    polity = await realm_with(realm, town, ruler)
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.HEIR_DESIGNATE, holder_entity_id=heir.id, powers=[], locked=[]))
+    await realm.session.flush()
+    await die(realm, ruler)
+    succeeded, _ = await fill_ended_seats(context(realm.session))
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    designate = await seat_of(realm, polity.id, OfficeKind.HEIR_DESIGNATE)
+    assert succeeded == 1 and throne is not None and throne.holder_entity_id == heir.id
+    assert designate is not None and designate.holder_entity_id is None
+    told = await realm.session.scalar(select(IncidentRow).where(IncidentRow.kind == "polity.ruler_succeeded"))
+    assert told is not None
+
+
+async def test_without_a_named_heir_the_child_of_the_dead_ruler_succeeds(realm: Realm) -> None:
+    town = await settlement(realm, "Kinhold")
+    ruler = await mortal(realm, "Cael", location_id=town.id, age=70)
+    child = await mortal(realm, "Dena", location_id=town.id, age=35)
+    await link(realm.session, ruler.id, child.id, BondKind.PARENT_OF)
+    polity = await realm_with(realm, town, ruler)
+    await die(realm, ruler)
+    await fill_ended_seats(context(realm.session))
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None and throne.holder_entity_id == child.id
+
+
+async def test_a_realm_with_no_heir_still_seats_a_living_subject_before_the_epoch_ends(realm: Realm) -> None:
+    town = await settlement(realm, "Lonemark")
+    ruler = await mortal(realm, "Edda", location_id=town.id, age=70)
+    subject = await mortal(realm, "Fenn", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, ruler)
+    await die(realm, ruler)
+    succeeded, _ = await fill_ended_seats(context(realm.session))
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert succeeded == 1 and throne is not None and throne.holder_entity_id == subject.id
+
+
+async def test_a_throne_left_empty_is_filled_by_the_court(realm: Realm) -> None:
+    town = await settlement(realm, "Emptyseat")
+    ruler = await mortal(realm, "Gale", location_id=town.id, age=50)
+    polity = await realm_with(realm, town, ruler)
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None
+    throne.holder_entity_id = None
+    await realm.session.flush()
+    succeeded, _ = await fill_ended_seats(context(realm.session))
+    assert succeeded == 1 and throne.holder_entity_id == ruler.id
+
+
+async def test_a_house_whose_head_died_is_headed_by_its_eldest_living_member(realm: Realm) -> None:
+    town = await settlement(realm, "Hallowmere")
+    elder = await mortal(realm, "Ivo", location_id=town.id, age=80)
+    young = await mortal(realm, "Juna", location_id=town.id, age=20)
+    old = await mortal(realm, "Kel", location_id=town.id, age=50)
+    house = await make(realm.session, "House of Ivo", EntityType.HOUSE, HouseStats(), world_id=realm.world.id)
+    realm.session.add(HouseProfileRow(house_entity_id=house.id, head_entity_id=elder.id, locked=[]))
+    realm.session.add_all(HouseMemberRow(house_entity_id=house.id, mortal_entity_id=member.id) for member in (elder, young, old))
+    await realm.session.flush()
+    await die(realm, elder)
+    assert await head_ended_houses(context(realm.session)) == 1
+    profile = await realm.session.get(HouseProfileRow, house.id)
+    assert profile is not None and profile.head_entity_id == old.id

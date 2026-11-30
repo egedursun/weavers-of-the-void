@@ -1951,6 +1951,7 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.disease_profiles",
     "table.dishes",
     "table.districts",
+    "table.divinations",
     "table.divine_standing",
     "table.divine_wounds",
     "table.drink_kinds",

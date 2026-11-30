@@ -7,7 +7,7 @@ from aerona.db.tables.culture import TraditionProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import AfterlifeStratumRow, CultDoctrineRow, CultHoldingRow, RelicRow, SpiritProfileRow
 from aerona.db.tables.society import SoulRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import RiteStage, TraditionFunction
 from aerona.domain.enums.demography import FuneralCustom
@@ -23,7 +23,6 @@ from aerona.engine.mind.book import values_for
 from aerona.engine.primitives.stats import stat
 from aerona.engine.primitives.words import names_word
 
-PROFILES_FIXUP = "faith.spirit_profiles"
 CRITERIA_FIXUP = "faith.strata_criteria"
 POPULATION_FIXUP = "faith.strata_population"
 SAINTS_FIXUP = "faith.dead_saints"
@@ -73,7 +72,7 @@ async def spirit_profiles(ctx: TickContext) -> int:
             .order_by(EntityRow.id)
         )
     )
-    for spirit in spirits:
+    for spirit in unheld(spirits):
         mortal, realm = await origin_of(ctx, spirit)
         if mortal is None:
             ctx.session.add(
@@ -196,8 +195,7 @@ async def backfill_faith(ctx: TickContext, book: FaithBook) -> int:
         done += await mark(ctx, FUNERAL_FIXUP, await funeral_rites(ctx))
     if not await applied(ctx, DOCTRINE_FIXUP):
         done += await mark(ctx, DOCTRINE_FIXUP, await doctrine_fields(ctx, book))
-    if not await applied(ctx, PROFILES_FIXUP):
-        done += await mark(ctx, PROFILES_FIXUP, await spirit_profiles(ctx))
+    done += await spirit_profiles(ctx)
     if not await applied(ctx, BONES_FIXUP):
         done += await mark(ctx, BONES_FIXUP, await relic_bones(ctx, book))
     if not await applied(ctx, SAINTS_FIXUP):

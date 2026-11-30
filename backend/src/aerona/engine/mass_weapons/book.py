@@ -13,6 +13,7 @@ from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.leagues import LeagueStanding
 from aerona.domain.enums.mass_weapons import MassHarm, MassReach, RemnantKind
 from aerona.engine.lore.research import lacks, techniques_of
+from aerona.engine.polity.signatories import realm_of_party, signatories_of
 from aerona.engine.primitives.queries import active_bonds
 
 H = MassHarm
@@ -120,11 +121,20 @@ async def league_partners(session: AsyncSession, polity_id: int) -> set[int]:
     return {partner for partner in await session.scalars(query) if partner != polity_id}
 
 
+async def sides_of(session: AsyncSession, holder_id: int) -> list[int]:
+    members = await session.scalars(select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == holder_id))
+    return sorted({*await signatories_of(session, holder_id), *members})
+
+
 async def rivals_of(session: AsyncSession, holder_id: int) -> set[int]:
+    sides = await sides_of(session, holder_id)
     found: set[int] = set()
-    for bond in await active_bonds(session, [BondKind.ENEMY], sources=[holder_id]):
+    for bond in await active_bonds(session, [BondKind.ENEMY], sources=sides):
         found.add(bond.target_node_id)
-    for bond in await active_bonds(session, [BondKind.ENEMY], targets=[holder_id]):
+    for bond in await active_bonds(session, [BondKind.ENEMY], targets=sides):
         found.add(bond.source_node_id)
-    found.discard(holder_id)
-    return found
+    rivals: set[int] = set()
+    for node in sorted(found):
+        realm = await realm_of_party(session, node)
+        rivals.add(realm if realm is not None else node)
+    return rivals - {holder_id, *sides}

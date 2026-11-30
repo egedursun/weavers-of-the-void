@@ -6,7 +6,7 @@ from aerona.catalog.production import OPEN_GROUND_WORKSHOPS
 from aerona.core.total import partial, total
 from aerona.domain.enums.economy import CommodityKind, WorkshopKind
 from aerona.domain.enums.entity import EngineKind
-from aerona.domain.enums.settlement import SizeTier
+from aerona.domain.enums.settlement import DistrictKind, SizeTier
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.structure import BuildScale, CapacityUnit, StaffScale, StructureGroup, StructureKind
 
@@ -34,6 +34,7 @@ class StructureSpec:
     ley: bool = False
     workshop: WorkshopKind | None = None
     branch: KnowledgeBranch | None = None
+    district: DistrictKind | None = None
 
 
 def spec(
@@ -45,10 +46,11 @@ def spec(
     ley: bool = False,
     workshop: WorkshopKind | None = None,
     branch: KnowledgeBranch | None = None,
+    district: DistrictKind | None = None,
 ) -> StructureSpec:
     kind, group, label = head
     scale, upkeep, tier = build
-    return StructureSpec(kind, group, label, staff[0], staff[1], capacity, scale, upkeep, tier, ley, workshop, branch)
+    return StructureSpec(kind, group, label, staff[0], staff[1], capacity, scale, upkeep, tier, ley, workshop, branch, district)
 
 
 STRUCTURES: MappingProxyType[StructureKind, StructureSpec] = total(
@@ -84,7 +86,7 @@ STRUCTURES: MappingProxyType[StructureKind, StructureSpec] = total(
             spec((K.COURT, G.CIVIC, "Court"), (S.SCRIBE, W.FEW), U.SEATS, (B.MAJOR, C.CLOTH, T.VILLAGE)),
             spec((K.PRISON, G.CIVIC, "Prison"), (S.WARRIOR, W.FEW), U.CELLS, (B.MINOR, C.TOOLS, T.VILLAGE)),
             spec((K.MARKET, G.COMMERCE, "Market"), (S.MERCHANT, W.SOME), U.STALLS, (B.MINOR, C.TIMBER, T.HAMLET), workshop=WorkshopKind.MARKET),
-            spec((K.HARBOUR, G.COMMERCE, "Harbour"), (S.MERCHANT, W.SOME), U.BERTHS, (B.MAJOR, C.TIMBER, T.VILLAGE)),
+            spec((K.HARBOUR, G.COMMERCE, "Harbour"), (S.MERCHANT, W.SOME), U.BERTHS, (B.MAJOR, C.TIMBER, T.VILLAGE), district=DistrictKind.HARBOUR),
             spec((K.WAREHOUSE, G.COMMERCE, "Warehouse"), (S.MERCHANT, W.FEW), U.LOADS, (B.MINOR, C.TIMBER, T.VILLAGE), workshop=WorkshopKind.WAREHOUSE),
             spec((K.GRANARY, G.COMMERCE, "Granary"), (S.FARMER, W.FEW), U.TONS, (B.MINOR, C.TIMBER, T.HAMLET), workshop=WorkshopKind.GRANARY),
             spec((K.CARAVANSERAI, G.COMMERCE, "Caravanserai"), (S.MERCHANT, W.FEW), U.TRAVELLERS, (B.MAJOR, C.FODDER, T.HAMLET)),

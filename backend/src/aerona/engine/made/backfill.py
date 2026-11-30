@@ -32,7 +32,6 @@ from aerona.domain.enums.structure import StructureKind
 from aerona.engine.context import TickContext
 from aerona.engine.mind.book import values_for
 from aerona.engine.minds.profiles import profile_of
-from aerona.engine.primitives.once import once
 
 LEGACY_FIXUP = "made.legacy_backfill"
 FULL = 100
@@ -204,7 +203,6 @@ async def doctrines(ctx: TickContext) -> int:
     return set_from
 
 
-@once
 async def substrates(ctx: TickContext) -> int:
     made = 0
     peoples = select(EntityRow.id).where(EntityRow.entity_type == EntityType.PEOPLE, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
@@ -218,7 +216,8 @@ async def substrates(ctx: TickContext) -> int:
 
 
 async def keep_made_kinds(ctx: TickContext) -> int:
-    return await prostheses(ctx) + await terraformers(ctx) + await farms(ctx) + await ruins(ctx) + await cores(ctx) + await doctrines(ctx)
+    keepers = (prostheses, terraformers, farms, ruins, cores, doctrines, substrates)
+    return sum([await keeper(ctx) for keeper in keepers])
 
 
 async def legacy_backfill(ctx: TickContext) -> int:
@@ -231,7 +230,6 @@ async def legacy_backfill(ctx: TickContext) -> int:
         "ruins": await ruins(ctx),
         "cores": await cores(ctx),
         "doctrines": await doctrines(ctx),
-        "substrates": await substrates(ctx),
     }
     ctx.session.add(AppliedFixupRow(key=LEGACY_FIXUP, result=result))
     await ctx.session.flush()

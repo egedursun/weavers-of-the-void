@@ -21,7 +21,7 @@ from aerona.db.tables.warfare import WarRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.collective import Tincture
-from aerona.domain.enums.entity import HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.entity import ENDED_STATUSES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.intrigue import HookDemand
 from aerona.domain.enums.mind import ActKind, MemoryKind, TraitKind, ValueAxis
@@ -200,7 +200,7 @@ async def seed_houses(ctx: TickContext, book: HouseBook, realms: RealmBook) -> i
     founded = 0
     for realm in realms.realms.values():
         ruler = await living_entity(ctx.session, realm.ruler_id) if realm.ruler_id is not None else None
-        if ruler is None or ruler.id in book.house_of:
+        if ruler is None or ruler.id in book.house_of or held(ruler.id, realm.entity.id):
             continue
         if await join_parent_house(ctx, book, ruler):
             continue
@@ -1035,3 +1035,32 @@ async def close_emptied_houses(ctx: TickContext) -> int:
             await extinguish(ctx, book, house_id, HouseEnd.LAST_MEMBER_DIED)
             closed += 1
     return closed
+
+
+async def head_ended_houses(ctx: TickContext) -> int:
+    ended = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+    headed = 0
+    for profile in list(
+        await ctx.session.scalars(select(HouseProfileRow).where(HouseProfileRow.head_entity_id.in_(ended)).order_by(HouseProfileRow.house_entity_id))
+    ):
+        if held(profile.house_entity_id) or "head" in profile.locked:
+            continue
+        members = select(HouseMemberRow.mortal_entity_id).where(HouseMemberRow.house_entity_id == profile.house_entity_id)
+        alive = list(
+            await ctx.session.scalars(
+                select(EntityRow)
+                .where(EntityRow.id.in_(members), EntityRow.status == EntityStatus.CANON, EntityRow.entity_type == EntityType.MORTAL)
+                .order_by(EntityRow.id)
+            )
+        )
+        if not alive:
+            continue
+        rulers = set(
+            await ctx.session.scalars(
+                select(OfficeRow.holder_entity_id).where(OfficeRow.kind == OfficeKind.RULER, OfficeRow.holder_entity_id.in_([mortal.id for mortal in alive]))
+            )
+        )
+        head = next((mortal for mortal in alive if mortal.id in rulers), None) or max(alive, key=lambda mortal: (stat(mortal, "age") or 0, -mortal.id))
+        profile.head_entity_id = head.id
+        headed += 1
+    return headed

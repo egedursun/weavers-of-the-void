@@ -5,9 +5,9 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.session import Database
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.cuisine import CommunityDishRow, DishIngredientRow, DishRow
 from aerona.db.tables.economy import MarketPriceRow
 from aerona.db.tables.entities import EntityRow
@@ -21,7 +21,7 @@ from aerona.domain.models.entity_stats import LanguageStats, PeopleStats, Settle
 from aerona.engine.kinds.acts import make_kind
 from aerona.engine.kinds.derive import DeriveTally, derive_kinds, tend_prestige
 from aerona.engine.kinds.genesis import KindSeed, found_kinds
-from aerona.engine.kinds.legacy import LEGACY_FIXUP, legacy_holdings
+from aerona.engine.kinds.legacy import keep_holdings
 from aerona.rules.registry import Rules
 from tests.conftest import OpenDatabase
 from tests.engine.cosmos.factories import EPOCH, Cosmos, make_entity, seed_cosmos, tick, tuned
@@ -88,7 +88,8 @@ async def test_every_registered_concept_can_be_founded_from_a_seed(session: Asyn
     assert len(made) == len(CONCEPTS)
 
 
-async def test_old_worlds_give_their_towns_the_dishes_they_cook_once(session: AsyncSession, cosmos: Cosmos) -> None:
+async def test_towns_hold_the_dishes_they_cook_in_every_universe_without_doubling(session: AsyncSession, cosmos: Cosmos) -> None:
+    await settle(session, BORN_CURRENT, {})
     home = await town(session, cosmos)
     dish = DishRow(name="Ash Bread", method=CookingMethod.BAKED, world_id=cosmos.home.id, created_epoch=0, locked=[])
     session.add(dish)
@@ -96,12 +97,12 @@ async def test_old_worlds_give_their_towns_the_dishes_they_cook_once(session: As
     session.add(CommunityDishRow(community_entity_id=home.id, dish_id=dish.id, popularity=70, since_epoch=0, locked=[]))
     await session.flush()
     ctx = tick(session, Rules())
-    result = await legacy_holdings(ctx)
+    result = await keep_holdings(ctx)
     held = await holdings_of(session, home)
     assert result["dishes"] == 1
     assert [(row.concept, row.kind_id, row.strength) for row in held] == [(KindConcept.DISH, dish.id, 70)]
-    assert await session.get(AppliedFixupRow, LEGACY_FIXUP) is not None
-    assert await legacy_holdings(ctx) == {}
+    assert (await keep_holdings(ctx))["dishes"] == 0
+    assert len(await holdings_of(session, home)) == 1
 
 
 async def held_good(session: AsyncSession, cosmos: Cosmos, holder: EntityRow, commodity: CommodityKind, **values: int) -> GoodKindRow:

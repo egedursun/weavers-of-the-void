@@ -146,6 +146,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.chronicle_entities",
     "table.collection_members",
     "table.collection_places",
+    "table.commemorations",
     "table.community_stocks",
     "table.crowd_feelings",
     "table.entities",
@@ -274,6 +275,7 @@ async def recover(ctx: TickContext, world_id: int, boost: int, atlas: RegionAtla
     "table.replicator_lines",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.storytellers",
     "table.subsystem_tensions",
     "table.wars",
@@ -286,6 +288,7 @@ async def recover(ctx: TickContext, world_id: int, boost: int, atlas: RegionAtla
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.node_births",
     "table.region_environment",
     "table.regional_tensions",
     "table.storytellers",
@@ -348,6 +351,7 @@ async def site_rooms(ctx: TickContext) -> None:
     "table.skills",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.worlds",
 )
 @writes(

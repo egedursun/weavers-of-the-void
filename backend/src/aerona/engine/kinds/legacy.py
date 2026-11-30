@@ -4,10 +4,8 @@ from enum import StrEnum
 
 from sqlalchemy import select
 
-from aerona.db.fixups import fixup_due
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.cuisine import CommunityDishRow, DishRow
 from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.entities import EntityRow
@@ -25,8 +23,6 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.stocks import holdings
 from aerona.engine.kinds.acts import holding_index, make_kind
 from aerona.engine.primitives.folk import present_among
-
-LEGACY_FIXUP = "kinds.legacy_holdings"
 
 
 async def give(ctx: TickContext, concept: KindConcept, kind_id: int, holder_id: int, strength: int) -> bool:
@@ -154,9 +150,14 @@ async def items_held(ctx: TickContext) -> int:
             continue
         key = (people.id, kind.concept, kind.category)
         if key not in made:
-            values = {"name": item.name, "description": item.description, "category": kind.category}
-            row = await make_kind(ctx, spec, {**values, "world_id": people.world_id, "origin_node_id": people.id})
-            made[key] = row.id
+            columns = spec.table.__table__.c
+            known: int | None = await ctx.session.scalar(
+                select(columns.id).where(columns.origin_node_id == people.id, columns.category == kind.category).order_by(columns.id).limit(1)
+            )
+            if known is None:
+                values = {"name": item.name, "description": item.description, "category": kind.category}
+                known = (await make_kind(ctx, spec, {**values, "world_id": people.world_id, "origin_node_id": people.id})).id
+            made[key] = known
         if await give(ctx, kind.concept, made[key], people.id, ctx.rules.kinds.adoption_strength):
             given += 1
     return given
@@ -171,10 +172,7 @@ GIVERS: tuple[tuple[str, Callable[[TickContext], Awaitable[int]]], ...] = (
 )
 
 
-async def legacy_holdings(ctx: TickContext) -> dict[str, int]:
-    if not await fixup_due(ctx.session, LEGACY_FIXUP):
-        return {}
+async def keep_holdings(ctx: TickContext) -> dict[str, int]:
     result = {name: await giver(ctx) for name, giver in GIVERS}
-    ctx.session.add(AppliedFixupRow(key=LEGACY_FIXUP, result=result))
     await ctx.session.flush()
     return result
