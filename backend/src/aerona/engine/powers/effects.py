@@ -46,6 +46,7 @@ from aerona.engine.mind.memories import remember
 from aerona.engine.minds.crimes import mind_crime
 from aerona.engine.minds.profiles import is_made, profile_of
 from aerona.engine.minds.sentences import forced_edit
+from aerona.engine.mortal.life import age_to
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent, round_half_up
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -396,7 +397,7 @@ async def years(ctx: TickContext, act: Act, sign: int) -> str | None:
     if target.entity_type is not EntityType.MORTAL:
         return None
     age = stat_or(target, "age", 0)
-    set_stats(target, age=max(0, age + sign * round_half_up(act.magnitude * ctx.rules.powers.years_per_strength / PERCENT)))
+    await age_to(ctx.session, ctx.rules, target, max(0, age + sign * round_half_up(act.magnitude * ctx.rules.powers.years_per_strength / PERCENT)))
     return f"{'aged' if sign > 0 else 'renewed'} {target.name}"
 
 

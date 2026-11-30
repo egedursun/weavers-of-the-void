@@ -13,6 +13,7 @@ from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
 from aerona.domain.models.entity_stats import ItemStats, PolityStats, RegionStats
@@ -24,6 +25,7 @@ from aerona.engine.lifecycle.mortal_death import die, force_death
 from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, heir_age
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
 from aerona.engine.mortal.life import sex_of_stats, window_end_pct
+from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.mortals import mortal_aging, mortal_wounds
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
@@ -39,7 +41,6 @@ ANCIENT_RULER_AGE = 140
 YOUNG_RULER_AGE = 45
 HEIR_WANTED = 20
 RULER_LIFESPAN = 80
-
 
 
 async def test_single_death_path_records_fate_killer_and_heir(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
@@ -282,3 +283,13 @@ async def test_the_heir_of_a_ruler_far_past_their_years_is_of_their_line_and_you
     early = heir_age(ctx.rules, young, HEIR_WANTED, RULER_LIFESPAN)
     assert early.child and early.age < room
 
+
+async def test_one_who_dies_of_age_is_recorded_at_the_stage_of_their_death(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    ctx = await manual_context(session, "aging")
+    young = await mortal(session, "Durr", world, world.regions[0].id, age=13, lifespan=40)
+    profile, _ = await ensure_profile(session, young.id, ctx.epoch)
+    profile.life_stage = LifeStage.YOUTH
+    await mortal_aging(ctx)
+    assert young.status is EntityStatus.DEAD and (stat(young, "age") or 0) > 30
+    assert profile.life_stage is not LifeStage.YOUTH

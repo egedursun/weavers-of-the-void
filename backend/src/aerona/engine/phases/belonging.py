@@ -156,6 +156,7 @@ async def sanctuary(ctx: TickContext) -> None:
 
 @reads(
     "table.artwork_profiles",
+    "table.bias_weights",
     "table.entities",
     "table.media_outlets",
     "table.node_births",

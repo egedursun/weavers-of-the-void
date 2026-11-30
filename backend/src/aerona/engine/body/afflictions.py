@@ -66,6 +66,7 @@ from aerona.engine.mind.book import clamp_value, needs_of, stored_values, write_
 from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import remember
 from aerona.engine.mind.thoughts import think
+from aerona.engine.mortal.life import age_to
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.folk import folk_of, present_among
 from aerona.engine.primitives.knowledge import known_levels
@@ -170,7 +171,7 @@ async def bend_life(ctx: TickContext, bearer: EntityRow, row: AfflictionRow, sta
     if stage.hastens and stat(bearer, "age") is not None:
         rate = row.ageing_rate_pct if row.ageing_rate_pct is not None else table.ageing_rate_pct
         years = round_half_up(table.epochs_years * (rate - PERCENT) / PERCENT)
-        set_stats(bearer, age=max(0, (stat(bearer, "age") or 0) + years))
+        await age_to(ctx.session, ctx.rules, bearer, max(0, (stat(bearer, "age") or 0) + years))
         await record(ctx, "affliction.aged", roles={IncidentRole.PATIENT: bearer.id}, facts={"years": years})
     if stage.forgets:
         lost = await forget(ctx, bearer, row.forget_scope or ForgetScope.ALL)

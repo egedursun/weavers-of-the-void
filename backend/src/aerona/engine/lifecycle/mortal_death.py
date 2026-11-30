@@ -59,6 +59,7 @@ from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import inherit_memories, mourn
 from aerona.engine.mortal.death import record_end
 from aerona.engine.mortal.kin import children_of
+from aerona.engine.mortal.life import age_to
 from aerona.engine.mortal.readings import reading_for
 from aerona.engine.polity.law_effects import bequest_order
 from aerona.engine.primitives.naming import seed_of
@@ -167,7 +168,7 @@ async def dated_death(ctx: TickContext, mortal: EntityRow, death_year: int, trac
     age = track.at(death_year) if track is not None else await age_at_death(ctx, mortal, death_year)
     set_stats(mortal, death_year=death_year)
     if age is not None and age != stat(mortal, "age"):
-        set_stats(mortal, age=age)
+        await age_to(ctx.session, ctx.rules, mortal, age)
     return age
 
 

@@ -22,7 +22,7 @@ from aerona.domain.models.entity_stats import MortalStats, revised
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickEnvironment
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.stats import stat, stat_or
+from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.births import birth_year
 from aerona.engine.recording.scope import phase_moment
 from aerona.rules.registry import Rules
@@ -165,6 +165,15 @@ async def refresh_life(session: AsyncSession, rules: Rules, mortal: EntityRow, p
         body = await session.get(BodyRow, mortal.id)
         profile.fertility = fertility_level(rules, biology, sex_of_stats(mortal), age=age, lifespan=lifespan, body=body)
     return profile.life_stage
+
+
+async def age_to(session: AsyncSession, rules: Rules, mortal: EntityRow, age: int) -> bool:
+    if not set_stats(mortal, age=age):
+        return False
+    profile = await session.get(MortalProfileRow, mortal.id)
+    if profile is not None:
+        await refresh_life(session, rules, mortal, profile)
+    return True
 
 
 def inherited_summaries(rules: Rules, first: EntityRow, second: EntityRow, rng: SeededRandom) -> dict[str, int]:

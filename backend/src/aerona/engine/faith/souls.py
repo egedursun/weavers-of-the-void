@@ -46,6 +46,7 @@ from aerona.engine.faith.judgement import leave_realm, ledger_score, reaches_liv
 from aerona.engine.gods.progress import cap_gained_essence
 from aerona.engine.mind.book import add_trait, stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
+from aerona.engine.mortal.life import age_to
 from aerona.engine.phases.births import BirthPlan, born_mortal
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import folk_of, present_among
@@ -275,7 +276,7 @@ async def rebirth(ctx: TickContext, profile: SpiritProfileRow, spirit: EntityRow
         return await reborn_as_kind(ctx, profile, spirit, home, gate=gate, species=species)
     plan = BirthPlan(name=name, subtype="reborn", role=MortalRole.COMMONER, body=f"Born again with the soul of {name}.")
     child = await born_mortal(ctx, place.community, plan)
-    set_stats(child, age=0)
+    await age_to(ctx.session, ctx.rules, child, 0)
     if place.house is not None:
         ctx.session.add(HouseMemberRow(house_entity_id=place.house.house_entity_id, mortal_entity_id=child.id, joined_epoch=ctx.epoch, by_marriage=False))
     carried = round_half_up(len(profile.traits) * table.reincarnation_traits_pct / PERCENT)

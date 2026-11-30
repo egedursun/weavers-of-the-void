@@ -19,10 +19,11 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import WitnessMode
 from aerona.domain.enums.society import NaturalLaw
 from aerona.domain.models.calendar import epoch_end_year
+from aerona.engine.mortal.life import age_to
 from aerona.engine.primitives.knowledge import LawBook
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.physics import PhysicsTable
-from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.accounts import account_of
 from aerona.rules.registry import Rules
 from aerona.services.integrity.record_links import WITNESS_KEY, witness_key
@@ -122,7 +123,7 @@ async def set_age(session: AsyncSession, mortal_id: int) -> None:
         return
     mortal, allowed = bounds[0].mortal, bounds[0].allowed
     before = stat(mortal, "age")
-    if before is None or not set_stats(mortal, age=allowed):
+    if before is None or not await age_to(session, (await rules_of(session))[0], mortal, allowed):
         return
     mortal.fate_note = restated(mortal.fate_note, int(before), allowed)
     mortal.description = restated(mortal.description, int(before), allowed) or mortal.description

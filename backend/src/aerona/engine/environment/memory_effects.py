@@ -21,7 +21,15 @@ from aerona.engine.recording.record import record
 LINEAL = frozenset({RegionMemoryKind.FOUNDING, RegionMemoryKind.ACCESSION, RegionMemoryKind.UNION})
 
 
-REMEMBERED_ROLES = (IncidentRole.PRODUCT, IncidentRole.SUBJECT, IncidentRole.ACTOR, IncidentRole.LEADER)
+REMEMBERED_ROLES = (
+    IncidentRole.PRODUCT,
+    IncidentRole.SUBJECT,
+    IncidentRole.ACTOR,
+    IncidentRole.LEADER,
+    IncidentRole.HOST,
+    IncidentRole.SUCCESSOR,
+    IncidentRole.GIVER,
+)
 
 
 @dataclass

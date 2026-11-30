@@ -1,7 +1,8 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.land_memory import LAND_MEMORIES
+from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
+from aerona.catalog.land_memory import LAND_MEMORIES, SOURCE_KINDS
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import MemoryRow
@@ -10,7 +11,7 @@ from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.region import RegionMemoryKind
 from aerona.engine.environment.memory import darkness_of, fade_memories, fades, happenings, holiness_of
-from aerona.engine.environment.memory_effects import answer_memories
+from aerona.engine.environment.memory_effects import REMEMBERED_ROLES, Parties, answer_memories
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
@@ -91,3 +92,13 @@ async def test_a_witness_is_no_party_to_what_the_land_remembers_and_the_line_nam
     assert holders == {first.id, second.id}
     told = await session.scalar(select(ChronicleRow.text).where(ChronicleRow.template_key == "memory.written"))
     assert told is not None and "of Signer" in told
+
+
+def test_a_gathering_is_remembered_by_its_host_not_its_first_guest() -> None:
+    parties = Parties(nodes=[7, 3], roles={7: IncidentRole.GUEST, 3: IncidentRole.HOST})
+    assert parties.remembered() == 3
+
+
+def test_every_remembered_kind_names_whom_it_remembers() -> None:
+    for key in SOURCE_KINDS:
+        assert any(role.role in REMEMBERED_ROLES for role in INCIDENT_KINDS[key].roles), key

@@ -26,10 +26,11 @@ from aerona.engine.cosmos.placement import Cosmography
 from aerona.engine.cosmos.vessels import owned_vessels
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.lore.traditions import profile_of
+from aerona.engine.mortal.life import age_to
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.queries import canon, connect
 from aerona.engine.primitives.records import RecordSpec, create_record
-from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.record import StepDraft, record
 
 AGE_KEY = "age"
@@ -203,7 +204,7 @@ async def slingshot(ctx: TickContext, journey: JourneyRow, route: RouteRow, trav
     years = ctx.rules.cosmic_features.dilation_years
     age = stat(traveller, AGE_KEY)
     if age is not None and not held(traveller.id):
-        set_stats(traveller, age=max(0, age - years))
+        await age_to(ctx.session, ctx.rules, traveller, max(0, age - years))
     await record(
         ctx,
         "feature.slingshot",

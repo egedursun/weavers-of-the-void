@@ -25,7 +25,7 @@ from aerona.engine.lifecycle.aging import aging_rate, effective_lifespan, immort
 from aerona.engine.lifecycle.mortal_death import AgeTrack, die, world_year
 from aerona.engine.lifecycle.wounds import fatal_injury
 from aerona.engine.mortal.course import grow_into_stage
-from aerona.engine.mortal.life import hazard_chance
+from aerona.engine.mortal.life import age_to, hazard_chance
 from aerona.engine.mortal.profile import profile_of
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.distance import RegionAtlas
@@ -179,7 +179,7 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
     death_age = age + round_half_up(reached * multiplier)
     death_year = world.start_year + offset + reached
     if laws.has(NaturalLaw.DEAD_RETURN, mortal.world_id) and rng.chance(rules.world_engine.ghost_chance):
-        set_stats(mortal, age=death_age)
+        await age_to(ctx.session, ctx.rules, mortal, death_age)
         await add_flag(ctx.session, mortal.id, EntityFlag.GHOST, ctx.epoch)
         mortal.fate_note = append_sentence(mortal.fate_note, f"Epoch {ctx.epoch}, world year {death_year}: died at age {death_age} and returned as a ghost.")
         steps = (

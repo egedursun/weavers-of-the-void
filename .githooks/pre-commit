@@ -110,6 +110,7 @@ run cycle_fields "$PYTHON" scripts/check_cycle_fields.py
 run spec_duplicates "$PYTHON" scripts/check_spec_duplicates.py
 run retuned_rules "$PYTHON" scripts/check_retuned_rules.py
 run symmetric_ties "$PYTHON" scripts/check_symmetric_ties.py
+run age_writes "$PYTHON" scripts/check_age_writes.py
 run head_returns "$PYTHON" scripts/check_head_returns.py
 run point_shares "$PYTHON" scripts/check_point_shares.py
 run held_ids "$PYTHON" scripts/check_held_ids.py

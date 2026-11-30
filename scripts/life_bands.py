@@ -49,9 +49,14 @@ def measure(path, epoch):
         "factions_per_town": one(c, f"select count(*) from entities where entity_type='faction' and {canon}") / towns,
         "learned_per_epoch": one(c, "select count(*) from incidents where kind = 'knowledge.learned'") / per_epoch,
     }
+    if not one(c, "select count(*) from holder_levels where branch='magic' and level > 0"):
+        v.pop("wizards_per_hundred_mortals")
     out = 0
     for band in BANDS:
         name, low, high = band["metric"], band["low"], band["high"]
+        if name not in v:
+            print(f"n/a {name} (no community knows magic)")
+            continue
         value = v[name]
         mark = "ok " if low <= value <= high else "OUT"
         out += mark == "OUT"
