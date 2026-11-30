@@ -21,6 +21,7 @@ from aerona.db.tables.powers import (
     PowerSourceHazardRow,
     PowerSourceResistanceRow,
     PowerSourceRow,
+    PowerTriggerRow,
     SourceDensityRow,
 )
 from aerona.db.write_guard import held
@@ -34,6 +35,7 @@ from aerona.domain.enums.powers import (
     PowerOrigin,
     PowerState,
     PowerStructure,
+    PowerTrigger,
     PowerVisibility,
     ResistanceKind,
     SourceAccess,
@@ -291,8 +293,22 @@ async def buried_histories(ctx: TickContext) -> int:
     return made
 
 
+async def born_triggers(ctx: TickContext) -> int:
+    triggered = select(PowerTriggerRow.power_id)
+    born = select(PowerRow).where(PowerRow.origin == PowerOrigin.BORN, PowerRow.id.not_in(triggered)).order_by(PowerRow.id)
+    made = 0
+    for power in list(await ctx.session.scalars(born)):
+        if held(power.holder_node_id):
+            continue
+        ctx.session.add(PowerTriggerRow(power_id=power.id, trigger=PowerTrigger.TIME, locked=[]))
+        made += 1
+    return made
+
+
 async def keep_power_kinds(ctx: TickContext) -> int:
-    return await ley_density(ctx) + await systems(ctx) + await gifted(ctx) + await buried_histories(ctx)
+    kinds = await ley_density(ctx) + await systems(ctx) + await gifted(ctx) + await buried_histories(ctx)
+    await ctx.session.flush()
+    return kinds + await born_triggers(ctx)
 
 
 async def legacy_backfill(ctx: TickContext) -> int:

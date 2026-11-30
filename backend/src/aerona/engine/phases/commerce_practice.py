@@ -31,6 +31,7 @@ from aerona.engine.phase import Phase
     "table.shops",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.supply_tiers",
     "table.trade_route_profiles",
     "table.workshops",

@@ -332,7 +332,7 @@ class KeystoneResourceRules:
 
 @dataclass(frozen=True)
 class BrandRules:
-    level: int = rule(2, 1, 10, M, "Workshop level at which its makers earn a brand")
+    standing_epochs: int = rule(1, 0, 20, M, "Whole epochs a workshop must have stood before its makers can earn a brand")
     quality: int = rule(60, 0, 100, M, "Mean quality of a workshop's work at which it earns a brand")
     drift_pct: int = rule(25, 0, 100, M, "Share of the gap to its target a brand's reputation closes each epoch (%)")
     renown_pct: int = rule(5, 0, 100, M, "Reputation each renowned work of the town adds")

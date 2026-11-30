@@ -760,3 +760,18 @@ async def test_a_war_for_a_keystone_aims_at_its_source(session: AsyncSession, wo
     row.controller_entity_id = holder.id
     await session.flush()
     assert await keystone_source(session, holder.id) == world.regions[0].id
+
+
+async def test_a_small_workshop_of_long_standing_earns_a_brand_while_a_new_one_waits(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await surveyed(session, brands={"drift_pct": 100})
+    hollin = await town(session, world, "Hollin", 0, BIG)
+    old = WorkshopRow(community_entity_id=hollin.id, kind=WorkshopKind.FORGE, level=1, built_epoch=ctx.epoch - 1)
+    new = WorkshopRow(community_entity_id=hollin.id, kind=WorkshopKind.POTTERY, level=1, built_epoch=ctx.epoch)
+    session.add_all([old, new])
+    await session.flush()
+    for kind, output in ((WorkshopKind.FORGE, CommodityKind.TOOLS), (WorkshopKind.POTTERY, CommodityKind.POTTERY)):
+        session.add(ProductionRunRow(epoch=ctx.epoch, community_entity_id=hollin.id, step="work", workshop=kind, output=output, quantity=20, quality=90))
+    await session.flush()
+    await keep_brands(ctx, StaplesTally())
+    branded = set(await session.scalars(select(BrandRow.workshop_id)))
+    assert branded == {old.id}

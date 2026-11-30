@@ -8,7 +8,7 @@ from aerona.db.tables.military import ArmyUnitRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import PolityMemberRow
-from aerona.db.tables.powers import MagicSystemRow, PowerRegistryRow, PowerRow, PowerSourceRow, SourceDensityRow
+from aerona.db.tables.powers import MagicSystemRow, PowerRegistryRow, PowerRow, PowerSourceRow, PowerTriggerRow, SourceDensityRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.warfare import ArmyRow
 from aerona.domain.enums.arcana import SpellForm, SpellTechnique
@@ -19,21 +19,32 @@ from aerona.domain.enums.military import UnitKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.mortal import CrimeKind
 from aerona.domain.enums.polity import LawKind
-from aerona.domain.enums.powers import PowerCost, PowerOrigin, PowerState, PowerStructure, PowerVisibility, SourceAccess, SourceLocus, SourceRenewal
+from aerona.domain.enums.powers import (
+    PowerCost,
+    PowerOrigin,
+    PowerState,
+    PowerStructure,
+    PowerTrigger,
+    PowerVisibility,
+    SourceAccess,
+    SourceLocus,
+    SourceRenewal,
+)
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.models.entity_stats import ArmyStats, PolityStats
 from aerona.engine.concealment.truths import breach, reveal_or_fade
 from aerona.engine.polity.laws import enact
 from aerona.engine.powers import control
-from aerona.engine.powers.backfill import built_in_source, legacy_backfill
-from aerona.engine.powers.phase import keep_powers
+from aerona.engine.powers.backfill import born_triggers, built_in_source, legacy_backfill
+from aerona.engine.powers.phase import awaken, keep_powers
 from aerona.engine.powers.society import at_death, keep_registries
 from aerona.engine.powers.sources import density_row, keep_density
 from aerona.engine.powers.systems import keep_systems
 from aerona.engine.powers.use import use
 from aerona.engine.powers.war import power_edge
+from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat_or
-from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 from tests.engine.core.test_minds_w44 import at
 
 
@@ -220,3 +231,19 @@ async def test_a_power_held_by_the_long_dead_is_lost_once_whenever_they_died(ses
     ctx = await at(session, 8)
     assert await at_death(ctx) == 1 and power.state is PowerState.LOST
     assert await at_death(ctx) == 0
+
+
+async def test_a_born_power_wakes_when_its_holder_comes_of_age(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Comingham", world, world.regions[0])
+    grown = await mortal(session, "Vesna", world, town.id, age=30)
+    power = power_for(grown.id, state=PowerState.LATENT)
+    session.add(power)
+    await session.flush()
+    ctx = await at(session, 5)
+    await born_triggers(ctx)
+    triggers = list(await session.scalars(select(PowerTriggerRow.trigger).where(PowerTriggerRow.power_id == power.id)))
+    assert triggers == [PowerTrigger.TIME]
+    assert await born_triggers(ctx) == 0
+    sure = await manual_context(session, "wake", tuned_rules(powers={"emerge_chance": 100}))
+    await awaken(sure, power, grown)
+    assert power.state is PowerState.EMERGING

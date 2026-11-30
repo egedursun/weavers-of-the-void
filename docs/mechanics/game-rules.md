@@ -15871,7 +15871,7 @@ The rules counted in years here follow your world's epoch length.
 
 | Rule | Starts at | Range | Tied to |
 |---|---:|---|---|
-| <a id="r-brands-level"></a>Workshop level at which its makers earn a brand | 2 | 1 to 10 | — |
+| <a id="r-brands-standing_epochs"></a>Whole epochs a workshop must have stood before its makers can earn a brand | 1 | 0 to 20 | — |
 | <a id="r-brands-quality"></a>Mean quality of a workshop's work at which it earns a brand | 60 | 0 to 100 | — |
 | <a id="r-brands-drift_pct"></a>Share of the gap to its target a brand's reputation closes each epoch (%) | 25% | 0% to 100% | — |
 | <a id="r-brands-renown_pct"></a>Reputation each renowned work of the town adds | 5% | 0% to 100% | Brands: workshops earn a name from the quality of their work and renowned products, raise prices, draw fakes and pass with the workshop |
@@ -21586,9 +21586,9 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-powers-control_gain"></a>Control a power gains each epoch it is used or trained | 2 | 0 to 100 | — |
 | <a id="r-powers-misfire_below"></a>Control below which a use can misfire | 30 | 0 to 100 | — |
 | <a id="r-powers-misfire_chance"></a>Chance a use under that control misfires | 30 | 0 to 100 | — |
-| <a id="r-powers-emerge_chance"></a>Chance each epoch a latent power with a trigger present emerges | 8 | 0 to 100 | — |
+| <a id="r-powers-emerge_chance"></a>Chance each epoch a latent power with a trigger present emerges | 40 | 0 to 100 | — |
 | <a id="r-powers-wild_chance"></a>Chance each epoch an emerging power of low control acts on its own | 20 | 0 to 100 | — |
-| <a id="r-powers-settle_chance"></a>Chance each epoch an emerging power settles into an active one | 20 | 0 to 100 | — |
+| <a id="r-powers-settle_chance"></a>Chance each epoch an emerging power settles into an active one | 50 | 0 to 100 | — |
 | <a id="r-powers-restriction_cap_pct"></a>Most strength a power's restrictions can add together (%) | 100% | 0% to 400% | — |
 | <a id="r-powers-secrets_per_strength"></a>Secrets a reading of a mind finds for each point of strength, in hundredths | 20 | 0 to 100 | A rite of read record is worked on the world; A rite of sense emotion is worked on the world; Beings hold powers that wake, are used, strain and scar, burn out, grow, link, fade with age and come by birth, exposure, gift or line |
 | <a id="r-powers-compulsion_at"></a>Strength at which a power over the mind compels or edits rather than sways | 6 | 1 to 10 | A rite of alter record is worked on the world; A rite of possess is worked on the world; A rite of seize machine is worked on the world; A rite of sway emotion is worked on the world; Beings hold powers that wake, are used, strain and scar, burn out, grow, link, fade with age and come by birth, exposure, gift or line |

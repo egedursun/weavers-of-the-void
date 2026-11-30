@@ -292,7 +292,7 @@ async def keep_brands(ctx: TickContext, tally: StaplesTally) -> None:
         run = made.get((community.id, workshop.kind))
         brand = brands.get(workshop.id)
         if brand is None:
-            if run is None or workshop.level < table.level or run.quality < table.quality:
+            if run is None or ctx.epoch - workshop.built_epoch < table.standing_epochs or run.quality < table.quality:
                 continue
             brand = BrandRow(
                 workshop_id=workshop.id,

@@ -15,6 +15,8 @@ from aerona.engine.phase import Phase
 @reads(
     "faction.wealth",
     "people.wealth",
+    "settlement.population",
+    "settlement.wealth",
     "table.bonds",
     "table.cartels",
     "table.company_profiles",
@@ -26,6 +28,7 @@ from aerona.engine.phase import Phase
     "table.market_structures",
     "table.network_nodes",
     "table.network_profiles",
+    "table.org_governance",
     "table.polity_members",
     "table.price_wars",
     "table.shop_goods",

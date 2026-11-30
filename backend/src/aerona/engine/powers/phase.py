@@ -418,6 +418,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.source_laws",
     "table.source_tides",
     "table.stars",
+    "table.state_changes",
     "table.worlds",
 )
 @writes(
@@ -432,12 +433,14 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.magic_systems",
     "table.mind_profiles",
     "table.mortal_profiles",
+    "table.node_births",
     "table.power_source_costs",
     "table.power_source_hazards",
     "table.power_source_knowledge",
     "table.power_source_resistances",
     "table.power_sources",
     "table.power_spans",
+    "table.power_triggers",
     "table.powers",
     "table.source_density",
     "table.truth_keepers",
