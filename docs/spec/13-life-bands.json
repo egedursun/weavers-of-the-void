@@ -107,6 +107,12 @@
    "low": 0.5,
    "high": 400,
    "meaning": "communities learn from their partners"
+  },
+  {
+   "metric": "factions_per_town",
+   "low": 0,
+   "high": 6,
+   "meaning": "organisations follow the towns that hold them, not without bound"
   }
  ]
 }

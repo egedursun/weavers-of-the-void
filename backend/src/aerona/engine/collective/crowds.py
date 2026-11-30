@@ -48,6 +48,8 @@ from aerona.engine.phases.refugees import flee as seek_shelter
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.records import retire_in
 from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.primitives.stats import headcount_bounds, set_stats, stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -784,7 +786,15 @@ async def tend_movements(ctx: TickContext, tally: CrowdTally) -> None:
                 steps=(StepDraft(StepAction.END),),
                 place=town.id,
             )
+            await disband_carrier(ctx, movement)
     await ctx.session.flush()
+
+
+async def disband_carrier(ctx: TickContext, movement: MovementRow) -> None:
+    carrier = await living_entity(ctx.session, movement.faction_entity_id) if movement.faction_entity_id is not None else None
+    if carrier is None or held(carrier.id):
+        return
+    await retire_in(ctx, carrier, "the movement it carried faded", close_bonds=True)
 
 
 async def ready_to_arm(ctx: TickContext) -> list[MovementRow]:

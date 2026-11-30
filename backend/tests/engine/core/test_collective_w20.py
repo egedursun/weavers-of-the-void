@@ -92,7 +92,7 @@ from aerona.engine.collective.accounts import (
 )
 from aerona.engine.collective.book import population_of
 from aerona.engine.collective.control import edit_arms, set_norm
-from aerona.engine.collective.crowds import CrowdTally, cascade, crowd_for, mood_of, rage_mobs, ready_to_arm, spark, state_triggers
+from aerona.engine.collective.crowds import CrowdTally, cascade, crowd_for, mood_of, rage_mobs, ready_to_arm, spark, state_triggers, tend_movements
 from aerona.engine.collective.dating import render_date
 from aerona.engine.collective.demography import DemographyTally, fertility_factor, measure
 from aerona.engine.collective.designs import DesignTally, design_power, draw_design, frame_sizes, mend, wear_leg
@@ -706,3 +706,21 @@ async def test_living_generations_never_outnumber_their_town(session: AsyncSessi
     await keep_generations(ctx, GenerationTally())
     living = await session.scalars(select(GenerationRow).where(GenerationRow.community_entity_id == town.id, GenerationRow.passed_epoch.is_(None)))
     assert sum(row.alive for row in living) <= people
+
+
+async def test_the_rebels_of_a_faded_movement_disband_with_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await town_of(session, world)
+    session.add(
+        MovementRow(
+            settlement_entity_id=town.id, act=CollectiveActKind.RIOT, trigger=CollectiveTrigger.PRICE_SPIKE, members=300, strength=90, since_epoch=0, locked=[]
+        )
+    )
+    await session.flush()
+    await arm_movements(ctx, ArmedTally())
+    movement = await session.scalar(select(MovementRow))
+    assert movement is not None and movement.faction_entity_id is not None
+    movement.strength = 0
+    await tend_movements(ctx, CrowdTally())
+    carrier = await session.get(EntityRow, movement.faction_entity_id)
+    assert movement.ended_epoch is not None and carrier is not None and carrier.status is not EntityStatus.CANON
