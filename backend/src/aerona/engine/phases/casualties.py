@@ -677,6 +677,7 @@ async def mark_disaster_dead(ctx: TickContext, event: EntityRow, flag: EntityFla
     "table.community_stocks",
     "table.deed_claims",
     "table.deeds",
+    "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
     "table.goods_flows",

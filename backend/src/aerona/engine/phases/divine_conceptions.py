@@ -20,6 +20,7 @@ from aerona.engine.phase import Phase
     "table.god_readings",
     "table.incident_participants",
     "table.incidents",
+    "table.node_births",
     "table.nodes",
     "table.reverences",
     "table.skills",
@@ -27,7 +28,18 @@ from aerona.engine.phase import Phase
     "table.stars",
     "table.worlds",
 )
-@writes("table.applied_fixups", "table.bonds", "table.divine_conceptions", "table.entities", "table.god_readings")
+@writes(
+    "table.applied_fixups",
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.divine_conceptions",
+    "table.entities",
+    "table.god_readings",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+)
 async def divine_conceptions(ctx: TickContext) -> None:
     for key, value in asdict(await tend_conceptions(ctx)).items():
         ctx.count(f"conceptions_{key}", value)

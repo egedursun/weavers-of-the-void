@@ -875,6 +875,11 @@ async def seat_ruler(ctx: TickContext, realm: Realm, laws: LawBook) -> EntityRow
         basis = "the choice of the court"
     if heir is None:
         return None
+    return await install_ruler(ctx, realm, seat, heir, ended=ended, basis=basis)
+
+
+async def install_ruler(ctx: TickContext, realm: Realm, seat: OfficeRow, heir: EntityRow, *, ended: EntityRow | None, basis: str) -> EntityRow | None:
+    designate = realm.office(OfficeKind.HEIR_DESIGNATE)
     await appoint(ctx, realm, seat, heir, by_id=None, reason="succeeded to the throne")
     if seat.holder_entity_id != heir.id:
         return None

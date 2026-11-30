@@ -369,6 +369,7 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
     "table.state_changes",
 )
 @writes(
+    "network.reach",
     "table.applied_fixups",
     "table.bonds",
     "table.chronicle",

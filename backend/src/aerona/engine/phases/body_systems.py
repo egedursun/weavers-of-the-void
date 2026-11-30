@@ -5,6 +5,7 @@ from aerona.engine.phase import Phase
 
 
 @reads(
+    "item.protection",
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
@@ -29,6 +30,7 @@ from aerona.engine.phase import Phase
     "table.culture_values",
     "table.entities",
     "table.entity_flags",
+    "table.entity_tags",
     "table.garment_kinds",
     "table.holder_levels",
     "table.incubating_ideas",

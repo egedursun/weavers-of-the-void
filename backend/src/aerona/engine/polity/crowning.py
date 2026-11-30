@@ -6,7 +6,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.phases.births import crown
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.laws import LawBook
-from aerona.engine.polity.offices import seat_ruler
+from aerona.engine.polity.offices import install_ruler, seat_ruler
 
 
 async def crown_from_the_core(ctx: TickContext, realm: Realm, laws: LawBook) -> EntityRow | None:
@@ -17,8 +17,8 @@ async def crown_from_the_core(ctx: TickContext, realm: Realm, laws: LawBook) -> 
     core = await ctx.session.get(EntityRow, core_id)
     if core is None or core.status is not EntityStatus.CANON:
         return None
-    await crown(ctx, core)
-    return await seat_ruler(ctx, realm, laws)
+    crowned = await crown(ctx, core)
+    return await seat_ruler(ctx, realm, laws) or await install_ruler(ctx, realm, seat, crowned, ended=None, basis="the choice of the court")
 
 
 async def fill_empty_thrones(ctx: TickContext) -> int:

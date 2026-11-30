@@ -6,7 +6,7 @@ from aerona.db.tables.lifecycle import DesignatedHeirRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
-from aerona.domain.enums.polity import OfficeKind
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.models.entity_stats import HouseStats, PolityStats
 from aerona.engine.phases.realms import polity_cycles
 from aerona.engine.polity.book import RealmBook
@@ -16,7 +16,7 @@ from aerona.engine.polity.houses import head_ended_houses
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.offices import fill_ended_seats, name_heir, succession_line
 from tests.engine.estates.test_estates import realm_with
-from tests.engine.society.factories import Realm, context, link, make, mortal, settlement
+from tests.engine.society.factories import Realm, context, link, make, mortal, people, settlement
 
 
 async def seat_of(realm: Realm, polity_id: int, kind: OfficeKind) -> OfficeRow | None:
@@ -164,3 +164,25 @@ async def test_a_ruler_without_kin_names_the_ablest_subject_as_heir(realm: Realm
     assert named is not None and named.id == subject.id
     designated = await realm.session.scalar(select(DesignatedHeirRow).where(DesignatedHeirRow.ruler_entity_id == ruler.id))
     assert designated is not None and designated.heir_entity_id == subject.id
+
+
+async def test_a_realm_of_a_people_with_no_one_of_note_is_ruled_by_one_raised_from_that_people(realm: Realm) -> None:
+    folk = await people(realm, "Hillfolk")
+    polity = await make(realm.session, "Realm of the Hillfolk", EntityType.POLITY, PolityStats(), world_id=realm.world.id)
+    realm.session.add(
+        PolityProfileRow(
+            polity_entity_id=polity.id,
+            government=GovernmentKind.CHIEFDOM,
+            decision_rule=DecisionRule.AUTOCRATIC,
+            core_entity_id=folk.id,
+            emblem={},
+            legitimacy_parts={},
+            locked=[],
+        )
+    )
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.RULER, powers=[]))
+    realm.session.add(PolityMemberRow(polity_entity_id=polity.id, member_entity_id=folk.id))
+    await realm.session.flush()
+    assert await fill_empty_thrones(context(realm.session)) == 1
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None and throne.holder_entity_id is not None
