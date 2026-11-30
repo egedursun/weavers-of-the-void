@@ -231,6 +231,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
     "table.army_profiles",
     "table.battle_casualties",
     "table.battle_stacks",
+    "table.bias_weights",
     "table.body_customs",
     "table.bonds",
     "table.captive_cohorts",

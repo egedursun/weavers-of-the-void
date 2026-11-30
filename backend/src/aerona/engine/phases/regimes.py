@@ -247,6 +247,7 @@ async def kin_politics(ctx: TickContext) -> None:
     "table.law_profiles",
     "table.nodes",
     "table.offices",
+    "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
     "table.polity_territories",

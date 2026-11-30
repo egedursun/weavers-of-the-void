@@ -28,6 +28,7 @@ from aerona.engine.phase import Phase
     "table.nodes",
     "table.outbreaks",
     "table.people_cultures",
+    "table.purity",
     "table.settlement_profiles",
     "table.sons",
     "table.stars",

@@ -791,6 +791,7 @@ async def body_society(ctx: TickContext) -> None:
     "table.nodes",
     "table.offices",
     "table.personality_values",
+    "table.polity_members",
     "table.powers",
     "table.professions_of_value",
     "table.prostheses",

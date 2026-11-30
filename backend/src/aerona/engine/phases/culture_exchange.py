@@ -164,6 +164,7 @@ async def _spread_language(ctx: TickContext, source: EntityRow, target: EntityRo
     "table.sons",
     "table.speaker_cohorts",
     "table.stars",
+    "table.state_changes",
     "table.trade_flows",
     "table.trade_route_profiles",
     "table.trade_route_regions",

@@ -282,6 +282,7 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
     "table.transform_prospects",
     "table.war_sides",
     "table.wars",
+    "table.will_heirs",
     "table.wills",
     "table.world_domain_hooks",
     "table.world_maps",
@@ -324,6 +325,7 @@ async def age_one(ctx: TickContext, mortal: EntityRow, world: AgingWorld) -> Non
     "table.spirit_profiles",
     "table.thoughts",
     "table.transformations",
+    "table.wills",
 )
 async def mortal_aging(ctx: TickContext) -> None:
     atlas = await RegionAtlas.load(ctx.session)

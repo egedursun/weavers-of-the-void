@@ -186,3 +186,43 @@ async def test_a_realm_of_a_people_with_no_one_of_note_is_ruled_by_one_raised_fr
     assert await fill_empty_thrones(context(realm.session)) == 1
     throne = await seat_of(realm, polity.id, OfficeKind.RULER)
     assert throne is not None and throne.holder_entity_id is not None
+
+
+async def test_shaping_the_realms_keeps_a_living_ruler_over_the_one_bound_to_rule_its_core(realm: Realm) -> None:
+    town = await settlement(realm, "Stillmere")
+    old = await mortal(realm, "Rhun", location_id=town.id, age=70)
+    sitting = await mortal(realm, "Sela", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, sitting)
+    profile = await realm.session.get(PolityProfileRow, polity.id)
+    assert profile is not None
+    profile.core_entity_id = town.id
+    await link(realm.session, old.id, town.id, BondKind.RULES)
+    await refresh_realms(context(realm.session), await RealmBook.load(realm.session))
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert throne is not None and throne.holder_entity_id == sitting.id
+
+
+async def test_a_realm_whose_core_is_gone_is_ruled_from_a_standing_member(realm: Realm) -> None:
+    folk = await people(realm, "Fadefolk")
+    town = await settlement(realm, "Lastwick")
+    polity = await make(realm.session, "Realm of the Fadefolk", EntityType.POLITY, PolityStats(), world_id=realm.world.id)
+    realm.session.add(
+        PolityProfileRow(
+            polity_entity_id=polity.id,
+            government=GovernmentKind.CHIEFDOM,
+            decision_rule=DecisionRule.AUTOCRATIC,
+            core_entity_id=folk.id,
+            emblem={},
+            legitimacy_parts={},
+            locked=[],
+        )
+    )
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.RULER, powers=[]))
+    realm.session.add_all([PolityMemberRow(polity_entity_id=polity.id, member_entity_id=member.id) for member in (folk, town)])
+    folk.status, folk.end_epoch = EntityStatus.DEAD, 1
+    await realm.session.flush()
+    assert await fill_empty_thrones(context(realm.session)) == 1
+    profile = await realm.session.get(PolityProfileRow, polity.id)
+    throne = await seat_of(realm, polity.id, OfficeKind.RULER)
+    assert profile is not None and profile.core_entity_id == town.id
+    assert throne is not None and throne.holder_entity_id is not None

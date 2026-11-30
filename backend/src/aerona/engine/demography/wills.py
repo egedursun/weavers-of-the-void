@@ -13,7 +13,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.demography.kinship import inheritance_of
-from aerona.engine.mortal.kin import children_of, parents_of
+from aerona.engine.mortal.kin import children_of, parents_of, spouses_of
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat_or
@@ -147,6 +147,14 @@ def split_shares(weights: Sequence[int]) -> list[int]:
     return shares
 
 
+async def nearest_kin(ctx: TickContext, mortal_id: int) -> list[EntityRow]:
+    for circle in (children_of, spouses_of, siblings_of):
+        living = [row for kin_id in await circle(ctx.session, mortal_id) if (row := await living_entity(ctx.session, kin_id)) is not None and not held(row.id)]
+        if living:
+            return living
+    return []
+
+
 async def write_wills(ctx: TickContext) -> int:
     table = ctx.rules.inheritance
     willed = set(await ctx.session.scalars(select(WillRow.testator_node_id)))
@@ -157,13 +165,11 @@ async def write_wills(ctx: TickContext) -> int:
     for mortal in list(elders):
         if mortal.id in willed or held(mortal.id) or stat_or(mortal, "age", 0) < table.will_age:
             continue
-        children = [
-            row for child in await children_of(ctx.session, mortal.id) if (row := await living_entity(ctx.session, child)) is not None and not held(row.id)
-        ]
+        kin = await nearest_kin(ctx, mortal.id)
         rng = ctx.rng(seed_of("will.write", mortal.id, ctx.epoch))
-        if not children or not rng.chance(table.will_pct):
+        if not kin or not rng.chance(table.will_pct):
             continue
-        heirs = eldest_first(children)
+        heirs = eldest_first(kin)
         custom = await inheritance_of(ctx.session, mortal)
         weights = [rng.die(PERCENT) for _ in heirs] if custom is InheritanceCustom.DESIGNATED else [1 for _ in heirs]
         shares = split_shares(weights) if len(heirs) <= PERCENT else []

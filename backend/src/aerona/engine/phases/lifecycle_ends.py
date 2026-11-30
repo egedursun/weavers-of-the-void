@@ -276,6 +276,7 @@ async def world_ends(ctx: TickContext) -> None:
     "mortal.agility",
     "mortal.charisma",
     "mortal.intellect",
+    "mortal.lifespan",
     "mortal.strength",
     "table.armies",
     "table.bonds",
@@ -323,9 +324,9 @@ async def affairs_of_the_ended(ctx: TickContext) -> None:
     succeeded, refilled = await fill_ended_seats(ctx)
     ctx.count("rulers_succeeded", succeeded)
     ctx.count("seats_refilled", refilled)
-    ctx.count("thrones_held", await fill_empty_thrones(ctx))
     ctx.count("houses_headed", await head_ended_houses(ctx))
     await close_affairs(ctx, closed)
+    ctx.count("thrones_held", await fill_empty_thrones(ctx))
     ctx.count("house_stats_settled", await settle_house_stats(ctx))
     ctx.count("affairs_closed", closed.affairs)
     ctx.count("ties_closed", closed.ties)

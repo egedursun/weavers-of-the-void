@@ -52,3 +52,13 @@ async def test_an_elder_with_living_children_writes_a_will_once(realm: Realm) ->
     heirs = await heirs_of_will(realm.session, will.id)
     assert sorted(row.heir_node_id for row in heirs) == sorted([first.id, second.id]) and sum(row.share for row in heirs) == 100
     assert await write_wills(ctx) == 0
+
+
+async def test_a_childless_elder_leaves_a_will_to_a_spouse(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(inheritance={"will_age": 50, "will_pct": 100}))
+    elder = await mortal(realm, "Hollis", age=80)
+    spouse = await mortal(realm, "Brenna", age=40)
+    await connect(realm.session, elder.id, spouse.id, BondKind.SPOUSE_OF, ctx.epoch)
+    assert await write_wills(ctx) == 1
+    will = await will_of(realm.session, elder.id)
+    assert will is not None and [row.heir_node_id for row in await heirs_of_will(realm.session, will.id)] == [spouse.id]

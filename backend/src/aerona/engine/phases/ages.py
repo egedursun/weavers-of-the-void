@@ -78,6 +78,7 @@ async def ages(ctx: TickContext) -> None:
     "table.thread_links",
     "table.threads",
     "table.traits",
+    "table.will_heirs",
     "table.wills",
     "table.worlds",
 )

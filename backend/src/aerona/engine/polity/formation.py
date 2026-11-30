@@ -361,7 +361,9 @@ async def refresh_realms(ctx: TickContext, book: RealmBook) -> dict[str, int]:
         for member_id in wanted:
             book.entities[member_id] = communities[member_id]
         ruler_id = mortal_rules.get(core_id) or next((mortal_rules[item] for item in member_ids if item in mortal_rules), None)
-        if ruler_id is not None:
+        seat = realm.office(OfficeKind.RULER)
+        seated = await ctx.session.get(EntityRow, seat.holder_entity_id) if seat is not None and seat.holder_entity_id is not None else None
+        if ruler_id is not None and (seated is None or seated.status is not EntityStatus.CANON):
             set_ruler(ctx, realm, ruler_id, "rule passed on")
         await shape(ctx, book, realm)
     counts["dissolved"] = await dissolve(ctx, book, live)
