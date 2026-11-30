@@ -506,6 +506,8 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "table.stars",
     "table.state_changes",
     "table.structure_profiles",
+    "table.theory_adherents",
+    "table.theory_profiles",
     "table.thoughts",
     "table.thread_links",
     "table.threads",

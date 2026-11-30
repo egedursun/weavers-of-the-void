@@ -66,11 +66,15 @@ def within(atlas: RegionAtlas, region: int, radius: int) -> list[int]:
 UNSIGHTED = 20
 
 
+WITNESSING_PLACES = (EntityType.SETTLEMENT, EntityType.PEOPLE)
+
+
 @dataclass
 class Folk:
     at: dict[int, list[int]] = field(default_factory=lambda: defaultdict(list))
     affiliation: dict[int, int | None] = field(default_factory=dict)
     unsighted: set[int] = field(default_factory=set)
+    gatherings: set[int] = field(default_factory=set)
 
 
 async def folk(session: AsyncSession) -> Folk:
@@ -85,6 +89,11 @@ async def folk(session: AsyncSession) -> Folk:
             found.at[location].append(mortal)
         found.affiliation[mortal] = affiliation
     found.unsighted = set(await session.scalars(select(BodyRow.node_id).where(BodyRow.sight < UNSIGHTED)))
+    found.gatherings = set(
+        await session.scalars(
+            select(EntityRow.id).where(EntityRow.entity_type.in_(list(WITNESSING_PLACES)), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+        )
+    )
     return found
 
 
@@ -150,7 +159,8 @@ def present(atlas: RegionAtlas, people: Folk, place: int, involved: set[int], *,
     else:
         near = [community for other in within(atlas, region, radius) for community in atlas.communities_in(other)] if region is not None else []
     for community in near:
-        seen.add(community, WitnessMode.SAW if community == place else WitnessMode.HEARD)
+        if community in people.gatherings:
+            seen.add(community, WitnessMode.SAW if community == place else WitnessMode.HEARD)
     for mortal in people.at.get(place, ()):
         affiliation = people.affiliation.get(mortal)
         sensed = WitnessMode.SENSED if mortal in people.unsighted else WitnessMode.SAW

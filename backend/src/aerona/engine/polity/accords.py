@@ -145,6 +145,12 @@ async def sign(
     witnessed: bool = True,
     derive: bool = True,
 ) -> EntityRow:
+    standing = await treaty_between(ctx.session, parties[0][0], parties[1][0], [kind]) if len(parties) == 2 else None
+    kept = await ctx.session.get(EntityRow, standing.treaty_entity_id) if standing is not None else None
+    if standing is not None and kept is not None:
+        if until is not None and "until_epoch" not in standing.locked and (standing.until_epoch is None or standing.until_epoch < until):
+            standing.until_epoch = until
+        return kept
     names = [node.name for party, _ in parties if (node := await ctx.session.get(NodeRow, party)) is not None]
     first = await ctx.session.get(EntityRow, parties[0][0]) or await ctx.session.get(EntityRow, parties[-1][0])
     if first is None:

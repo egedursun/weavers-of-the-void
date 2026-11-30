@@ -84,7 +84,7 @@ from aerona.db.tables.occupation_regimes import CollaborationRow, OccupationMeas
 from aerona.db.tables.operations import SupplyFlowRow
 from aerona.db.tables.orders import BillOfExchangeRow
 from aerona.db.tables.plants import PlantPartRow
-from aerona.db.tables.polity import OfficeRow, PolityProfileRow
+from aerona.db.tables.polity import OathRow, OfficeRow, PolityProfileRow
 from aerona.db.tables.population import PopulationPolicyRow
 from aerona.db.tables.prehistory import DeepTimeEventRow, DeepTimeRunRow, PrehistoryEventRow, PrehistoryRow
 from aerona.db.tables.protected_nature import ConservationMovementRow, ProtectedAreaRow, SpeciesProtectionRow
@@ -136,7 +136,7 @@ from aerona.domain.enums.law_depth import MoleHuntOutcome
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.mind import TraitKind, ValueAxis
 from aerona.domain.enums.mortal import CrimeKind
-from aerona.domain.enums.polity import OfficeKind
+from aerona.domain.enums.polity import OathStatus, OfficeKind
 from aerona.domain.enums.prehistory import DeepTimeState, PrehistoryKind, PrehistorySource, PrehistoryState
 from aerona.domain.enums.sacred import DivinationKind, SacramentKind, SacramentProtection
 from aerona.domain.enums.settlement import SizeTier
@@ -891,6 +891,11 @@ async def unwed_pair(session: AsyncSession) -> tuple[int, int]:
     raise AssertionError("no two living mortals are free to wed")
 
 
+async def sworn_oath(session: AsyncSession) -> int | None:
+    found = await session.scalar(select(OathRow.id).where(OathRow.status == OathStatus.SWORN).order_by(OathRow.id.desc()).limit(1))
+    return int(found) if found is not None else None
+
+
 async def first_unwed(session: AsyncSession) -> int:
     return (await unwed_pair(session))[0]
 
@@ -1442,6 +1447,7 @@ LEVERS: dict[str, Lever] = {
     "entity:move": given(entity_id=Pick(MORTAL), location_id=Pick(TOWN)),
     "entity:stat": given(stat="strength", value=60.0),
     "entity:tags": given(add_flags=["oathbreaker"]),
+    "oath:release": after(("oath:swear", {"swearer_id": Pick(MORTAL), "kind": "fealty", "recipient_id": Pick(MORTAL, 1)}), oath_id=Computed(sworn_oath)),
     "environment:mineral": given(material="iron", richness=40),
     "environment:set": given(region_id=Pick(EntityType.REGION), field="moisture", value=50),
     "environment:unlock": after(

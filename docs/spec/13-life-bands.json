@@ -1,0 +1,112 @@
+{
+ "bands": [
+  {
+   "metric": "ruled_realm_share_pct",
+   "low": 90,
+   "high": 100,
+   "meaning": "realms that stand have a living ruler"
+  },
+  {
+   "metric": "content_or_better_share_pct",
+   "low": 10,
+   "high": 85,
+   "meaning": "some of the living are content, not none and not all"
+  },
+  {
+   "metric": "unhappy_or_worse_share_pct",
+   "low": 0,
+   "high": 50,
+   "meaning": "unhappiness is common but not the lot of most"
+  },
+  {
+   "metric": "active_power_share_pct",
+   "low": 5,
+   "high": 90,
+   "meaning": "some powers of the living wake"
+  },
+  {
+   "metric": "wizards_per_hundred_mortals",
+   "low": 0.3,
+   "high": 30,
+   "meaning": "where magic is known, some study it to mastery"
+  },
+  {
+   "metric": "species_per_world",
+   "low": 3,
+   "high": 400,
+   "meaning": "worlds hold more than a handful of living kinds"
+  },
+  {
+   "metric": "plant_species_per_world",
+   "low": 1,
+   "high": 300,
+   "meaning": "worlds have plants"
+  },
+  {
+   "metric": "beasts_per_world",
+   "low": 0,
+   "high": 12,
+   "meaning": "great beasts are few"
+  },
+  {
+   "metric": "brands_per_town",
+   "low": 0,
+   "high": 5,
+   "meaning": "brands are earned by some workshops, not heaped"
+  },
+  {
+   "metric": "labour_disputes_per_epoch",
+   "low": 0,
+   "high": 12,
+   "meaning": "strikes happen at times"
+  },
+  {
+   "metric": "constructions_finished_per_epoch",
+   "low": 0.5,
+   "high": 400,
+   "meaning": "towns finish works"
+  },
+  {
+   "metric": "deepened_branches_per_epoch",
+   "low": 0.5,
+   "high": 500,
+   "meaning": "knowledge deepens"
+  },
+  {
+   "metric": "wars_per_epoch",
+   "low": 0.2,
+   "high": 6,
+   "meaning": "wars break out at times"
+  },
+  {
+   "metric": "treaties_per_realm",
+   "low": 0.2,
+   "high": 12,
+   "meaning": "realms make treaties"
+  },
+  {
+   "metric": "wills_per_epoch",
+   "low": 0.1,
+   "high": 200,
+   "meaning": "elders write wills"
+  },
+  {
+   "metric": "heroquests_per_epoch",
+   "low": 0,
+   "high": 20,
+   "meaning": "quests are taken, not by everyone"
+  },
+  {
+   "metric": "mean_knowledge_level",
+   "low": 1,
+   "high": 10,
+   "meaning": "what communities know grows"
+  },
+  {
+   "metric": "learned_per_epoch",
+   "low": 0.5,
+   "high": 400,
+   "meaning": "communities learn from their partners"
+  }
+ ]
+}

@@ -6,7 +6,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 
 | The rule book at a glance | |
 |---|---:|
-| Rules | 20,804 |
+| Rules | 20,805 |
 | Chapters | 74 |
 | Topics | 1,055 |
 | Rules counted in years | 220 |
@@ -34,7 +34,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
    - [Religion and language](#g-religion-and-language) (809)
    - [Realms, law and treaties](#g-realms-law-and-treaties) (867)
    - [Civilization](#g-civilization) (1,246)
-   - [Economy](#g-economy) (1,089)
+   - [Economy](#g-economy) (1,090)
    - [Markets, money and trade routes](#g-markets-money-and-trade-routes) (512)
    - [The Beyond](#g-the-beyond) (106)
    - [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) (252)
@@ -123,7 +123,7 @@ Every world runs on a book of rules: how fast peoples grow, how often wars break
 | [Religion and language](#g-religion-and-language) | 56 | 809 |
 | [Realms, law and treaties](#g-realms-law-and-treaties) | 67 | 867 |
 | [Civilization](#g-civilization) | 75 | 1,246 |
-| [Economy](#g-economy) | 45 | 1,089 |
+| [Economy](#g-economy) | 45 | 1,090 |
 | [Markets, money and trade routes](#g-markets-money-and-trade-routes) | 33 | 512 |
 | [The Beyond](#g-the-beyond) | 9 | 106 |
 | [Phenomena and cosmic beings](#g-phenomena-and-cosmic-beings) | 8 | 252 |
@@ -14314,7 +14314,7 @@ The rules counted in years here follow your world's epoch length.
 
 ### Economy
 
-1,089 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
+1,090 rules in 45 topics: grounds, chemistry, production, workshops, methods, energy, pollution, stores, quality, substitution, ownership, drink, mines, food chain, contraband, nomadism, slave markets, water lifting, containers, saving, exchange rates, economic orders, putting out, tourism, company power, replicators, abundance, made relics, civilization, economy, commerce, public works, state enterprise, media, ruined ground, endowments, labour, mobility, market, mechanics, mortal tools, society, trade, world effects, consumption.
 
 #### Grounds
 
@@ -15327,7 +15327,8 @@ The rules counted in years here follow your world's epoch length.
 | <a id="r-labour-strike_pay"></a>Coin a worker body's fund pays each worker out in an epoch | 1 | 0 to 100 | — |
 | <a id="r-labour-wage_per_strength"></a>How far wages move from the customary for each hundred points of difference in strength (%) | 50 | 0 to 200 | Organised labour: worker bodies with members, dues and funds, contracts that set wages and conditions, strikes, lockouts and cooperatives |
 | <a id="r-labour-dispute_gap"></a>Strength a hirer must hold over a worker body before the body takes to a dispute rather than agree | 15 | 0 to 100 | — |
-| <a id="r-labour-grievance_below"></a>Contentment of a trade's workers below which a solid worker body strikes rather than agree with a hirer that is a match for it | 35 | 0 to 100 | — |
+| <a id="r-labour-grievance_below"></a>Contentment of a trade's workers below which a solid worker body may strike rather than agree | 35 | 0 to 100 | — |
+| <a id="r-labour-grievance_strike_pct"></a>Chance in an epoch that a solid worker body of wholly discontented workers strikes, falling as their contentment nears the grievance line (%) | 50% | 0% to 100% | — |
 | <a id="r-labour-lockout_gap"></a>Strength a hirer must hold over a worker body before it locks the workers out | 30 | 0 to 100 | — |
 | <a id="r-labour-lockout_chance_pct"></a>Chance in an epoch that a much stronger hirer locks out a body that bargains with it (%) | 20% | 0% to 100% | — |
 | <a id="r-labour-contract_term_years"></a>Years a labour contract runs before it is bargained again | 5 years | 1 year to 500 years | — |

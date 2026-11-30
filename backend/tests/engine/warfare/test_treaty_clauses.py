@@ -95,3 +95,14 @@ async def test_a_trade_bond_of_a_universe_born_current_becomes_a_trade_pact_once
     pacts = list(await session.scalars(select(TreatyProfileRow)))
     assert [row.kind for row in pacts] == [TreatyKind.TRADE_PACT] and pacts[0].source_bond_id is not None
     assert await adopt_bonds(ctx) == 0
+
+
+async def test_two_parties_never_hold_two_standing_treaties_of_one_kind(session: AsyncSession, world_id: int) -> None:
+    ctx = make_ctx(session, epoch=10)
+    first = await make(session, "Gateford", EntityType.SETTLEMENT, world_id, population=900)
+    second = await make(session, "Farquay", EntityType.SETTLEMENT, world_id, population=900)
+    sides = [(first.id, PartyRole.SIGNATORY), (second.id, PartyRole.SIGNATORY)]
+    treaty = await sign(ctx, TreatyKind.INTERWORLD, sides, until=ctx.epoch + 2, witnessed=False)
+    again = await sign(ctx, TreatyKind.INTERWORLD, sides, until=ctx.epoch + 5, witnessed=False)
+    standing = list(await session.scalars(select(TreatyProfileRow).where(TreatyProfileRow.kind == TreatyKind.INTERWORLD)))
+    assert again.id == treaty.id and len(standing) == 1 and standing[0].until_epoch == ctx.epoch + 5

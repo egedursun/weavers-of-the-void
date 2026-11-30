@@ -30,12 +30,13 @@ async def bargain(ctx: TickContext, parties: Parties, demands: list[LabourDemand
         setting(contract, "status", ContractStatus.BARGAINING)
         return Bargain(contract, await open_dispute(ctx, parties, DisputeAct.LOCKOUT, asked[0], tally), gap)
     contentment = await contentment_of(ctx.session, community.id, trade)
-    aggrieved = contentment is not None and contentment < table.grievance_below
-    if (
-        (gap <= -table.dispute_gap or (aggrieved and gap < table.dispute_gap))
-        and body.solidarity >= DISPUTE_SOLIDARITY
-        and body.standing is not LegalStanding.BANNED
-    ):
+    grievance = (
+        (table.grievance_below - contentment) / max(1, table.grievance_below) if contentment is not None and contentment < table.grievance_below else 0.0
+    )
+    aggrieved = grievance > 0 and ctx.rng(f"labour.grievance.{body.faction_node_id}.{hirer.id}.{ctx.epoch}").chance(
+        round(table.grievance_strike_pct * grievance)
+    )
+    if (gap <= -table.dispute_gap or aggrieved) and body.solidarity >= DISPUTE_SOLIDARITY and body.standing is not LegalStanding.BANNED:
         setting(contract, "status", ContractStatus.BARGAINING)
         return Bargain(contract, await open_dispute(ctx, parties, DisputeAct.STRIKE, asked[0], tally), gap)
     await agree(ctx, contract, gap, asked)

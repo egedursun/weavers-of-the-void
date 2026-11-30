@@ -10,9 +10,10 @@ from aerona.db.tables.records import IncidentFactRow, IncidentStepRow
 from aerona.db.tables.tellings import RumourDistortionRow
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.culture import RumourChannel
-from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import IncidentTier, InstrumentKind, RumourDistortion, StepAction, StepLocus, StepOutcome, WitnessMode
+from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.context import TickContext
 from aerona.engine.lore.rumours import plant
 from aerona.engine.lore.tellings import Telling, happening_label, heard_again, told_version
@@ -20,7 +21,7 @@ from aerona.engine.lore.witnesses import choose_witnesses
 from aerona.engine.notes import fold_tick_lines
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, mortal, settlement
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 
 MACE = "flanged_mace"
 CLUB = "war_club"
@@ -238,3 +239,20 @@ async def test_two_happenings_of_one_year_are_told_apart_by_whom_they_were_aroun
         await session.flush()
         labels.append(await happening_label(session, incident.id))
     assert labels == ["what happened around Ford of Ash in year 44", "what happened around Hill of Rain in year 44"]
+
+
+async def test_an_organisation_near_a_loud_happening_is_no_witness_while_its_town_is(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    town = await settlement(session, "Brightford", world, world.regions[0])
+    club = await entity(session, "Lantern Circle", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    loud = IncidentRow(
+        kind="player.history", epoch=ctx.epoch, world_id=world.world.id, place_entity_id=town.id, magnitude=ctx.rules.rumours.min_magnitude, locked=[]
+    )
+    session.add(loud)
+    await session.flush()
+    await choose_witnesses(ctx, await RegionAtlas.load(session))
+    witnesses = set(
+        await session.scalars(
+            select(IncidentParticipantRow.node_id).where(IncidentParticipantRow.incident_id == loud.id, IncidentParticipantRow.role == IncidentRole.WITNESS)
+        )
+    )
+    assert town.id in witnesses and club.id not in witnesses

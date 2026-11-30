@@ -12,6 +12,7 @@ from aerona.engine.polity.subjects import SubjectTally, tend_subjects
 @reads(
     "people.martiality",
     "settlement.defense",
+    "species.strength",
     "table.bonds",
     "table.community_relations",
     "table.community_societies",
@@ -28,6 +29,7 @@ from aerona.engine.polity.subjects import SubjectTally, tend_subjects
     "table.diplomacy_profiles",
     "table.districts",
     "table.entities",
+    "table.entity_traits",
     "table.foreign_gods",
     "table.galactic_structures",
     "table.galaxies",

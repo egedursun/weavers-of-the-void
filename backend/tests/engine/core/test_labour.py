@@ -296,18 +296,18 @@ async def test_a_craft_guild_strike_opens_a_journeyman_dispute_in_any_universe(s
     assert await guild_strikes(ctx, LabourTally()) == 0
 
 
-async def test_a_discontented_body_strikes_a_hirer_that_is_its_match_while_a_content_one_agrees(session: AsyncSession, world: CoreWorld) -> None:
-    ctx = await manual_context(session, "grievance", tuned_rules(labour={"lockout_chance_pct": 0}))
+async def test_a_discontented_body_strikes_even_a_weaker_hirer_while_a_content_one_agrees(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "grievance", tuned_rules(labour={"lockout_chance_pct": 0, "grievance_strike_pct": 100}))
     town = await works_town(session, world, artisans=20)
-    body = await found_body(ctx, town, [CRAFT], WorkerBodyForm.MUTUAL_AID)
-    body.members, body.fund, body.solidarity = 100, 0, 60
-    strength = await worker_strength(ctx, body, town.id, CRAFT)
-    hirer = await owner(session, world, town, wealth=min(100, strength * 100 // 60))
-    assert abs(strength - await hirer_strength(ctx, hirer, town.id)) < ctx.rules.labour.dispute_gap
-    struck = await bargain(ctx, Parties(body, hirer, town, CRAFT), [LabourDemand.WAGE], LabourTally())
-    assert struck.dispute is not None and struck.dispute.act is DisputeAct.STRIKE
     row = await session.get(CommunitySocietyRow, town.id)
     assert row is not None
+    row.satisfaction_artisan = 0
+    body = await found_body(ctx, town, [CRAFT], WorkerBodyForm.MUTUAL_AID)
+    body.members, body.fund, body.solidarity = 100, 0, 60
+    hirer = await owner(session, world, town, wealth=5)
+    assert await worker_strength(ctx, body, town.id, CRAFT) - await hirer_strength(ctx, hirer, town.id) >= ctx.rules.labour.dispute_gap
+    struck = await bargain(ctx, Parties(body, hirer, town, CRAFT), [LabourDemand.WAGE], LabourTally())
+    assert struck.dispute is not None and struck.dispute.act is DisputeAct.STRIKE
     row.satisfaction_artisan = 60
     calm = await found_body(ctx, town, [CRAFT], WorkerBodyForm.MUTUAL_AID)
     calm.members, calm.fund, calm.solidarity = 100, 0, 60

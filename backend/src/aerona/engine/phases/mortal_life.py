@@ -322,6 +322,7 @@ async def mortal_kin(ctx: TickContext) -> None:
     "table.node_births",
     "table.nodes",
     "table.offices",
+    "table.state_changes",
     "table.traits",
 )
 @writes(
@@ -527,7 +528,10 @@ async def mortal_minds(ctx: TickContext) -> None:
     "table.polity_members",
     "table.polity_profiles",
     "table.polity_territories",
+    "table.relationships",
+    "table.reputations",
     "table.settlement_profiles",
+    "table.speaker_cohorts",
     "table.vassalages",
     "table.world_maps",
 )

@@ -264,6 +264,8 @@ async def resilience(ctx: TickContext) -> None:
 
 @reads(
     "house.wealth",
+    "mortal.age",
+    "mortal.lifespan",
     "people.population",
     "people.prosperity",
     "people.wealth",
