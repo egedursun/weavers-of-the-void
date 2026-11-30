@@ -27,6 +27,7 @@ from aerona.db.tables.customs import (
     WelfareRow,
 )
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.gatherings import GatheringRow
 from aerona.db.tables.intrigue import TrueNameRow
 from aerona.db.tables.justice import CaseWitnessRow, CrimeCaseRow
@@ -58,6 +59,7 @@ from aerona.domain.enums.customs import (
     RevivalWay,
 )
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.gathering import GatheringKind
 from aerona.domain.enums.justice import CaseStage, Deposition
 from aerona.domain.enums.mind import GriefStage, PressureKind, Profession, ValueAxis
@@ -447,6 +449,21 @@ async def test_a_corvee_turns_work_into_service_rest_breeds_children_and_youths_
     young_set.grade = AgeGrade.YOUNG_ADULTS
     await session.flush()
     assert await unarmed(session, youth.id) == frozenset()
+
+
+async def test_rebels_found_no_cooperative_and_the_town_s_workers_do(session: AsyncSession, world: CoreWorld) -> None:
+    town, _ = await home(session, world, "Grainsby")
+    rebels = await entity(session, "The Risen", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    workers = await entity(session, "The Carters", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    for faction, kind in ((rebels, FactionKind.REBELS), (workers, FactionKind.CRAFT_GUILD)):
+        session.add(
+            FactionProfileRow(faction_entity_id=faction.id, kind=kind, home_entity_id=town.id, treasury=0, influence_over={}, cohort_share={}, locked=[])
+        )
+    session.add(PressureRow(entity_id=town.id, pressure=PressureKind.POVERTY, value=80))
+    await session.flush()
+    await keep_town_life(await at(session, 3, cooperatives={"found_from": 50}, welfare={"upkeep_per_inmate": 0}), TownLifeTally())
+    assert await session.get(CooperativeRow, rebels.id) is None
+    assert await session.get(CooperativeRow, workers.id) is not None
 
 
 async def test_a_house_of_welfare_unpaid_turns_its_poor_away_and_cooperative_dues_come_from_members(session: AsyncSession, world: CoreWorld) -> None:

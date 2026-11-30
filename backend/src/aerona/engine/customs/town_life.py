@@ -3,8 +3,9 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from aerona.catalog.life.customs import COOP_GAINS, PURPOSE_FOR_COOP_PURPOSES
-from aerona.catalog.life_traits import COOP_PURPOSE_TRAITS, having
+from aerona.catalog.life_traits import COOP_PURPOSE_TRAITS, FACTION_KIND_TRAITS, having
 from aerona.constants.units import PERCENT
+from aerona.db.faction_kinds import kind_of
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.customs import CommuteRow, CooperativeRow, TavernRow, WelfareRow
 from aerona.db.tables.economy import CommunityStockRow
@@ -17,7 +18,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.customs import CoopPurpose
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.entity import EntityStatus, EntityType
-from aerona.domain.enums.life_traits import CoopPurposeTrait
+from aerona.domain.enums.life_traits import CoopPurposeTrait, FactionKindTrait
 from aerona.domain.enums.mind import PressureKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import StepAction
@@ -40,6 +41,8 @@ TAVERN_KINDS = frozenset({StructureKind.TAVERN, StructureKind.INN})
 WELFARE_KINDS = frozenset({StructureKind.ALMSHOUSE, StructureKind.ORPHANAGE, StructureKind.HOSPITAL})
 WORKING = having(COOP_PURPOSE_TRAITS, CoopPurposeTrait.WORKING)
 THOUSAND = 1000
+
+UNPOOLING = frozenset({FactionKindTrait.MOVEMENTS, FactionKindTrait.TREASON_KINDS, FactionKindTrait.GANGS, FactionKindTrait.WARLIKE})
 
 
 TEN = 10
@@ -206,6 +209,11 @@ async def pay_out(ctx: TickContext, members: list[EntityRow], pool: int, each: i
     return spent
 
 
+async def pools_its_members(ctx: TickContext, faction: EntityRow) -> bool:
+    kind = await kind_of(ctx.session, faction.id)
+    return kind is None or not FACTION_KIND_TRAITS[kind] & UNPOOLING
+
+
 async def keep_cooperatives(ctx: TickContext, tally: TownLifeTally) -> None:
     table = ctx.rules.cooperatives
     pooled = set(await ctx.session.scalars(select(CooperativeRow.faction_entity_id)))
@@ -224,16 +232,17 @@ async def keep_cooperatives(ctx: TickContext, tally: TownLifeTally) -> None:
             )
         )
         poverty = (await pressures_of(ctx.session, town.id)).get(PressureKind.POVERTY, 0)
-        if poverty >= table.found_from and factions and not any(item.id in pooled for item in factions) and not held(factions[0].id):
+        mutual = [item for item in factions if await pools_its_members(ctx, item)]
+        if poverty >= table.found_from and mutual and not any(item.id in pooled for item in factions) and not held(mutual[0].id):
             purpose = await purpose_for(ctx, town)
-            ctx.session.add(CooperativeRow(faction_entity_id=factions[0].id, purpose=purpose, locked=[]))
-            pooled.add(factions[0].id)
+            ctx.session.add(CooperativeRow(faction_entity_id=mutual[0].id, purpose=purpose, locked=[]))
+            pooled.add(mutual[0].id)
             await record(
                 ctx,
                 "cooperatives.founded",
-                roles={IncidentRole.SUBJECT: factions[0].id, IncidentRole.PLACE: town.id},
+                roles={IncidentRole.SUBJECT: mutual[0].id, IncidentRole.PLACE: town.id},
                 facts={"purpose": purpose, "poverty": poverty},
-                steps=(StepDraft(StepAction.FOUND, target=factions[0].id),),
+                steps=(StepDraft(StepAction.FOUND, target=mutual[0].id),),
                 place=town.id,
             )
     await ctx.session.flush()
