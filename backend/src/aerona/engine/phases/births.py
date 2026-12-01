@@ -25,6 +25,7 @@ from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.affliction import PackageKind, Transmission
 from aerona.domain.enums.body import BodyPart, ConditionKind, HarmCause
 from aerona.domain.enums.bond import BondKind, BondRole, BondState
+from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.entity import COMMUNITY_TYPES, SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.genetics import HouseholdRole
 from aerona.domain.enums.mind import MemoryKind, PressureKind, TraitEffect, ValueAxis
@@ -68,11 +69,14 @@ from aerona.engine.mind.book import effect_of, pressures_of, scaled_by
 from aerona.engine.mind.memories import remember
 from aerona.engine.mind.needs import sustenance_need
 from aerona.engine.mind.space import value_distance
+from aerona.engine.mortal.course import life_moment
 from aerona.engine.mortal.kin import betrothed_of, children_of, partners_of
 from aerona.engine.mortal.kinship import add_parent, marry
 from aerona.engine.mortal.life import (
     CHILD_SUBTYPE,
     adult,
+    age_to,
+    assign_sex,
     biology_of,
     fertility_window,
     folk_lifespan,
@@ -1220,6 +1224,25 @@ async def suitor_among(ctx: TickContext, head: EntityRow, circle: int) -> Entity
     return None
 
 
+WED_SEXES = {SexKind.BEARER: SexKind.BEGETTER, SexKind.BEGETTER: SexKind.BEARER}
+
+
+async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: EntityRow) -> EntityRow | None:
+    if community.entity_type not in SOCIETY_TYPES or not ctx.rng(seed_of("folk_spouse", head.id, ctx.epoch)).chance(ctx.rules.kinship.folk_spouse_pct):
+        return None
+    plan = BirthPlan(
+        name=f"{community.name} spouse",
+        subtype="spouse",
+        role=MortalRole.COMMONER,
+        body=f"Wed {head.name} from among the people of {community.name}.",
+    )
+    spouse = await born_mortal(ctx, community, plan)
+    own = sex_of_stats(head)
+    assign_sex(spouse, WED_SEXES.get(own, own))
+    await age_to(ctx.session, ctx.rules, spouse, stat_or(head, "age", 0))
+    return spouse if await may_wed(ctx.session, ctx.rules, head, spouse) else None
+
+
 async def home_to_wed_in(ctx: TickContext, head: EntityRow) -> EntityRow | None:
     found = await community_of(ctx.session, head)
     if found is not None and found.entity_type in SOCIETY_TYPES:
@@ -1256,7 +1279,7 @@ async def wed_within_the_community(ctx: TickContext) -> int:
         rng = ctx.rng(seed_of("community_marriage", head.id, ctx.epoch))
         if not rng.chance(table.over_epoch(table.community_marriage_chance)):
             continue
-        spouse = await neighbour_to_wed(ctx, head, community)
+        spouse = await neighbour_to_wed(ctx, head, community) or await spouse_from_the_folk(ctx, head, community)
         if spouse is None:
             continue
         await marry(ctx.session, head, spouse, ctx.epoch, purpose=UnionPurpose.KINSHIP, description="wed within the community")
@@ -1267,6 +1290,7 @@ async def wed_within_the_community(ctx: TickContext) -> int:
             facts={"form": UnionForm.PAIR, "purpose": UnionPurpose.KINSHIP},
             steps=(StepDraft(StepAction.MARRY, actor=head.id, target=spouse.id),),
             place=community.id,
+            at_moment=await life_moment(ctx, "kin.marriage", [head, spouse]),
         )
         wed += 1
     return wed

@@ -46,7 +46,7 @@ from aerona.engine.intimacy.seed import seed_intimacy
 from aerona.engine.mortal.kin import partners_of
 from aerona.engine.phases.births import couple_chance, fertile_after, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
-from aerona.engine.primitives.stats import set_stats
+from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
 
@@ -299,3 +299,13 @@ async def test_a_grown_mortal_living_out_in_the_land_weds_within_the_community_t
     await session.flush()
     await wed_within_the_community(ctx)
     assert match.id in await partners_of(session, roamer.id)
+
+
+async def test_one_who_finds_no_suitor_of_note_weds_one_of_the_common_folk(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "folk_wed", tuned_rules(kinship={"community_marriage_chance": 100, "folk_spouse_pct": 100}))
+    alone = await folk(session, world, "Sela Brook", life_stage=LifeStage.ADULT)
+    assert await wed_within_the_community(ctx) == 1
+    partners = await partners_of(session, alone.id)
+    assert len(partners) == 1
+    spouse = await session.get(EntityRow, partners[0])
+    assert spouse is not None and spouse.entity_type is EntityType.MORTAL and stat(spouse, "age") == stat(alone, "age")
