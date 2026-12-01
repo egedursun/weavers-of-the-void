@@ -22,7 +22,7 @@ from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.recording.record import FactInput, record
 from aerona.engine.sea_waves.sea import open_coast, shape_pct, warned
 
-Striker = Callable[[TickContext, EntityRow, Disaster, float], Awaitable[Any]]
+Striker = Callable[..., Awaitable[Any]]
 ORIGIN_OF = total(
     Disaster,
     {
@@ -78,7 +78,7 @@ async def strike_coast(ctx: TickContext, atlas: RegionAtlas, wave: SeaWaveRow, r
         severity *= 1 - table.warning_death_cut_pct / PERCENT
         await record(ctx, "land.wave_warned", roles={IncidentRole.PLACE: region_id}, facts={"height": height})
     await ruin_towns_in(ctx, region_id, RebuildCause.SEA_WAVE)
-    impact = await strike(ctx, region, Disaster.FLOOD, severity)
+    impact = await strike(ctx, region, Disaster.FLOOD, severity, from_place=wave.sea_region_id)
     if ground is not None and "scar.flooded" not in ground.locked:
         add_scar(ground, ScarKind.FLOODED, height // 2)
     row.dead = len(getattr(impact, "dead", []))

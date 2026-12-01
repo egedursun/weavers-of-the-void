@@ -10,19 +10,23 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.folk_knowledge import FolkKnowledgeRow
 from aerona.db.tables.forecasting import ObservationMethodRow
 from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.sea_waves import SeaWaveCoastRow, SeaWaveRow, WaveWarningRow
+from aerona.db.tables.settlement import DistrictRow
 from aerona.db.tables.water import CoastRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.folk_knowledge import FolkDomain
 from aerona.domain.enums.forecasting import ObservationMethod
 from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.sea_waves import WaveOrigin
+from aerona.domain.enums.settlement import DistrictHarm, DistrictKind
 from aerona.domain.enums.water import CoastForm
 from aerona.engine.context import TickContext
 from aerona.engine.forecasting.works import ForecastTally, methods_of
 from aerona.engine.phases.disasters import apply_disaster
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.sea_waves.waves import raise_wave
+from aerona.engine.settlement.districts import damage_districts
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, settlement, surveyed, tuned_rules
 
@@ -36,7 +40,7 @@ class Blow:
 class Recorder:
     blows: dict[int, float] = field(default_factory=dict)
 
-    async def __call__(self, ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float) -> Blow:
+    async def __call__(self, ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float, *, from_place: int | None = None) -> Blow:
         assert disaster is Disaster.FLOOD
         self.blows[target.id] = severity
         return Blow()
@@ -148,3 +152,17 @@ async def test_a_people_learned_in_the_waters_comes_to_watch_them_and_warns_its_
     await raise_wave(ctx, near, WaveOrigin.DIVINE, 1.0, strike=Recorder(), sure=True)
     warning = await session.scalar(select(WaveWarningRow).where(WaveWarningRow.region_entity_id == near))
     assert warning is not None and warning.method is ObservationMethod.ANIMAL_SIGNS
+
+
+async def test_a_flood_from_the_sea_names_the_sea_and_a_flood_of_the_land_does_not(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "flooded")
+    sea = world.regions[2]
+    lines = []
+    for index, source in enumerate((sea.id, None)):
+        town = await settlement(session, f"Lowharbour {index}", world, world.regions[index])
+        session.add(DistrictRow(settlement_entity_id=town.id, kind=DistrictKind.FARMLAND, level=2, built_epoch=0, land_value=100, locked=[]))
+        await session.flush()
+        assert await damage_districts(ctx, town, DistrictHarm.FLOOD, 1.0, from_place=source) == 1
+        lines.append(await session.scalar(select(ChronicleRow.text).where(ChronicleRow.text.like(f"Lowharbour {index} suffered%"))))
+    assert lines[0] is not None and f"from {sea.name}" in lines[0]
+    assert lines[1] is not None and " from " not in lines[1]

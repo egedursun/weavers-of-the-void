@@ -206,7 +206,7 @@ def wound_district(district: DistrictRow, loss: int) -> bool:
     return district.level <= 0
 
 
-async def damage_districts(ctx: TickContext, settlement: EntityRow, harm: DistrictHarm, scale: float) -> int:
+async def damage_districts(ctx: TickContext, settlement: EntityRow, harm: DistrictHarm, scale: float, *, from_place: int | None = None) -> int:
     rows = list(
         await ctx.session.scalars(
             select(DistrictRow)
@@ -246,7 +246,7 @@ async def damage_districts(ctx: TickContext, settlement: EntityRow, harm: Distri
         await record(
             ctx,
             f"settlement.district_{harm.value}",
-            roles={IncidentRole.PLACE: settlement.id},
+            roles={IncidentRole.PLACE: settlement.id, IncidentRole.ORIGIN: from_place},
             facts={"harm": harm, "districts": sorted(set(struck)), "destroyed": destroyed},
             steps=tuple(steps),
             place=settlement.id,

@@ -613,8 +613,8 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "settlement.district_",
             G.MOVEMENT,
-            "{place} suffered {harm:an}, which struck its {districts}.",
-            roles=(RoleSpec(R.PLACE, frozenset({E.SETTLEMENT})),),
+            "{place} suffered {harm:an}{origin:? from #}, which struck its {districts}.",
+            roles=(RoleSpec(R.PLACE, frozenset({E.SETTLEMENT})), RoleSpec(R.ORIGIN, required=False)),
             facts=(
                 FactSpec("harm", FactValue.ENUM, enum=DistrictHarm),
                 FactSpec("districts", FactValue.ENUM, enum=DistrictKind, many=True),
