@@ -6,14 +6,15 @@ from aerona.db.tables.evolution import PlagueResponseRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.means import ContainerStockRow, NavigationKitRow
 from aerona.db.tables.records import IncidentFactRow
+from aerona.db.tables.settlement import SettlementInfrastructureRow
 from aerona.db.tables.urban import ConvoyRow
-from aerona.domain.enums.economy import TradeRouteStatus
+from aerona.domain.enums.economy import TradeMode, TradeRouteStatus
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.evolution import PlagueResponse
 from aerona.domain.enums.means import ContainerKind, NavigationAid
 from aerona.domain.enums.urban import CargoClass, ConvoyStatus
 from aerona.domain.models.entity_stats import DiseaseStats
-from aerona.engine.economy.convoys import ConvoyTally, held_back_by, wait_out
+from aerona.engine.economy.convoys import ConvoyTally, harbour_limit, held_back_by, wait_out
 from aerona.engine.means.containers import suited_relief
 from aerona.engine.means.navigation import aid_open
 from aerona.services.integrity.w52_agent_b import drop_positioning, unlinked_positioning
@@ -88,3 +89,12 @@ async def test_wayfinding_beacons_and_positioning_need_their_own_grounds(realm: 
     await realm.session.flush()
     assert await realm.session.get(NavigationKitRow, (town.id, NavigationAid.POSITIONING)) is None
     assert isinstance(town, EntityRow)
+
+
+async def test_a_sea_road_between_towns_without_a_harbour_still_lands_small_craft(realm: Realm) -> None:
+    route = await lay_route(realm, mode=TradeMode.SEA)
+    rules = context(realm.session).rules
+    for end in route.ends:
+        realm.session.add(SettlementInfrastructureRow(settlement_entity_id=end, harbour_capacity=0))
+    await realm.session.flush()
+    assert await harbour_limit(realm.session, rules, route.profile) == rules.ports.per_berth

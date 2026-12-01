@@ -54,6 +54,8 @@ MIGRANTS = "migrants"
 MISSIONARIES = "missionaries"
 PILGRIMS = "pilgrims"
 
+BEACH_BERTHS = 1
+
 
 @dataclass
 class ConvoyTally:
@@ -84,7 +86,7 @@ async def harbour_limit(session: AsyncSession, rules: Rules, profile: TradeRoute
     for end in (profile.first_market_id, profile.second_market_id):
         port = await session.get(SettlementInfrastructureRow, end)
         if port is not None:
-            limits.append(port.harbour_capacity * rules.ports.per_berth)
+            limits.append(max(port.harbour_capacity, BEACH_BERTHS) * rules.ports.per_berth)
     return min(limits) if limits else None
 
 
