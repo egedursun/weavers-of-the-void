@@ -80,7 +80,7 @@ async def test_open_war_records_typed_rows_sides_and_armies(session: AsyncSessio
     await bond(session, hero.id, first.id, BondKind.PROTECTS)
     session.add(CasusBelliRow(holder_entity_id=first.id, target_entity_id=second.id, kind=CasusBelliKind.CLAIM, justification=100, since_epoch=1, locked=[]))
     war = await open_war(ctx, first, second)
-    assert war.status is WarStatus.MOBILIZING and war.justified
+    assert war.status is WarStatus.ONGOING and war.justified
     sides = list(await session.scalars(select(WarSideRow).where(WarSideRow.war_id == war.id)))
     assert {(row.entity_id, row.side) for row in sides} == {(first.id, WarSide.ATTACKER), (second.id, WarSide.DEFENDER)}
     strength = await MilitaryStrength.load(session, rules)
@@ -138,7 +138,7 @@ async def test_stale_wars_close_duplicates_and_peaceful_pairs(session: AsyncSess
     duplicate_b = await open_war(ctx, second, first)
     calm = await open_war(ctx, first, third)
     assert await close_stale_wars(ctx) == 2
-    assert duplicate_a.status is WarStatus.MOBILIZING
+    assert duplicate_a.status is WarStatus.ONGOING
     assert duplicate_b.ending is WarEnding.SAME_FRONT
     assert calm.ending is WarEnding.PEACE
 
@@ -151,7 +151,7 @@ async def test_war_caps_close_quietest_wars(session: AsyncSession, world_id: int
     wars = [await open_war(ctx, hub, rim) for rim in rims]
     wars[2].last_clash_epoch = ctx.epoch
     assert await close_wars_over_caps(ctx) == 2
-    assert [war.status for war in wars] == [WarStatus.ENDED, WarStatus.ENDED, WarStatus.MOBILIZING]
+    assert [war.status for war in wars] == [WarStatus.ENDED, WarStatus.ENDED, WarStatus.ONGOING]
     assert all(entity.status is EntityStatus.CANON for entity in rims)
 
 

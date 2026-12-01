@@ -126,7 +126,7 @@ class CampaignsRules(Spanned):
     )
     battle_cap: int = rule(12, 0, 1000, RuleGroup.WAR_AND_DIPLOMACY, "Most battles one war fights in an epoch")
     mobilization: int = rule(
-        1,
+        0,
         0,
         1,
         RuleGroup.WAR_AND_DIPLOMACY,

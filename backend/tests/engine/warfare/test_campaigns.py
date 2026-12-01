@@ -26,7 +26,7 @@ QUIET = {
 
 
 async def test_new_war_mobilises_then_clashes_next_epoch(session: AsyncSession, world_id: int) -> None:
-    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100})
+    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100, "mobilization": 1})
     strong = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000, martiality=90)
     weak = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=6000, martiality=60)
     first_ctx = make_ctx(session, rules, epoch=10)
@@ -48,7 +48,7 @@ async def test_new_war_mobilises_then_clashes_next_epoch(session: AsyncSession, 
 
 
 async def test_a_war_takes_the_field_after_its_first_epoch_even_when_its_armies_never_meet(session: AsyncSession, world_id: int) -> None:
-    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100})
+    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100, "mobilization": 1})
     strong = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000, martiality=90)
     weak = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=6000, martiality=60)
     first_ctx = make_ctx(session, rules, epoch=10)
@@ -56,7 +56,7 @@ async def test_a_war_takes_the_field_after_its_first_epoch_even_when_its_armies_
     await campaigns(first_ctx)
     war = await session.scalar(select(WarRow))
     assert war is not None and war.status is WarStatus.MOBILIZING
-    quiet = tune(Rules(), campaigns={**QUIET, "battle_chance": 0})
+    quiet = tune(Rules(), campaigns={**QUIET, "battle_chance": 0, "mobilization": 1})
     await campaigns(make_ctx(session, quiet, epoch=11))
     await session.refresh(war)
     assert war.status.value == WarStatus.ONGOING.value and war.battles == 0
@@ -147,3 +147,14 @@ async def test_upkeep_ends_wars_with_subjects_and_redirects_uprisings(session: A
     redirected = await repository.active_between(rebels.id, realm.id, [BondKind.ENEMY])
     assert redirected and redirected[0].epoch == 4
     assert await redirect_uprisings(ctx) == 0
+
+
+async def test_a_war_clashes_in_the_epoch_it_is_declared_when_armies_need_no_epoch_to_gather(session: AsyncSession, world_id: int) -> None:
+    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100})
+    strong = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000, martiality=90)
+    weak = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=6000, martiality=60)
+    ctx = make_ctx(session, rules, epoch=10)
+    await declare_war(ctx, strong.id, weak.id, "old grudge")
+    await campaigns(ctx)
+    war = await session.scalar(select(WarRow))
+    assert war is not None and war.status is WarStatus.ONGOING and war.battles >= 1
