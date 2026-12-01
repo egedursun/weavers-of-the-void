@@ -39,6 +39,7 @@ from aerona.engine.cosmos.tiers import TierScene, may, planned_tiers, tier_lock,
 from aerona.engine.cycles.lineage import kinship_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.monetary.authorities import PLAIN_MONEY, money_word
+from aerona.engine.mortal.course import life_moment
 from aerona.engine.mortal.kin import fosterers_of, parents_of
 from aerona.engine.phase import Phase
 from aerona.engine.polity.accords import Clause, sign
@@ -589,6 +590,9 @@ async def adopt(ctx: TickContext, adopter: EntityRow, child: EntityRow) -> str:
         "civilization.adoption",
         roles={IncidentRole.PARENT: adopter.id, IncidentRole.CHILD: child.id},
         facts={"custom": kind, "heir": int(tie.heir), "regard": relation_row},
+        at_moment=await life_moment(
+            ctx, "civilization.adoption", [adopter], (child, life_years(ctx.rules, child, ctx.rules.civilization.adoption_max_child_age))
+        ),
     )
     return written.text
 

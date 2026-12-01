@@ -24,6 +24,7 @@ from aerona.domain.models.moment import Moment
 from aerona.engine.context import phase_window
 from aerona.engine.mortal.life import biology_of, fertility_window, sex_of_stats, stage_bounds
 from aerona.engine.pipeline import simulate
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.chains import PRINCIPALS
 from aerona.rules.registry import Rules
@@ -157,7 +158,7 @@ async def test_no_happening_is_earlier_than_its_cause_and_no_step_earlier_than_t
     assert breaks == ([], []), f"happenings told before the happening they follow, or all of one kind in a single year: {breaks[0][:12]} {breaks[1][:12]}"
     assert (unborn_seers, untimely) == ([], []), (
         f"witnesses who saw what happened before they came into being: {unborn_seers[:20]}; "
-        f"spouses wed before they were grown or bearers giving birth past their fertile years: {untimely[:20]}"
+        f"spouses wed before they were grown, bearers giving birth past their fertile years or children adopted grown: {untimely[:20]}"
     )
 
 
@@ -220,6 +221,7 @@ async def untimely_lives(session: AsyncSession) -> list[str]:
             .where(
                 ((IncidentRow.kind == "kin.marriage") & (IncidentParticipantRow.role == IncidentRole.SPOUSE))
                 | ((IncidentRow.kind == "births.child") & (IncidentParticipantRow.role == IncidentRole.PARENT))
+                | ((IncidentRow.kind == "civilization.adoption") & (IncidentParticipantRow.role == IncidentRole.CHILD))
             )
             .order_by(IncidentRow.id, IncidentParticipantRow.node_id)
         )
@@ -237,4 +239,6 @@ async def untimely_lives(session: AsyncSession) -> list[str]:
             _, end = fertility_window(rules, biology, sex_of_stats(mortal), lifespan)
             if lived > end + rules.fertility.birth_spacing_years:
                 found.append(f"{mortal.name} bore a child at {lived} in #{incident_id}")
+        if kind == "civilization.adoption" and lived > life_years(rules, mortal, rules.civilization.adoption_max_child_age) + 1:
+            found.append(f"{mortal.name} was adopted as a child at {lived} in #{incident_id}")
     return found

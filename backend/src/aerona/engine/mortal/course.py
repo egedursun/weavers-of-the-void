@@ -478,18 +478,27 @@ async def end_marriages(ctx: TickContext, mortal: EntityRow, rng: SeededRandom) 
     return None
 
 
-async def grown_moment(ctx: TickContext, key: str, mortals: list[EntityRow]) -> Moment:
-    years = ctx.rules.time.years_per_epoch
+def age_at_start(ctx: TickContext, mortal: EntityRow) -> int:
     aged = ctx.environment.aging is not None and ctx.environment.aging.done
+    return stat_or(mortal, "age", 0) - (ctx.rules.time.years_per_epoch - 1 if aged else 0)
+
+
+async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], young: tuple[EntityRow, int] | None = None) -> Moment:
+    years = ctx.rules.time.years_per_epoch
     floor = 0
-    for mortal in mortals:
+    for mortal in grown:
         bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan))
-        at_start = stat_or(mortal, "age", 0) - (years - 1 if aged else 0)
-        floor = max(floor, math.ceil(bounds.youth - at_start))
+        floor = max(floor, math.ceil(bounds.youth - age_at_start(ctx, mortal)))
+    ceiling = years
+    if young is not None:
+        child, until = young
+        ceiling = until - age_at_start(ctx, child) + 1
     floor = min(max(0, floor), years - 1)
-    stream = ctx.rng(seed_of("grown", key, *sorted(mortal.id for mortal in mortals), ctx.epoch))
-    progress = (floor + stream.random() * (years - floor)) / years
-    return await moment_for(ctx, ProcessClock.INSTANT, key=key, participants=[mortal.id for mortal in mortals], progress=progress, whole_epoch=True)
+    ceiling = min(years, max(floor + 1, ceiling))
+    everyone = [*grown, *([young[0]] if young is not None else [])]
+    stream = ctx.rng(seed_of("life", key, *sorted(mortal.id for mortal in everyone), ctx.epoch))
+    progress = (floor + stream.random() * (ceiling - floor)) / years
+    return await moment_for(ctx, ProcessClock.INSTANT, key=key, participants=[mortal.id for mortal in everyone], progress=progress, whole_epoch=True)
 
 
 async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> str | None:
@@ -514,7 +523,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
                 facts={"form": UnionForm.PAIR, "purpose": UnionPurpose.ALLIANCE},
                 steps=(StepDraft(StepAction.MARRY, actor=mortal.id, target=partner.id),),
                 place=mortal.location_id,
-                at_moment=await grown_moment(ctx, "kin.marriage", [mortal, partner]),
+                at_moment=await life_moment(ctx, "kin.marriage", [mortal, partner]),
             )
             return "married"
     married = bool(await partners_of(ctx.session, mortal.id))
@@ -538,7 +547,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
             facts={"form": UnionForm.PLURAL if married else UnionForm.PAIR, "purpose": UnionPurpose.LOVE},
             steps=(StepDraft(StepAction.COURT, actor=mortal.id, target=lover.id), StepDraft(StepAction.MARRY, actor=mortal.id, target=lover.id)),
             place=mortal.location_id,
-            at_moment=await grown_moment(ctx, "kin.marriage", [mortal, lover]),
+            at_moment=await life_moment(ctx, "kin.marriage", [mortal, lover]),
         )
         return "married"
     return await end_marriages(ctx, mortal, rng)

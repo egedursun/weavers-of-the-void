@@ -34,7 +34,7 @@ from aerona.engine.departures.leave import tenure_years
 from aerona.engine.departures.weigh import weigh_seats
 from aerona.engine.governance.heads import candidates
 from aerona.engine.lifecycle.wounds import injury_year
-from aerona.engine.mortal.course import grow_into_stage, grown_moment
+from aerona.engine.mortal.course import grow_into_stage, life_moment
 from aerona.engine.mortal.life import fertility_window, folk_lifespan, folk_span, sex_of_stats, years_to_step, young_through
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.births import couples_bear_children
@@ -283,7 +283,20 @@ async def test_a_marriage_falls_in_a_year_both_are_grown_across_the_whole_epoch(
     start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
     young = [await mortal(session, f"Young {index}", world, town, age=10, lifespan=71) for index in range(2)]
     grown = [await mortal(session, f"Grown {index}", world, town, age=30, lifespan=71) for index in range(8)]
-    assert (await grown_moment(ctx, "kin.marriage", young)).year - start >= folk.maturity_years - 10
-    years = [(await grown_moment(ctx, f"kin.marriage.{index}", grown[index : index + 2])).year - start for index in range(0, 8, 2)]
+    assert (await life_moment(ctx, "kin.marriage", young)).year - start >= folk.maturity_years - 10
+    years = [(await life_moment(ctx, f"kin.marriage.{index}", grown[index : index + 2])).year - start for index in range(0, 8, 2)]
     window = ctx.environment.window
     assert window is not None and min(years) < window.start
+
+
+async def test_an_adoption_falls_while_the_child_is_still_young(session: AsyncSession, world: CoreWorld) -> None:
+    rules = tuned_rules()
+    plain = await manual_context(session, "adopt", rules)
+    ctx = TickContext(replace(plain.environment, window=phase_window(rules, EpochPhase.ENGINE)), session, "adopt")
+    town = await folk_town(session, world)
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    for index in range(6):
+        adopter = await mortal(session, f"Keeper {index}", world, town, age=40, lifespan=71)
+        child = await mortal(session, f"Foundling {index}", world, town, age=10, lifespan=71)
+        moment = await life_moment(ctx, f"civilization.adoption.{index}", [adopter], (child, 16))
+        assert 0 <= moment.year - start <= 6
