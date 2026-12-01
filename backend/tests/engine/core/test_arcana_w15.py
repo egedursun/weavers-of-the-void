@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.afflictions import AfflictionRow
 from aerona.db.tables.arcana import LabTextRow, LawUpkeepRow, RiteGrammarRow, VisStockRow, WarpingRow
-from aerona.db.tables.culture import ItemEnchantmentRow, ItemProfileRow, LegendProfileRow, RiteProfileRow
+from aerona.db.tables.culture import ItemEnchantmentRow, ItemProfileRow, LegendProfileRow, RiteEffectRow, RiteProfileRow
 from aerona.db.tables.discovery import TheoryProfileRow
 from aerona.db.tables.dominion import MagicSiteRow
 from aerona.db.tables.entities import EntityRow
@@ -36,7 +36,7 @@ from aerona.engine.arcana.warping import WarpTally, expose, warp_world
 from aerona.engine.body.afflictions import afflict
 from aerona.engine.context import TickContext
 from aerona.engine.lore.items import profile_of
-from aerona.engine.lore.rites import devise
+from aerona.engine.lore.rites import devise, effects_of, enchant
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.rules.registry import Rules
@@ -320,3 +320,14 @@ async def test_every_kind_of_caster_pays_to_keep_its_enchantment(ctx: TickContex
         ctx, broke.id, name="Calm unpaid", effect=NaturalLaw.BOUNTY, world_id=world.world.id, region_id=None, strength=60, vis_form=None
     )
     assert await keep_law(ctx, unpaid) is False
+
+
+async def test_a_mage_enchants_an_item_it_keeps_though_another_made_it(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    mage, rite, profile = await rite_of(ctx, session, world)
+    item = await entity(session, "Borrowed Ring", EntityType.ITEM, ItemStats(damage=0, protection=0, might=5, curse=0), world_id=world.world.id)
+    await bond(session, mage.id, item.id, BondKind.OWNS)
+    if not await effects_of(ctx, rite.id):
+        session.add(RiteEffectRow(rite_entity_id=rite.id, effect=RiteEffectKind.WARD, magnitude=5))
+        await session.flush()
+    laid = await enchant(ctx, mage, rite, profile)
+    assert laid is not None and laid.item_entity_id == item.id

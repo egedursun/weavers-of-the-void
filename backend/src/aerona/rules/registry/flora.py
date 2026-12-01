@@ -38,7 +38,7 @@ class FloraRules(Spanned):
     cultivar_soil: int = rule(10, 0, 100, G, "Soil fertility a cultivar needs less than the plant it was bred from")
     cultivar_cap: int = rule(2, 0, 1000, G, "Most cultivars bred across the cosmos in an epoch, before its sown lands add more")
     cultivar_lands_per_extra: int = rule(5, 0, 100000, G, "Sown lands that let one more cultivar be bred in an epoch (0 for none)")
-    spread_pct: int = rule(10, 0, 100, G, "Chance each epoch a sown crop passes to a neighbouring farming land that it suits (%)")
+    spread_pct: int = rule(60, 0, 100, G, "Chance each epoch a sown crop passes to a neighbouring farming land that it suits (%)")
     spread_fit: int = rule(50, 0, 100, G, "Fit a land must offer before a crop passes to it")
     spread_cap: int = rule(100, 0, 100000, G, "Most lands one crop is newly sown in each epoch")
     pest_link_pct: int = rule(20, 0, 100, G, "Chance each epoch a crop pest in a land takes to one of the crops sown there (%)")

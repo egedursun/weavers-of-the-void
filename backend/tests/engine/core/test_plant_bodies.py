@@ -1,3 +1,6 @@
+from dataclasses import dataclass
+from typing import cast
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,8 +15,11 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.plants import PlantForm
 from aerona.domain.models.entity_stats import SpeciesStats
 from aerona.engine.context import TickContext
+from aerona.engine.ecology.flora import AVERAGE_YEAR, CropBook, CropYear, sow
 from aerona.engine.plants.bodies import PlantTally, keep_plants
-from tests.engine.core.factories import CoreWorld, entity, surveyed
+from aerona.engine.primitives.distance import RegionAtlas
+from aerona.engine.primitives.manual import manual_context
+from tests.engine.core.factories import CoreWorld, entity, settlement, surveyed, tuned_rules
 
 
 async def plant(session: AsyncSession, world: CoreWorld, cycle: GrowthCycle) -> int:
@@ -57,3 +63,31 @@ async def test_a_fire_burns_herb_crops_but_spares_trees(session: AsyncSession, w
     spared = await session.get(RegionCropRow, (region, tree))
     assert burned is not None and burned.share < 50
     assert spared is not None and spared.share == 50
+
+
+class SuitedBook(CropBook):
+    def fit(self, plant_id: int, region_id: int, year: CropYear = AVERAGE_YEAR) -> float:
+        return 1.0
+
+
+@dataclass
+class Ring:
+    links: dict[int, list[int]]
+    towns: dict[int, list[int]]
+
+    def neighbour_regions(self, region_id: int) -> list[int]:
+        return self.links.get(region_id, [])
+
+    def communities_in(self, region_id: int) -> list[int]:
+        return self.towns.get(region_id, [])
+
+
+async def test_a_crop_passes_in_an_age_to_every_farmed_neighbour_it_suits(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "sown", tuned_rules(flora={"spread_pct": 100}))
+    home, east, west = (region.id for region in world.regions[:3])
+    towns = {region: [(await settlement(session, f"Field {index}", world, world.regions[index])).id] for index, region in enumerate((home, east, west))}
+    plant = (await entity(session, "Tall Grain", EntityType.SPECIES, SpeciesStats(), world_id=world.world.id)).id
+    book = SuitedBook(rules=ctx.rules, lands={})
+    book.crops[home].append(RegionCropRow(region_entity_id=home, plant_entity_id=plant, share=100, locked=[]))
+    await sow(ctx, book, cast(RegionAtlas, Ring({home: [east, west]}, towns)))
+    assert all(any(row.plant_entity_id == plant for row in book.crops[region]) for region in (east, west))

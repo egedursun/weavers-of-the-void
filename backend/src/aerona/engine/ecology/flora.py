@@ -299,6 +299,8 @@ async def sow(ctx: TickContext, book: CropBook, atlas: RegionAtlas) -> dict[str,
             if spread_of[row.plant_entity_id] >= table.spread_cap:
                 continue
             for neighbour in atlas.neighbour_regions(region_id):
+                if spread_of[row.plant_entity_id] >= table.spread_cap:
+                    break
                 sown = book.crops.get(neighbour, [])
                 if held(neighbour) or len(sown) >= table.crop_cap or any(item.plant_entity_id == row.plant_entity_id for item in sown):
                     continue
@@ -309,7 +311,6 @@ async def sow(ctx: TickContext, book: CropBook, atlas: RegionAtlas) -> dict[str,
                     rebalance(ctx.rules, book, neighbour)
                     spread += 1
                     spread_of[row.plant_entity_id] += 1
-                    break
     counts["crops_spread"] = spread
     return counts
 

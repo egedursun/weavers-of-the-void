@@ -1303,10 +1303,15 @@ async def cast_by_son(ctx: TickContext, son: SonRow, rite: EntityRow, row: RiteP
 
 
 async def enchant(ctx: TickContext, caster: EntityRow, rite: EntityRow, row: RiteProfileRow) -> ItemEnchantmentRow | None:
+    kept = select(BondRow.target_node_id).where(BondRow.source_node_id == caster.id, BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE)
     owned = await ctx.session.scalar(
         select(EntityRow)
-        .where(EntityRow.entity_type == EntityType.ITEM, EntityRow.status == EntityStatus.CANON, EntityRow.maker_entity_id == caster.id)
-        .order_by(EntityRow.id)
+        .where(
+            EntityRow.entity_type == EntityType.ITEM,
+            EntityRow.status == EntityStatus.CANON,
+            or_(EntityRow.maker_entity_id == caster.id, EntityRow.id.in_(kept)),
+        )
+        .order_by(EntityRow.maker_entity_id != caster.id, EntityRow.id)
         .limit(1)
     )
     effects = await effects_of(ctx, rite.id)

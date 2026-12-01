@@ -736,3 +736,30 @@ async def test_the_rebels_of_a_faded_movement_disband_with_it(session: AsyncSess
     await tend_movements(ctx, CrowdTally())
     carrier = await session.get(EntityRow, movement.faction_entity_id)
     assert movement.ended_epoch is not None and carrier is not None and carrier.status is not EntityStatus.CANON
+
+
+async def test_a_new_ruler_rewrites_the_records_a_realm_keeps_in_its_archive(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session, historiography={"revise_pct": 100, "scandal_pct": 100, "strike_fade": 10})
+    town = await town_of(session, world)
+    old_king = await mortal(session, "Ormund", world, town.id)
+    new_king = await mortal(session, "Talis", world, town.id)
+    realm = await realm_of(session, world, town, old_king)
+    for someone in (old_king, new_king):
+        session.add(MortalProfileRow(entity_id=someone.id, polity_id=realm.id, education=10, renown=60, locked=[]))
+    await house_with(session, world, "House Ormund", old_king)
+    await house_with(session, world, "House Talis", new_king)
+    coronation = CollectionRow(kind=CollectionKind.CORONATION, name="The crowning of Ormund", world_id=world.world.id, start_epoch=ctx.epoch, locked=[])
+    session.add(coronation)
+    await session.flush()
+    session.add(CollectionMemberRow(collection_id=coronation.id, node_id=old_king.id, role=CollectionRole.WINNER, since_epoch=0))
+    await session.flush()
+    await write_accounts(ctx, HistoryTally())
+    kept = await session.scalar(select(AccountRow).where(AccountRow.holder_entity_id == realm.id, AccountRow.kind == AccountKind.OFFICIAL_CHRONICLE))
+    assert kept is not None
+    kept.kind = AccountKind.RECORD
+    office = await session.scalar(select(OfficeRow).where(OfficeRow.polity_entity_id == realm.id))
+    office.holder_entity_id, office.since_epoch = new_king.id, ctx.epoch
+    await session.flush()
+    tally = HistoryTally()
+    await rewrite_reigns(ctx, tally)
+    assert tally.revisions == 1 and await session.scalar(select(AccountRow).where(AccountRow.revised_from_id == kept.id)) is not None

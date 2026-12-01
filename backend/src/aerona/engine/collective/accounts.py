@@ -92,6 +92,8 @@ MYTH_CREDENCE = 70
 DEBUNKED_CREDENCE = 10
 KEPT_FLOOR = 30
 
+OWN_ACCOUNTS = (AccountKind.OFFICIAL_CHRONICLE, AccountKind.RECORD)
+
 
 @dataclass
 class HistoryTally:
@@ -511,7 +513,7 @@ async def rewrite_reigns(ctx: TickContext, tally: HistoryTally) -> None:
         accounts = list(
             await ctx.session.scalars(
                 select(AccountRow)
-                .where(AccountRow.holder_entity_id == office.polity_entity_id, AccountRow.kind == AccountKind.OFFICIAL_CHRONICLE, AccountRow.credence > 0)
+                .where(AccountRow.holder_entity_id == office.polity_entity_id, AccountRow.kind.in_(OWN_ACCOUNTS), AccountRow.credence > 0)
                 .order_by(AccountRow.id)
             )
         )
