@@ -26,12 +26,13 @@ from aerona.domain.models.entity_stats import FactionStats, PeopleStats, PolityS
 from aerona.engine.concealment.truths import breach, passing_trade, reveal_or_fade
 from aerona.engine.minds.profiles import profile_of
 from aerona.engine.polity.laws import enact
-from aerona.engine.powers.backfill import built_in_source
+from aerona.engine.powers.backfill import built_in_source, state_lived
 from aerona.engine.powers.society import keep_apart, power_castes, train_in_bands
 from aerona.engine.powers.sources import density_row, rite_draw
 from aerona.engine.powers.use import use
+from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import connect
-from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
+from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 from tests.engine.core.test_minds_w44 import at
 
 
@@ -185,3 +186,12 @@ async def test_a_rite_draws_down_the_density_of_its_source_in_its_land(session: 
     before = density.density
     factor = await rite_draw(ctx, caster, MagicSource.LEY, 5)
     assert factor > 0 and density.density < before and density.last_drawn_epoch == 2
+
+
+async def test_a_gift_found_in_an_elder_has_lived_its_grown_years(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Oldgift", world, world.regions[0])
+    elder = await mortal(session, "Sarn", world, town.id, age=80, lifespan=90)
+    child = await mortal(session, "Pip", world, town.id, age=10, lifespan=90)
+    sure = await manual_context(session, "gift", tuned_rules(powers={"emerge_chance": 100, "settle_chance": 100}))
+    assert await state_lived(sure, elder) is PowerState.ACTIVE
+    assert await state_lived(sure, child) is PowerState.LATENT

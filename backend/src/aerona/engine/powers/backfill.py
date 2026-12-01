@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -45,8 +46,11 @@ from aerona.domain.enums.powers import (
 from aerona.engine.context import TickContext
 from aerona.engine.genetics.genome import aptitudes
 from aerona.engine.industry.energy import leys_by_region
+from aerona.engine.mortal.life import biology_of, stage_bounds
+from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.once import once
+from aerona.engine.primitives.stats import stat_or
 
 BURIED_TITLE = "what truly happened"
 LEGACY_FIXUP = "powers.legacy_backfill"
@@ -223,6 +227,20 @@ async def systems(ctx: TickContext) -> int:
     return made
 
 
+async def state_lived(ctx: TickContext, mortal: EntityRow) -> PowerState:
+    table = ctx.rules.powers
+    bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan))
+    epochs = math.ceil(max(0, stat_or(mortal, "age", 0) - math.ceil(bounds.youth)) / max(1, ctx.rules.time.years_per_epoch))
+    rng = ctx.rng(seed_of("gift.lived", mortal.id))
+    state = PowerState.LATENT
+    for _ in range(epochs):
+        if state is PowerState.LATENT and rng.chance(table.emerge_chance):
+            state = PowerState.EMERGING
+        elif state is PowerState.EMERGING and rng.chance(table.settle_chance):
+            state = PowerState.ACTIVE
+    return state
+
+
 async def gifted(ctx: TickContext) -> int:
     made = 0
     at = ctx.rules.powers.gifted_latent_at
@@ -249,7 +267,7 @@ async def gifted(ctx: TickContext) -> int:
                 strength=max(1, best[1] // 20),
                 control=0,
                 origin=PowerOrigin.BORN,
-                state=PowerState.LATENT,
+                state=await state_lived(ctx, mortal),
                 visibility=PowerVisibility.SUBTLE,
                 strain=0,
                 strain_cap=30,
