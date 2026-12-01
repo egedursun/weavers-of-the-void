@@ -1,18 +1,22 @@
 from dataclasses import dataclass, field
 
+from sqlalchemy import select
+
 from aerona.catalog.eras import TECHNIQUE_ERAS
 from aerona.catalog.goods_tables import MATERIAL_TECHNIQUES, PREFERENCE, UPGRADES
 from aerona.catalog.methods import FUEL_FAMILY, FUEL_HEAT, METAL_PROCESSES, STEP_PROCESS, method_labour, method_output, workshop_capacity
-from aerona.catalog.production import CHAIN_STEPS, RECIPES, SHIP_HULLS, ChainStep
+from aerona.catalog.production import CHAIN_STEPS, CRAFT_WORKSHOPS, RECIPES, SHIP_HULLS, ChainStep
 from aerona.constants.units import PERCENT
 from aerona.db.tables.economy import ProductionRunRow, WorkshopDesignRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.mind import SkillRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.discovery import BlueprintKind
 from aerona.domain.enums.divine import DomainHook
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.industry import ProcessKind
 from aerona.domain.enums.material import MaterialKind
@@ -32,6 +36,7 @@ from aerona.engine.industry.energy import POWER_HEAT, available, scale_by_energy
 from aerona.engine.industry.methods import feed, step_method
 from aerona.engine.lore.blueprints import design_factor
 from aerona.engine.military.war_lines import war_output
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import headcount
 from aerona.engine.recording.record import record
@@ -208,18 +213,18 @@ def forged_material(
 async def inputs_for(
     ctx: TickContext, community: EntityRow, step: ChainStep, material: MaterialKind | None, world_material: int | None
 ) -> dict[CommodityKind, int]:
-    held: dict[CommodityKind, int] = {}
+    stocked: dict[CommodityKind, int] = {}
     for commodity, _ in step.inputs:
         if commodity is step.keeps_material and (material is not None or world_material is not None):
             raws = alloy_inputs(material) if material is not None else ()
             lots = await lots_of(ctx.session, community.id, commodity)
             if world_material is not None:
-                held[commodity] = sum(row.quantity for row in lots if row.world_material_id == world_material)
+                stocked[commodity] = sum(row.quantity for row in lots if row.world_material_id == world_material)
             else:
-                held[commodity] = min(sum(row.quantity for row in lots if row.material is raw) for raw in raws) if raws else 0
+                stocked[commodity] = min(sum(row.quantity for row in lots if row.material is raw) for raw in raws) if raws else 0
         else:
-            held[commodity] = await holding(ctx.session, community.id, commodity)
-    return held
+            stocked[commodity] = await holding(ctx.session, community.id, commodity)
+    return stocked
 
 
 async def consume_inputs(
@@ -299,12 +304,12 @@ async def run_step(
     material, world_material = await best_input(ctx, book, community, step)
     if material is MaterialKind.IRON and (await ctx.laws()).has(NaturalLaw.NO_IRON, community.world_id):
         return StepRun()
-    held = await inputs_for(ctx, community, step, material, world_material)
-    short = [commodity for commodity, per_batch in step.inputs if held.get(commodity, 0) < per_batch]
+    stocked = await inputs_for(ctx, community, step, material, world_material)
+    short = [commodity for commodity, per_batch in step.inputs if stocked.get(commodity, 0) < per_batch]
     method = step_method(book, community.id, step.key)
     crew = crew_of(ctx, book, community.id, step)
     hands = artisans // crew
-    batches = min(room - done, hands, -(-wanted // step.output_qty), *(held.get(commodity, 0) // per_batch for commodity, per_batch in step.inputs))
+    batches = min(room - done, hands, -(-wanted // step.output_qty), *(stocked.get(commodity, 0) // per_batch for commodity, per_batch in step.inputs))
     if method is not None and batches > 0:
         batches = int(batches * scale_by_energy(book, community.id, method.energy, method.energy_need * batches))
         batches = int(batches * await feed(ctx, community.id, method, batches))
@@ -407,9 +412,32 @@ def structures_of(book: EconomyBook, community_id: int) -> dict[int, list[Entity
     return {community_id: found}
 
 
+async def master_workshop(ctx: TickContext, book: EconomyBook, community: EntityRow, tally: RefiningTally) -> bool:
+    here = await present_among(ctx.session, [community.id])
+    rows = await ctx.session.execute(
+        select(SkillRow.skill, EntityRow.id)
+        .join(EntityRow, EntityRow.id == SkillRow.holder_node_id)
+        .where(
+            here,
+            EntityRow.status == EntityStatus.CANON,
+            SkillRow.level >= ctx.rules.refining.master_found_skill,
+            SkillRow.skill.in_(sorted(CRAFT_WORKSHOPS)),
+        )
+        .order_by(SkillRow.level.desc(), EntityRow.id)
+    )
+    for skill, maker_id in rows.all():
+        kind = CRAFT_WORKSHOPS[skill]
+        if held(maker_id) or book.workshop(community.id, kind) is not None:
+            continue
+        return await found_workshop(ctx, book, community, kind, tally)
+    return False
+
+
 async def build_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow, tally: RefiningTally) -> None:
     table = ctx.rules.refining
     rng = ctx.rng(f"workshop.{community.id}")
+    if await master_workshop(ctx, book, community, tally):
+        return
     for kind in needed_workshops(ctx, book, community):
         inputs = [step for step in CHAIN_STEPS if step.workshop is kind and knows(book, community.id, step)]
         has_inputs = False

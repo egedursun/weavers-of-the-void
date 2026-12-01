@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.production import CRAFT_WORKSHOPS
 from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import CohortRow, LabourRow
@@ -14,13 +15,17 @@ from aerona.domain.enums.demography import AgeBand, CohortCondition, Job, SexKin
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityType
 from aerona.domain.enums.material import MaterialKind
+from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.settlement import BuildMaterial, WaterSupply
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.structure import AbandonCause, ConstructionState, ConstructionStatus, StructureKind
 from aerona.domain.models.entity_stats import PeopleStats, StructureStats
 from aerona.engine.context import TickContext
+from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.hauling import building_stock
+from aerona.engine.economy.refining import RefiningTally, master_workshop
 from aerona.engine.economy.stocks import goods_of
+from aerona.engine.mind.book import set_skill
 from aerona.engine.phases import works
 from aerona.engine.phases.works import building_means, can_build, free_slots, site_of
 from aerona.engine.primitives.distance import RegionAtlas
@@ -39,7 +44,7 @@ from aerona.engine.structures.readers import gate_opened, palace_legitimacy, rit
 from aerona.engine.structures.settlement import serve_town
 from aerona.engine.structures.spec import build_cost, resolve
 from aerona.engine.structures.upkeep import keep
-from tests.engine.core.factories import CoreWorld, bond, entity, knowledge, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, bond, entity, knowledge, mortal, settlement, tuned_rules
 
 CLASS_COUNT = 400
 BUILDERS = 100
@@ -418,3 +423,14 @@ async def test_a_town_without_timber_or_stone_hauls_them_by_communal_labour_only
     assert not await building_stock(unpaid, town.id, needs)
     hauled = await manual_context(ctx.session, "hauled", tuned_rules(construction={"unpaid_work_pct": 100}))
     assert await building_stock(hauled, town.id, needs)
+
+
+async def test_a_master_whose_town_lacks_a_workshop_of_the_craft_founds_one(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world)
+    smith = await mortal(ctx.session, "Hadra", world, town.id, age=40)
+    await set_skill(ctx.session, smith.id, SkillKind.SMITHING, 45, epoch=ctx.epoch, source=SkillSource.PRACTICE)
+    hauled = await manual_context(ctx.session, "found", tuned_rules(construction={"unpaid_work_pct": 100}))
+    book = await EconomyBook.load(hauled)
+    assert await master_workshop(hauled, book, town, RefiningTally())
+    assert book.workshop(town.id, CRAFT_WORKSHOPS[SkillKind.SMITHING]) is not None
+    assert not await master_workshop(hauled, book, town, RefiningTally())

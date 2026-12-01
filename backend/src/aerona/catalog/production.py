@@ -480,3 +480,6 @@ WORKSHOP_LABELS: MappingProxyType[WorkshopKind, str] = MappingProxyType(
 )
 
 OPEN_GROUND_WORKSHOPS = frozenset({WorkshopKind.EVAPORATION_WORKS})
+
+
+CRAFT_WORKSHOPS: dict[SkillKind, WorkshopKind] = {step.skill: step.workshop for step in reversed(CHAIN_STEPS) if step.workshop is not None}
