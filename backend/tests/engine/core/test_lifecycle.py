@@ -12,6 +12,7 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.lore import ChronicleRow
+from aerona.db.tables.mind import GriefRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
@@ -338,3 +339,15 @@ async def test_a_death_long_after_a_mortals_span_warns_when_old_age_is_rolled_af
     await session.flush()
     with pytest.warns(Outlived):
         await mortal_aging(ctx)
+
+
+async def test_an_heir_raised_at_a_death_mourns_the_one_it_follows(world: CoreWorld, session: AsyncSession) -> None:
+    ctx = await manual_context(session, "heir")
+    town = await settlement(session, "Wakehold", world, world.regions[0])
+    ruler = await mortal(session, "Old Ruler", world, town.id, age=60, lifespan=70)
+    ruler.mortal_role = MortalRole.RULER
+    await bond(session, ruler.id, town.id, BondKind.RULES)
+    result = await die(ctx, ruler, cause="was struck down", forced=True)
+    assert result is not None and result.heir is not None
+    grief = await session.scalar(select(GriefRow).where(GriefRow.mourner_node_id == result.heir.id, GriefRow.deceased_node_id == ruler.id))
+    assert grief is not None

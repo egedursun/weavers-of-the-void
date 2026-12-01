@@ -257,13 +257,13 @@ async def die(
         await connect(session, killer_id, mortal.id, BondKind.KILLED, ctx.epoch, description=cause)
     await record_end(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN))
     await avatar_slain(ctx, mortal.id, killer_id)
+    heir = await settle_estate(ctx, mortal)
     ctx.count("memories_inherited", await mourn(session, ctx.rules, mortal, killer_id, ctx.epoch))
     ctx.count("griefs", await bereave(ctx, mortal, killer_id))
     ctx.count("passions_bereaved", await bereaved(ctx, mortal, killer_id))
     act = await killing_act(session, mortal, killer_id, manner)
     if act is not None:
         await judged(ctx, killer_id or mortal.id, mortal.id, act)
-    heir = await settle_estate(ctx, mortal)
     son_id = killer_id if killer_kind is NodeKind.SON else mortal.creator_son_id
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id, IncidentRole.HEIR: heir.id if heir is not None else None}
     if killer_id is not None and killer_kind is not None:
