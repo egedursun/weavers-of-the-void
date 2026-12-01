@@ -3,12 +3,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.node import NodeBirthRow
+from aerona.db.tables.node import NodeBirthRow, NodeRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.entity import EntityOrigin, EntityType
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.models.moment import Moment
-from aerona.engine.recording.births import GENESIS, GENESIS_EPOCH, MADE_TABLES, made_at, made_at_genesis
+from aerona.engine.recording.births import GENESIS, GENESIS_EPOCH, MADE_TABLES, made_at, made_in_genesis
 
 YEAR = "year"
 
@@ -39,12 +39,33 @@ async def born_after_their_making(session: AsyncSession) -> list[int]:
         )
         .order_by(NodeBirthRow.node_id)
     )
-    return [node for node, locked in rows if YEAR not in (locked or []) and not held(node)]
+    genesis_nodes = await session.execute(
+        select(NodeBirthRow.node_id, NodeBirthRow.locked)
+        .join(StateChangeRow, StateChangeRow.node_id == NodeBirthRow.node_id)
+        .outerjoin(EntityRow, EntityRow.id == NodeBirthRow.node_id)
+        .where(
+            EntityRow.id.is_(None),
+            StateChangeRow.table_name == NodeRow.__tablename__,
+            StateChangeRow.operation == LedgerOperation.INSERT,
+            StateChangeRow.epoch == GENESIS_EPOCH,
+            StateChangeRow.phase.is_(None),
+            NodeBirthRow.year > GENESIS.year,
+        )
+        .order_by(NodeBirthRow.node_id)
+    )
+    found = {node for node, locked in [*rows, *genesis_nodes] if YEAR not in (locked or []) and not held(node)}
+    return sorted(found)
 
 
 async def date_birth_at_making(session: AsyncSession, node_id: int) -> None:
     row = await session.get(NodeBirthRow, node_id)
-    making = GENESIS if made_at_genesis(await session.get(EntityRow, node_id)) else await made_at(session, node_id) if row is not None else None
+    making = (
+        GENESIS
+        if await made_in_genesis(session, node_id, await session.get(NodeRow, node_id))
+        else await made_at(session, node_id)
+        if row is not None
+        else None
+    )
     if row is None or making is None or YEAR in (row.locked or []):
         return
     if making.before(Moment(row.year, row.season, row.day, row.hour)):

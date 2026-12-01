@@ -37,6 +37,7 @@ from aerona.engine.recording.record import FactInput, record
 from aerona.engine.recording.rites import near_the_dead
 from aerona.engine.recording.scope import recording
 from aerona.rules.registry import Rules
+from aerona.services.integrity.made_births import born_after_their_making, date_birth_at_making
 from tests.engine.core.factories import entity, mortal, seed_core_world
 from tests.engine.cosmos.factories import tick
 
@@ -457,3 +458,26 @@ async def test_a_world_made_at_genesis_is_born_at_the_start_of_the_cosmos_whatev
     )
     born = await session.get(NodeBirthRow, world.world.id)
     assert born is not None and born.year == 0
+
+
+async def test_a_world_made_at_genesis_but_dated_late_is_repaired_to_genesis(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    born = await session.get(NodeBirthRow, world.world.id)
+    if born is None:
+        born = NodeBirthRow(node_id=world.world.id, year=48, locked=[])
+        session.add(born)
+    born.year = 48
+    session.add(
+        StateChangeRow(
+            epoch=1,
+            table_name="nodes",
+            row_key=f'{{"id": {world.world.id}}}',
+            node_id=world.world.id,
+            operation=LedgerOperation.INSERT,
+            actor_kind=ActorKind.SYSTEM,
+        )
+    )
+    await session.flush()
+    assert world.world.id in await born_after_their_making(session)
+    await date_birth_at_making(session, world.world.id)
+    assert born.year == 0
