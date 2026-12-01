@@ -514,6 +514,8 @@ async def default(ctx: TickContext, book: EconomyBook, loan: LoanRow, borrower: 
 
 
 async def collapse(ctx: TickContext, book: EconomyBook, bank: EntityRow) -> None:
+    if bank.status is not EntityStatus.CANON:
+        return
     table = ctx.rules.banking
     set_stats(bank, wealth=0)
     await retire_in(ctx, bank, "collapsed under its bad loans", close_bonds=True)

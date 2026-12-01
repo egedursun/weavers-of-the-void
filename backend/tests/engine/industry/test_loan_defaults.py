@@ -10,7 +10,7 @@ from aerona.domain.enums.governance import OrgStrategy
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.economy.book import EconomyBook
-from aerona.engine.economy.money import MoneyTally, collect, defaulted_before, lend_to_organisations
+from aerona.engine.economy.money import MoneyTally, collapse, collect, defaulted_before, lend_to_organisations
 from aerona.engine.polity.laws import enact
 from aerona.engine.primitives.stats import stat
 from tests.engine.society.factories import Realm, context, make, people, tuned
@@ -94,3 +94,13 @@ async def test_a_bank_collapses_once_ends_and_its_other_loans_are_written_off(re
     told = list(await realm.session.scalars(select(ChronicleRow).where(ChronicleRow.template_key == "banking.collapse")))
     assert tally.collapsed == 1 and len(told) == 1
     assert bank.status is EntityStatus.DEAD and loan.status is LoanStatus.DEFAULTED and second.status is LoanStatus.FORGIVEN
+
+
+async def test_a_bank_collapses_once_however_many_of_its_loans_fail(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(banking={"collapse_wealth": 100, "repay_wealth_floor": 0}))
+    _, _, bank = await overdue(realm, bank_wealth=10)
+    book = await EconomyBook.load(ctx)
+    await collapse(ctx, book, bank)
+    await collapse(ctx, book, bank)
+    told = list(await realm.session.scalars(select(ChronicleRow.id).where(ChronicleRow.text.like("%collapsed under its bad loans%"))))
+    assert bank.status is not EntityStatus.CANON and len(told) == 1
