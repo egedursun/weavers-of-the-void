@@ -88,6 +88,7 @@ async def charter(ctx: TickContext, guild: EntityRow, profile: FactionProfileRow
     row = CompanyProfileRow(
         faction_entity_id=company.id,
         polity_entity_id=await realm_of(ctx, profile.home_entity_id),
+        headquarters_entity_id=home.id if home is not None and home.entity_type is EntityType.SETTLEMENT else None,
         route_entity_id=route.route_entity_id,
         dividend_pct=PERCENT // 3,
         value=PERCENT // 3,

@@ -32,7 +32,7 @@ async def test_a_rich_guild_charters_a_company_for_a_foreign_road_and_it_seizes_
     tally = CompanyTally()
     await found_companies(ctx, tally)
     company_row = await realm.session.scalar(select(CompanyProfileRow).where(CompanyProfileRow.route_entity_id == road.id))
-    assert company_row is not None and company_row.polity_entity_id == lion
+    assert company_row is not None and company_row.polity_entity_id == lion and company_row.headquarters_entity_id == home.id
     assert await foreign_route(ctx, home.id) is None
     company = await living_entity(realm.session, company_row.faction_entity_id)
     assert company is not None

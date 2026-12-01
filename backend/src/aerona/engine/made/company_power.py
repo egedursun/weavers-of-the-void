@@ -47,6 +47,10 @@ async def route_towns(ctx: TickContext, route_id: int) -> list[int]:
 
 
 async def charter_holdings(ctx: TickContext, company: EntityRow, row: CompanyProfileRow) -> int:
+    if row.headquarters_entity_id is None and "headquarters_entity_id" not in (row.locked or []) and company.location_id is not None:
+        home = await ctx.session.get(EntityRow, company.location_id)
+        if home is not None and home.entity_type is EntityType.SETTLEMENT and home.status is EntityStatus.CANON:
+            row.headquarters_entity_id = home.id
     seat = await ctx.session.get(EntityRow, row.headquarters_entity_id) if row.headquarters_entity_id is not None else None
     wanted: list[tuple[int | None, CompanyHoldingKind]] = [
         (seat.id if seat is not None and seat.entity_type is EntityType.SETTLEMENT else None, CompanyHoldingKind.STRUCTURE),
