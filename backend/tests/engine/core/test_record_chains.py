@@ -25,7 +25,7 @@ from aerona.domain.enums.records import FactUnit, ProcessClock
 from aerona.domain.enums.settlement import DistrictHarm, DistrictKind
 from aerona.domain.enums.statecraft import MandateKind
 from aerona.domain.enums.world import WorldType
-from aerona.domain.models.calendar import epoch_start_year
+from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats, RegionStats, SettlementStats
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext
@@ -481,3 +481,22 @@ async def test_a_world_made_at_genesis_but_dated_late_is_repaired_to_genesis(ses
     assert world.world.id in await born_after_their_making(session)
     await date_birth_at_making(session, world.world.id)
     assert born.year == 0
+
+
+async def test_a_record_made_without_a_year_is_born_no_later_than_its_epoch(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    region = await entity(session, "Late Vale", EntityType.REGION, RegionStats(), world_id=world.world.id, birth_epoch=2)
+    born = await session.get(NodeBirthRow, region.id)
+    if born is None:
+        born = NodeBirthRow(node_id=region.id, year=149, locked=[])
+        session.add(born)
+    born.year = 149
+    session.add(
+        StateChangeRow(
+            epoch=2, table_name="entities", row_key=f'{{"id": {region.id}}}', node_id=region.id, operation=LedgerOperation.INSERT, actor_kind=ActorKind.SYSTEM
+        )
+    )
+    await session.flush()
+    assert region.id in await born_after_their_making(session)
+    await date_birth_at_making(session, region.id)
+    assert born.year <= epoch_end_year(2, rules.time.years_per_epoch) - 1

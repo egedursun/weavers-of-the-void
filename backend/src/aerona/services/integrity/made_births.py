@@ -8,25 +8,30 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.entity import EntityOrigin, EntityType
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.models.moment import Moment
-from aerona.engine.recording.births import GENESIS, GENESIS_EPOCH, MADE_TABLES, made_at, made_in_genesis
+from aerona.engine.recording.births import GENESIS, GENESIS_EPOCH, MADE_TABLES, made_by, made_in_genesis, years_per_epoch
 
 YEAR = "year"
 
 
-def made() -> Subquery:
+def made(years: int) -> Subquery:
+    year = func.coalesce(StateChangeRow.year, StateChangeRow.epoch * years - 1)
     return (
         select(
             StateChangeRow.node_id,
-            func.min(StateChangeRow.year).label("made"),
+            func.min(year).label("made"),
         )
-        .where(StateChangeRow.operation == LedgerOperation.INSERT, StateChangeRow.table_name.in_(MADE_TABLES), StateChangeRow.year.is_not(None))
+        .where(
+            StateChangeRow.operation == LedgerOperation.INSERT,
+            StateChangeRow.table_name.in_(MADE_TABLES),
+            (StateChangeRow.year.is_not(None)) | (StateChangeRow.epoch > GENESIS_EPOCH),
+        )
         .group_by(StateChangeRow.node_id)
         .subquery()
     )
 
 
 async def born_after_their_making(session: AsyncSession) -> list[int]:
-    making = made()
+    making = made(await years_per_epoch(session))
     made_first = case((EntityRow.origin == EntityOrigin.CREATOR, GENESIS.year), else_=making.c.made)
     rows = await session.execute(
         select(NodeBirthRow.node_id, NodeBirthRow.locked)
@@ -62,7 +67,7 @@ async def date_birth_at_making(session: AsyncSession, node_id: int) -> None:
     making = (
         GENESIS
         if await made_in_genesis(session, node_id, await session.get(NodeRow, node_id))
-        else await made_at(session, node_id)
+        else await made_by(session, node_id)
         if row is not None
         else None
     )

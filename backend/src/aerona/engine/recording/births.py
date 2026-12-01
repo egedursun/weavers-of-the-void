@@ -4,16 +4,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
+from aerona.constants.schema import SINGLETON_ID
 from aerona.db.fast_session import rows_by_id
 from aerona.db.read_memo import memo_of, table_names
+from aerona.db.repositories.cosmos import rules_from_snapshot
 from aerona.db.tables.changes import StateChangeRow
+from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.node import NodeBirthRow, NodeRow
 from aerona.domain.enums.entity import EntityOrigin, EntityType
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.models.calendar import epoch_end_year
 from aerona.domain.models.moment import Moment, latest
+from aerona.rules.registry import Rules
 
 CREATION_ROLES = frozenset({IncidentRole.PRODUCT, IncidentRole.CHILD})
 HEARSAY_ROLES = ONLOOKER_ROLES
@@ -95,7 +100,7 @@ async def mark_born(session: AsyncSession, participants: Iterable[tuple[int, Inc
 
 async def made_at(session: AsyncSession, node: int, epoch: int | None = None) -> Moment | None:
     rows = await session.execute(
-        select(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour)
+        select(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour, StateChangeRow.epoch)
         .where(
             StateChangeRow.node_id == node,
             StateChangeRow.epoch == epoch if epoch is not None else StateChangeRow.epoch.is_not(None),
@@ -104,7 +109,28 @@ async def made_at(session: AsyncSession, node: int, epoch: int | None = None) ->
         )
         .order_by(StateChangeRow.id)
     )
-    return min((Moment(year, season, day, hour) for year, season, day, hour in rows if year is not None), key=Moment.key, default=None)
+    return min((Moment(year, season, day, hour) for year, season, day, hour, _ in rows.all() if year is not None), key=Moment.key, default=None)
+
+
+async def made_by(session: AsyncSession, node: int) -> Moment | None:
+    rows = await session.execute(
+        select(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour, StateChangeRow.epoch)
+        .where(StateChangeRow.node_id == node, StateChangeRow.operation == LedgerOperation.INSERT, StateChangeRow.table_name.in_(MADE_TABLES))
+        .order_by(StateChangeRow.id)
+    )
+    found = rows.all()
+    years = await years_per_epoch(session)
+    moments = [
+        Moment(year, season, day, hour) if year is not None else Moment(epoch_end_year(made_epoch, years) - 1)
+        for year, season, day, hour, made_epoch in found
+        if year is not None or (made_epoch is not None and made_epoch > GENESIS_EPOCH)
+    ]
+    return min(moments, key=Moment.key, default=None)
+
+
+async def years_per_epoch(session: AsyncSession) -> int:
+    cosmos = await session.get(CosmosRow, SINGLETON_ID)
+    return (rules_from_snapshot(cosmos.rules_snapshot) if cosmos is not None else Rules()).time.years_per_epoch
 
 
 def made_at_genesis(row: NodeRow | None) -> bool:
