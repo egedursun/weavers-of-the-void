@@ -1,5 +1,7 @@
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.industry import CommunityIndustryRow
-from aerona.db.write_guard import unheld
+from aerona.db.write_guard import held, unheld
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.geology import UndergroundStratum
 from aerona.domain.enums.industry import EnergyKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -16,9 +18,21 @@ from aerona.engine.industry.owners import ProfitTally, magic_banned, tend_profit
 from aerona.engine.industry.pollution import PollutionTally, tend_pollution
 from aerona.engine.industry.stores import StoreTally, burn_fuel, kindle, noble_taste, pour_drink, preserve, spoil, wear_tools
 from aerona.engine.interconnect.annotations import reads, writes
+from aerona.engine.living.grown import found_living_works
+from aerona.engine.living.production import LIVING_METHODS
 from aerona.engine.networks.energy import draw_networks
 from aerona.engine.phase import Phase
 from aerona.engine.recording.record import StepDraft, record
+
+
+async def grow_living_works(ctx: TickContext, tally: MethodTally) -> int:
+    grown = 0
+    for community_id, method in tally.adopted:
+        community = await ctx.session.get(EntityRow, community_id)
+        if method in LIVING_METHODS and community is not None and community.entity_type is EntityType.SETTLEMENT and not held(community.id):
+            await found_living_works(ctx, community, method, f"The grown works of {community.name}")
+            grown += 1
+    return grown
 
 
 @reads(
@@ -128,6 +142,7 @@ async def industry_methods(ctx: TickContext) -> None:
         await kindle(ctx, book, community, row)
     ctx.count("network_energy_drawn", await draw_networks(ctx, book))
     await ctx.session.flush()
+    ctx.count("living_works_grown", await grow_living_works(ctx, tally))
     ctx.count("methods_chosen", tally.chosen)
     ctx.count("methods_changed", tally.changed)
     ctx.count("artisans_displaced", tally.displaced)

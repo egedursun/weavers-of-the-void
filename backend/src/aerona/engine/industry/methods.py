@@ -73,6 +73,7 @@ class MethodTally:
     displaced: int = 0
     resisted: int = 0
     changes: dict[str, int] = field(default_factory=dict)
+    adopted: list[tuple[int, MethodKind]] = field(default_factory=list)
 
 
 async def feed(ctx: TickContext, community_id: int, spec: MethodSpec, units: int) -> float:
@@ -325,11 +326,13 @@ async def adopt(ctx: TickContext, book: EconomyBook, community: EntityRow, spec:
         ctx.session.add(row)
         rows[spec.process] = row
         tally.chosen += 1
+        tally.adopted.append((community.id, spec.kind))
         return row
     if row.method is spec.kind:
         return row
     before = METHODS[row.method]
     row.method, row.adopted_epoch, row.displaced = spec.kind, ctx.epoch, 0
+    tally.adopted.append((community.id, spec.kind))
     tally.changed += 1
     tally.changes[spec.kind.value] = tally.changes.get(spec.kind.value, 0) + 1
     gain = max(spec.output_pct - before.output_pct, round_half_up((before.labour_pct - spec.labour_pct) * PERCENT / max(1, before.labour_pct)))

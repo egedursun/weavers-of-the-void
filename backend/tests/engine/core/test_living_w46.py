@@ -25,6 +25,7 @@ from aerona.domain.enums.polity import ClauseKind
 from aerona.domain.models.entity_stats import DiseaseStats, HouseStats, SpeciesStats, StructureStats, TreatyStats
 from aerona.engine.disease.designed import designed_aim
 from aerona.engine.disease.emergence import ensure_profile
+from aerona.engine.industry.methods import MethodTally
 from aerona.engine.living.backfill import LEGACY_FIXUP, bred_sources, legacy_backfill
 from aerona.engine.living.kin import clone, keep_banks, sampled
 from aerona.engine.living.lines import LineDraft, escape, germline_traits, make_line
@@ -32,7 +33,9 @@ from aerona.engine.living.production import blight_monocultures, keep_living_wor
 from aerona.engine.living.profiles import keep_profiles
 from aerona.engine.living.society import living_stance
 from aerona.engine.minds.war_methods import method_breached
+from aerona.engine.phases.industry import grow_living_works
 from aerona.engine.powers.control import add_part
+from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import add_flag
 from aerona.engine.primitives.stats import stat_or
 from aerona.services.player.living import BANK_PARTS, LINE_PARTS
@@ -285,3 +288,15 @@ async def test_a_house_line_bred_by_marriage_is_drawn_from_its_living_members_an
     assert sources == {tall.id, kin.id}
     assert traits == set(await germline_traits(ctx, [tall.id, kin.id])) and traits
     assert await bred_sources(ctx) == 0
+
+
+async def test_a_town_that_takes_up_a_living_method_grows_its_living_works(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "living")
+    town = await settlement(session, "Greenvat", world, world.regions[0])
+    tally = MethodTally()
+    tally.adopted.append((town.id, MethodKind.CULTURED_CROPS))
+    assert await grow_living_works(ctx, tally) == 1
+    grown = await session.scalar(
+        select(func.count()).select_from(LivingProfileRow).join(EntityRow, EntityRow.id == LivingProfileRow.thing_node_id).where(EntityRow.location_id == town.id)
+    )
+    assert grown == 1
