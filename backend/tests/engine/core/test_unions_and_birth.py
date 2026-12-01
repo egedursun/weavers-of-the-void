@@ -316,3 +316,9 @@ def test_a_grown_mortal_with_no_one_of_note_weds_within_an_age_almost_surely() -
     table = Rules().kinship
     wed = table.over_epoch(table.community_marriage_chance) * table.folk_spouse_pct / 100
     assert wed >= 0.75
+
+
+def test_a_healthy_young_couple_bears_two_children_or_more_in_the_fertile_years_of_an_age() -> None:
+    rules = Rules()
+    fertile_slots = 20 // rules.fertility.birth_spacing_years
+    assert rules.world_engine.birth_chance * fertile_slots / 100 >= 2

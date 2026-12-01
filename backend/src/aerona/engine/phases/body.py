@@ -45,7 +45,7 @@ from aerona.engine.cosmos.sanity import sanity_of
 from aerona.engine.gods.queries import community_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interconnect.guards import blocked
-from aerona.engine.lifecycle.aging import is_notable
+from aerona.engine.lifecycle.aging import aging_rate, is_notable
 from aerona.engine.lifecycle.succession import pass_rule
 from aerona.engine.lifecycle.wounds import apply_hits, fatal_injury
 from aerona.engine.mortal.standing import add_stress
@@ -53,6 +53,8 @@ from aerona.engine.phase import Phase
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.naming import seed_of
+from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import active_bonds, canon, connect, flags_by_entity, living_entity
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.engine.recording.record import RoleValue, record
@@ -445,12 +447,19 @@ async def _exposure(ctx: TickContext, mortal: EntityRow, atlas: RegionAtlas, gro
     return True
 
 
+async def age_this_epoch(ctx: TickContext, mortal: EntityRow, age: int) -> int:
+    if ctx.environment.aging is None or ctx.environment.aging.done:
+        return age
+    rate = await aging_rate(ctx, mortal, await ctx.laws(), await PhysicsTable.load(ctx.session, ctx.rules))
+    return age + round_half_up(ctx.rules.time.years_per_epoch * max(0.0, rate))
+
+
 async def _senses(ctx: TickContext, mortal: EntityRow) -> None:
     table = ctx.rules.conditions
     age, lifespan = stat(mortal, "age"), stat(mortal, "lifespan")
     if age is None or not lifespan:
         return
-    share = age * PERCENT / lifespan
+    share = await age_this_epoch(ctx, mortal, age) * PERCENT / lifespan
     if share >= table.age_blind_onset_pct:
         await gain_condition(ctx, mortal, ConditionKind.AGE_BLINDNESS, HarmCause.AGE, chance=table.age_blind_chance)
     if share >= table.age_deaf_onset_pct:

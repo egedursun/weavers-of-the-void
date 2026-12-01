@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import cast
 
 import pytest
@@ -39,6 +40,7 @@ from aerona.engine.body.healing import fit_prosthesis, heal_wounds, mend
 from aerona.engine.body.hits import Harm, harm_resisted, kind_for, loss_for
 from aerona.engine.body.marks import leaves_mark
 from aerona.engine.body.state import refresh
+from aerona.engine.context import AgingState, TickContext
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
 from aerona.engine.phases.body import body_conditions, body_society, body_survey, seek_reader
 from aerona.engine.phases.mortals import mortal_wounds
@@ -371,3 +373,13 @@ async def test_survey_wounds_the_slain_at_their_death_and_leaves_the_sick_unwoun
     await body_survey(context(realm.session))
     wounds = list(await realm.session.scalars(select(InjuryRow).where(InjuryRow.bearer_node_id.in_([slain.id, sick.id]))))
     assert [(row.bearer_node_id, row.epoch, row.year) for row in wounds] == [(slain.id, SLAIN_EPOCH, SLAIN_YEAR)]
+
+
+async def test_an_elder_who_grows_old_in_the_age_loses_sight_in_that_same_age(realm: Realm) -> None:
+    elder = await mortal(realm, "Hollis", age=40, lifespan=80)
+    rules = tuned(conditions={"age_blind_chance": 100, "age_deaf_chance": 0})
+    ctx = context(realm.session, rules)
+    early = TickContext(replace(ctx.environment, aging=AgingState()), realm.session, "test")
+    await body_conditions(early)
+    blind = await realm.session.scalar(select(ConditionRow).where(ConditionRow.bearer_node_id == elder.id, ConditionRow.kind == ConditionKind.AGE_BLINDNESS))
+    assert blind is not None
