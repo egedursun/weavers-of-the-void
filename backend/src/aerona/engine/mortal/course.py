@@ -483,16 +483,26 @@ def age_at_start(ctx: TickContext, mortal: EntityRow) -> int:
     return stat_or(mortal, "age", 0) - (ctx.rules.time.years_per_epoch - 1 if aged else 0)
 
 
+async def start_age(ctx: TickContext, mortal: EntityRow) -> int:
+    born = await birth_year(ctx.session, mortal.id)
+    return age_at_start(ctx, mortal) if born is None else epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch) - born
+
+
 async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> Moment:
     years = ctx.rules.time.years_per_epoch
+    start = epoch_start_year(ctx.epoch, years)
     floor = 0
+    for mortal in [*grown, *([minor[0]] if minor is not None else [])]:
+        seen = await appeared(ctx.session, mortal.id)
+        if seen is not None:
+            floor = max(floor, seen.year - start)
     for mortal in grown:
         bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan))
-        floor = max(floor, math.ceil(bounds.youth - age_at_start(ctx, mortal)))
+        floor = max(floor, math.ceil(bounds.youth - await start_age(ctx, mortal)))
     ceiling = years
     if minor is not None:
         child, until = minor
-        ceiling = until - age_at_start(ctx, child) + 1
+        ceiling = until - await start_age(ctx, child) + 1
     floor = min(max(0, floor), years - 1)
     ceiling = min(years, max(floor + 1, ceiling))
     everyone = [*grown, *([minor[0]] if minor is not None else [])]

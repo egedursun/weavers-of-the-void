@@ -17,6 +17,7 @@ from aerona.db.repositories.base import Repository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleEntityRow, ChronicleRow
+from aerona.db.tables.records import IncidentFactRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.chronicle import ChronicleKind, FeedCategory, NotificationCategory
 from aerona.domain.enums.modifier import IncidentRole
@@ -248,6 +249,15 @@ class ChronicleRepository(Repository):
         statement = statement.group_by(IncidentRow.id)
         if shared and len(wanted) > 1:
             statement = statement.having(func.count(func.distinct(IncidentParticipantRow.node_id)) >= len(wanted))
+        found: int | None = await self.session.scalar(statement.order_by(IncidentRow.id.desc()).limit(1))
+        return found
+
+    async def prior_of_fact(self, key: str, node_id: int, kinds: Sequence[str]) -> int | None:
+        statement = (
+            select(IncidentRow.id)
+            .join(IncidentFactRow, IncidentFactRow.incident_id == IncidentRow.id)
+            .where(IncidentFactRow.key == key, IncidentFactRow.node_id == node_id, or_(*(IncidentRow.kind.startswith(kind) for kind in kinds)))
+        )
         found: int | None = await self.session.scalar(statement.order_by(IncidentRow.id.desc()).limit(1))
         return found
 

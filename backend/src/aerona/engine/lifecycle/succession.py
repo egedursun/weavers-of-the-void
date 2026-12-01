@@ -12,13 +12,16 @@ from aerona.db.tables.polity import OfficeRow, PolityProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag, EntityType, MortalRole
 from aerona.domain.enums.polity import OfficeKind
+from aerona.domain.models.calendar import epoch_end_year
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
+from aerona.engine.lifecycle.aging import aging_rate
 from aerona.engine.lifecycle.ruler_roles import ruler_role
 from aerona.engine.mortal.life import sex_of_stats, window_end_pct
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.naming import Namer, seed_of
-from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import active_bonds, close, connect, living_entity, spoken_language
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.society import class_shares
@@ -74,7 +77,7 @@ async def _spawn_heir(ctx: TickContext, dead: EntityRow, primary: EntityRow | No
         lifespan_base + rng.integer(-effects.heir_lifespan_deviation, effects.heir_lifespan_deviation), effects.heir_min_lifespan, rules.deep_life.lifespan_cap
     )
     flags = [EntityFlag.NAME_FROM_LANGUAGE] if name else []
-    born = heir_age(rules, dead, effects.heir_age_base + rng.die(effects.heir_age_die), lifespan)
+    born = heir_age(rules, dead, effects.heir_age_base + rng.die(effects.heir_age_die), lifespan, await aging_ahead(ctx, dead))
     heir = await open_record(
         ctx.session,
         ctx.epoch,
@@ -113,20 +116,28 @@ async def _spawn_heir(ctx: TickContext, dead: EntityRow, primary: EntityRow | No
     return heir
 
 
+async def aging_ahead(ctx: TickContext, dead: EntityRow) -> int:
+    years = ctx.rules.time.years_per_epoch
+    died = stat(dead, "death_year")
+    left = epoch_end_year(ctx.epoch, years) - died if died is not None else years
+    rate = await aging_rate(ctx, dead, await ctx.laws(), await PhysicsTable.load(ctx.session, ctx.rules))
+    return max(0, round_half_up(max(0, left) * rate))
+
+
 @dataclass(frozen=True)
 class HeirAge:
     age: int
     child: bool
 
 
-def heir_age(rules: Rules, parent: EntityRow, wanted: int, own_lifespan: int) -> HeirAge:
+def heir_age(rules: Rules, parent: EntityRow, wanted: int, own_lifespan: int, ahead: int = 0) -> HeirAge:
     lifespan = stat_or(parent, "lifespan", rules.world_effects.default_lifespan)
     youngest_parent = lifespan * rules.fertility.window_start_pct // PERCENT
     oldest_parent = max(youngest_parent, lifespan * window_end_pct(rules, sex_of_stats(parent)) // PERCENT)
     age = int(stat_or(parent, "age", wanted + youngest_parent))
     oldest_child = age - youngest_parent
     youngest_child = age - oldest_parent
-    room = max(0, own_lifespan - rules.world_effects.rejuvenate_years_left - 1)
+    room = max(0, own_lifespan - rules.world_effects.rejuvenate_years_left - 1 - ahead)
     if youngest_child > room:
         return HeirAge(max(0, min(wanted, room)), child=False)
     return HeirAge(max(0, min(oldest_child, room, max(wanted, youngest_child))), child=True)

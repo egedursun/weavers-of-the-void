@@ -155,8 +155,8 @@ async def biology_of(session: AsyncSession, mortal: EntityRow) -> PeopleBiologyR
     return await session.scalar(
         select(PeopleBiologyRow)
         .join(EntityRow, EntityRow.id == PeopleBiologyRow.people_entity_id)
-        .where(EntityRow.world_id == mortal.world_id, EntityRow.status == EntityStatus.CANON)
-        .order_by(PeopleBiologyRow.people_entity_id)
+        .where(EntityRow.world_id == mortal.world_id)
+        .order_by(EntityRow.status != EntityStatus.CANON, PeopleBiologyRow.people_entity_id)
         .limit(1)
     )
 

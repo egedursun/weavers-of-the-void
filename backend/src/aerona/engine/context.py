@@ -23,7 +23,7 @@ def phase_window(rules: Rules, phase: EpochPhase) -> YearWindow:
     flow = rules.epoch_flow
     windows = {
         EpochPhase.NOT_STARTED: (0, flow.year_transition),
-        EpochPhase.GODS: (0, flow.year_gods),
+        EpochPhase.GODS: (flow.year_transition, flow.year_gods),
         EpochPhase.MORTALS: (flow.year_gods, flow.year_mortals),
         EpochPhase.ENGINE: (flow.year_mortals, flow.year_engine),
         EpochPhase.FATE: (flow.year_engine, flow.year_fate),

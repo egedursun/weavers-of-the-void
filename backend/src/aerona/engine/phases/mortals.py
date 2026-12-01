@@ -6,9 +6,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.conditions import OPEN_INJURY_STATES
 from aerona.constants.units import PERCENT
 from aerona.core.random import SeededRandom
+from aerona.db.fixups import marker_key, settle
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentParticipantRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.body import HarmCause, InjuryState
@@ -22,7 +24,7 @@ from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.demography.wills import write_wills
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.lifecycle.aging import aging_rate, effective_lifespan, immortal, medicine_regions
+from aerona.engine.lifecycle.aging import JUDGED_MARK, aging_rate, effective_lifespan, immortal, judged_this_epoch, medicine_regions
 from aerona.engine.lifecycle.mortal_death import AgeTrack, die, world_year
 from aerona.engine.lifecycle.wounds import fatal_injury
 from aerona.engine.mortal.course import grow_into_stage
@@ -43,6 +45,8 @@ from aerona.engine.recording.terms import explaining, term
 from aerona.rules.registry import Rules
 
 WOUND_DEATH = "succumbed to their wounds"
+
+UNTOLD_ROLES = frozenset({IncidentRole.PRODUCT, IncidentRole.WITNESS, IncidentRole.TELLER})
 
 
 async def mortal_flags(session: AsyncSession, mortal: EntityRow) -> set[EntityFlag]:
@@ -120,6 +124,15 @@ def fatal_year(rng: SeededRandom, rules: Rules, age: int, *, multiplier: float, 
 REJUVENATED_TERM = "aging.rejuvenated"
 
 
+async def took_part(ctx: TickContext, mortal_id: int) -> bool:
+    found = await ctx.session.scalar(
+        select(IncidentParticipantRow.incident_id)
+        .where(IncidentParticipantRow.node_id == mortal_id, IncidentParticipantRow.role.not_in(sorted(UNTOLD_ROLES)))
+        .limit(1)
+    )
+    return found is not None
+
+
 async def born_later(ctx: TickContext, mortal_id: int, years: int) -> None:
     birth = await ctx.session.get(NodeBirthRow, mortal_id)
     if birth is None or years <= 0 or "year" in (birth.locked or []):
@@ -163,7 +176,7 @@ async def fate_of(ctx: TickContext, mortal: EntityRow, world: AgingWorld, *, rol
     if mortal.birth_epoch == ctx.epoch - 1 and multiplier == 1:
         age += await years_missed(ctx, mortal.id, age, world.start_year)
     rejuvenated = 0
-    if first and age >= lifespan - effects.rejuvenate_years_left:
+    if first and age >= lifespan - effects.rejuvenate_years_left and not await took_part(ctx, mortal.id):
         younger = round_half_up(lifespan * (effects.rejuvenate_age_min_pct / PERCENT + rng.random() * effects.rejuvenate_age_random_pct / PERCENT))
         rejuvenated = age - younger
         age = younger
@@ -234,10 +247,15 @@ async def aging_world(ctx: TickContext) -> AgingWorld:
     )
 
 
+async def judged_early(ctx: TickContext) -> set[int]:
+    return await judged_this_epoch(ctx.session, ctx.epoch)
+
+
 async def old_age_fates(ctx: TickContext) -> int:
     state = ctx.environment.aging
     if state is None or state.done:
         return 0
+    state.judged |= await judged_early(ctx)
     world = await aging_world(ctx)
     died = 0
     for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])):
@@ -381,7 +399,7 @@ async def old_age_fates(ctx: TickContext) -> int:
 )
 async def mortal_aging(ctx: TickContext) -> None:
     world = await aging_world(ctx)
-    judged = ctx.environment.aging.judged if ctx.environment.aging is not None else set()
+    judged = (ctx.environment.aging.judged if ctx.environment.aging is not None else set()) | await judged_early(ctx)
     for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])):
         if mortal.status is EntityStatus.CANON:
             await age_one(ctx, mortal, world, judged=mortal.id in judged)
@@ -394,4 +412,7 @@ PHASES = (Phase("mortal_wounds", mortal_wounds), Phase("mortal_aging", mortal_ag
 
 async def mortal_fates(ctx: TickContext) -> None:
     ctx.count("wills_written", await write_wills(ctx))
-    ctx.count("old_age_deaths", await old_age_fates(ctx))
+    died = await old_age_fates(ctx)
+    ctx.count("old_age_deaths", died)
+    judged = sorted(ctx.environment.aging.judged) if ctx.environment.aging is not None else []
+    await settle(ctx.session, marker_key(f"{JUDGED_MARK}{ctx.epoch}"), {"deaths": died, "judged": judged})

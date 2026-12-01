@@ -1,3 +1,4 @@
+import math
 from dataclasses import dataclass
 
 from sqlalchemy import select, update
@@ -5,14 +6,19 @@ from sqlalchemy import select, update
 from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
 from aerona.catalog.life.services import PRESENT_MODES
 from aerona.db.tables.changes import StateChangeRow
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.records import IncidentFactRow, IncidentStepRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
+from aerona.engine.mortal.life import biology_of, stage_bounds
+from aerona.engine.primitives.stats import stat_or
+from aerona.engine.recording.births import appeared, birth_year, lived_since
 from aerona.engine.recording.chains import followed, principals
 from aerona.engine.recording.deaths import ended_floor, mortal_floor
 from aerona.engine.recording.moments import incident_moment
@@ -49,6 +55,23 @@ async def ended_before(ctx: TickContext, nodes: list[int], own: Moment) -> Momen
     return latest(*(moment for moment in ends if moment is not None and moment.before(own)))
 
 
+async def grown_by(ctx: TickContext, spouses: list[int]) -> Moment | None:
+    grown: list[Moment] = []
+    for node in spouses:
+        mortal = await ctx.session.get(EntityRow, node)
+        if mortal is None:
+            continue
+        born = await birth_year(ctx.session, node)
+        seen = await appeared(ctx.session, node) if born is None else None
+        year = born if born is not None else lived_since(mortal, seen).year if seen is not None else None
+        if year is None:
+            continue
+        lifespan = stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan)
+        youth = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), lifespan).youth
+        grown.append(Moment(year + math.ceil(youth) - 1))
+    return latest(*grown)
+
+
 async def bounds_of(ctx: TickContext, deed: IncidentRow, mortal_id: int) -> Bounds:
     own = moment_of(deed)
     dated = await ctx.session.scalar(select(IncidentFactRow.id).where(IncidentFactRow.incident_id == deed.id, IncidentFactRow.key == DATED_KEY).limit(1))
@@ -68,6 +91,7 @@ async def bounds_of(ctx: TickContext, deed: IncidentRow, mortal_id: int) -> Boun
     held_back = [Moment(row.year, row.season, row.day, row.hour) for row in births if row not in carried]
     return Bounds(
         latest(
+            await grown_by(ctx, [node for node, role, _ in taking_part if role == IncidentRole.SPOUSE]),
             await incident_moment(ctx.session, deed.cause_incident_id),
             await followed(ctx, deed.kind, principals([(node, role) for node, role in roles])),
             *held_back,

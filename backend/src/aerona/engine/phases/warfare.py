@@ -183,6 +183,8 @@ from aerona.rules.registry.campaigns import CampaignsRules
 PAIR = 2
 POPULATION_CAPS = {EntityType.SETTLEMENT: "settlement_population_cap", EntityType.PEOPLE: "people_population_cap"}
 
+WAR_STEPS = ("war.outbreak", "war.battle.")
+
 
 @dataclass
 class Theatre:
@@ -1200,7 +1202,7 @@ async def _announce(
     war = report.war
     winner_side, loser_side = (result.winner, result.loser) if result.winner is not None and result.loser is not None else (result.attacker, result.defender)
     commanders = {side: army.commander_entity_id for side, (_, army) in armies.items()}
-    outbreak = await ChronicleRepository(ctx.session).prior_incident([war.event_entity_id], ("war.outbreak", "war.battle."))
+    outbreak = await war_course(ctx, war)
     ground = report.ground
     roles: dict[IncidentRole, int | list[int]] = {
         IncidentRole.ACTOR: report.winner.id,
@@ -1253,10 +1255,15 @@ async def _announce(
 
 
 async def anchored_ground(ctx: TickContext, war: WarRow, ground: BattleGround, sides: tuple[EntityRow, EntityRow]) -> BattleGround:
-    fought_at = await battle_moment(ctx, ground, await ChronicleRepository(ctx.session).prior_incident([war.event_entity_id], ("war.outbreak", "war.battle.")))
+    fought_at = await battle_moment(ctx, ground, await war_course(ctx, war))
     if fought_at is not None:
         anchor_at(ctx, [side.id for side in sides], fought_at)
     return ground
+
+
+async def war_course(ctx: TickContext, war: WarRow) -> int | None:
+    chronicle = ChronicleRepository(ctx.session)
+    return await chronicle.prior_of_fact("war", war.event_entity_id, WAR_STEPS) or await chronicle.prior_incident([war.event_entity_id], WAR_STEPS)
 
 
 async def battle_moment(ctx: TickContext, ground: BattleGround | None, cause: int | None) -> Moment | None:
@@ -1454,7 +1461,7 @@ async def fight_battle(
     attacker_power, defender_power = await _powers(ctx, theatre, war, (attacker, defender), armies, ground=ground, besieged=besieged)
     column = battle_field(ctx.rules, ground)
     forces = {side.id: [armies[side.id], *await allied_armies(ctx, war, side.id)] for side in (attacker, defender)}
-    moment = await battle_moment(ctx, ground, None)
+    moment = await battle_moment(ctx, ground, await war_course(ctx, war))
     sequence, result = await _engage(ctx, war, forces, (attacker, defender), powers=(attacker_power, defender_power), column=column, moment=moment)
     assert result.winner is not None and result.loser is not None
     winner, loser = result.winner.entity, result.loser.entity

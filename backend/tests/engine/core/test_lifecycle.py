@@ -33,11 +33,11 @@ from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, hei
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
 from aerona.engine.mortal.life import sex_of_stats, window_end_pct
 from aerona.engine.mortal.profile import ensure_profile
-from aerona.engine.phases.mortals import mortal_aging, mortal_wounds, old_age_fates
+from aerona.engine.phases.mortals import mortal_aging, mortal_fates, mortal_wounds, old_age_fates
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import has_flag
-from aerona.engine.primitives.stats import stat
+from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, add_flag, bond, entity, knowledge, mortal, natural_law, settlement, son_draft, tuned_rules
 
@@ -351,3 +351,16 @@ async def test_an_heir_raised_at_a_death_mourns_the_one_it_follows(world: CoreWo
     assert result is not None and result.heir is not None
     grief = await session.scalar(select(GriefRow).where(GriefRow.mourner_node_id == result.heir.id, GriefRow.deceased_node_id == ruler.id))
     assert grief is not None
+
+
+async def test_one_who_survives_the_early_judgement_of_age_is_not_judged_again_in_the_same_epoch(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    base = await manual_context(session, "judged")
+    early = TickContext(replace(base.environment, aging=AgingState()), session, "judged")
+    elder = await mortal(session, "Tamsin", world, world.regions[0].id, age=60, lifespan=400)
+    await mortal_fates(early)
+    set_stats(elder, lifespan=62)
+    later = TickContext(replace(base.environment, aging=AgingState()), session, "survey")
+    assert await old_age_fates(later) == 0
+    await mortal_aging(later)
+    assert elder.status is EntityStatus.CANON

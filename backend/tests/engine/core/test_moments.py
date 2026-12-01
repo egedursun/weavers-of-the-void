@@ -227,13 +227,16 @@ async def untimely_lives(session: AsyncSession) -> list[str]:
             .order_by(IncidentRow.id, IncidentParticipantRow.node_id)
         )
     ).all()
+    now = epoch_start_year((await session.scalar(select(func.max(IncidentRow.epoch)))) or 1, rules.time.years_per_epoch) + rules.time.years_per_epoch - 1
     for incident_id, kind, year, node_id, _role, born in rows:
         mortal = await session.get(EntityRow, node_id)
         if mortal is None or year is None or born is None:
             continue
         lifespan = stat_or(mortal, "lifespan", rules.world_effects.default_lifespan)
         biology = await biology_of(session, mortal)
-        lived = year - born
+        until = stat_or(mortal, "death_year", now) if mortal.status is not EntityStatus.CANON else now
+        pace = stat_or(mortal, "age", 0) / max(1, until - born)
+        lived = round((year - born) * max(1.0, pace))
         if kind == "kin.marriage" and lived < stage_bounds(rules, biology, lifespan).youth - 1:
             found.append(f"{mortal.name} wed at {lived} in #{incident_id}")
         if kind == "births.child" and SEX_KINDS[sex_of_stats(mortal)].bears:

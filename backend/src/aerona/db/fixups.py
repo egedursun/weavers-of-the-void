@@ -37,6 +37,7 @@ MARKER_PREFIXES = (
     "chronicle.told.",
     "chronicle.renamed.",
     "creator.taboos_typed.",
+    "old_age.judged.",
 )
 
 

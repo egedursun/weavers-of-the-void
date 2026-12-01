@@ -10,7 +10,7 @@ from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import an, several
 from aerona.db.repositories.bonds import BondDraft, BondRepository
-from aerona.db.repositories.chronicle import scoped_cause
+from aerona.db.repositories.chronicle import ChronicleRepository, scoped_cause
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.body import BodyRow
 from aerona.db.tables.bonds import BondRow
@@ -38,7 +38,7 @@ from aerona.domain.enums.transform import TransformKind
 from aerona.domain.enums.unions import UnionForm, UnionPurpose
 from aerona.domain.enums.world import TechnologyEra
 from aerona.domain.models.entity_stats import MortalStats, PeopleStats, SettlementStats
-from aerona.domain.models.moment import Moment
+from aerona.domain.models.moment import Moment, latest
 from aerona.engine.agrarian.book import gap_site
 from aerona.engine.body.afflictions import afflict, inherit
 from aerona.engine.body.cohorts import healer_demand
@@ -337,6 +337,7 @@ class BirthPlan:
     biases: Mapping[str, int] = field(default_factory=dict)
     extra_lifespan: int = 0
     flags: tuple[EntityFlag, ...] = ()
+    age: int | None = None
 
 
 async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, namer: Namer | None = None) -> EntityRow:
@@ -350,7 +351,8 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
         folk_lifespan(await biology_of(ctx.session, community), life.birth_lifespan_base, rng.die(life.birth_lifespan_die), life.birth_lifespan_die)
         + plan.extra_lifespan
     )
-    age = round_half_up(lifespan * (life.birth_age_min_pct / PERCENT + rng.random() * life.birth_age_range_pct / PERCENT))
+    drawn = round_half_up(lifespan * (life.birth_age_min_pct / PERCENT + rng.random() * life.birth_age_range_pct / PERCENT))
+    age = drawn if plan.age is None else plan.age
     flags = plan.flags + ((EntityFlag.NAME_FROM_LANGUAGE,) if language_name else ())
     mortal = await open_record(
         ctx.session,
@@ -890,19 +892,23 @@ def child_class(first: EntityRow, second: EntityRow) -> SocialClass | None:
     return min(classes, key=lambda item: CLASS_RANK.get(item, len(CLASS_RANK)))
 
 
-async def birth_moment(ctx: TickContext, child: EntityRow, first: EntityRow, second: EntityRow, progress: float | None = None) -> Moment:
-    cause = await incident_moment(ctx.session, scoped_cause())
-    clock = kind_of(BIRTH_KEY).clock
+async def couple_moment(ctx: TickContext, first: EntityRow, second: EntityRow, progress: float | None, world_id: int | None) -> Moment:
+    wed = await ChronicleRepository(ctx.session).prior_incident([first.id, second.id], ("kin.marriage",), shared=True)
+    cause = latest(await incident_moment(ctx.session, scoped_cause()), await incident_moment(ctx.session, wed))
     return await moment_for(
         ctx,
-        clock,
+        kind_of(BIRTH_KEY).clock,
         key=BIRTH_KEY,
         participants=[first.id, second.id],
         cause_moment=cause,
         progress=progress,
-        world_id=child.world_id,
+        world_id=world_id,
         whole_epoch=progress is not None,
     )
+
+
+async def birth_moment(ctx: TickContext, child: EntityRow, first: EntityRow, second: EntityRow, progress: float | None = None) -> Moment:
+    return await couple_moment(ctx, first, second, progress, child.world_id)
 
 
 async def bear_child(
@@ -1095,13 +1101,7 @@ async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: 
     risk, care = await birth_risk(ctx, bearer)
     attendant = care.healer.mortal.id if care.healer is not None and care.healer.mortal.id not in (first.id, second.id) else None
     lost = rng.chance(risk)
-    when = (
-        await moment_for(
-            ctx, kind_of(BIRTH_KEY).clock, key=BIRTH_KEY, participants=[first.id, second.id], progress=progress, world_id=bearer.world_id, whole_epoch=True
-        )
-        if progress is not None
-        else None
-    )
+    when = await couple_moment(ctx, first, second, progress, bearer.world_id) if progress is not None else None
     hunger = await hunger_of(ctx, bearer)
     facts: dict[str, FactInput] = {
         "stillbirth_chance": round_half_up(stillborn),
@@ -1235,6 +1235,7 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
         subtype="spouse",
         role=MortalRole.COMMONER,
         body=f"Wed {head.name} from among the people of {community.name}.",
+        age=int(stat_or(head, "age", 0)),
     )
     spouse = await born_mortal(ctx, community, plan)
     own = sex_of_stats(head)

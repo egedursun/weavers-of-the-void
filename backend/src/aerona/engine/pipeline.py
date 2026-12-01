@@ -214,6 +214,7 @@ from aerona.engine.phases import (
     writing,
     youth,
 )
+from aerona.engine.phases.mortals import mortal_fates
 from aerona.engine.primitives.manual import silent
 from aerona.engine.recording.scope import phase_scope
 from aerona.engine.snapshot import store_tick_flows
@@ -1115,6 +1116,8 @@ async def current_environment(
 async def simulate(database: Database, epochs: int, *, rules: Rules | None = None, publish: Publisher = silent) -> list[EpochRun]:
     runs: list[EpochRun] = []
     for _ in range(epochs):
+        judging = await current_environment(database, publish, rules, phase=EpochPhase.GODS)
+        await run_phase(replace(judging, aging=AgingState()), database, Phase("mortal_fates", mortal_fates))
         tick_environment = await current_environment(database, publish, rules, phase=EpochPhase.ENGINE)
         tick = await run_tick(tick_environment, database)
         transition_environment = await current_environment(database, publish, rules, phase=EpochPhase.TRANSITION)

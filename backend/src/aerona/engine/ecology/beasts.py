@@ -49,6 +49,7 @@ from aerona.engine.economy.materials import set_node_material
 from aerona.engine.economy.money import inject_hoard
 from aerona.engine.economy.stocks import GoodsLedger
 from aerona.engine.gods.queries import community_of
+from aerona.engine.interconnect.causes import killing_incident
 from aerona.engine.lore.history import record
 from aerona.engine.mind.hooks import committed
 from aerona.engine.mind.memories import remember
@@ -744,6 +745,9 @@ async def honour_slayer(ctx: TickContext, beast: EntityRow, slayer: EntityRow) -
 async def fall(ctx: TickContext, beast: EntityRow, row: BeastProfileRow) -> str:
     row.locked = []
     slayer = await slayer_of(ctx, beast.id)
+    slain = await killing_incident(ctx.session, beast.id, slayer.id if slayer is not None else None)
+    if slayer is not None and slayer.status is not EntityStatus.CANON:
+        slayer = None
     await colossal_remains(ctx, beast, row)
     await memory_dies(ctx, beast)
     await knowledge_dies(ctx, beast)
@@ -787,7 +791,11 @@ async def fall(ctx: TickContext, beast: EntityRow, row: BeastProfileRow) -> str:
     row.hoard, row.lair_place_id = {}, None
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: beast.id, IncidentRole.ACTOR: slayer.id if slayer is not None else None}
     written = await record_happening(
-        ctx, "beasts.fallen_by" if slayer is not None else "beasts.fallen", roles=roles, facts={"hoard": hoarded, "treasures": len(treasures)}
+        ctx,
+        "beasts.fallen_by" if slayer is not None else "beasts.fallen",
+        roles=roles,
+        facts={"hoard": hoarded, "treasures": len(treasures)},
+        cause=slain,
     )
     return written.text
 

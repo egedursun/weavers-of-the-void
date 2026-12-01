@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.medicine import MEDICINE, tier_of
 from aerona.constants.units import PERCENT
+from aerona.db.fixups import marker
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.cosmography import PhenomenonFootprintRow, PhenomenonProfileRow
@@ -201,3 +202,11 @@ async def aging_rate(ctx: TickContext, mortal: EntityRow, laws: LawBook, physics
     effects = ctx.rules.world_effects
     multiplier = (effects.short_life_aging_mult if laws.has(NaturalLaw.SHORT_LIFE, mortal.world_id) else 1) * physics.of(mortal.world_id).time
     return multiplier * await ctx.hook_easing(mortal.id, DomainHook.AGING)
+
+
+JUDGED_MARK = "old_age.judged."
+
+
+async def judged_this_epoch(session: AsyncSession, epoch: int) -> set[int]:
+    row = await marker(session, f"{JUDGED_MARK}{epoch}")
+    return {int(node) for node in (row.result or {}).get("judged", [])} if row is not None else set()
