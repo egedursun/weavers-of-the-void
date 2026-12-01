@@ -10,6 +10,7 @@ from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intimacy import ChildRecognitionRow, IntimacyNormRow, LegitimacyRuleRow, ReproductiveCourseRow, RestraintCustomRow
 from aerona.db.tables.mind import CultureEthicRow, CultureValueRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.polity import HouseProfileRow, OathRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.domain.enums.bond import BondKind
@@ -44,7 +45,7 @@ from aerona.engine.intimacy.recognition import recognise_heirs
 from aerona.engine.intimacy.restraint import RestraintTally, break_vows, vow_customs
 from aerona.engine.intimacy.seed import seed_intimacy
 from aerona.engine.mortal.kin import partners_of
-from aerona.engine.phases.births import couple_chance, fertile_after, wed_within_the_community
+from aerona.engine.phases.births import couple_chance, fertile_after, spouse_from_the_folk, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
@@ -322,3 +323,15 @@ def test_a_healthy_young_couple_bears_two_children_or_more_in_the_fertile_years_
     rules = Rules()
     fertile_slots = 20 // rules.fertility.birth_spacing_years
     assert rules.world_engine.birth_chance * fertile_slots / 100 >= 2
+
+
+async def test_a_spouse_from_the_folk_is_born_when_the_one_it_weds_was(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "folk", tuned_rules(kinship={"folk_spouse_pct": 100}))
+    town = await settlement(session, "Weddingford", world, world.regions[0])
+    head = await mortal(session, "Olun", world, town.id, age=30)
+    session.add(NodeBirthRow(node_id=head.id, year=7, locked=[]))
+    await session.flush()
+    spouse = await spouse_from_the_folk(ctx, head, town)
+    assert spouse is not None
+    born = await session.get(NodeBirthRow, spouse.id)
+    assert born is not None and born.year == 7 and stat(spouse, "age") == stat(head, "age")

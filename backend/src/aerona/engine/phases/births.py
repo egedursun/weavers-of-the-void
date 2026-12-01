@@ -20,6 +20,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.genetics import GenomeRow
 from aerona.db.tables.households import HouseholdMemberRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.polity import HouseProfileRow
 from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.affliction import PackageKind, Transmission
@@ -1183,6 +1184,9 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
     own = sex_of_stats(head)
     assign_sex(spouse, WED_SEXES.get(own, own))
     await age_to(ctx.session, ctx.rules, spouse, stat_or(head, "age", 0))
+    head_born = await ctx.session.get(NodeBirthRow, head.id)
+    if head_born is not None and await ctx.session.get(NodeBirthRow, spouse.id) is None:
+        date_born(ctx.session, spouse.id, Moment(head_born.year, head_born.season, head_born.day, head_born.hour))
     return spouse if await may_wed(ctx.session, ctx.rules, head, spouse) else None
 
 
