@@ -888,6 +888,13 @@ async def ruin_still_peopled(session: AsyncSession, world: CoreWorld) -> None:
     town.status, town.end_epoch = EntityStatus.DEAD, 1
 
 
+async def federation_sworn_by_no_one(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Lonely Port", world, world.regions[0])
+    federation = await entity(session, "Lonely Federation", EntityType.FACTION, FactionStats(strength=20), world_id=world.world.id, location_id=town.id)
+    federation.affiliated_entity_id = town.id
+    session.add(FactionProfileRow(faction_entity_id=federation.id, kind=FactionKind.INTERWORLD_FEDERATION, home_entity_id=town.id, locked=[]))
+
+
 async def power_outliving_its_holder(session: AsyncSession, world: CoreWorld) -> None:
     seer = await mortal(session, "Ended Seer", world, world.regions[0].id)
     seer.status, seer.end_epoch = EntityStatus.DEAD, 1
@@ -2611,6 +2618,7 @@ BREAKERS: dict[str, Breaker] = {
     "army_led_by_the_living": host_led_by_the_dead,
     "ruin_without_people": ruin_still_peopled,
     "power_ends_with_its_holder": power_outliving_its_holder,
+    "federation_has_members": federation_sworn_by_no_one,
     "war_named_by_its_parties": war_titled_after_strangers,
     "rite_filed_under_its_dead": mourning_under_another_dead,
     "occasion_holds_one_occasion": two_duels_in_one_history,

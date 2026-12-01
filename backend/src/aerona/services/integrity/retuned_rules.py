@@ -43,6 +43,8 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("refining", "design_pct"): (10.0, 30.0),
     ("refining", "design_skill"): (50.0, 40.0),
     ("skills", "work_xp"): (30.0, 45.0),
+    ("kinship", "community_marriage_chance"): (1.0, 8.0),
+    ("kinship", "folk_spouse_pct"): (50.0, 80.0),
     ("theories", "anomaly_pct"): (20.0, 60.0),
     ("theories", "anomaly_window_years"): (50.0, 150.0),
     ("war_aims", "aims_per_side"): (2.0, 3.0),

@@ -214,10 +214,18 @@ async def eligible_kinds(ctx: TickContext, community: EntityRow) -> list[Faction
     return [kind for kind in kinds if not await _existing(ctx, community.id, kind)]
 
 
-async def foreign_trade(ctx: TickContext, community: EntityRow) -> bool:
+async def foreign_partners(ctx: TickContext, community: EntityRow) -> list[int]:
     partners = sorted((await partners_of(ctx.session, [BondKind.TRADES_WITH], [community.id]))[community.id])
-    other = await ctx.session.scalar(select(EntityRow.id).where(EntityRow.id.in_(partners), EntityRow.world_id != community.world_id).limit(1))
-    return other is not None
+    found = await ctx.session.scalars(
+        select(EntityRow.id)
+        .where(EntityRow.id.in_(partners), EntityRow.world_id != community.world_id, EntityRow.status == EntityStatus.CANON)
+        .order_by(EntityRow.id)
+    )
+    return list(found)
+
+
+async def foreign_trade(ctx: TickContext, community: EntityRow) -> bool:
+    return bool(await foreign_partners(ctx, community))
 
 
 async def pirate_bands(ctx: TickContext, community: EntityRow) -> int:
@@ -296,6 +304,9 @@ async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKin
     new_profile(ctx, faction, kind)
     bonds = BondRepository(ctx.session)
     await bonds.connect(BondDraft(faction.id, community.id, BondKind.DESCENDS_FROM, ctx.epoch, "born from within"))
+    if kind is K.INTERWORLD_FEDERATION:
+        for member in [community.id, *await foreign_partners(ctx, community)]:
+            await bonds.connect(BondDraft(member, faction.id, BondKind.MEMBER_OF, ctx.epoch, "federation oath"))
     language = await spoken_language(ctx.session, community.id)
     if language is not None and language.status is EntityStatus.CANON:
         await bonds.connect(BondDraft(faction.id, language.id, BondKind.SPEAKS, ctx.epoch, f"the tongue of {community.name}"))

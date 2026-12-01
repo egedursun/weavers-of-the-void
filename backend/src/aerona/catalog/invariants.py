@@ -830,6 +830,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the people still counted in a ruin are taken off it",
     ),
     InvariantSpec(
+        "federation_has_members",
+        "bonds",
+        "an interworld federation counts its founding community and its trade partners on other worlds among its members",
+        Remedy.REPAIR,
+        "the founding community and its partners on other worlds swear into the federation",
+    ),
+    InvariantSpec(
         "power_ends_with_its_holder",
         "powers",
         "a power whose holder died or was destroyed is lost, or passes into the item it was made in",

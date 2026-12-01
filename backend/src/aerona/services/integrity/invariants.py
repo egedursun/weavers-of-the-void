@@ -86,6 +86,7 @@ from aerona.services.integrity.ended_remains import (
 )
 from aerona.services.integrity.event_names import events_named_by_epoch, name_event_plainly
 from aerona.services.integrity.fact_keys import drop_undeclared_facts, facts_beyond_their_kind
+from aerona.services.integrity.federation_members import federations_without_members, seat_federation_members
 from aerona.services.integrity.fertility_links import barren_means, strike_barren_means, strike_unknown_use, unknown_uses
 from aerona.services.integrity.generation_counts import fit_generations, generations_beyond_people
 from aerona.services.integrity.genome_alleles import mend_alleles, stray_alleles
@@ -784,6 +785,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "army_led_by_the_living": (armies_led_by_the_dead, release_their_commands),
     "ruin_without_people": (ruins_still_peopled, empty_the_ruin),
     "power_ends_with_its_holder": (powers_of_the_ended, end_their_powers),
+    "federation_has_members": (federations_without_members, seat_federation_members),
     "war_named_by_its_parties": (wars_named_after_strangers, name_war_by_its_parties),
     "rite_filed_under_its_dead": (rites_in_another_dead, file_rite_under_its_dead),
     "occasion_holds_one_occasion": (occasions_joined_in_one, split_occasions),

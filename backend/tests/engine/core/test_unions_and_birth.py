@@ -47,6 +47,7 @@ from aerona.engine.mortal.kin import partners_of
 from aerona.engine.phases.births import couple_chance, fertile_after, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import set_stats, stat
+from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
 
@@ -309,3 +310,9 @@ async def test_one_who_finds_no_suitor_of_note_weds_one_of_the_common_folk(sessi
     assert len(partners) == 1
     spouse = await session.get(EntityRow, partners[0])
     assert spouse is not None and spouse.entity_type is EntityType.MORTAL and stat(spouse, "age") == stat(alone, "age")
+
+
+def test_a_grown_mortal_with_no_one_of_note_weds_within_an_age_almost_surely() -> None:
+    table = Rules().kinship
+    wed = table.over_epoch(table.community_marriage_chance) * table.folk_spouse_pct / 100
+    assert wed >= 0.75

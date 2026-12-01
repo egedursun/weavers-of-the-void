@@ -18,7 +18,7 @@ from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.war import WarCause, WarEnding, WarSide, WarStatus
-from aerona.domain.models.entity_stats import EventStats
+from aerona.domain.models.entity_stats import EventStats, SettlementStats
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.factions.mage_orders import OrderTally, found_laws
 from aerona.engine.lore.control import set_technique
@@ -32,10 +32,10 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.ledger import DoomItem
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer
-from aerona.engine.primitives.queries import has_flag
+from aerona.engine.primitives.queries import active_bonds, has_flag
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, add_flag, bond, entity, knowledge, mortal, settlement, son_draft, tuned_rules
+from tests.engine.core.factories import CoreWorld, add_empty_world, add_flag, bond, entity, knowledge, mortal, settlement, son_draft, tuned_rules
 from tests.engine.warfare.factories import society as seed_society
 
 
@@ -233,3 +233,15 @@ async def test_wizards_living_in_a_town_found_a_mage_order_that_keeps_laws(sessi
     assert FactionKind.MAGE_ORDER in await eligible_kinds(ctx, town)
     order = await found_faction(ctx, town, FactionKind.MAGE_ORDER)
     assert await found_laws(ctx, order, OrderTally())
+
+
+async def test_an_interworld_federation_counts_its_town_and_its_partners_beyond_the_world_as_members(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "federation", tuned_rules(factions={"faction_min_population": 100}))
+    town = await faction_town(session, world)
+    other, regions = await add_empty_world(session, "Farshore")
+    beyond = await entity(session, "Farshore Port", EntityType.SETTLEMENT, SettlementStats(population=900), world_id=other.id, location_id=regions[0].id)
+    await bond(session, town.id, beyond.id, BondKind.TRADES_WITH)
+    assert FactionKind.INTERWORLD_FEDERATION in await eligible_kinds(ctx, town)
+    federation = await found_faction(ctx, town, FactionKind.INTERWORLD_FEDERATION)
+    members = {bond.source_node_id for bond in await active_bonds(session, [BondKind.MEMBER_OF], targets=[federation.id])}
+    assert members == {town.id, beyond.id}
