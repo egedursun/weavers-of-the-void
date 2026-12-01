@@ -262,6 +262,7 @@ from aerona.services.integrity.route_waters import roads_over_water, sail_road
 from aerona.services.integrity.season_names import rename_twin_season, twin_season_names
 from aerona.services.integrity.season_shares import even_year, follow_forecast, mend_spell, strayed_forecasts, strayed_spells, uneven_years
 from aerona.services.integrity.securities_links import align_price, delist, issuerless, overheld, scale_holdings, stray_prices
+from aerona.services.integrity.settled_mortals import folk_left_in_the_field, settle_in_folk_town
 from aerona.services.integrity.settlement_folk import give_settlement_its_folk, settlements_without_folk
 from aerona.services.integrity.son_contact import count_divine_mind_epochs, divine_minds_behind, remember_the_audience, sons_unaware_of_an_audience
 from aerona.services.integrity.son_essence import fit_son_essence, sons_over_their_cap
@@ -788,6 +789,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "power_ends_with_its_holder": (powers_of_the_ended, end_their_powers),
     "federation_has_members": (federations_without_members, seat_federation_members),
     "settlement_has_a_folk": (settlements_without_folk, give_settlement_its_folk),
+    "mortal_lives_in_a_town_of_its_people": (folk_left_in_the_field, settle_in_folk_town),
     "war_named_by_its_parties": (wars_named_after_strangers, name_war_by_its_parties),
     "rite_filed_under_its_dead": (rites_in_another_dead, file_rite_under_its_dead),
     "occasion_holds_one_occasion": (occasions_joined_in_one, split_occasions),

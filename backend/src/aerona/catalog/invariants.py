@@ -830,6 +830,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the people still counted in a ruin are taken off it",
     ),
     InvariantSpec(
+        "mortal_lives_in_a_town_of_its_people",
+        "entities",
+        "a mortal born of a people that has towns lives in one of them, not in the bare land the people is counted in",
+        Remedy.REPAIR,
+        "the mortal is settled in the largest town of its people",
+    ),
+    InvariantSpec(
         "settlement_has_a_folk",
         "bonds",
         "a settlement in a world with peoples descends from one of them, so its newcomers are told apart from its own",

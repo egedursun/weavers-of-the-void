@@ -13,7 +13,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import KnowledgeBranch
@@ -25,6 +25,7 @@ from aerona.engine.economy.stocks import goods_of
 from aerona.engine.factions.mage_orders import OrderTally, found_laws
 from aerona.engine.lore.control import set_technique
 from aerona.engine.mind.book import set_skill
+from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.phases.births import villages
 from aerona.engine.phases.doom import doom_clock, doom_items
 from aerona.engine.phases.factions import eligible_kinds, factions, found_faction
@@ -258,3 +259,15 @@ async def test_a_settlement_founded_without_a_folk_descends_from_the_people_of_i
     folk = await people_of_community(session, hold)
     assert folk is not None and folk.id == world.people.id
     assert await bind_folk(session, hold, 1) is None
+
+
+async def test_a_mortal_born_of_a_people_lives_in_its_largest_town(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "born")
+    small = await settlement(session, "Small Hearth", world, world.regions[0])
+    large = await settlement(session, "Great Hearth", world, world.regions[0])
+    small.stats = small.stats.model_copy(update={"population": 100})
+    large.stats = large.stats.model_copy(update={"population": 5000})
+    for town in (small, large):
+        await bond(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
+    born = await born_mortal(ctx, world.people, BirthPlan(name="Hearth Child", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk."))
+    assert born.location_id == large.id

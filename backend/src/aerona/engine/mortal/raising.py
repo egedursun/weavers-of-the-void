@@ -1,21 +1,33 @@
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityFlag, EntityType, MortalRole
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.genetics.life import express, found_genome
 from aerona.engine.mortal.life import biology_of, folk_lifespan
 from aerona.engine.primitives.faith import living_patron
+from aerona.engine.primitives.folk import homes_of
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, spoken_language
 from aerona.engine.primitives.records import RecordSpec, open_record
+from aerona.engine.primitives.stats import headcount
 
 STAT_KEYS = ("strength", "agility", "intellect", "charisma")
+
+
+async def home_within(session: AsyncSession, community: EntityRow) -> int | None:
+    if community.entity_type is EntityType.SETTLEMENT:
+        return community.id
+    towns = [town for town in [await session.get(EntityRow, place) for place in sorted(await homes_of(session, community))] if town is not None]
+    settled = [town for town in towns if town.entity_type is EntityType.SETTLEMENT and town.status is EntityStatus.CANON]
+    return max(settled, key=lambda town: (headcount(town), -town.id)).id if settled else community.location_id
 
 
 @dataclass(frozen=True)
@@ -53,7 +65,7 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
             body=plan.body,
             stats=MortalStats(hp=life.birth_hp, age=age, lifespan=min(lifespan, life.lifespan_cap), **stats),
             power=clamp_int(round_half_up(community.power_level * life.birth_power_share_pct / PERCENT) + 1, 1, life.birth_power_max),
-            location_id=community.id if community.entity_type is EntityType.SETTLEMENT else community.location_id,
+            location_id=await home_within(ctx.session, community),
             world_id=community.world_id,
             subtype=plan.subtype,
             mortal_role=plan.role,
