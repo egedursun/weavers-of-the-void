@@ -226,3 +226,21 @@ async def test_a_realm_whose_core_is_gone_is_ruled_from_a_standing_member(realm:
     throne = await seat_of(realm, polity.id, OfficeKind.RULER)
     assert profile is not None and profile.core_entity_id == town.id
     assert throne is not None and throne.holder_entity_id is not None
+
+
+async def test_a_realm_with_no_one_of_note_for_an_empty_seat_raises_someone_from_its_people(realm: Realm) -> None:
+    town = await settlement(realm, "Lonecourt")
+    ruler = await mortal(realm, "Ivar", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, ruler)
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.CHANCELLOR, holder_entity_id=None, powers=[], locked=[]))
+    await realm.session.flush()
+    _, filled = await fill_ended_seats(context(realm.session))
+    holders = set(
+        await realm.session.scalars(
+            select(OfficeRow.holder_entity_id).where(
+                OfficeRow.polity_entity_id == polity.id, OfficeRow.kind != OfficeKind.RULER, OfficeRow.holder_entity_id.is_not(None)
+            )
+        )
+    )
+    raised = [row for row in [await realm.session.get(EntityRow, holder) for holder in holders] if row is not None and row.subtype == "official"]
+    assert filled >= 1 and raised and all(row.id != ruler.id and row.entity_type is EntityType.MORTAL for row in raised)

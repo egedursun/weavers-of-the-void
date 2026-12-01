@@ -26,7 +26,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.collective import RoleKind
 from aerona.domain.enums.customs import MemberRight
 from aerona.domain.enums.demography import SexKind
-from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, SOCIETY_TYPES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.folkways import BiasedDecision
 from aerona.domain.enums.intrigue import FavourOrigin, HookDemand
 from aerona.domain.enums.life_traits import OfficeKindTrait
@@ -59,6 +59,7 @@ from aerona.engine.military.support import new_side
 from aerona.engine.mind.book import traits_of
 from aerona.engine.mortal.kin import children_of, siblings_of
 from aerona.engine.mortal.life import years_to_step
+from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.polity.book import Realm, RealmBook, sex_of
 from aerona.engine.polity.divided_loyalty import heads_a_foe
 from aerona.engine.polity.formation import set_ruler
@@ -71,7 +72,7 @@ from aerona.engine.primitives.maturity import away_among, life_years, past_offic
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, bond_exists, close, connect, has_flag, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
-from aerona.engine.primitives.stats import shift_stat, stat, stat_or
+from aerona.engine.primitives.stats import headcount, shift_stat, stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.regime.book import appointment_weights, coup_factor, credential_rank, plotter
 from aerona.engine.services.community_relations import change_relation, relation
@@ -83,6 +84,19 @@ from aerona.rules.registry import Rules
 
 MANY_SEATS = having(OFFICE_KIND_TRAITS, OfficeKindTrait.MANY_SEATS)
 POWER_VALUES = frozenset(item.value for item in OfficePower)
+
+OFFICIALS_RAISED = 2
+OFFICIAL_ROLES = {
+    OfficeKind.SPYMASTER: MortalRole.SPY,
+    OfficeKind.CHAPLAIN: MortalRole.PRIEST,
+    OfficeKind.COURT_SCHOLAR: MortalRole.SAGE,
+    OfficeKind.HIGH_JUDGE: MortalRole.SCRIBE,
+    OfficeKind.TREASURER: MortalRole.MERCHANT,
+    OfficeKind.MARSHAL: MortalRole.WARRIOR,
+    OfficeKind.GENERAL: MortalRole.WARRIOR,
+    OfficeKind.ADMIRAL: MortalRole.CAPTAIN,
+    OfficeKind.CHIEF_SCIENTIST: MortalRole.SCIENTIST,
+}
 
 
 def powers_of(office: OfficeRow) -> set[OfficePower]:
@@ -129,6 +143,21 @@ async def skill_score(ctx: TickContext, mortal: EntityRow, office: OfficeKind) -
 @memoized(SkillRow)
 async def skill_sum(session: AsyncSession, mortal_id: int, skills: tuple[SkillKind, ...]) -> int:
     return sum(await session.scalars(select(SkillRow.level).where(SkillRow.holder_node_id == mortal_id, SkillRow.skill.in_(list(skills)))))
+
+
+async def raise_official(ctx: TickContext, realm: Realm, kind: OfficeKind) -> EntityRow | None:
+    homes = [await ctx.session.get(EntityRow, member) for member in sorted(realm.members)]
+    societies = [home for home in homes if home is not None and home.status is EntityStatus.CANON and home.entity_type in SOCIETY_TYPES]
+    if not societies:
+        return None
+    home = max(societies, key=lambda society: (headcount(society), -society.id))
+    plan = BirthPlan(
+        name=f"{spoken(kind).capitalize()} of {realm.entity.name}",
+        subtype="official",
+        role=OFFICIAL_ROLES.get(kind, MortalRole.OFFICER),
+        body=f"Rose from among the people of {home.name} to serve {realm.entity.name}.",
+    )
+    return await born_mortal(ctx, home, plan)
 
 
 def adult(ctx: TickContext, mortal: EntityRow) -> bool:
@@ -222,6 +251,7 @@ def wanted_offices(
 async def staff(ctx: TickContext, book: RealmBook, realm: Realm, occupied: set[int]) -> int:
     people = [mortal for mortal in await subjects(ctx, realm) if adult(ctx, mortal) and mortal.id != realm.ruler_id]
     filled = 0
+    raised = 0
     embassies = await embassy_targets(ctx, book, realm)
     for seat in list(realm.offices):
         recalled = seat.kind is OfficeKind.AMBASSADOR and seat.target_entity_id not in embassies
@@ -264,6 +294,12 @@ async def staff(ctx: TickContext, book: RealmBook, realm: Realm, occupied: set[i
         if "offices" in realm.profile.locked or "holder" in office.locked:
             continue
         candidates = [mortal for mortal in people if mortal.id not in occupied]
+        if not candidates and raised < OFFICIALS_RAISED:
+            official = await raise_official(ctx, realm, kind)
+            raised += 1
+            if official is not None and adult(ctx, official):
+                people.append(official)
+                candidates = [official]
         if not candidates:
             continue
         weights = await appointment_weights(ctx.session, ctx.rules, realm.entity.id, realm.ruler_id, [mortal.id for mortal in candidates])

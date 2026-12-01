@@ -47,7 +47,7 @@ from aerona.engine.gods.progress import cap_gained_essence
 from aerona.engine.mind.book import add_trait, stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.mortal.life import age_to
-from aerona.engine.phases.births import BirthPlan, born_mortal
+from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import folk_of, present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up

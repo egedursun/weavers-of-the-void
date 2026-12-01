@@ -400,7 +400,7 @@ ENTITY_FLAG = total(
                 "engine.lifecycle.succession._spawn_heir",
                 "engine.lore.names.give_meanings",
                 "engine.phases.births.bear_child",
-                "engine.phases.births.born_mortal",
+                "engine.mortal.raising.born_mortal",
                 "engine.phases.births.ethnogenesis",
                 "engine.phases.births.found_settlement",
                 "engine.phases.casualties.raise_commander",

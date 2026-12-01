@@ -57,7 +57,7 @@ from aerona.engine.eras.effects import MODERN_FROM, era_at, era_order
 from aerona.engine.fertility_means.factor import user_factor
 from aerona.engine.folkways.fed import fed_fertility
 from aerona.engine.genetics.genome import genome_of
-from aerona.engine.genetics.life import express, fertility_factor, found_genome, raise_child, twinning_chance, upbringing_pct
+from aerona.engine.genetics.life import fertility_factor, found_genome, raise_child, twinning_chance, upbringing_pct
 from aerona.engine.gods.queries import community_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.intimacy.course import birth_course
@@ -79,13 +79,13 @@ from aerona.engine.mortal.life import (
     assign_sex,
     biology_of,
     fertility_window,
-    folk_lifespan,
     folk_span,
     inherited_summaries,
     refresh_life,
     sex_of_stats,
 )
 from aerona.engine.mortal.profile import ensure_profile
+from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.mythic.geasa import birth_geas, inherit_geasa
 from aerona.engine.numbers.book import PolicyBook
 from aerona.engine.phase import Phase
@@ -127,7 +127,6 @@ from aerona.language.titles import from_among
 from aerona.rules.registry import Rules
 
 Bias = Callable[[Rules], int]
-STAT_KEYS = ("strength", "agility", "intellect", "charisma")
 COUPLE_KINDS = (BondKind.SPOUSE_OF, BondKind.CONCUBINE_OF, BondKind.LOVES)
 CLASS_RANK = {
     cls: index
@@ -326,63 +325,6 @@ RULER_TITLES: dict[EntityType, RulerTitle] = {
     EntityType.PEOPLE: RulerTitle("Chieftain", "Leader"),
     EntityType.SETTLEMENT: RulerTitle("Sovereign", "Sovereign"),
 }
-
-
-@dataclass(frozen=True)
-class BirthPlan:
-    name: str
-    subtype: str
-    role: MortalRole
-    body: str
-    biases: Mapping[str, int] = field(default_factory=dict)
-    extra_lifespan: int = 0
-    flags: tuple[EntityFlag, ...] = ()
-    age: int | None = None
-
-
-async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, namer: Namer | None = None) -> EntityRow:
-    life = ctx.rules.deep_life
-    rng = ctx.rng(seed_of("born", community.id, plan.subtype, plan.name))
-    stats = {key: clamp_int(life.birth_stat_base + plan.biases.get(key, 0) + rng.die(life.birth_stat_die), 0, PERCENT) for key in STAT_KEYS}
-    language_name = await (namer or Namer(ctx.session, ctx.rules)).person(
-        [community], seed_of(community.id, ctx.epoch, plan.subtype, rng.below(PERCENT * PERCENT))
-    )
-    lifespan = (
-        folk_lifespan(await biology_of(ctx.session, community), life.birth_lifespan_base, rng.die(life.birth_lifespan_die), life.birth_lifespan_die)
-        + plan.extra_lifespan
-    )
-    drawn = round_half_up(lifespan * (life.birth_age_min_pct / PERCENT + rng.random() * life.birth_age_range_pct / PERCENT))
-    age = drawn if plan.age is None else plan.age
-    flags = plan.flags + ((EntityFlag.NAME_FROM_LANGUAGE,) if language_name else ())
-    mortal = await open_record(
-        ctx.session,
-        ctx.epoch,
-        RecordSpec(
-            entity_type=EntityType.MORTAL,
-            name=language_name or plan.name,
-            body=plan.body,
-            stats=MortalStats(hp=life.birth_hp, age=age, lifespan=min(lifespan, life.lifespan_cap), **stats),
-            power=clamp_int(round_half_up(community.power_level * life.birth_power_share_pct / PERCENT) + 1, 1, life.birth_power_max),
-            location_id=community.id if community.entity_type is EntityType.SETTLEMENT else community.location_id,
-            world_id=community.world_id,
-            subtype=plan.subtype,
-            mortal_role=plan.role,
-            title=plan.name if language_name else None,
-            flags=flags,
-        ),
-    )
-    await connect(ctx.session, mortal.id, community.id, BondKind.DESCENDS_FROM, ctx.epoch)
-    await connect(ctx.session, mortal.id, community.id, BondKind.PROTECTS, ctx.epoch)
-    patron = await living_patron(ctx.session, community)
-    if patron is not None:
-        await connect(ctx.session, mortal.id, patron.id, BondKind.WORSHIPS, ctx.epoch)
-    language = await spoken_language(ctx.session, community.id)
-    if language is not None:
-        await connect(ctx.session, mortal.id, language.id, BondKind.SPEAKS, ctx.epoch)
-    genome = await found_genome(ctx, mortal)
-    express(ctx.rules, mortal, genome.genes)
-    ctx.count("mortals_born")
-    return mortal
 
 
 async def has_ruler(ctx: TickContext, target_id: int, except_id: int | None = None) -> bool:
