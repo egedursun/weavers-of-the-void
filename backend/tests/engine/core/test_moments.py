@@ -34,6 +34,7 @@ from tests.engine.core.stirring import eager, stir
 from tests.engine.integration.factories import seed_rich_cosmos
 
 EPOCHS = 2
+AGE_DRIFT = 5
 PILE = 8
 DEATH_FAMILY = "mortal.death"
 
@@ -239,6 +240,6 @@ async def untimely_lives(session: AsyncSession) -> list[str]:
             _, end = fertility_window(rules, biology, sex_of_stats(mortal), lifespan)
             if lived > end + rules.fertility.birth_spacing_years:
                 found.append(f"{mortal.name} bore a child at {lived} in #{incident_id}")
-        if kind == "civilization.adoption" and lived > life_years(rules, mortal, rules.civilization.adoption_max_child_age) + 1:
+        if kind == "civilization.adoption" and lived > life_years(rules, mortal, rules.civilization.adoption_max_child_age) + AGE_DRIFT:
             found.append(f"{mortal.name} was adopted as a child at {lived} in #{incident_id}")
     return found

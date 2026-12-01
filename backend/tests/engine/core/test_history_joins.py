@@ -3,12 +3,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.agents.context.chronicle_facts import history_facts
 from aerona.agents.context.scope import load_scope
+from aerona.catalog.gatherings import TITLE_ROLES
 from aerona.db.tables.gatherings import CollectionIncidentRow, CollectionRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.gathering import CollectionKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.models.entity_stats import DiseaseStats
-from aerona.engine.history.collections import CollectionTally, gather_incidents
+from aerona.engine.history.collections import CollectionTally, gather_incidents, title_text
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal
 from tests.engine.cosmos.factories import tick
@@ -77,3 +79,9 @@ async def test_the_chronicler_hears_only_of_histories_lived_this_age(session: As
     scope = await load_scope(session, Rules())
     assert old.name not in [history.name for history in await history_facts(scope, 10)]
     assert old.name in [history.name for history in await history_facts(scope, 9)]
+
+
+def test_a_history_named_for_one_that_already_says_its_kind_is_not_told_twice() -> None:
+    lead = next(iter(TITLE_ROLES[CollectionKind.PLAGUE][0]))
+    assert title_text(CollectionKind.PLAGUE, {7: lead}, [], {7: "Madutad Plague"}) == "Madutad Plague"
+    assert title_text(CollectionKind.PLAGUE, {7: lead}, [], {7: "the Grey Cough"}) == "Plague of the Grey Cough"

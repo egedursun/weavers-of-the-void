@@ -27,6 +27,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import PunishmentKind
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.stats import stat_or
+from aerona.engine.primitives.words import names_word
 
 TEN_THOUSAND = 10000
 TITLED_NAMES = 2
@@ -69,6 +70,8 @@ def titled_nodes(kind: CollectionKind, members: Mapping[int, CollectionRole]) ->
 def title_text(kind: CollectionKind, members: Mapping[int, CollectionRole], places: list[int], names: Mapping[int, str]) -> str:
     label = spoken(kind).capitalize()
     leads = [names[node] for node in titled_nodes(kind, members) if node in names]
+    if len(leads) == 1 and names_word(leads[0].lower(), (label.lower(),)):
+        return leads[0]
     if leads:
         return f"{label} of {' and '.join(leads)}"
     if places and places[0] in names:
