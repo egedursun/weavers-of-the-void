@@ -16,6 +16,7 @@ from aerona.db.tables.records import IncidentFactRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.epoch import EpochPhase
 from aerona.domain.enums.governance import HeadSelection
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole
@@ -25,7 +26,7 @@ from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import revised
 from aerona.domain.models.moment import Moment
 from aerona.engine.childhood.life import at_age
-from aerona.engine.context import AgingState, TickContext
+from aerona.engine.context import AgingState, TickContext, phase_window
 from aerona.engine.customs.naming import NamingTally, name_the_dead
 from aerona.engine.demography.peoples import HUMAN_LIFESPAN, biology_for
 from aerona.engine.departures.book import DepartureTally, Seat
@@ -249,3 +250,25 @@ async def test_one_who_appears_young_in_the_middle_of_the_age_stays_out_of_grown
     date_born(session, newcomer.id, Moment(start + APPEARED_IN - APPEARED_AGE))
     await session.flush()
     assert await young_through(session, ctx.rules, ctx.epoch, [newcomer], aged=False) == {newcomer.id}
+
+
+async def test_births_inside_the_worlds_own_years_still_fall_where_the_parents_are_fertile(session: AsyncSession, world: CoreWorld) -> None:
+    base = tuned_rules(world_engine={"birth_chance": 100})
+    rules = replace(base, fertility=replace(base.fertility, stillbirth_pct=0.0, twins_pct=0.0))
+    plain = await manual_context(session, "couples", rules)
+    ctx = TickContext(replace(plain.environment, window=phase_window(rules, EpochPhase.ENGINE)), session, "couples")
+    folk = await biology(session, world)
+    first = await mortal(session, "Ana", world, await folk_town(session, world), age=20, lifespan=71)
+    second = await mortal(session, "Bo", world, await folk_town(session, world), age=20, lifespan=71)
+    await bond(session, first.id, second.id, BondKind.SPOUSE_OF)
+    await couples_bear_children(ctx)
+    born = (
+        select(IncidentParticipantRow.node_id)
+        .join(IncidentRow, IncidentRow.id == IncidentParticipantRow.incident_id)
+        .where(IncidentRow.kind == "births.child", IncidentParticipantRow.role == IncidentRole.CHILD)
+    )
+    years = list(await session.scalars(select(NodeBirthRow.year).where(NodeBirthRow.node_id.in_(born)).order_by(NodeBirthRow.year)))
+    assert years
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    low, high = fertility_window(rules, folk, sex_of_stats(first), 71)
+    assert all(low <= 20 + (year - start) < high + rules.fertility.birth_spacing_years for year in years)

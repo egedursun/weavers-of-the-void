@@ -889,7 +889,16 @@ def child_class(first: EntityRow, second: EntityRow) -> SocialClass | None:
 async def birth_moment(ctx: TickContext, child: EntityRow, first: EntityRow, second: EntityRow, progress: float | None = None) -> Moment:
     cause = await incident_moment(ctx.session, scoped_cause())
     clock = kind_of(BIRTH_KEY).clock
-    return await moment_for(ctx, clock, key=BIRTH_KEY, participants=[first.id, second.id], cause_moment=cause, progress=progress, world_id=child.world_id)
+    return await moment_for(
+        ctx,
+        clock,
+        key=BIRTH_KEY,
+        participants=[first.id, second.id],
+        cause_moment=cause,
+        progress=progress,
+        world_id=child.world_id,
+        whole_epoch=progress is not None,
+    )
 
 
 async def bear_child(
@@ -1082,6 +1091,13 @@ async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: 
     risk, care = await birth_risk(ctx, bearer)
     attendant = care.healer.mortal.id if care.healer is not None and care.healer.mortal.id not in (first.id, second.id) else None
     lost = rng.chance(risk)
+    when = (
+        await moment_for(
+            ctx, kind_of(BIRTH_KEY).clock, key=BIRTH_KEY, participants=[first.id, second.id], progress=progress, world_id=bearer.world_id, whole_epoch=True
+        )
+        if progress is not None
+        else None
+    )
     hunger = await hunger_of(ctx, bearer)
     facts: dict[str, FactInput] = {
         "stillbirth_chance": round_half_up(stillborn),
@@ -1095,7 +1111,7 @@ async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: 
         if lost:
             steps.append(StepDraft(StepAction.DIE, actor=bearer.id, outcome=StepOutcome.KILLED))
         roles: dict[IncidentRole, RoleValue] = {IncidentRole.PARENT: [first.id, second.id], IncidentRole.PATIENT: bearer.id, IncidentRole.HEALER: attendant}
-        await record(ctx, "births.stillborn", roles=roles, facts=facts, steps=steps, place=bearer.location_id)
+        await record(ctx, "births.stillborn", roles=roles, facts=facts, steps=steps, place=bearer.location_id, at_moment=when)
         ctx.count("stillborn")
     else:
         twins_pct = twinning_chance(ctx.rules, table.twins_pct, [await genome_of(ctx.session, first.id), await genome_of(ctx.session, second.id)])
@@ -1133,7 +1149,7 @@ async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: 
             magnitude=ctx.rules.kinship.widowed_magnitude,
             epoch=ctx.epoch,
         )
-        await die(ctx, bearer, cause="died in childbirth", manner=DeathCause.CHILDBIRTH)
+        await die(ctx, bearer, cause="died in childbirth", manner=DeathCause.CHILDBIRTH, year=when.year if when is not None else None)
         ctx.count("childbirth_deaths")
     return born
 

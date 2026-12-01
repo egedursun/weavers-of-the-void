@@ -113,9 +113,9 @@ async def calendar_of(session: AsyncSession, world_id: int | None) -> Calendar:
     return found
 
 
-def epoch_span(ctx: TickContext) -> tuple[int, int]:
+def epoch_span(ctx: TickContext, *, whole: bool = False) -> tuple[int, int]:
     years = ctx.rules.time.years_per_epoch
-    window = ctx.environment.window or YearWindow(start=0, end=years)
+    window = YearWindow(start=0, end=years) if whole else ctx.environment.window or YearWindow(start=0, end=years)
     start = epoch_start_year(ctx.epoch, years) + window.start
     return start, max(1, window.end - window.start)
 
@@ -143,9 +143,10 @@ async def moment_for(
     cause_moment: Moment | None = None,
     progress: float | None = None,
     world_id: int | None = None,
+    whole_epoch: bool = False,
 ) -> Moment:
     participants = tuple(participants)
-    start, span = epoch_span(ctx)
+    start, span = epoch_span(ctx, whole=whole_epoch)
     calendar = await calendar_of(ctx.session, world_id)
     progress = progress if progress is not None else ctx.environment.progress
     if progress is not None:
