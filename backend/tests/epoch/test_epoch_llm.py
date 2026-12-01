@@ -1,4 +1,5 @@
 import asyncio
+from collections.abc import Awaitable, Callable
 
 import pytest
 from sqlalchemy import func, select
@@ -78,7 +79,7 @@ async def test_full_epoch_with_scripted_model(runtime: AgentRuntime, model: Fake
 
 @pytest.mark.parametrize(
     "target",
-    ["son_turns", "mortal_turns", "engine_tick", "voices", "auto_council", "transition"],
+    ["judge_old_age", "son_turns", "mortal_turns", "engine_tick", "voices", "auto_council", "transition"],
 )
 async def test_crash_at_each_phase_resumes_without_repeating(
     runtime: AgentRuntime, model: FakeModel, world: AgentWorld, monkeypatch: pytest.MonkeyPatch, target: str
@@ -210,3 +211,20 @@ async def test_epoch_runs_as_a_world_job(runtime: AgentRuntime, model: FakeModel
     row = await jobs.get(job_id)
     assert row.status == JobStatus.SUCCEEDED.value
     assert row.result is not None and row.result["epoch"] == 1
+
+
+async def test_old_age_is_judged_before_any_god_or_mortal_acts(
+    runtime: AgentRuntime, model: FakeModel, world: AgentWorld, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script_full_epoch(model, world)
+    order: list[str] = []
+    for name in ("judge_old_age", "son_turns", "mortal_turns"):
+        original = getattr(orchestrator_module, name)
+
+        async def noted(ec: EpochContext, original: Callable[[EpochContext], Awaitable[None]] = original, name: str = name) -> None:
+            order.append(name)
+            await original(ec)
+
+        monkeypatch.setattr(orchestrator_module, name, noted)
+    await EpochOrchestrator(runtime).run()
+    assert order[:3] == ["judge_old_age", "son_turns", "mortal_turns"]

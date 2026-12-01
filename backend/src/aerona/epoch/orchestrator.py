@@ -24,6 +24,7 @@ from aerona.epoch.phases.fate import fate_and_chronicle
 from aerona.epoch.phases.finalize import close_epoch, localise, network_rule_repair, prune
 from aerona.epoch.phases.image_autogen import image_autogen
 from aerona.epoch.phases.mortal_turns import mortal_turns
+from aerona.epoch.phases.old_age import judge_old_age
 from aerona.epoch.phases.son_turns import son_turns
 from aerona.epoch.phases.start import complete_missing
 from aerona.epoch.phases.transition import transition
@@ -169,6 +170,7 @@ class EpochOrchestrator:
         await complete_missing(ec)
         await take_backup(ec)
         await distribute_sons(ec)
+        await judge_old_age(ec)
         await son_turns(ec)
         await mortal_turns(ec)
         await engine_tick(ec)

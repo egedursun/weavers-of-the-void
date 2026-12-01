@@ -20,6 +20,7 @@ from aerona.domain.enums.society import NaturalLaw
 from aerona.domain.models.calendar import epoch_end_year
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
+from aerona.engine.demography.wills import write_wills
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lifecycle.aging import aging_rate, effective_lifespan, immortal, medicine_regions
 from aerona.engine.lifecycle.mortal_death import AgeTrack, die, world_year
@@ -389,3 +390,8 @@ async def mortal_aging(ctx: TickContext) -> None:
 
 
 PHASES = (Phase("mortal_wounds", mortal_wounds), Phase("mortal_aging", mortal_aging))
+
+
+async def mortal_fates(ctx: TickContext) -> None:
+    ctx.count("wills_written", await write_wills(ctx))
+    ctx.count("old_age_deaths", await old_age_fates(ctx))
