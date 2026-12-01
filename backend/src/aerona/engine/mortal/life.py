@@ -35,6 +35,8 @@ SEXES = (SexKind.BEARER, SexKind.BEGETTER)
 SEX_HASH = 2654435761
 STAGE_ORDER = tuple(LifeStage)
 
+LIFE_ORDER = tuple(LifeStage)
+
 
 @dataclass(frozen=True)
 class StageBounds:
@@ -165,12 +167,13 @@ def held(profile: MortalProfileRow, column: str) -> bool:
     return column in (profile.locked or [])
 
 
-async def refresh_life(session: AsyncSession, rules: Rules, mortal: EntityRow, profile: MortalProfileRow) -> LifeStage:
+async def refresh_life(session: AsyncSession, rules: Rules, mortal: EntityRow, profile: MortalProfileRow, *, younger: bool = False) -> LifeStage:
     biology = await biology_of(session, mortal)
     lifespan = stat_or(mortal, "lifespan", rules.world_effects.default_lifespan)
     age = stat(mortal, "age") or 0
     stage = stage_for(stage_bounds(rules, biology, lifespan), age)
-    if not held(profile, "life_stage"):
+    behind = profile.life_stage is not None and LIFE_ORDER.index(stage) < LIFE_ORDER.index(profile.life_stage)
+    if not held(profile, "life_stage") and (younger or not behind):
         profile.life_stage = stage
     if not held(profile, "fertility"):
         body = await session.get(BodyRow, mortal.id)
@@ -179,11 +182,12 @@ async def refresh_life(session: AsyncSession, rules: Rules, mortal: EntityRow, p
 
 
 async def age_to(session: AsyncSession, rules: Rules, mortal: EntityRow, age: int) -> bool:
+    before = stat(mortal, "age")
     if not set_stats(mortal, age=age):
         return False
     profile = await session.get(MortalProfileRow, mortal.id)
     if profile is not None:
-        await refresh_life(session, rules, mortal, profile)
+        await refresh_life(session, rules, mortal, profile, younger=before is not None and age < before)
     return True
 
 

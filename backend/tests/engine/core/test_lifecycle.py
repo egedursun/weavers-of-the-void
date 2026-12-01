@@ -31,7 +31,7 @@ from aerona.engine.lifecycle.aging import Outlived, effective_lifespan, is_notab
 from aerona.engine.lifecycle.mortal_death import die, force_death
 from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, heir_age
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
-from aerona.engine.mortal.life import sex_of_stats, window_end_pct
+from aerona.engine.mortal.life import age_to, refresh_life, sex_of_stats, window_end_pct
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.mortals import mortal_aging, mortal_fates, mortal_wounds, old_age_fates
 from aerona.engine.primitives.distance import RegionAtlas
@@ -364,3 +364,16 @@ async def test_one_who_survives_the_early_judgement_of_age_is_not_judged_again_i
     assert await old_age_fates(later) == 0
     await mortal_aging(later)
     assert elder.status is EntityStatus.CANON
+
+
+async def test_a_grown_mortal_whose_span_lengthens_stays_grown_and_grows_young_only_when_made_younger(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    ctx = await manual_context(session, "stages")
+    elder = await mortal(session, "Veyra", world, world.regions[0].id, age=24, lifespan=70)
+    elder.birth_epoch = 1
+    profile, _ = await ensure_profile(session, elder.id, ctx.epoch)
+    assert await refresh_life(session, ctx.rules, elder, profile) is LifeStage.ADULT
+    set_stats(elder, lifespan=400)
+    assert await refresh_life(session, ctx.rules, elder, profile) is LifeStage.ADULT
+    await age_to(session, ctx.rules, elder, 4)
+    assert profile.life_stage is not LifeStage.ADULT

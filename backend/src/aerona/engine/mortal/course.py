@@ -147,7 +147,7 @@ async def seed_mortal(ctx: TickContext, mortal: EntityRow) -> bool:
     assign_sex(mortal)
     if mortal.social_class is None:
         mortal.social_class = await heritage_class(ctx, mortal)
-    await refresh_life(ctx.session, ctx.rules, mortal, profile)
+    await refresh_life(ctx.session, ctx.rules, mortal, profile, younger=mortal.birth_epoch == ctx.epoch)
     if created:
         await seed_standing(ctx, mortal, profile)
     return created
@@ -203,7 +203,7 @@ async def backfill_deaths(ctx: TickContext) -> int:
 async def live_one_epoch(ctx: TickContext, mortal: EntityRow) -> LifeStage:
     profile, _ = await ensure_profile(ctx.session, mortal.id, ctx.epoch)
     before = profile.life_stage
-    stage = await refresh_life(ctx.session, ctx.rules, mortal, profile)
+    stage = await refresh_life(ctx.session, ctx.rules, mortal, profile, younger=mortal.birth_epoch == ctx.epoch)
     table = ctx.rules.aging
     if stage is LifeStage.YOUTH and not is_held(profile, "life_stage"):
         grown = {key: clamp_int((stat_or(mortal, key, FULL // 2)) + table.youth_growth, 0, FULL) for key in ("strength", "agility", "endurance")}
@@ -266,7 +266,7 @@ async def tell_stage(ctx: TickContext, mortal: EntityRow, profile: MortalProfile
 async def grow_into_stage(ctx: TickContext, mortal: EntityRow) -> LifeStage:
     profile, _ = await ensure_profile(ctx.session, mortal.id, ctx.epoch)
     before = profile.life_stage
-    stage = await refresh_life(ctx.session, ctx.rules, mortal, profile)
+    stage = await refresh_life(ctx.session, ctx.rules, mortal, profile, younger=mortal.birth_epoch == ctx.epoch)
     if mortal.subtype == CHILD_SUBTYPE and adult(stage):
         mortal.subtype = None
     await tell_stage(ctx, mortal, profile, before, stage, aged=True)
