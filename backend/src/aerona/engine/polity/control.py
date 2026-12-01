@@ -86,6 +86,16 @@ async def rename_realm(ctx: TickContext, realm_id: int, name: str) -> None:
     await names.rename(realm_id, name)
 
 
+async def standing_realm(ctx: TickContext, polity_id: int) -> bool:
+    return polity_id in (await RealmBook.load(ctx.session)).realms
+
+
+async def mergeable(ctx: TickContext, polity_id: int, into_id: int) -> bool:
+    realms = (await RealmBook.load(ctx.session)).realms
+    found, target = realms.get(polity_id), realms.get(into_id)
+    return found is not None and target is not None and polity_id != into_id and None not in (found.profile.core_entity_id, target.profile.core_entity_id)
+
+
 async def realm(ctx: TickContext, polity_id: int) -> tuple[RealmBook, Realm]:
     book = await RealmBook.load(ctx.session)
     found = book.realms.get(polity_id)

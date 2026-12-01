@@ -155,3 +155,16 @@ async def test_an_assembly_puts_its_newest_law_to_the_people_and_never_the_same_
     await assembly_questions(ctx, ReferendumTally())
     rows = list(await session.scalars(select(ReferendumRow).where(ReferendumRow.holder_node_id == realm.id)))
     assert len(rows) == 1
+
+
+async def test_a_vote_for_independence_from_a_realm_that_fell_before_the_count_is_carried_by_no_one(
+    ctx: TickContext, session: AsyncSession, world: CoreWorld
+) -> None:
+    realm, _capital, other = await voting_realm(session, world)
+    row = await asked(ctx, realm, ReferendumSubject.INDEPENDENCE, other.id)
+    row.yes_pct = 80
+    realm.status, realm.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    await session.flush()
+    tally = ReferendumTally()
+    await hold(ctx, row, tally)
+    assert tally.carried == 0

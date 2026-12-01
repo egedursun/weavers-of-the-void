@@ -18,7 +18,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.restoration import OPEN_STAGES, RestorationBasis, RestorationFailure, RestorationStage
 from aerona.engine.context import TickContext
 from aerona.engine.polity.book import RealmBook
-from aerona.engine.polity.control import split
+from aerona.engine.polity.control import split, standing_realm
 from aerona.engine.polity.formation import found_polity, refresh_realms, set_ruler
 from aerona.engine.polity.laws import enact
 from aerona.engine.polity.titles import de_jure_lands
@@ -185,7 +185,7 @@ async def restore(ctx: TickContext, row: RestorationRow, tally: RestorationTally
         return None
     holders = sorted((await realms_holding(ctx, [town.id for town in towns])).items())
     for realm_id, members in holders:
-        if not held(realm_id):
+        if not held(realm_id) and await standing_realm(ctx, realm_id):
             await split(ctx, realm_id, members)
     book = await RealmBook.load(ctx.session)
     realm = await found_polity(ctx, book, towns[0], told=False)

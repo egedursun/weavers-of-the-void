@@ -44,6 +44,7 @@ from aerona.engine.intimacy.norms import NormTally, keep_norms, lover_pairs, out
 from aerona.engine.intimacy.recognition import recognise_heirs
 from aerona.engine.intimacy.restraint import RestraintTally, break_vows, vow_customs
 from aerona.engine.intimacy.seed import seed_intimacy
+from aerona.engine.lifecycle.aging import effective_lifespan
 from aerona.engine.mortal.kin import partners_of
 from aerona.engine.phases.births import couple_chance, fertile_after, spouse_from_the_folk, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
@@ -335,3 +336,18 @@ async def test_a_spouse_from_the_folk_is_born_when_the_one_it_weds_was(session: 
     assert spouse is not None
     born = await session.get(NodeBirthRow, spouse.id)
     assert born is not None and born.year == 7 and stat(spouse, "age") == stat(head, "age")
+
+
+async def test_a_spouse_of_a_shorter_lived_folk_weds_at_the_same_stage_of_its_own_life(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "folk", tuned_rules(kinship={"folk_spouse_pct": 100}))
+    town = await settlement(session, "Shortspan", world, world.regions[0])
+    head = await mortal(session, "Elder Varo", world, town.id, age=120, lifespan=150)
+    session.add(NodeBirthRow(node_id=head.id, year=7, locked=[]))
+    await session.flush()
+    spouse = await spouse_from_the_folk(ctx, head, town)
+    assert spouse is not None
+    own_span = (await effective_lifespan(session, ctx.rules, spouse)).effective
+    age = stat(spouse, "age") or 0
+    born = await session.get(NodeBirthRow, spouse.id)
+    assert own_span < 150 and age <= own_span and age == round(120 * own_span / 150)
+    assert born is not None and born.year == 7 + 120 - age

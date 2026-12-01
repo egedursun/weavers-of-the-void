@@ -17,7 +17,7 @@ from aerona.domain.enums.referendums import ReferendumResult, ReferendumSubject
 from aerona.engine.context import TickContext
 from aerona.engine.leagues.book import core_of, living_polity
 from aerona.engine.leagues.founding import join
-from aerona.engine.polity.control import merge, split
+from aerona.engine.polity.control import merge, mergeable, split, standing_realm
 from aerona.engine.polity.laws import repeal
 from aerona.engine.referendums.book import realm_of_holder, realm_profile
 from aerona.engine.services.war import declare_war
@@ -37,7 +37,7 @@ async def on_law(ctx: TickContext, row: ReferendumRow, passed: bool) -> bool:
 async def on_independence(ctx: TickContext, row: ReferendumRow, holder: EntityRow, passed: bool) -> bool:
     target = row.target_node_id if holder.entity_type is EntityType.POLITY else holder.id
     realm = holder.id if holder.entity_type is EntityType.POLITY else await realm_of_holder(ctx.session, holder)
-    if not passed or realm is None or target is None or held(target) or held(realm):
+    if not passed or realm is None or target is None or held(target) or held(realm) or not await standing_realm(ctx, realm):
         return False
     return await split(ctx, realm, [target]) > 0
 
@@ -49,7 +49,7 @@ async def on_union(ctx: TickContext, row: ReferendumRow, holder: EntityRow, pass
     if holder.entity_type is EntityType.LEAGUE and await ctx.session.get(PolityLeagueRow, holder.id) is not None:
         await join(ctx, holder, target, LeagueStanding.MEMBER)
         return True
-    if holder.entity_type is EntityType.POLITY and target.id != holder.id:
+    if holder.entity_type is EntityType.POLITY and await mergeable(ctx, target.id, holder.id):
         await merge(ctx, target.id, holder.id)
         return True
     return False

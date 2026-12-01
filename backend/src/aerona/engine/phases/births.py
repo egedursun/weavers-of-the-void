@@ -63,6 +63,7 @@ from aerona.engine.gods.queries import community_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.intimacy.course import birth_course
 from aerona.engine.intrigue.sources import hidden_birth
+from aerona.engine.lifecycle.aging import effective_lifespan
 from aerona.engine.lifecycle.mortal_death import die
 from aerona.engine.lifecycle.ruler_roles import ruler_role
 from aerona.engine.lifecycle.wounds import apply_hits
@@ -1170,6 +1171,14 @@ async def suitor_among(ctx: TickContext, head: EntityRow, circle: int) -> Entity
 WED_SEXES = {SexKind.BEARER: SexKind.BEGETTER, SexKind.BEGETTER: SexKind.BEARER}
 
 
+async def same_stage_age(ctx: TickContext, head: EntityRow, spouse: EntityRow, head_age: int) -> int:
+    head_span = (await effective_lifespan(ctx.session, ctx.rules, head)).effective
+    spouse_span = (await effective_lifespan(ctx.session, ctx.rules, spouse)).effective
+    if head_span <= 0 or spouse_span >= head_span or head_age <= spouse_span:
+        return head_age
+    return round_half_up(head_age * spouse_span / head_span)
+
+
 async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: EntityRow) -> EntityRow | None:
     if community.entity_type not in SOCIETY_TYPES or not ctx.rng(seed_of("folk_spouse", head.id, ctx.epoch)).chance(ctx.rules.kinship.folk_spouse_pct):
         return None
@@ -1183,10 +1192,12 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
     spouse = await born_mortal(ctx, community, plan)
     own = sex_of_stats(head)
     assign_sex(spouse, WED_SEXES.get(own, own))
-    await age_to(ctx.session, ctx.rules, spouse, stat_or(head, "age", 0))
+    head_age = int(stat_or(head, "age", 0))
+    age = await same_stage_age(ctx, head, spouse, head_age)
+    await age_to(ctx.session, ctx.rules, spouse, age)
     head_born = await ctx.session.get(NodeBirthRow, head.id)
     if head_born is not None and await ctx.session.get(NodeBirthRow, spouse.id) is None:
-        date_born(ctx.session, spouse.id, Moment(head_born.year, head_born.season, head_born.day, head_born.hour))
+        date_born(ctx.session, spouse.id, Moment(head_born.year + head_age - age, head_born.season, head_born.day, head_born.hour))
     return spouse if await may_wed(ctx.session, ctx.rules, head, spouse) else None
 
 
