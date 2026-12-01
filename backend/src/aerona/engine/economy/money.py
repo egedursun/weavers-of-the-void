@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
@@ -9,7 +9,7 @@ from aerona.catalog.materials import COIN_MATERIALS
 from aerona.catalog.money import MONEY_FORMS, REFORMS, issuer_kind_of
 from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.core.grammar import spoken
-from aerona.db.faction_kinds import kinds_by_faction
+from aerona.db.faction_kinds import kind_of, kinds_by_faction
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.stored import stored_id
 from aerona.db.tables.economy import CommunityStockRow, CurrencyRow, LoanRow
@@ -21,6 +21,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, LoanStatus, MoneyBacking, MoneyForm, WorkshopKind
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.governance import OrgStrategy
 from aerona.domain.enums.loops import BalanceLoop
 from aerona.domain.enums.material import MaterialKind
@@ -66,6 +67,7 @@ class MoneyTally:
     collapsed: int = 0
     rescued: int = 0
     runs: int = 0
+    fallen: set[int] = field(default_factory=set)
 
 
 def riches(entity: EntityRow) -> int:
@@ -472,12 +474,13 @@ async def collect(ctx: TickContext, book: EconomyBook, tally: MoneyTally) -> Non
         elif ctx.epoch >= loan.due_epoch and payment < owed(loan):
             await default(ctx, book, loan, borrower, lender)
             tally.defaulted += 1
-            if riches(lender) >= table.collapse_wealth:
+            if riches(lender) >= table.collapse_wealth or lender.id in tally.fallen:
                 continue
             if await rescue_bank(ctx, lender):
                 tally.rescued += 1
                 continue
             await collapse(ctx, book, lender)
+            tally.fallen.add(lender.id)
             tally.runs += 1 if await spread_run(ctx, lender, await banks(ctx, book)) else 0
             tally.collapsed += 1
 
@@ -518,13 +521,18 @@ async def collapse(ctx: TickContext, book: EconomyBook, bank: EntityRow) -> None
         return
     table = ctx.rules.banking
     set_stats(bank, wealth=0)
-    await retire_in(ctx, bank, "collapsed under its bad loans", close_bonds=True)
+    falls = await kind_of(ctx.session, bank.id) is FactionKind.FINANCIERS
+    if falls:
+        await retire_in(ctx, bank, "collapsed under its bad loans", close_bonds=True)
     home = bank.affiliated_entity_id or bank.location_id
     row = book.societies.get(home) if home is not None else None
     if row is not None:
         row.satisfaction_merchant = clamp_int(row.satisfaction_merchant - table.collapse_merchant_loss, 0, PERCENT)
     await record(
-        ctx, "banking.collapse", roles={IncidentRole.SUBJECT: bank.id, IncidentRole.VICTIM: home}, facts={"merchant_loss": table.collapse_merchant_loss}
+        ctx,
+        "banking.collapse" if falls else "banking.ruined",
+        roles={IncidentRole.SUBJECT: bank.id, IncidentRole.VICTIM: home},
+        facts={"merchant_loss": table.collapse_merchant_loss},
     )
 
 

@@ -2,10 +2,13 @@ from sqlalchemy import select
 
 from aerona.db.tables.economy import LoanRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.governance import InsolvencyCaseRow, OrgGovernanceRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.domain.enums.economy import LoanStatus
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.governance import OrgStrategy
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.models.entity_stats import FactionStats
@@ -16,10 +19,11 @@ from aerona.engine.primitives.stats import stat
 from tests.engine.society.factories import Realm, context, make, people, tuned
 
 
-async def overdue(realm: Realm, *, bank_wealth: int) -> tuple[LoanRow, EntityRow, EntityRow]:
+async def overdue(realm: Realm, *, bank_wealth: int, lender_kind: FactionKind = FactionKind.FINANCIERS) -> tuple[LoanRow, EntityRow, EntityRow]:
     borrower = await people(realm, "Reed Folk", wealth=0, prosperity=0)
     bank = await make(realm.session, "Salt Bank", EntityType.FACTION, FactionStats(wealth=bank_wealth), world_id=realm.world.id)
     bank.engine_kind = EngineKind.MERCHANT_GUILD
+    realm.session.add(FactionProfileRow(faction_entity_id=bank.id, kind=lender_kind, locked=[]))
     loan = LoanRow(
         lender_entity_id=bank.id,
         borrower_entity_id=borrower.id,
@@ -104,3 +108,13 @@ async def test_a_bank_collapses_once_however_many_of_its_loans_fail(realm: Realm
     await collapse(ctx, book, bank)
     told = list(await realm.session.scalars(select(ChronicleRow.id).where(ChronicleRow.text.like("%collapsed under its bad loans%"))))
     assert bank.status is not EntityStatus.CANON and len(told) == 1
+
+
+async def test_a_merchant_guild_ruined_by_its_loans_loses_its_wealth_but_lives_on(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(banking={"collapse_wealth": 100, "repay_wealth_floor": 0}))
+    _, _, guild = await overdue(realm, bank_wealth=10, lender_kind=FactionKind.MERCHANT_GUILD)
+    tally = MoneyTally()
+    await collect(ctx, await EconomyBook.load(ctx), tally)
+    told = set(await realm.session.scalars(select(IncidentRow.kind).where(IncidentRow.kind.like("banking.%"))))
+    assert guild.status is EntityStatus.CANON and stat(guild, "wealth") == 0 and tally.collapsed == 1
+    assert "banking.ruined" in told and "banking.collapse" not in told

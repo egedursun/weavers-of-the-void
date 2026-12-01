@@ -55,6 +55,19 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.TRADE,
     ),
     IncidentKindSpec(
+        "banking.ruined",
+        G.EXCHANGE,
+        "{subject} lost all it had lent; the merchants who trusted it were ruined.",
+        roles=(
+            RoleSpec(R.SUBJECT),
+            RoleSpec(R.VICTIM, required=False),
+        ),
+        facts=(FactSpec("merchant_loss", FactValue.NUMBER, unit=FactUnit.PERCENT),),
+        place=PlaceRule.NONE,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.TRADE,
+    ),
+    IncidentKindSpec(
         "banking.default",
         G.EXCHANGE,
         "{borrower} could not repay {owed} to {lender}; the loan was defaulted.",

@@ -988,7 +988,7 @@ CORE_MECHANICS = (
         phases=("banking",),
         surface=Surface(drawer=ECONOMY_SECTION),
         backfill="none: banks lend from the next epoch",
-        templates=("banking.war_loan", "banking.default", "banking.collapse"),
+        templates=("banking.war_loan", "banking.default", "banking.collapse", "banking.ruined"),
         fields=("principal", "interest_pct", "repaid", "wealth"),
         tables=(LoanRow.__tablename__,),
         targets=("faction", "people", "settlement"),
