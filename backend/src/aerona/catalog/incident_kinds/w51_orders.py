@@ -441,7 +441,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "money.coin_shaken",
         G.EXCHANGE,
-        "Trust in {currency} moved by {change} to {trust}.",
+        "Trust in {currency} {change:~rose|fell} to {trust}.",
         roles=(RoleSpec(R.SUBJECT, required=False),),
         facts=(
             FactSpec("currency", FactValue.NAME),
@@ -662,7 +662,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "league.bound",
         G.SOCIAL,
-        "The strength of {subject} moved by {change} to {strength}.",
+        "The strength of {subject} {change:~rose|fell} to {strength}.",
         roles=(RoleSpec(R.SUBJECT),),
         facts=(FactSpec("change", FactValue.NUMBER, FactUnit.PERCENT), FactSpec("strength", FactValue.NUMBER, FactUnit.PERCENT)),
         place=PlaceRule.NONE,
@@ -936,7 +936,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "cult.swayed",
         G.SOCIAL,
-        "The cult of {subject} moved by {change} to an intensity of {intensity}.",
+        "The cult of {subject} {change:~rose|fell} to an intensity of {intensity}.",
         roles=(RoleSpec(R.SUBJECT),),
         facts=(FactSpec("change", FactValue.NUMBER, FactUnit.PERCENT), FactSpec("intensity", FactValue.NUMBER, FactUnit.PERCENT)),
         place=PlaceRule.NONE,

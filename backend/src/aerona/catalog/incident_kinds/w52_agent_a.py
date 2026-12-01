@@ -334,7 +334,7 @@ STATECRAFT: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "court.foretold",
         G.FAITH,
-        "{actor} read the signs for the court of {authority}, and the realm's standing moved by {sway}.",
+        "{actor} read the signs for the court of {authority}, and the realm's standing {sway:~rose|fell}.",
         roles=(RoleSpec(R.ACTOR, frozenset({E.MORTAL})), RoleSpec(R.AUTHORITY)),
         facts=(FactSpec("sway", FactValue.NUMBER, FactUnit.PERCENT),),
         place=PlaceRule.WHEN_KNOWN,

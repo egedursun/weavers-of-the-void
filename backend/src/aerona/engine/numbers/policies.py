@@ -189,9 +189,16 @@ async def review(ctx: TickContext, policy: PopulationPolicyRow, towns: list[int]
         elif met and sign != 0:
             policy.strength = clamp_int(policy.strength - table.review_step, 0, PERCENT)
     if met:
-        await record(
-            ctx, "population.target_met", roles={IncidentRole.SUBJECT: policy.holder_node_id}, facts={"aim": policy.aim, "change": round_half_up(change)}
-        )
+        shift = round_half_up(change)
+        if shift == 0:
+            await record(ctx, "population.target_held", roles={IncidentRole.SUBJECT: policy.holder_node_id}, facts={"aim": policy.aim})
+        else:
+            await record(
+                ctx,
+                "population.target_met" if shift > 0 else "population.target_met_falling",
+                roles={IncidentRole.SUBJECT: policy.holder_node_id},
+                facts={"aim": policy.aim, "change": abs(shift)},
+            )
         policy.baseline = total
         tally.met += 1
 

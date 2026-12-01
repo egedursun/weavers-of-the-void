@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.population import PopulationInstrumentRow, PopulationPolicyRow
 from aerona.db.tables.settlement import SettlementProfileRow
@@ -116,4 +117,17 @@ async def test_a_realm_that_lost_its_towns_does_not_claim_to_have_shrunk_by_its_
     row = await policy(session, world.people.id, PopulationAim.SHRINK, baseline=1000)
     tally = NumbersTally()
     await keep_policy(tuned(ctx, enforcement_cost_per_point=0, review_years=1), row, tally)
-    assert tally.met == 0 and "population.target_met" not in await kinds_of(session)
+    assert tally.met == 0 and not {"population.target_met", "population.target_met_falling"} & set(await kinds_of(session))
+
+
+async def test_a_realm_that_shrank_to_its_aim_tells_how_far_its_numbers_fell(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    await town(session, world, "Lessen", 600)
+    row = await policy(session, world.people.id, PopulationAim.SHRINK, baseline=1000)
+    tally = NumbersTally()
+    await keep_policy(tuned(ctx, enforcement_cost_per_point=0, review_years=1), row, tally)
+    told = list(
+        await session.scalars(
+            select(ChronicleRow.text).join(IncidentRow, IncidentRow.chronicle_id == ChronicleRow.id).where(IncidentRow.kind.like("population.target%"))
+        )
+    )
+    assert tally.met == 1 and told == [told[0]] and "fell by 40 in a hundred" in told[0] and "-" not in told[0].split("fell by")[1]

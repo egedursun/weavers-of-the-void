@@ -107,10 +107,13 @@ COUNTED_FORMS = 3
 SPANS = frozenset({"epoch", "age", "year", "season", "month", "round", "day", "hour", "generation"})
 COUNT_MARK = "#"
 OPTIONAL_MARK = "?"
+SHIFT_MARK = "~"
 
 
 class ArticleFormatter(Formatter):
     def format_field(self, value: Any, format_spec: str) -> str:
+        if format_spec.startswith(SHIFT_MARK):
+            return shifted(value, format_spec[len(SHIFT_MARK) :])
         if format_spec.startswith(OPTIONAL_MARK):
             text = format(value, "")
             return format_spec[len(OPTIONAL_MARK) :].replace(COUNT_MARK, text) if text.strip() else ""
@@ -122,6 +125,19 @@ class ArticleFormatter(Formatter):
             return counted(int(value) if float(value).is_integer() else value, format_spec)
         formatted: str = super().format_field(value, format_spec)
         return formatted
+
+
+def shifted(value: Any, format_spec: str) -> str:
+    up, down = format_spec.split("|", 1)
+    if isinstance(value, bool) or not (isinstance(value, (int, float)) or (isinstance(value, str) and NUMBER_TEXT.fullmatch(value.strip()))):
+        return format(value, "")
+    amount = float(value)
+    shown = int(abs(amount)) if amount.is_integer() else abs(amount)
+    if amount > 0:
+        return f"{up} by {shown}"
+    if amount < 0:
+        return f"{down} by {shown}"
+    return "held steady"
 
 
 def counted(count: float, format_spec: str) -> str:

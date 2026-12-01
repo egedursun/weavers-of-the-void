@@ -60,7 +60,6 @@ ZERO_TOLD: frozenset[tuple[str, str]] = frozenset(
         ("occupation.deportation", "carried"),
         ("polity.works", "cost"),
         ("population.resettlement", "people"),
-        ("population.target_met", "change"),
         ("power_bases.split", "hosts"),
         ("seasons.summer_drought", "lost"),
         ("sky.aurora_spread", "reach"),

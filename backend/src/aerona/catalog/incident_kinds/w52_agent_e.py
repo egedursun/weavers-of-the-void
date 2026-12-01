@@ -352,7 +352,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "art.reviewed",
         G.SOCIAL,
-        "{actor} judged {subject} before the market, and its acclaim moved by {acclaim}; praise: {praised}.",
+        "{actor} judged {subject} before the market, and its acclaim {acclaim:~rose|fell}; praise: {praised}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.SUBJECT)),
         facts=(FactSpec("acclaim", FactValue.NUMBER, unit=FactUnit.PERCENT), FactSpec("praised", FactValue.NUMBER, unit=FactUnit.COUNT)),
         steps=frozenset({StepAction.JUDGE}),

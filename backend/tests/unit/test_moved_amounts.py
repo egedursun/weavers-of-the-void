@@ -1,3 +1,4 @@
+import re
 from types import SimpleNamespace
 from typing import cast
 
@@ -54,3 +55,18 @@ async def test_nothing_delivered_is_never_sold_on_credit() -> None:
     ctx = cast(TickContext, SimpleNamespace(rules=Rules()))
     nobody = EntityRow(id=1, name="Buyer")
     assert not await sell_on_credit(ctx, nobody, nobody, CommodityKind.GRAIN, 0)
+
+
+def test_a_shift_reads_as_a_rise_or_a_fall_never_as_a_signed_number() -> None:
+    assert fill("Trust {change:~rose|fell} to {trust}.", change=-5, trust=40) == "Trust fell by 5 to 40."
+    assert fill("its acclaim {acclaim:~rose|fell};", acclaim=14) == "its acclaim rose by 14;"
+    assert fill("{sway:~rose|fell}", sway=0) == "held steady"
+
+
+def test_no_template_tells_a_shift_as_a_bare_signed_number() -> None:
+    bare = re.compile(r"\b(?:(?:moved|changed|shifted|swung) by \{(\w+)\}|moved \{(\w+)\} in a hundred)")
+    found = []
+    for spec in INCIDENT_KINDS.values():
+        numbers = {fact.key for fact in spec.facts if fact.value is FactValue.NUMBER}
+        found.extend(spec.key for match in bare.finditer(spec.template) if {match.group(1), match.group(2)} & numbers)
+    assert found == []
