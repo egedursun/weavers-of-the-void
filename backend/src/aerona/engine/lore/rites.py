@@ -92,8 +92,9 @@ from aerona.engine.dominion.book import DominionBook
 from aerona.engine.dominion.effects import divine_power
 from aerona.engine.dominion.sites import found_sites_in
 from aerona.engine.ecology.control import commonest_species, spawn_beast
-from aerona.engine.economy.stocks import GoodsLedger
+from aerona.engine.economy.stocks import GoodsLedger, holding
 from aerona.engine.environment.control import force_weather
+from aerona.engine.environment.knowledge import polity_of
 from aerona.engine.environment.local import weather_here
 from aerona.engine.eras.effects import tech_relief
 from aerona.engine.faith.book import faith_tenets, patron_node
@@ -121,6 +122,7 @@ from aerona.engine.mortal.learning import practise_subject, school_level
 from aerona.engine.mythic.geasa import lay_geas
 from aerona.engine.mythic.offices import office_power
 from aerona.engine.mythic.servitors import bind_summoned
+from aerona.engine.numbers.book import towns_in
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.governance import spend
 from aerona.engine.polity.laws import law_param
@@ -130,7 +132,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.modifiers import ModifierDraft, add_modifier
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import add_flag, connect, count_societies, living_entity, remove_flag
+from aerona.engine.primitives.queries import add_flag, connect, count_societies, living_entity, partners_of, remove_flag
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import headcount, headcount_key, put_stat, set_stats, stat
 from aerona.engine.recording.record import StepDraft, record
@@ -347,10 +349,24 @@ async def pay_souls(ctx: TickContext, caster: EntityRow, amount: int) -> bool:
     return True
 
 
+async def reagent_sources(ctx: TickContext, home: int) -> list[int]:
+    realm = await polity_of(ctx.session, home)
+    kin = await towns_in(ctx.session, realm) if realm is not None else []
+    partners = (await partners_of(ctx.session, [BondKind.TRADES_WITH], [home]))[home]
+    return [town for town in dict.fromkeys([*kin, *sorted(partners)]) if town != home]
+
+
 async def pay_reagents(ctx: TickContext, caster: EntityRow, amount: int) -> bool:
-    if caster.location_id is None:
+    home = caster.location_id
+    if home is None:
         return False
-    taken = await GoodsLedger(ctx.session, ctx.epoch).take_units(caster.location_id, CommodityKind.MAGICAL_REAGENTS, amount, GoodsFlow.CONSUMPTION)
+    ledger = GoodsLedger(ctx.session, ctx.epoch)
+    short = amount - await holding(ctx.session, home, CommodityKind.MAGICAL_REAGENTS)
+    for source in await reagent_sources(ctx, home) if short > 0 else []:
+        short -= await ledger.move(source, home, CommodityKind.MAGICAL_REAGENTS, short, flow=GoodsFlow.TRADE)
+        if short <= 0:
+            break
+    taken = await ledger.take_units(home, CommodityKind.MAGICAL_REAGENTS, amount, GoodsFlow.CONSUMPTION)
     return taken >= amount
 
 

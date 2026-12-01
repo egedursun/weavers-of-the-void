@@ -321,7 +321,8 @@ async def output_of(ctx: TickContext, book: EconomyBook, resource: EntityRow, pr
         raw *= await blasted(ctx.session, ctx.rules, community.id)
         ladder = await cosmography_of(ctx.session)
         raw *= ladder.pull(ctx.rules, ladder.place_world_id(resource.world_id)).ore
-    return max(0, min(profile.reserve, round_half_up(raw)))
+    whole = int(raw) + int(ctx.rng(f"extraction.part.{resource.id}.{community.id}.{ctx.epoch}").random() < raw - int(raw)) if raw > 0 else 0
+    return max(0, min(profile.reserve, whole))
 
 
 def hazard_chance(rules: Rules, kind: HazardKind, difficulty: int, engineering: int) -> int:

@@ -713,7 +713,7 @@ EXTRACTION_KIND_TRAITS: Mapping[ExtractionKind, frozenset[ExtractionKindTrait]] 
         ExtractionKind.ATMOSPHERIC: frozenset(),
         ExtractionKind.ASTEROID: frozenset(),
         ExtractionKind.STELLAR: frozenset(),
-        ExtractionKind.SOURCE_HARVEST: frozenset(),
+        ExtractionKind.SOURCE_HARVEST: frozenset({ExtractionKindTrait.ARTISAN_KINDS}),
         ExtractionKind.SALVAGE: frozenset({ExtractionKindTrait.TAKES_FROM_RUINS}),
         ExtractionKind.LIVING_HARVEST: frozenset(),
         ExtractionKind.DISTILLATION: frozenset(),

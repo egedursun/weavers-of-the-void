@@ -18,6 +18,7 @@ from aerona.domain.enums.culture import ItemClass, LegendArchetype, MagicSchool,
 from aerona.domain.enums.discovery import TheoryDomain
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.dominion import MagicSiteKind
+from aerona.domain.enums.economy import CommodityKind, ExtractionKind, GoodsFlow
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.foreign_god import ForeignGodStatus
 from aerona.domain.enums.mind import SkillKind, SkillSource
@@ -35,8 +36,10 @@ from aerona.engine.arcana.vis import VisTally, flow_vis, vis_of
 from aerona.engine.arcana.warping import WarpTally, expose, warp_world
 from aerona.engine.body.afflictions import afflict
 from aerona.engine.context import TickContext
+from aerona.engine.economy.extraction import ARTISAN_KINDS
+from aerona.engine.economy.stocks import goods_of, holding
 from aerona.engine.lore.items import profile_of
-from aerona.engine.lore.rites import devise, effects_of, enchant
+from aerona.engine.lore.rites import devise, effects_of, enchant, pay_reagents
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.rules.registry import Rules
@@ -331,3 +334,18 @@ async def test_a_mage_enchants_an_item_it_keeps_though_another_made_it(ctx: Tick
         await session.flush()
     laid = await enchant(ctx, mage, rite, profile)
     assert laid is not None and laid.item_entity_id == item.id
+
+
+async def test_a_mage_draws_reagents_from_a_partner_town_when_its_own_holds_none(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    home = await settlement(session, "Dry Tower", world, world.regions[0])
+    market = await settlement(session, "Reagent Fair", world, world.regions[1])
+    await bond(session, home.id, market.id, BondKind.TRADES_WITH)
+    await goods_of(session, ctx.epoch).add(market.id, CommodityKind.MAGICAL_REAGENTS, 5, GoodsFlow.SEED)
+    mage = await mortal(session, "Quill", world, home.id)
+    assert await pay_reagents(ctx, mage, 3)
+    assert await holding(session, market.id, CommodityKind.MAGICAL_REAGENTS) == 2
+    assert not await pay_reagents(ctx, mage, 5)
+
+
+def test_harvesting_a_source_counts_every_skilled_hand() -> None:
+    assert ExtractionKind.SOURCE_HARVEST in ARTISAN_KINDS
