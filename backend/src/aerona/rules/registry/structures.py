@@ -12,6 +12,9 @@ class ConstructionRules(Spanned):
     pressing_weight: int = rule(
         6, 1, 100, G, "Times more likely a settlement begins a work that answers a pressing trouble (crime, war, sickness, homelessness)"
     )
+    plan_floor_pct: int = rule(
+        50, 0, 1000, G, "Weight even a settlement's last want keeps against its first when it chooses what to build, as a share of the wants it has (%)"
+    )
     dismantle_yield_pct: int = rule(40, 0, 100, G, "Share of a work's cost its stone and timber give to new building when it is taken apart (%)")
     abandoned_legend_pct: int = rule(10, 0, 100, G, "Chance in an epoch that an unfinished work left standing gathers a legend and its treasure-seekers (%)")
     salvage_pct: int = rule(10, 0, 100, G, "Chance in an epoch that a living town takes apart an unfinished work in it for its stone (%)")

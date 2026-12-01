@@ -336,4 +336,5 @@ PRESSING: tuple[Need, ...] = (
 
 def plan_weights(rules: Rules, facts: SiteFacts, kinds: list[StructureKind]) -> list[float]:
     pressing = {kind for kind, test in PRESSING if test(rules, facts)}
-    return [(len(kinds) - index) * (rules.construction.pressing_weight if kind in pressing else 1) for index, kind in enumerate(kinds)]
+    floor = len(kinds) * rules.construction.plan_floor_pct / PERCENT
+    return [(len(kinds) - index + floor) * (rules.construction.pressing_weight if kind in pressing else 1) for index, kind in enumerate(kinds)]

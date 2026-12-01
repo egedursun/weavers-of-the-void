@@ -362,8 +362,10 @@ async def test_a_town_beset_by_crime_is_far_likelier_to_begin_a_prison_than_its_
     calm = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
     profile.crime = ctx.rules.construction.need_prison_crime + 10
     beset = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
-    assert calm == [3, 2, 1]
-    assert beset == [3, 2, ctx.rules.construction.pressing_weight]
+    floor = len(kinds) * ctx.rules.construction.plan_floor_pct / 100
+    assert calm == [3 + floor, 2 + floor, 1 + floor]
+    assert beset == [3 + floor, 2 + floor, (1 + floor) * ctx.rules.construction.pressing_weight]
+    assert calm[-1] / calm[0] >= 0.5
 
 
 async def test_a_small_work_with_many_builders_asks_only_for_what_it_still_needs_and_is_finished(ctx: TickContext, world: CoreWorld) -> None:
