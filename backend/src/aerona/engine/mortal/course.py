@@ -1,3 +1,4 @@
+import math
 from collections.abc import Callable
 
 from sqlalchemy import select
@@ -31,7 +32,7 @@ from aerona.domain.enums.mind import Attribute, OpinionComponent, SkillKind, Ski
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause, LifeStage, MarriageEnd
 from aerona.domain.enums.polity import OathKind
-from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
+from aerona.domain.enums.records import FactUnit, ProcessClock, StepAction, StepOutcome
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.unions import UnionForm, UnionPurpose
 from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
@@ -68,6 +69,7 @@ from aerona.engine.primitives.queries import active_bonds, connect, living_entit
 from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.recording.births import appeared, birth_year
+from aerona.engine.recording.moments import moment_for
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.unions.axes import spousing_of
 from aerona.engine.unions.customs import divorce_rule
@@ -476,6 +478,20 @@ async def end_marriages(ctx: TickContext, mortal: EntityRow, rng: SeededRandom) 
     return None
 
 
+async def grown_moment(ctx: TickContext, key: str, mortals: list[EntityRow]) -> Moment:
+    years = ctx.rules.time.years_per_epoch
+    aged = ctx.environment.aging is not None and ctx.environment.aging.done
+    floor = 0
+    for mortal in mortals:
+        bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan))
+        at_start = stat_or(mortal, "age", 0) - (years - 1 if aged else 0)
+        floor = max(floor, math.ceil(bounds.youth - at_start))
+    floor = min(max(0, floor), years - 1)
+    stream = ctx.rng(seed_of("grown", key, *sorted(mortal.id for mortal in mortals), ctx.epoch))
+    progress = (floor + stream.random() * (years - floor)) / years
+    return await moment_for(ctx, ProcessClock.INSTANT, key=key, participants=[mortal.id for mortal in mortals], progress=progress, whole_epoch=True)
+
+
 async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> str | None:
     table = ctx.rules.kinship
     if not adult(profile.life_stage) or is_held(profile, "kin"):
@@ -498,6 +514,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
                 facts={"form": UnionForm.PAIR, "purpose": UnionPurpose.ALLIANCE},
                 steps=(StepDraft(StepAction.MARRY, actor=mortal.id, target=partner.id),),
                 place=mortal.location_id,
+                at_moment=await grown_moment(ctx, "kin.marriage", [mortal, partner]),
             )
             return "married"
     married = bool(await partners_of(ctx.session, mortal.id))
@@ -521,6 +538,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
             facts={"form": UnionForm.PLURAL if married else UnionForm.PAIR, "purpose": UnionPurpose.LOVE},
             steps=(StepDraft(StepAction.COURT, actor=mortal.id, target=lover.id), StepDraft(StepAction.MARRY, actor=mortal.id, target=lover.id)),
             place=mortal.location_id,
+            at_moment=await grown_moment(ctx, "kin.marriage", [mortal, lover]),
         )
         return "married"
     return await end_marriages(ctx, mortal, rng)

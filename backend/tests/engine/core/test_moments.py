@@ -1,16 +1,19 @@
 from itertools import pairwise
 
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.sequence import AFTER_KINDS
 from aerona.catalog.incident_kinds.under_age import ALIVE_ROLES
+from aerona.catalog.reproduction import SEX_KINDS
 from aerona.db.record_context import PHASE_FAMILY
 from aerona.db.session import Database
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.records import IncidentFactRow, IncidentStepRow
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.epoch import EpochPhase
@@ -19,7 +22,9 @@ from aerona.domain.enums.records import FactUnit
 from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import phase_window
+from aerona.engine.mortal.life import biology_of, fertility_window, sex_of_stats, stage_bounds
 from aerona.engine.pipeline import simulate
+from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.chains import PRINCIPALS
 from aerona.rules.registry import Rules
 from aerona.services.integrity.chronology import early_rites, overaged, unborn_witnesses
@@ -119,7 +124,7 @@ async def test_no_happening_is_earlier_than_its_cause_and_no_step_earlier_than_t
             await session.execute(select(IncidentRow.epoch, IncidentRow.year).where(IncidentRow.kind.like(f"{PHASE_FAMILY}.%")).order_by(IncidentRow.id))
         ).all()
         early_rite = await early_rites(session)
-        unborn_seers = await unborn_witnesses(session)
+        unborn_seers, untimely = await unborn_witnesses(session), await untimely_lives(session)
         dated = (
             await session.execute(
                 select(IncidentRow.id, IncidentRow.kind, IncidentRow.year, IncidentFactRow.number)
@@ -150,7 +155,10 @@ async def test_no_happening_is_earlier_than_its_cause_and_no_step_earlier_than_t
     assert early_rite == [], f"gatherings earlier than their host, the one they honour, or the death they honour: {early_rite[:20]}"
     breaks = await chain_breaks(database)
     assert breaks == ([], []), f"happenings told before the happening they follow, or all of one kind in a single year: {breaks[0][:12]} {breaks[1][:12]}"
-    assert unborn_seers == [], f"witnesses who saw what happened before they came into being: {unborn_seers[:20]}"
+    assert (unborn_seers, untimely) == ([], []), (
+        f"witnesses who saw what happened before they came into being: {unborn_seers[:20]}; "
+        f"spouses wed before they were grown or bearers giving birth past their fertile years: {untimely[:20]}"
+    )
 
 
 async def chain_breaks(database: Database) -> tuple[list[str], list[str]]:
@@ -199,3 +207,34 @@ def window_ends(epoch: int) -> set[int]:
     rules = Rules()
     start = epoch_start_year(epoch, rules.time.years_per_epoch)
     return {start + phase_window(rules, phase).end - 1 for phase in EpochPhase}
+
+
+async def untimely_lives(session: AsyncSession) -> list[str]:
+    rules = Rules()
+    found: list[str] = []
+    rows = (
+        await session.execute(
+            select(IncidentRow.id, IncidentRow.kind, IncidentRow.year, IncidentParticipantRow.node_id, IncidentParticipantRow.role, NodeBirthRow.year)
+            .join(IncidentParticipantRow, IncidentParticipantRow.incident_id == IncidentRow.id)
+            .join(NodeBirthRow, NodeBirthRow.node_id == IncidentParticipantRow.node_id)
+            .where(
+                ((IncidentRow.kind == "kin.marriage") & (IncidentParticipantRow.role == IncidentRole.SPOUSE))
+                | ((IncidentRow.kind == "births.child") & (IncidentParticipantRow.role == IncidentRole.PARENT))
+            )
+            .order_by(IncidentRow.id, IncidentParticipantRow.node_id)
+        )
+    ).all()
+    for incident_id, kind, year, node_id, _role, born in rows:
+        mortal = await session.get(EntityRow, node_id)
+        if mortal is None or year is None or born is None:
+            continue
+        lifespan = stat_or(mortal, "lifespan", rules.world_effects.default_lifespan)
+        biology = await biology_of(session, mortal)
+        lived = year - born
+        if kind == "kin.marriage" and lived < stage_bounds(rules, biology, lifespan).youth - 1:
+            found.append(f"{mortal.name} wed at {lived} in #{incident_id}")
+        if kind == "births.child" and SEX_KINDS[sex_of_stats(mortal)].bears:
+            _, end = fertility_window(rules, biology, sex_of_stats(mortal), lifespan)
+            if lived > end + rules.fertility.birth_spacing_years:
+                found.append(f"{mortal.name} bore a child at {lived} in #{incident_id}")
+    return found
