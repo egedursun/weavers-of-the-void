@@ -3,7 +3,6 @@ from collections import defaultdict
 from sqlalchemy import Select, func, select
 
 from aerona.catalog.life.powers import (
-    AT_DEATH_POWER_ORIGINS,
     BROKEN_VOWS_RESTRICTION_KINDS,
     CASTE_STANDING,
     HEIRS_POWER_ORIGINS,
@@ -13,6 +12,7 @@ from aerona.catalog.life.powers import (
 )
 from aerona.catalog.life_traits import POWER_ORIGIN_TRAITS, having
 from aerona.constants.units import PERCENT
+from aerona.db.powers_end import end_powers
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.folkways import PurityRankRow, PurityRow
@@ -406,18 +406,7 @@ async def pass_from_elders(ctx: TickContext, parents: Select[int], child: Entity
 
 
 async def at_death(ctx: TickContext) -> int:
-    ended = 0
-    gone = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
-    for power in list(await ctx.session.scalars(select(PowerRow).where(PowerRow.holder_node_id.in_(gone), PowerRow.state != PowerState.LOST))):
-        if held(power.holder_node_id) or "state" in power.locked:
-            continue
-        if power.origin in AT_DEATH_POWER_ORIGINS and power.item_node_id is not None:
-            power.holder_node_id = power.item_node_id
-            power.state = PowerState.LATENT
-        else:
-            power.state = PowerState.LOST
-        ended += 1
-    return ended
+    return await end_powers(ctx.session, select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES))))
 
 
 async def go_quiet(ctx: TickContext, holder_id: int) -> None:

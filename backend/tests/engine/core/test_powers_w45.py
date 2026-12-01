@@ -31,7 +31,7 @@ from aerona.domain.enums.powers import (
     SourceRenewal,
 )
 from aerona.domain.enums.settlement import SizeTier
-from aerona.domain.models.entity_stats import ArmyStats, PolityStats
+from aerona.domain.models.entity_stats import ArmyStats, ItemStats, PolityStats
 from aerona.engine.concealment.truths import breach, reveal_or_fade
 from aerona.engine.polity.laws import enact
 from aerona.engine.powers import control
@@ -43,6 +43,7 @@ from aerona.engine.powers.systems import keep_systems
 from aerona.engine.powers.use import use
 from aerona.engine.powers.war import power_edge
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.records import retire
 from aerona.engine.primitives.stats import stat_or
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 from tests.engine.core.test_minds_w44 import at
@@ -260,3 +261,28 @@ async def test_a_power_woken_in_an_epoch_can_settle_in_the_same_epoch(session: A
     sure = await manual_context(session, "wake", tuned_rules(powers={"emerge_chance": 100, "settle_chance": 100}))
     await awaken(sure, power, grown)
     assert power.state is PowerState.ACTIVE
+
+
+async def test_a_power_ends_the_moment_its_holder_dies_whatever_ends_them(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Lastwatch", world, world.regions[0])
+    seer = await mortal(session, "Dying Seer", world, town.id)
+    power = power_for(seer.id)
+    session.add(power)
+    await session.flush()
+    await retire(session, seer, 3, "fell")
+    assert power.state is PowerState.LOST
+
+
+async def test_a_power_kept_in_its_own_item_is_lost_with_the_item_and_counted_once(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Shardfall", world, world.regions[0])
+    relic = await entity(
+        session, "Spent Relic", EntityType.ITEM, ItemStats(damage=0, protection=0, might=5, curse=0), world_id=world.world.id, location_id=town.id
+    )
+    power = power_for(relic.id)
+    power.origin, power.item_node_id = PowerOrigin.MADE, relic.id
+    session.add(power)
+    await session.flush()
+    relic.status, relic.end_epoch = EntityStatus.DESTROYED, 1
+    ctx = await at(session, 8)
+    assert await at_death(ctx) == 1 and power.state is PowerState.LOST
+    assert await at_death(ctx) == 0

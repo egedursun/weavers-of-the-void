@@ -1,10 +1,13 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.powers_end import end_powers
 from aerona.db.tables.entities import EntityFlagRow, EntityRow
+from aerona.db.tables.powers import PowerRow
 from aerona.db.tables.warfare import ArmyRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.powers import PowerState
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.military.command_ends import lay_down_command
 from aerona.engine.primitives.stats import set_stats, stat
@@ -61,3 +64,18 @@ async def empty_the_ruin(session: AsyncSession, settlement_id: int) -> None:
     if row is not None and row.status is not EntityStatus.CANON:
         with flowing(FlowCategory.TRANSFORMATION):
             set_stats(row, population=0)
+
+
+async def powers_of_the_ended(session: AsyncSession) -> list[int]:
+    ended = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+    rows = await session.scalars(
+        select(PowerRow.holder_node_id)
+        .where(PowerRow.holder_node_id.in_(ended), PowerRow.state != PowerState.LOST)
+        .distinct()
+        .order_by(PowerRow.holder_node_id)
+    )
+    return [holder for holder in rows if not held(holder)]
+
+
+async def end_their_powers(session: AsyncSession, holder_id: int) -> None:
+    await end_powers(session, [holder_id])

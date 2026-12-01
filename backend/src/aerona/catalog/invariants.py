@@ -830,6 +830,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the people still counted in a ruin are taken off it",
     ),
     InvariantSpec(
+        "power_ends_with_its_holder",
+        "powers",
+        "a power whose holder died or was destroyed is lost, or passes into the item it was made in",
+        Remedy.REPAIR,
+        "the power is lost, or passes into its item",
+    ),
+    InvariantSpec(
         "war_named_by_its_parties",
         "wars",
         "a war titled as the war of two sides names at least one of the sides that fought it",

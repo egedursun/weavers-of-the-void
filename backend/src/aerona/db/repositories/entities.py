@@ -6,6 +6,7 @@ from sqlalchemy import delete, inspect, select
 from aerona.catalog.entity_types import can_contain, engine_kind_owner
 from aerona.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from aerona.core.grammar import an, spoken
+from aerona.db.powers_end import end_powers
 from aerona.db.repositories.base import Repository
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.repositories.cosmos import CosmosRepository
@@ -15,7 +16,7 @@ from aerona.db.tables.sons import SonRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.agent import Verdict
 from aerona.domain.enums.domain import Domain
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, LegendCategory, MortalRole
+from aerona.domain.enums.entity import ENDED_STATUSES, EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, LegendCategory, MortalRole
 from aerona.domain.enums.society import CreatureTrait, KnowledgeBranch, NaturalLaw, ResourceMechanic, SocialClass
 from aerona.domain.models.entity_stats import EntityStats
 
@@ -192,6 +193,8 @@ class EntityRepository(Repository):
             entity.status = status
         if fate_note is not None:
             entity.fate_note = fate_note
+        if status in ENDED_STATUSES and previous not in ENDED_STATUSES:
+            await end_powers(self.session, [entity.id])
         await self.flush()
         return entity
 

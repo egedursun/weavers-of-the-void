@@ -260,6 +260,7 @@ from aerona.services.integrity.record_links import absent_witnesses
 from tests.conftest import OpenDatabase
 from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, mortal, seed_core_world, settlement, son_draft
 from tests.engine.core.test_arcana_w15 import foreign_caster
+from tests.engine.core.test_powers_w45 import power_for
 
 AGED_EPOCH = 6
 NEWCOMER_AGE = 80
@@ -885,6 +886,12 @@ async def ruin_still_peopled(session: AsyncSession, world: CoreWorld) -> None:
     town = await entity(session, "Empty Hamlet", EntityType.SETTLEMENT, SettlementStats(population=60), world_id=world.world.id)
     session.add(EntityFlagRow(entity_id=town.id, flag=EntityFlag.RUIN, epoch=1))
     town.status, town.end_epoch = EntityStatus.DEAD, 1
+
+
+async def power_outliving_its_holder(session: AsyncSession, world: CoreWorld) -> None:
+    seer = await mortal(session, "Ended Seer", world, world.regions[0].id)
+    seer.status, seer.end_epoch = EntityStatus.DEAD, 1
+    session.add(power_for(seer.id))
 
 
 async def rebuilding_a_ruin(session: AsyncSession, world: CoreWorld) -> None:
@@ -2603,6 +2610,7 @@ BREAKERS: dict[str, Breaker] = {
     "dead_without_health": dead_still_hale,
     "army_led_by_the_living": host_led_by_the_dead,
     "ruin_without_people": ruin_still_peopled,
+    "power_ends_with_its_holder": power_outliving_its_holder,
     "war_named_by_its_parties": war_titled_after_strangers,
     "rite_filed_under_its_dead": mourning_under_another_dead,
     "occasion_holds_one_occasion": two_duels_in_one_history,
