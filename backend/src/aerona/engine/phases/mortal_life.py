@@ -205,8 +205,8 @@ async def mortal_survey(ctx: TickContext) -> None:
         await auto_equip(ctx.session, mortal.id)
     ctx.count("profiles", created)
     ctx.count("deaths_recorded", await backfill_deaths(ctx))
-    ctx.count("old_age_deaths", await old_age_fates(ctx))
     ctx.count("wills_written", await write_wills(ctx))
+    ctx.count("old_age_deaths", await old_age_fates(ctx))
 
 
 @reads(

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,6 +14,7 @@ from aerona.db.tables.economy import ProductionRunRow, TradeRouteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.kin import WillRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.orders import BillOfExchangeRow, ChainHoldingRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
@@ -22,7 +25,7 @@ from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.culture import CustomCatalog, Technique
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, TradeMode
-from aerona.domain.enums.entity import CivilizationTier, EngineKind, EntityType, MortalRole
+from aerona.domain.enums.entity import CivilizationTier, EngineKind, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
@@ -31,7 +34,7 @@ from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, KnowledgeStats, PeopleStats, PolityStats, SpeciesStats, TradeRouteStats
 from aerona.engine.body.customs import people_of
-from aerona.engine.context import TickContext
+from aerona.engine.context import AgingState, TickContext
 from aerona.engine.cosmos.tiers import TierScene, compute_tier
 from aerona.engine.cycles import bondage
 from aerona.engine.cycles.bondage import BondageTally, keep_bondage
@@ -49,6 +52,7 @@ from aerona.engine.orders.putting_out import PuttingOutTally, buy_in
 from aerona.engine.phases import factions, knowledge_levels
 from aerona.engine.phases.life_seed import life_seed
 from aerona.engine.phases.magic import wizards
+from aerona.engine.phases.mortal_life import mortal_survey
 from aerona.engine.phases.warfare import hail_victor
 from aerona.engine.powers.sources import keep_knowledge
 from aerona.engine.primitives.distance import RegionAtlas
@@ -458,3 +462,16 @@ async def test_a_mortal_out_in_the_wilds_keeps_the_people_of_its_kin(ctx: TickCo
     await link(ctx.session, parent.id, wanderer.id, BondKind.PARENT_OF)
     found = await people_of(ctx.session, wanderer)
     assert found is not None and found.id == world.people.id
+
+
+async def test_an_elder_fated_to_die_this_epoch_writes_a_will_first(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Lastword", world, world.regions[0])
+    elder = await mortal(ctx.session, "Ovar", world, town.id, age=70, lifespan=70)
+    heir = await mortal(ctx.session, "Ovar the Younger", world, town.id, age=30, lifespan=70)
+    await link(ctx.session, elder.id, heir.id, BondKind.PARENT_OF)
+    base = await manual_context(ctx.session, "survey", tuned_rules(inheritance={"will_pct": 100}))
+    survey = TickContext(replace(base.environment, aging=AgingState()), ctx.session, "survey")
+    elder.birth_epoch = heir.birth_epoch = survey.epoch - 1
+    await mortal_survey(survey)
+    assert elder.status is EntityStatus.DEAD
+    assert await ctx.session.scalar(select(WillRow.id).where(WillRow.testator_node_id == elder.id)) is not None
