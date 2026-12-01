@@ -483,19 +483,19 @@ def age_at_start(ctx: TickContext, mortal: EntityRow) -> int:
     return stat_or(mortal, "age", 0) - (ctx.rules.time.years_per_epoch - 1 if aged else 0)
 
 
-async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], young: tuple[EntityRow, int] | None = None) -> Moment:
+async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> Moment:
     years = ctx.rules.time.years_per_epoch
     floor = 0
     for mortal in grown:
         bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), stat_or(mortal, "lifespan", ctx.rules.world_effects.default_lifespan))
         floor = max(floor, math.ceil(bounds.youth - age_at_start(ctx, mortal)))
     ceiling = years
-    if young is not None:
-        child, until = young
+    if minor is not None:
+        child, until = minor
         ceiling = until - age_at_start(ctx, child) + 1
     floor = min(max(0, floor), years - 1)
     ceiling = min(years, max(floor + 1, ceiling))
-    everyone = [*grown, *([young[0]] if young is not None else [])]
+    everyone = [*grown, *([minor[0]] if minor is not None else [])]
     stream = ctx.rng(seed_of("life", key, *sorted(mortal.id for mortal in everyone), ctx.epoch))
     progress = (floor + stream.random() * (ceiling - floor)) / years
     return await moment_for(ctx, ProcessClock.INSTANT, key=key, participants=[mortal.id for mortal in everyone], progress=progress, whole_epoch=True)
