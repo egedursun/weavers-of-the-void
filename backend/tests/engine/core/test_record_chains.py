@@ -24,6 +24,7 @@ from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.records import FactUnit, ProcessClock
 from aerona.domain.enums.settlement import DistrictHarm, DistrictKind
 from aerona.domain.enums.statecraft import MandateKind
+from aerona.domain.enums.world import WorldType
 from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats, RegionStats, SettlementStats
 from aerona.domain.models.moment import Moment
@@ -430,3 +431,29 @@ async def test_one_born_after_a_scoped_happening_is_not_among_those_it_struck(se
         )
     )
     assert struck == {there.id}
+
+
+async def test_a_world_made_at_genesis_is_born_at_the_start_of_the_cosmos_whatever_tells_of_it_first(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules, epoch=1)
+    await session.execute(delete(NodeBirthRow).where(NodeBirthRow.node_id == world.world.id))
+    session.add(
+        StateChangeRow(
+            epoch=1,
+            table_name="nodes",
+            row_key=f'{{"id": {world.world.id}}}',
+            node_id=world.world.id,
+            operation=LedgerOperation.INSERT,
+            actor_kind=ActorKind.SYSTEM,
+        )
+    )
+    await session.flush()
+    await record(
+        ctx,
+        "cosmos.world_born",
+        roles={IncidentRole.MAKER: world.creator.id, IncidentRole.PRODUCT: world.world.id},
+        facts={"world_type": WorldType.ORDINARY, "regions": 1, "peoples": 1},
+        at_moment=Moment(GENESIS_SEEN),
+    )
+    born = await session.get(NodeBirthRow, world.world.id)
+    assert born is not None and born.year == 0

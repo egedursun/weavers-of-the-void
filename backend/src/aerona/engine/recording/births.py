@@ -89,7 +89,7 @@ async def mark_born(session: AsyncSession, participants: Iterable[tuple[int, Inc
     births = await birth_moments(session, [node for node, _ in named])
     for node in sorted(births):
         if births[node] is None and born_now(known.get(node), node in created, epoch):
-            first = GENESIS if made_at_genesis(known.get(node)) else earliest(moment, await made_at(session, node, epoch))
+            first = GENESIS if await made_in_genesis(session, node, known.get(node)) else earliest(moment, await made_at(session, node, epoch))
             date_born(session, node, first if node in made else lived_since(known.get(node), first))
 
 
@@ -109,6 +109,25 @@ async def made_at(session: AsyncSession, node: int, epoch: int | None = None) ->
 
 def made_at_genesis(row: NodeRow | None) -> bool:
     return isinstance(row, EntityRow) and row.origin is EntityOrigin.CREATOR and row.birth_epoch == GENESIS_EPOCH
+
+
+async def made_in_genesis(session: AsyncSession, node: int, row: NodeRow | None) -> bool:
+    if made_at_genesis(row):
+        return True
+    if isinstance(row, EntityRow):
+        return False
+    inserted = await session.scalar(
+        select(StateChangeRow.id)
+        .where(
+            StateChangeRow.node_id == node,
+            StateChangeRow.table_name == NodeRow.__tablename__,
+            StateChangeRow.operation == LedgerOperation.INSERT,
+            StateChangeRow.epoch == GENESIS_EPOCH,
+            StateChangeRow.phase.is_(None),
+        )
+        .limit(1)
+    )
+    return inserted is not None
 
 
 def earliest(moment: Moment, made: Moment | None) -> Moment:
