@@ -35,7 +35,7 @@ from aerona.engine.departures.weigh import weigh_seats
 from aerona.engine.governance.heads import candidates
 from aerona.engine.lifecycle.wounds import injury_year
 from aerona.engine.mortal.course import grow_into_stage, life_moment
-from aerona.engine.mortal.life import fertility_window, folk_lifespan, folk_span, sex_of_stats, years_to_step, young_through
+from aerona.engine.mortal.life import biology_of, fertility_window, folk_lifespan, folk_span, sex_of_stats, stage_now, years_to_step, young_through
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.births import couples_bear_children
 from aerona.engine.phases.mortals import mortal_aging
@@ -300,3 +300,12 @@ async def test_an_adoption_falls_while_the_child_is_still_young(session: AsyncSe
         child = await mortal(session, f"Foundling {index}", world, town, age=10, lifespan=71)
         moment = await life_moment(ctx, f"civilization.adoption.{index}", [adopter], (child, 16))
         assert 0 <= moment.year - start <= 6
+
+
+async def test_a_mortal_with_no_people_ages_by_the_peoples_of_its_world(session: AsyncSession, world: CoreWorld) -> None:
+    folk = await biology(session, world)
+    rules = Rules()
+    stray = await mortal(session, "Stray", world, None, age=folk.maturity_years - 1, lifespan=55)
+    found = await biology_of(session, stray)
+    assert found is not None and found.people_entity_id == world.people.id
+    assert await stage_now(session, rules, stray) is LifeStage.YOUTH

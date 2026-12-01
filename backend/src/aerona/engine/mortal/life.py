@@ -1,6 +1,7 @@
 import math
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.kinds.life_stages import LIFE_STAGES
@@ -14,7 +15,7 @@ from aerona.db.tables.demography import PeopleBiologyRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.domain.enums.demography import SexKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.life_traits import LifeStageTrait
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.models.calendar import epoch_start_year
@@ -147,7 +148,17 @@ def hazard_chance(rules: Rules, age: int, lifespan: int, health: int, medicine: 
 
 async def biology_of(session: AsyncSession, mortal: EntityRow) -> PeopleBiologyRow | None:
     people = await people_of(session, mortal)
-    return await session.get(PeopleBiologyRow, people.id) if people is not None else None
+    if people is not None:
+        return await session.get(PeopleBiologyRow, people.id)
+    if mortal.entity_type is not EntityType.MORTAL or mortal.world_id is None:
+        return None
+    return await session.scalar(
+        select(PeopleBiologyRow)
+        .join(EntityRow, EntityRow.id == PeopleBiologyRow.people_entity_id)
+        .where(EntityRow.world_id == mortal.world_id, EntityRow.status == EntityStatus.CANON)
+        .order_by(PeopleBiologyRow.people_entity_id)
+        .limit(1)
+    )
 
 
 def held(profile: MortalProfileRow, column: str) -> bool:
