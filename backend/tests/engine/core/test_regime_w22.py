@@ -47,7 +47,7 @@ from aerona.domain.enums.military import FeudParty, FeudStatus
 from aerona.domain.enums.mind import SkillKind, SkillSource, TraitKind, TraitSource, ValueAxis
 from aerona.domain.enums.mortal import CareerPath
 from aerona.domain.enums.polity import ClaimBasis, DecisionRule, GovernmentKind, OfficeKind
-from aerona.domain.enums.regime import CredentialKind, LeadershipMode, PowerStance, Routinisation, SegmentLevel, SelectorateKind
+from aerona.domain.enums.regime import ClientRole, CredentialKind, LeadershipMode, PowerStance, Routinisation, SegmentLevel, SelectorateKind
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.structure import StructureKind
@@ -80,7 +80,7 @@ from aerona.engine.regime.book import (
 from aerona.engine.regime.control import edit_record, found_school, set_freedom
 from aerona.engine.regime.learning import LearningTally, keep_learning
 from aerona.engine.regime.lineages import LineageTally, keep_lineages
-from aerona.engine.regime.patronage import PatronageTally, keep_patronage, purge_subject
+from aerona.engine.regime.patronage import PatronageTally, keep_patronage, purge_subject, tie
 from aerona.engine.regime.rule import RegimeTally, keep_regimes
 from aerona.services.integrity.regime_links import mend_regime_links
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
@@ -812,3 +812,14 @@ async def test_free_inquiry_weighs_evidence_more_than_stifled_inquiry(session: A
     await session.flush()
     rules = (await context(session)).rules
     assert await inquiry_factor(session, rules, free.id) > 1 > await inquiry_factor(session, rules, stifled.id)
+
+
+async def test_a_child_is_never_bound_as_anyones_client(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "clients")
+    town = await settlement(session, "Wardsend", world, world.regions[0])
+    patron = await mortal(session, "Lord Avo", world, town.id, age=40)
+    child = await mortal(session, "Little Avo", world, town.id, age=1)
+    grown = await mortal(session, "Retainer Avo", world, town.id, age=30)
+    tally = PatronageTally()
+    assert await tie(ctx, patron.id, child.id, role=ClientRole.OFFICIAL, strength=10, tally=tally) is None
+    assert await tie(ctx, patron.id, grown.id, role=ClientRole.OFFICIAL, strength=10, tally=tally) is not None

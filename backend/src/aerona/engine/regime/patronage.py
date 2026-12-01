@@ -77,7 +77,10 @@ class PatronageTally:
 
 
 async def tie(ctx: TickContext, patron_id: int, client_id: int, *, role: ClientRole, strength: int, tally: PatronageTally) -> PatronageTieRow | None:
-    if patron_id == client_id or held(client_id) or await living_entity(ctx.session, client_id) is None:
+    client = await living_entity(ctx.session, client_id)
+    if patron_id == client_id or held(client_id) or client is None:
+        return None
+    if client.entity_type is EntityType.MORTAL and not adult(ctx, client):
         return None
     patron = await ctx.session.get(EntityRow, patron_id)
     if patron is not None and patron.status is not EntityStatus.CANON:
