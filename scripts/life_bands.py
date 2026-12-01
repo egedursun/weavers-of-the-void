@@ -42,7 +42,7 @@ def measure(path, epoch):
         "constructions_finished_per_epoch": one(c, "select count(*) from incidents where kind = 'structures.finished'") / per_epoch,
         "deepened_branches_per_epoch": one(c, "select count(*) from incidents where kind = 'knowledge.deepened'") / per_epoch,
         "wars_per_epoch": one(c, "select count(*) from wars") / per_epoch,
-        "treaties_per_realm": (one(c, "select count(*) from treaty_profiles") if table(c, "treaty_profiles") else 0) / max(1, realms),
+        "treaties_per_realm": (one(c, "select count(*) from treaty_profiles where status = 'in_force'") if table(c, "treaty_profiles") else 0) / max(1, realms),
         "wills_per_epoch": (one(c, "select count(*) from wills") if table(c, "wills") else 0) / per_epoch,
         "heroquests_per_epoch": (one(c, "select count(*) from heroquests") if table(c, "heroquests") else 0) / per_epoch,
         "mean_knowledge_level": one(c, "select avg(level) from holder_levels"),
