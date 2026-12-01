@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import select, update
 
-from aerona.catalog.production import CHAIN_STEPS
+from aerona.catalog.production import WORKSHOP_CRAFTS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import spoken
@@ -19,7 +19,7 @@ from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.recording.record import record
 
-DESIGN_SKILLS = {step.workshop: step.skill for step in reversed(CHAIN_STEPS) if step.workshop is not None}
+DESIGN_SKILLS = WORKSHOP_CRAFTS
 DESIGN_FIELDS = ("output_pct", "capacity_pct", "store_pct", "quality_bonus")
 SCALE_MAX = 500
 

@@ -25,6 +25,7 @@ from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.hauling import building_stock
 from aerona.engine.economy.refining import RefiningTally, master_workshop
 from aerona.engine.economy.stocks import goods_of
+from aerona.engine.economy.workshop_designs import DESIGN_SKILLS
 from aerona.engine.mind.book import set_skill
 from aerona.engine.phases import works
 from aerona.engine.phases.works import building_means, can_build, free_slots, site_of
@@ -436,3 +437,7 @@ async def test_a_master_whose_town_lacks_a_workshop_of_the_craft_founds_one(ctx:
     assert await master_workshop(hauled, book, town, RefiningTally())
     assert book.workshop(town.id, CRAFT_WORKSHOPS[SkillKind.SMITHING]) is not None
     assert not await master_workshop(hauled, book, town, RefiningTally())
+
+
+def test_a_master_founds_only_a_workshop_whose_designs_its_craft_draws() -> None:
+    assert all(DESIGN_SKILLS[workshop] is skill for skill, workshop in CRAFT_WORKSHOPS.items())
