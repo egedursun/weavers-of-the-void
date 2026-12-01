@@ -23,8 +23,9 @@ from aerona.domain.models.entity_stats import PeopleStats, StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.hauling import building_stock
-from aerona.engine.economy.refining import RefiningTally, master_workshop
+from aerona.engine.economy.refining import RefiningTally, build_workshops, master_workshop, structures_of
 from aerona.engine.economy.stocks import goods_of
+from aerona.engine.economy.survey import missing_workshops
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS
 from aerona.engine.mind.book import set_skill
 from aerona.engine.phases import works
@@ -441,3 +442,12 @@ async def test_a_master_whose_town_lacks_a_workshop_of_the_craft_founds_one(ctx:
 
 def test_a_master_founds_only_a_workshop_whose_designs_its_craft_draws() -> None:
     assert all(DESIGN_SKILLS[workshop] is skill for skill, workshop in CRAFT_WORKSHOPS.items())
+
+
+async def test_a_town_short_of_many_workshops_may_build_each_of_them_in_one_age(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world)
+    busy = await manual_context(ctx.session, "busy", tuned_rules(construction={"unpaid_work_pct": 100}, refining={"build_chance": 100}))
+    book = await EconomyBook.load(busy)
+    wanted = missing_workshops(book, town, structures_of(book, town.id))
+    await build_workshops(busy, book, town, RefiningTally())
+    assert len(wanted) > 1 and all(book.workshop(town.id, kind) is not None for kind in wanted)

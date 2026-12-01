@@ -436,21 +436,18 @@ async def master_workshop(ctx: TickContext, book: EconomyBook, community: Entity
 async def build_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow, tally: RefiningTally) -> None:
     table = ctx.rules.refining
     rng = ctx.rng(f"workshop.{community.id}")
-    if await master_workshop(ctx, book, community, tally):
-        return
+    await master_workshop(ctx, book, community, tally)
     for kind in needed_workshops(ctx, book, community):
         inputs = [step for step in CHAIN_STEPS if step.workshop is kind and knows(book, community.id, step)]
         has_inputs = False
         for step in inputs:
             if all([await holding(ctx.session, community.id, commodity) >= per_batch for commodity, per_batch in step.inputs]):
                 has_inputs = True
-        if not has_inputs or not rng.chance(table.build_chance):
-            continue
-        if await found_workshop(ctx, book, community, kind, tally):
-            return
-    wanted = missing_workshops(book, community, structures_of(book, community.id))
-    if wanted and rng.chance(table.build_chance):
-        await found_workshop(ctx, book, community, wanted[0], tally)
+        if has_inputs and rng.chance(table.build_chance):
+            await found_workshop(ctx, book, community, kind, tally)
+    for kind in rng.shuffled(missing_workshops(book, community, structures_of(book, community.id))):
+        if rng.chance(table.build_chance):
+            await found_workshop(ctx, book, community, kind, tally)
 
 
 async def hull_for(ctx: TickContext, book: EconomyBook, community: EntityRow) -> tuple[tuple[CommodityKind, int], ...] | None:

@@ -65,7 +65,7 @@ async def believed_domain(ctx: TickContext, god: God) -> Domain | None:
         return None
     kind = max(sorted(kinds), key=lambda item: kinds[item])
     lacking = sorted(domain for domain in MIRACLE_DOMAINS[Miracle(kind)] if domain not in domains_of(god))
-    return lacking[0] if lacking else None
+    return ctx.rng(f"image.domain.{god.id}.{ctx.epoch}").pick_or_none(lacking)
 
 
 async def crisis_of(ctx: TickContext, god: God, communities: list[int]) -> int:
