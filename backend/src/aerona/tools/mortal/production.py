@@ -29,7 +29,9 @@ from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.enums.war import WarCause
+from aerona.engine.body.customs import people_of
 from aerona.engine.customs.rights import has_right, realm_of
+from aerona.engine.demography.folk_homes import bind_folk
 from aerona.engine.economy.materials import armour_protection, curse_bonus, decay_loss, enchantment_cap, sanctity_splendour, set_node_material, weapon_damage
 from aerona.engine.economy.resources import set_resource_yield
 from aerona.engine.environment.ley_works import ley_row
@@ -550,6 +552,7 @@ async def found_settlement(call: MortalCall, args: SettleInput) -> str:
     bonds = BondRepository(call.session)
     await bonds.connect(BondDraft(call.me.id, settlement.id, BondKind.MIGRATED_TO, call.epoch, fill(lines.MIGRANTS, count=migrants)))
     await bonds.connect(BondDraft(settlement.id, call.me.id, BondKind.DESCENDS_FROM, call.epoch))
+    await bind_folk(call.session, settlement, call.epoch, await people_of(call.session, call.me))
     language = await spoken_language(call.session, call.me.id)
     if language is not None:
         await bonds.connect(BondDraft(settlement.id, language.id, BondKind.SPEAKS, call.epoch))

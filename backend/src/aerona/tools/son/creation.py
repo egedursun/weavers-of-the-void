@@ -35,6 +35,7 @@ from aerona.domain.enums.society import CreatureTrait, KnowledgeBranch
 from aerona.domain.models.entity_stats import MortalStats, revised
 from aerona.domain.models.phonology import Phonology
 from aerona.engine.body.book import ensure_species_body
+from aerona.engine.demography.folk_homes import bind_folk
 from aerona.engine.ecology.anatomy import beast_anatomy, give_attacks
 from aerona.engine.ecology.beasts import profile_beast
 from aerona.engine.ecology.profiles import SpeciesSpec, profile_of
@@ -493,6 +494,8 @@ async def create_entity(call: SonCall, args: CreationInput, entity_type: EntityT
     if entity_type is EntityType.MORTAL:
         await _mortal_nature(call, args, created)
     await _bonds(call, plan, created)
+    if entity_type is EntityType.SETTLEMENT:
+        await bind_folk(call.session, created, call.epoch)
     effect_notes = await apply_effects(call, created, plan.effects)
     if plan.effects is not None:
         plan.notes.extend(plan.effects.clipped)

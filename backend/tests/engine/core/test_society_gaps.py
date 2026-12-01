@@ -19,6 +19,8 @@ from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.war import WarCause, WarEnding, WarSide, WarStatus
 from aerona.domain.models.entity_stats import EventStats, SettlementStats
+from aerona.engine.body.customs import people_of_community
+from aerona.engine.demography.folk_homes import bind_folk
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.factions.mage_orders import OrderTally, found_laws
 from aerona.engine.lore.control import set_technique
@@ -245,3 +247,14 @@ async def test_an_interworld_federation_counts_its_town_and_its_partners_beyond_
     federation = await found_faction(ctx, town, FactionKind.INTERWORLD_FEDERATION)
     members = {bond.source_node_id for bond in await active_bonds(session, [BondKind.MEMBER_OF], targets=[federation.id])}
     assert members == {town.id, beyond.id}
+
+
+async def test_a_settlement_founded_without_a_folk_descends_from_the_people_of_its_land(session: AsyncSession, world: CoreWorld) -> None:
+    hold = await entity(
+        session, "Unclaimed Hold", EntityType.SETTLEMENT, SettlementStats(population=400), world_id=world.world.id, location_id=world.people.location_id
+    )
+    assert await people_of_community(session, hold) is None
+    assert await bind_folk(session, hold, 1) is not None
+    folk = await people_of_community(session, hold)
+    assert folk is not None and folk.id == world.people.id
+    assert await bind_folk(session, hold, 1) is None

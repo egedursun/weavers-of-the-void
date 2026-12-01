@@ -526,7 +526,8 @@ async def build(ctx: TickContext, town: Town, knowledge: KnowledgeMap, *, at_war
             district_kind = DistrictKind(detail)
             if used >= slots_of(ctx.rules, town) and not any(item.kind is district_kind and item.level < 5 for item in town.districts):
                 continue
-            if spend(ctx, town, round_half_up(table.district_cost * priced), table.district_labour, f"{spoken(district_kind)} district"):
+            share = table.housing_treasury_pct / PERCENT if district_kind is DistrictKind.RESIDENTIAL else 1.0
+            if spend(ctx, town, round_half_up(table.district_cost * priced * share), table.district_labour, f"{spoken(district_kind)} district"):
                 plan = await town_plan(ctx, town, district_kind, architecture)
                 await add_district(ctx, town, district_kind, material=material, builder_id=town.entity.id, design_id=plan.id if plan is not None else None)
                 built += 1

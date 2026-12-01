@@ -30,7 +30,7 @@ from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import set_stats
 from aerona.engine.settlement.book import town_of
 from aerona.engine.settlement.districts import base_parameters
-from aerona.engine.settlement.life import add_district, housing_of, quarter_wants, town_plan
+from aerona.engine.settlement.life import add_district, build, housing_of, quarter_wants, town_plan
 from aerona.engine.structures.needs import SiteFacts, wanted
 from aerona.engine.structures.readers import Working
 from aerona.engine.structures.settlement import civic_from
@@ -436,3 +436,19 @@ async def test_a_crowded_town_that_knows_enough_building_draws_up_one_plan_for_d
     assert again is not None and again.id == plan.id
     district = await add_district(ctx, town, DistrictKind.RESIDENTIAL, material=BuildMaterial.STONE, design_id=plan.id)
     assert district.design_id == plan.id and plan.id in town.designs
+
+
+async def test_a_crowded_town_short_of_coin_builds_homes_with_its_own_hands(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town_id, _ = await built_town(session, world, ctx, population=9000)
+    row = await session.get(EntityRow, town_id)
+    assert row is not None
+    knowledge = await KnowledgeMap.load(session)
+    town = await town_of(ctx, row, knowledge)
+    set_stats(row, population=housing_of(ctx.rules, town) + 3000)
+    town.profile.treasury = ctx.rules.urban.district_cost // 8
+    town.profile.investment_pool = 0
+    town.profile.construction_capacity = ctx.rules.urban.district_labour * 4
+    before = town.levels(DistrictKind.RESIDENTIAL)
+    await build(ctx, town, knowledge, at_war=False, foreign=0)
+    assert town.levels(DistrictKind.RESIDENTIAL) > before

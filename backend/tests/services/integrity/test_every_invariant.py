@@ -888,6 +888,10 @@ async def ruin_still_peopled(session: AsyncSession, world: CoreWorld) -> None:
     town.status, town.end_epoch = EntityStatus.DEAD, 1
 
 
+async def settlement_of_no_folk(session: AsyncSession, world: CoreWorld) -> None:
+    await entity(session, "Folkless Hold", EntityType.SETTLEMENT, SettlementStats(population=300), world_id=world.world.id, location_id=world.regions[1].id)
+
+
 async def federation_sworn_by_no_one(session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Lonely Port", world, world.regions[0])
     federation = await entity(session, "Lonely Federation", EntityType.FACTION, FactionStats(strength=20), world_id=world.world.id, location_id=town.id)
@@ -2619,6 +2623,7 @@ BREAKERS: dict[str, Breaker] = {
     "ruin_without_people": ruin_still_peopled,
     "power_ends_with_its_holder": power_outliving_its_holder,
     "federation_has_members": federation_sworn_by_no_one,
+    "settlement_has_a_folk": settlement_of_no_folk,
     "war_named_by_its_parties": war_titled_after_strangers,
     "rite_filed_under_its_dead": mourning_under_another_dead,
     "occasion_holds_one_occasion": two_duels_in_one_history,
