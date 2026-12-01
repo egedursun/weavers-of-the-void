@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,6 +45,7 @@ async def test_epoch_star_is_a_sky_body_of_the_world(ctx: TickContext, cosmos: C
 
 
 async def test_supernova_burns_worlds_and_advances_doom(ctx: TickContext, cosmos: Cosmos) -> None:
+    ctx = replace(ctx, environment=replace(ctx.environment, rules=tuned(ctx.rules, "balance", apocalypse_speed=100)))
     people = await make_entity(ctx.session, "Tarn", EntityType.PEOPLE, PeopleStats(population=10000), world_id=cosmos.home.id)
     other = await make_world(ctx.session, "Velmor")
     sail = await make_route(ctx.session, cosmos.home.id, other.id, TravelMethod.LIGHT_SAIL)

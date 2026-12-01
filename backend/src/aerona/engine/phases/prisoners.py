@@ -189,7 +189,7 @@ async def bound_fate(ctx: TickContext, row: CaptiveRow, captive: EntityRow, capt
 
 async def _fate(ctx: TickContext, row: CaptiveRow, captive: EntityRow, captor: EntityRow) -> None:
     campaigns = ctx.rules.campaigns
-    rng = ctx.rng("captivity")
+    rng = ctx.rng(f"captivity.{row.id}")
     home = await home_of(ctx, captive, row)
     if await foster(ctx, row, captive, captor):
         return

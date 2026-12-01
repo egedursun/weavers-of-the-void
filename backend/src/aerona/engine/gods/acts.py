@@ -192,7 +192,7 @@ async def kill_foreign_god(ctx: TickContext, creator: CreatorRow, god: ForeignGo
     await star_god_died(ctx, god)
     god.awakening_pressure = 0
     god.defeated_epoch = None
-    rng = ctx.rng("foreign_worshippers")
+    rng = ctx.rng(f"foreign_worshippers.{god.id}")
     converted = godless = 0
     bonds = BondRepository(ctx.session)
     entities = EntityRepository(ctx.session)
@@ -263,7 +263,9 @@ async def manifest(ctx: TickContext, creator: CreatorRow, target: EntityRow, wor
     ctx.session.add(MessageRow(epoch=ctx.epoch, sender_node_id=creator.id, recipient_node_id=target.id, intent=MessageIntent.DREAM, text=text))
     add_trait(target, Trait.PIETY, rules.manifest_piety)
     await EntityRepository(ctx.session).add_flag(target.id, EntityFlag.SAW_THE_CREATOR, ctx.epoch)
-    worshipped = ctx.rng("manifest").chance(rules.manifest_worship_chance) and await worship_creator(ctx.session, target, ctx.epoch, god_lines.MANIFEST_VOW)
+    worshipped = ctx.rng(f"manifest.{target.id}").chance(rules.manifest_worship_chance) and await worship_creator(
+        ctx.session, target, ctx.epoch, god_lines.MANIFEST_VOW
+    )
     devotion = f" From that day {target.name} worships only {creator.name}." if worshipped else ""
     await record(
         ctx,
@@ -337,7 +339,7 @@ async def wrath(ctx: TickContext, creator: CreatorRow, target: EntityRow, reason
     if target.entity_type is EntityType.MORTAL:
         raise ValidationFailedError('Taking a mortal\'s life is a separate action ("Take their life").')
     spend(creator, wrath_cost(ctx.rules, target), "god_power.wrath_base_cost")
-    rng = ctx.rng("wrath")
+    rng = ctx.rng(f"wrath.{target.id}")
     died = 0
     for resident in await _residents(ctx, target):
         if rng.chance(rules.wrath_death_chance):

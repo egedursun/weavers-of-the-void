@@ -1,3 +1,4 @@
+import warnings
 from dataclasses import replace
 
 import pytest
@@ -6,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.medicine import MEDICINE, tier_of
 from aerona.constants.units import PERCENT
+from aerona.db.fixups import marker_key, settle
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.repositories.sons import SonRepository
 from aerona.db.tables.bonds import BondRow
@@ -27,7 +29,7 @@ from aerona.domain.models.entity_stats import ItemStats, PolityStats, RegionStat
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import AgingState, TickContext
 from aerona.engine.gods.mortality import ProtectorKind, kill_chance
-from aerona.engine.lifecycle.aging import Outlived, effective_lifespan, is_notable, life_info
+from aerona.engine.lifecycle.aging import JUDGED_MARK, Outlived, effective_lifespan, is_notable, life_info
 from aerona.engine.lifecycle.mortal_death import die, force_death
 from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, heir_age
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
@@ -206,9 +208,20 @@ async def test_death_raises_a_lifespan_the_mortal_outlived(ctx: TickContext, wor
     elder = await mortal(session, "Methuselah", world, world.regions[0].id, age=400)
     base = stat(elder, "lifespan") or ctx.rules.world_effects.default_lifespan
     assert base < 400
+    await settle(session, marker_key(f"{JUDGED_MARK}{ctx.epoch}"), {"deaths": 0, "judged": []})
     with pytest.warns(Outlived):
         await die(ctx, elder, cause="was struck down", forced=True)
     assert (stat(elder, "lifespan") or 0) >= 400 - round(400 * max(spec.lifespan_pct for spec in MEDICINE.values()) / PERCENT)
+    assert ctx.environment.stats.counters[f"{ctx.phase}.lifespans_raised"] == 1
+
+
+async def test_a_death_in_an_epoch_whose_old_age_was_never_judged_raises_the_span_without_alarm(
+    ctx: TickContext, world: CoreWorld, session: AsyncSession
+) -> None:
+    elder = await mortal(session, "Unjudged Elder", world, world.regions[0].id, age=400)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Outlived)
+        await die(ctx, elder, cause="was struck down", forced=True)
     assert ctx.environment.stats.counters[f"{ctx.phase}.lifespans_raised"] == 1
 
 
@@ -320,6 +333,7 @@ async def test_a_death_long_after_a_mortals_span_warns_when_old_age_is_rolled_af
     world.cosmos.epoch = 3
     ctx = await manual_context(session, "late")
     old = await mortal(session, "Orr", world, world.regions[0].id, age=22, lifespan=22)
+    await settle(session, marker_key(f"{JUDGED_MARK}{ctx.epoch}"), {"deaths": 0, "judged": []})
     start = world.cosmos.epoch_start_year
     session.add(
         StateChangeRow(

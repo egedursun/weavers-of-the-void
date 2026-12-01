@@ -34,6 +34,7 @@ async def test_bargain_hands_the_faithful_community_to_the_foreign_god(session: 
     friend = await make_son(session, "Iolen", world.world.id, essence=500)
     people = await make_entity(session, "Faithful", EntityType.PEOPLE, world_id=world.world.id, location_id=world.region.id)
     await bond(session, people.id, son.id, BondKind.WORSHIPS)
+    rules = _tuned(rules, apostasy_chance=0)
     ctx = make_context(session, rules, 3)
     await god_death(ctx, son, "fell", SonDeathCause.OTHER)
     result = await sibling_scheme(ctx, friend, son, SchemeKind.BARGAIN)

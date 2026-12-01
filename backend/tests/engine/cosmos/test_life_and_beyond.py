@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -123,6 +125,7 @@ async def test_mirror_world_births_inverses(ctx: TickContext, cosmos: Cosmos) ->
 
 
 async def test_legendary_quest_lifecycle(ctx: TickContext, cosmos: Cosmos) -> None:
+    ctx = replace(ctx, environment=replace(ctx.environment, rules=tuned(ctx.rules, "balance", apocalypse_speed=100)))
     cosmos.star.star_type = StarType.DEAD_STAR
     quest = await open_quest(ctx, LegendaryDraft(QuestAim.RESTORE, QuestTargetKind.STAR), "Aeron", ActorKind.CREATOR)
     assert quest.target_star_id == cosmos.star.id

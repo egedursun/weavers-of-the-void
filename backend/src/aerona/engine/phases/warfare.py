@@ -751,7 +751,7 @@ async def _siege(
         shift_stat(attacker_army, "morale", -campaigns.siege_repelled_morale_loss * await fear_of(ctx.session, attacker_army))
         siege.status, siege.ended_epoch = SiegeStatus.REPULSED, ctx.epoch
         return BattleOutcome.SIEGE_REPULSED, f"{besieged.name} repulsed the siege from behind its walls", siege
-    if ctx.rng("breach").probability(breach_chance):
+    if ctx.rng(f"breach.{war.id}").probability(breach_chance):
         shift_stat(besieged, "defense", -campaigns.breach_defense_loss)
         war.score += sign * campaigns.breach_war_score
         siege.status, siege.ended_epoch = SiegeStatus.BREACHED, ctx.epoch
@@ -1029,18 +1029,18 @@ async def out_cold(session: AsyncSession, mortal_id: int) -> bool:
 async def _heroics(ctx: TickContext, theatre: Theatre, report: BattleReport, battle_id: int | None = None) -> None:
     anchor = report.record.id if report.record is not None else report.war.event_entity_id
     winners, losers = theatre.sides.heroes_of(report.winner.id), theatre.sides.heroes_of(report.loser.id)
-    if winners and losers and ctx.rng("duel_roll").chance(ctx.rules.campaigns.duel_chance):
-        first, second = ctx.rng("duelists").pick(winners), ctx.rng("duelists").pick(losers)
+    if winners and losers and ctx.rng(f"duel_roll.{anchor}").chance(ctx.rules.campaigns.duel_chance):
+        first, second = ctx.rng(f"duelists.{anchor}").pick(winners), ctx.rng(f"duelists.{anchor}.foe").pick(losers)
         if not await forbidden(ctx, first.id, ActKind.DUELLING):
             await duel(ctx, theatre, first, second, war=report.war, anchor_id=anchor, ground=report.ground, battle_id=battle_id)
             report.ids.extend((first.id, second.id))
     candidates = [hero for hero in theatre.sides.heroes_of(report.loser.id) if hero.status is EntityStatus.CANON]
     fallen = [hero for hero in candidates if await out_cold(ctx.session, hero.id)]
     prisoner: EntityRow | None = None
-    if fallen and ctx.rng("capture_fallen").chance(ctx.rules.tissues.unconscious_capture_pct):
-        prisoner = ctx.rng("captive_fallen").pick(fallen)
-    elif candidates and ctx.rng("capture").chance(ctx.rules.campaigns.capture_chance):
-        prisoner = ctx.rng("captive").pick(candidates)
+    if fallen and ctx.rng(f"capture_fallen.{anchor}").chance(ctx.rules.tissues.unconscious_capture_pct):
+        prisoner = ctx.rng(f"captive_fallen.{anchor}").pick(fallen)
+    elif candidates and ctx.rng(f"capture.{anchor}").chance(ctx.rules.campaigns.capture_chance):
+        prisoner = ctx.rng(f"captive.{anchor}").pick(candidates)
     if prisoner is not None:
         event = await war_event(ctx.session, report.war)
         await take_captive(ctx, report.winner, prisoner, report.war, description=event.name, home_id=report.loser.id)
@@ -1539,7 +1539,7 @@ async def check_war_end(
     campaigns = ctx.rules.campaigns
     war = item.war
     routed = routed_side(campaigns, war.score, (attacker.id, defender.id), armies)
-    tired = war.battles >= campaigns.exhaustion_min_battles and ctx.rng("war_end").chance(campaigns.four_battle_exhaustion_chance)
+    tired = war.battles >= campaigns.exhaustion_min_battles and ctx.rng(f"war_end.{attacker.id}").chance(campaigns.four_battle_exhaustion_chance)
     score = war.score
     if abs(score) < campaigns.decisive_score and routed is None and not tired:
         return None

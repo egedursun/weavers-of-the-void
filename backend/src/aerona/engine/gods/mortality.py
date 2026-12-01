@@ -180,7 +180,7 @@ async def attempt_kill(ctx: TickContext, victim: EntityRow, killer: Killer, crea
     chance = await kill_chance(ctx.session, ctx.rules, victim, killer_son)
     if not certain and any([await has_flag(ctx.session, victim.id, flag) for flag in UNKILLABLE_FLAGS]):
         return KillOutcome(False, god_lines.KILL_IMMORTAL.format(victim=victim.name), chance.percent, immortal=True)
-    rng = ctx.rng("take_life")
+    rng = ctx.rng(f"take_life.{victim.id}")
     if certain or rng.chance(chance.percent):
         reason = god_lines.KILL_REASON.format(killer=killer.name, how=f" ({how})" if how else "")
         patron = await patron_son(ctx.session, victim)

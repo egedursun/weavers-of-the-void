@@ -89,7 +89,7 @@ async def swallow_soul(ctx: TickContext, species: EntityRow, soul: EntityRow) ->
 
 async def _soul_eating(ctx: TickContext, species: EntityRow, location: EntityRow) -> None:
     souls = await edible_souls(ctx, location)
-    if souls and ctx.rng("soul_eater").chance(ctx.rules.creatures.soul_eater_chance):
+    if souls and ctx.rng(f"soul_eater.{species.id}").chance(ctx.rules.creatures.soul_eater_chance):
         await swallow_soul(ctx, species, souls[0])
 
 
@@ -113,7 +113,7 @@ async def trait_effects(ctx: TickContext, species: EntityRow) -> None:
         await _soul_eating(ctx, species, location)
     if location is not None and traits & {CreatureTrait.MIND_READER, CreatureTrait.SOUL_EATER}:
         await _gnaw_minds(ctx, location)
-    if CreatureTrait.FISSIPAROUS in traits and ctx.rng("fission").chance(creatures.fission_chance):
+    if CreatureTrait.FISSIPAROUS in traits and ctx.rng(f"fission.{species.id}").chance(creatures.fission_chance):
         shift_bounded(ctx.rules, species, DANGER_KEY, creatures.fission_danger_gain)
 
 
@@ -132,7 +132,7 @@ async def _mutation_chance(ctx: TickContext, species: EntityRow, leaks: dict[int
 
 async def mutate_species(ctx: TickContext, species: EntityRow, leak: int, chance: float) -> EntityRow:
     creatures = ctx.rules.creatures
-    rng = ctx.rng("mutation")
+    rng = ctx.rng(f"mutation.{species.id}")
     owned = await traits_of(ctx.session, species.id)
     fresh = [trait for trait in CreatureTrait if trait not in owned and trait not in BESTOWED]
     new_trait = rng.pick_or_none(fresh)
@@ -338,7 +338,7 @@ async def megafauna_trail(ctx: TickContext, beast: EntityRow) -> EntityRow | Non
     creatures = ctx.rules.creatures
     if beast.location_id is None:
         return None
-    rng = ctx.rng("trail")
+    rng = ctx.rng(f"trail.{beast.id}")
     cosmic = await travel_resource(ctx.session) is not None
     trail = await open_record(
         ctx.session,
@@ -693,7 +693,7 @@ async def speciation(ctx: TickContext) -> int:
 
 async def _branch_subspecies(ctx: TickContext, species: EntityRow, home: EntityRow) -> EntityRow:
     deviation = ctx.rules.creatures.speciation_stat_deviation
-    rng = ctx.rng("subspecies")
+    rng = ctx.rng(f"subspecies.{species.id}")
     stats = species.stats
     if isinstance(stats, SpeciesStats):
         changes = {

@@ -231,7 +231,7 @@ async def sibling_scheme(ctx: TickContext, sibling: SonRow, son: SonRow, kind: S
     if kind is SchemeKind.RITE:
         contribution = death.sibling_rite_devotion
     elif kind is SchemeKind.DESCENT:
-        if ctx.rng("descent").chance(death.sibling_descent_success):
+        if ctx.rng(f"descent.{sibling.id}").chance(death.sibling_descent_success):
             contribution = death.sibling_descent_devotion
             extra = god_lines.SCHEME_DESCENT_SUCCESS.format(son=son.name)
         else:

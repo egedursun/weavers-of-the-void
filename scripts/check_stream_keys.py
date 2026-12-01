@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "backend" / "src" / "aerona"
 STREAM_CALLS = frozenset({"rng", "child"})
+SINGLETON_ROWS = frozenset({"CreatorRow"})
 
 
 @dataclass(frozen=True)
@@ -67,12 +68,48 @@ def loose_keys(files: dict[Path, str]) -> list[LooseKey]:
     return found
 
 
+def row_params(function: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
+    names = []
+    for item in [*function.args.posonlyargs, *function.args.args, *function.args.kwonlyargs]:
+        text = ast.unparse(item.annotation) if item.annotation is not None else ""
+        kind = text.split("|")[0].strip()
+        if kind.endswith("Row") and kind not in SINGLETON_ROWS:
+            names.append(item.arg)
+    return names
+
+
+def shared_streams(files: dict[Path, str]) -> list[LooseKey]:
+    found: list[LooseKey] = []
+    for path, text in files.items():
+        for function in ast.walk(ast.parse(text)):
+            if not isinstance(function, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            rows = row_params(function)
+            if not rows:
+                continue
+            for call in ast.walk(function):
+                if (
+                    isinstance(call, ast.Call)
+                    and isinstance(call.func, ast.Attribute)
+                    and call.func.attr == "rng"
+                    and call.args
+                    and isinstance(call.args[0], ast.Constant)
+                    and isinstance(call.args[0].value, str)
+                ):
+                    found.append(LooseKey(path, call.lineno, rows[0], call.args[0].value))
+    return found
+
+
 def main() -> int:
-    found = loose_keys({path: path.read_text(encoding="utf-8") for path in sorted(SOURCE.rglob("*.py"))})
+    files = {path: path.read_text(encoding="utf-8") for path in sorted(SOURCE.rglob("*.py"))}
+    found = loose_keys(files)
     for item in found:
         print(f"{item.path.relative_to(ROOT)}:{item.line}: the random stream {item.text} is keyed by {item.name}, which may be None; key a missing value by a word")
-    print(f"loose stream keys: {len(found)}")
-    return 1 if found else 0
+    shared = shared_streams(files)
+    for item in shared:
+        print(f"{item.path.relative_to(ROOT)}:{item.line}: the random stream {item.text!r} has a fixed key in a function given {item.name}, so every call in an epoch draws the same numbers; key it by {item.name}")
+    print(f"loose stream keys: {len(found)}, shared streams: {len(shared)}")
+    return 1 if found or shared else 0
 
 
 if __name__ == "__main__":

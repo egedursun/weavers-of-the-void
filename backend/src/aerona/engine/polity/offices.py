@@ -4,7 +4,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.civics import OFFICE_GATES, OFFICE_LEVELS
-from aerona.catalog.life.polity import CLAIM_STRENGTHS, COUNCIL, DEFAULT_POWERS, OFFICE_SKILLS, POWER_SKILLS, SUCCESSION_LINE_SUCCESSION_RULES
+from aerona.catalog.life.polity import CLAIM_STRENGTHS, COUNCIL, DEFAULT_POWERS, OFFICE_SKILLS, OFFICIAL_ROLES, POWER_SKILLS, SUCCESSION_LINE_SUCCESSION_RULES
 from aerona.catalog.life_traits import OFFICE_KIND_TRAITS, having
 from aerona.catalog.reproduction import kind_of_sex, sex_rule_fit
 from aerona.constants.units import PERCENT
@@ -86,17 +86,6 @@ MANY_SEATS = having(OFFICE_KIND_TRAITS, OfficeKindTrait.MANY_SEATS)
 POWER_VALUES = frozenset(item.value for item in OfficePower)
 
 OFFICIALS_RAISED = 2
-OFFICIAL_ROLES = {
-    OfficeKind.SPYMASTER: MortalRole.SPY,
-    OfficeKind.CHAPLAIN: MortalRole.PRIEST,
-    OfficeKind.COURT_SCHOLAR: MortalRole.SAGE,
-    OfficeKind.HIGH_JUDGE: MortalRole.SCRIBE,
-    OfficeKind.TREASURER: MortalRole.MERCHANT,
-    OfficeKind.MARSHAL: MortalRole.WARRIOR,
-    OfficeKind.GENERAL: MortalRole.WARRIOR,
-    OfficeKind.ADMIRAL: MortalRole.CAPTAIN,
-    OfficeKind.CHIEF_SCIENTIST: MortalRole.SCIENTIST,
-}
 
 
 def powers_of(office: OfficeRow) -> set[OfficePower]:

@@ -3,6 +3,7 @@ from types import MappingProxyType
 
 from aerona.core.total import partial, total
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import MortalRole
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.intrigue import IntrigueSecret
 from aerona.domain.enums.mind import HonourModel, SkillKind, ValueAxis
@@ -420,3 +421,16 @@ AREA_CLASH: Mapping[LawArea, str] = total(
 )
 
 SERVING_CLIENTS = (ClientRole.BROKER, ClientRole.ARTIST, ClientRole.SCHOLAR, ClientRole.INFORMANT)
+
+
+OFFICIAL_ROLES = {
+    OfficeKind.SPYMASTER: MortalRole.SPY,
+    OfficeKind.CHAPLAIN: MortalRole.PRIEST,
+    OfficeKind.COURT_SCHOLAR: MortalRole.SAGE,
+    OfficeKind.HIGH_JUDGE: MortalRole.SCRIBE,
+    OfficeKind.TREASURER: MortalRole.MERCHANT,
+    OfficeKind.MARSHAL: MortalRole.WARRIOR,
+    OfficeKind.GENERAL: MortalRole.WARRIOR,
+    OfficeKind.ADMIRAL: MortalRole.CAPTAIN,
+    OfficeKind.CHIEF_SCIENTIST: MortalRole.SCIENTIST,
+}

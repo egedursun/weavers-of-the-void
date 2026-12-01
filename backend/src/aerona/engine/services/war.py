@@ -19,6 +19,7 @@ from aerona.db.repositories.worlds import WorldRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import WorldSeasonRow
+from aerona.db.tables.military import ArmyOfficerRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow, TreatyProfileRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, CaptiveRow, TributeRow, WarRow, WarSideRow
 from aerona.domain.enums.body import Capacity
@@ -27,6 +28,7 @@ from aerona.domain.enums.customs import GradeDuty
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityFlag, EntityType
 from aerona.domain.enums.life_traits import CaptiveStatusTrait, FactionKindTrait
 from aerona.domain.enums.limits import PERCENT_MAX
+from aerona.domain.enums.military import ArmyRole
 from aerona.domain.enums.polity import ClauseKind, PartyRole, TreatyKind
 from aerona.domain.enums.society import Commodity, KnowledgeBranch
 from aerona.domain.enums.war import CaptiveStatus, TributeStatus, WarCause, WarSide, WarStatus
@@ -595,7 +597,7 @@ async def raise_army(ctx: TickContext, strength: MilitaryStrength, sides: SideIn
     zeal_bonus = 0
     if community.entity_type is EntityType.CULT:
         zeal_bonus = round_half_up((stat_or(community, "zeal", campaigns.default_zealotry)) / campaigns.holy_guard_zealotry_divisor)
-    morale = clamp_int(campaigns.army_morale_base + ctx.rng("army").die(campaigns.army_morale_die) + zeal_bonus, 0, PERCENT_MAX)
+    morale = clamp_int(campaigns.army_morale_base + ctx.rng(f"army.{community.id}").die(campaigns.army_morale_die) + zeal_bonus, 0, PERCENT_MAX)
     metallurgy = campaigns.army_equipment_metallurgy if strength.knows(community.id, KnowledgeBranch.METALLURGY) else 0
     equipment = clamp_int(
         campaigns.army_equipment_base + await strength.weapon_power(community) * campaigns.army_equipment_weapon_mult + metallurgy, 0, PERCENT_MAX
@@ -638,6 +640,7 @@ async def raise_army(ctx: TickContext, strength: MilitaryStrength, sides: SideIn
     if commander is not None:
         await bonds.connect(BondDraft(commander.id, army.id, BondKind.COMMANDS, ctx.epoch, "commands"))
         await bonds.connect(BondDraft(event.id, commander.id, BondKind.PARTY_TO, ctx.epoch, "commander", role=BondRole.COMMANDER, war_id=war.id))
+        ctx.session.add(ArmyOfficerRow(army_entity_id=army.id, mortal_entity_id=commander.id, role=ArmyRole.COMMANDER, since_epoch=ctx.epoch, locked=[]))
     await ctx.session.flush()
     ctx.count("armies_raised")
     return army, row

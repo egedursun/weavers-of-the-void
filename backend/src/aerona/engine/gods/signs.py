@@ -67,7 +67,7 @@ def sign_target(
 
 async def wrath_sign(ctx: TickContext, creator: CreatorRow, target: EntityRow | None = None) -> EntityRow | None:
     rules = ctx.rules.creator
-    rng = ctx.rng("wrath_sign")
+    rng = ctx.rng(f"wrath_sign.{'none' if target is None else target.id}")
     struck = await struck_ids(ctx)
     if target is None:
         cursed = await flagged_ids(ctx.session, EntityFlag.GODLESS) | await flagged_ids(ctx.session, EntityFlag.CURSED)
@@ -100,7 +100,7 @@ async def wrath_sign(ctx: TickContext, creator: CreatorRow, target: EntityRow | 
 
 async def grace_sign(ctx: TickContext, creator: CreatorRow, target: EntityRow | None = None) -> EntityRow | None:
     rules = ctx.rules.creator
-    rng = ctx.rng("grace_sign")
+    rng = ctx.rng(f"grace_sign.{'none' if target is None else target.id}")
     struck = await struck_ids(ctx)
     if target is None:
         cult = [entity for entity in await creator_worshippers(ctx.session) if entity.entity_type is not EntityType.MORTAL]
@@ -131,7 +131,7 @@ async def silence(ctx: TickContext, creator: CreatorRow, announce: bool) -> list
 
 async def lonely_dream(ctx: TickContext, creator: CreatorRow, target: EntityRow | None = None) -> EntityRow | None:
     rules = ctx.rules.creator
-    rng = ctx.rng("lonely_dream")
+    rng = ctx.rng(f"lonely_dream.{'none' if target is None else target.id}")
     if target is None:
         struck = await struck_ids(ctx)
         mortals = await canon(ctx.session, [EntityType.MORTAL])

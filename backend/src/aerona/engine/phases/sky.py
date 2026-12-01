@@ -139,7 +139,7 @@ async def _eclipse(ctx: TickContext, world: WorldRow) -> SkyOutcome:
         )
         shift_sanity(ctx.rules, entity, -round(sky.eclipse_sanity_loss * dread))
         shift_bounded(ctx.rules, entity, PIETY_KEY, round(sky.eclipse_piety_gain * dread))
-    rng = ctx.rng("eclipse")
+    rng = ctx.rng(f"eclipse.{world.id}")
     prophecy = await open_record(
         ctx.session,
         ctx.epoch,
@@ -164,7 +164,7 @@ async def _eclipse(ctx: TickContext, world: WorldRow) -> SkyOutcome:
 
 async def _comet(ctx: TickContext, world: WorldRow) -> SkyOutcome:
     sky = ctx.rules.sky
-    rng = ctx.rng("comet")
+    rng = ctx.rng(f"comet.{world.id}")
     comet = await open_record(
         ctx.session,
         ctx.epoch,
@@ -240,7 +240,7 @@ async def _void_storm(ctx: TickContext, world: WorldRow, order: SkyOrder, by: st
         statement = select(RouteRow).where(
             RouteRow.active.is_(True), RouteRow.method != TravelMethod.DIVINE_BRIDGE, or_(RouteRow.world_a_id == world.id, RouteRow.world_b_id == world.id)
         )
-        route = ctx.rng("storm_route").pick_or_none(list(await ctx.session.scalars(statement.order_by(RouteRow.id))))
+        route = ctx.rng(f"storm_route.{world.id}").pick_or_none(list(await ctx.session.scalars(statement.order_by(RouteRow.id))))
     if route is None:
         raise ValidationFailedError(f"There is no open route to sever in {world.name}'s sky.")
     duration = order.duration or ctx.rules.sky.god_storm_epochs
@@ -412,7 +412,7 @@ async def _thread_place(session: AsyncSession, thread_id: int) -> EntityRow | No
 
 async def _time_traveller(ctx: TickContext, thread: ThreadRow, place: EntityRow) -> EntityRow:
     sky = ctx.rules.sky
-    rng = ctx.rng("time_traveller")
+    rng = ctx.rng(f"time_traveller.{thread.id}")
     traveller = await open_record(
         ctx.session,
         ctx.epoch,
@@ -449,7 +449,7 @@ async def _time_traveller(ctx: TickContext, thread: ThreadRow, place: EntityRow)
 
 async def _echo_prophecy(ctx: TickContext, thread: ThreadRow) -> EntityRow:
     sky = ctx.rules.sky
-    rng = ctx.rng("echo_prophecy")
+    rng = ctx.rng(f"echo_prophecy.{thread.id}")
     prophecy = await open_record(
         ctx.session,
         ctx.epoch,

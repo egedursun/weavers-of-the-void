@@ -4,11 +4,13 @@ from sqlalchemy import select
 
 from aerona.constants.units import PERCENT
 from aerona.db.tables.cosmic_state import VesselProfileRow
+from aerona.db.tables.economy import WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import SchemeRow
 from aerona.db.tables.operations import AdmiraltyRow
 from aerona.db.tables.polity import PolityProfileRow, TreatyClauseRow, TreatyProfileRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.economy import WorkshopKind
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.intrigue import PlotKind
 from aerona.domain.enums.mind import SkillKind, ValueAxis
@@ -22,6 +24,7 @@ from aerona.engine.military.orders import create_vessel
 from aerona.engine.military.shipyard import Commission
 from aerona.engine.military.vessels import best_hull
 from aerona.engine.mind.book import skill_level, values_for
+from aerona.engine.numbers.book import towns_in
 from aerona.engine.operations.fields import keep
 from aerona.engine.operations.limits import TEN_THOUSAND, cap_of, fleet_limit_of, fleet_of, owners_of, tonnage_of, tonnage_under
 from aerona.engine.operations.theatres import folk_of
@@ -241,6 +244,14 @@ async def naval_treaties(ctx: TickContext, powers: list[EntityRow], tally: Admir
             tally.treaties += 1
 
 
+async def builds_ships(ctx: TickContext, polity_id: int) -> bool:
+    towns = await towns_in(ctx.session, polity_id)
+    found = await ctx.session.scalar(
+        select(WorkshopRow.id).where(WorkshopRow.community_entity_id.in_(towns), WorkshopRow.kind == WorkshopKind.SHIPYARD).limit(1)
+    )
+    return found is not None
+
+
 async def keep_admiralties(ctx: TickContext, tally: AdmiraltyTally) -> None:
     rows = await ctx.session.scalars(
         select(EntityRow)
@@ -249,7 +260,11 @@ async def keep_admiralties(ctx: TickContext, tally: AdmiraltyTally) -> None:
         .order_by(EntityRow.id)
     )
     polities = list(rows)
-    naval = [polity for polity in polities if await fleet_of(ctx, polity.id) or await ctx.session.get(AdmiraltyRow, polity.id) is not None]
+    naval = [
+        polity
+        for polity in polities
+        if await fleet_of(ctx, polity.id) or await ctx.session.get(AdmiraltyRow, polity.id) is not None or await builds_ships(ctx, polity.id)
+    ]
     rivals = [polity.id for polity in naval]
     for polity in naval:
         if held(polity.id):

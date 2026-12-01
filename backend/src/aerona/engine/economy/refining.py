@@ -7,10 +7,12 @@ from aerona.catalog.goods_tables import MATERIAL_TECHNIQUES, PREFERENCE, UPGRADE
 from aerona.catalog.methods import FUEL_FAMILY, FUEL_HEAT, METAL_PROCESSES, STEP_PROCESS, method_labour, method_output, workshop_capacity
 from aerona.catalog.production import CHAIN_STEPS, CRAFT_WORKSHOPS, RECIPES, SHIP_HULLS, ChainStep
 from aerona.constants.units import PERCENT
+from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.economy import ProductionRunRow, WorkshopDesignRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.discovery import BlueprintKind
@@ -22,6 +24,7 @@ from aerona.domain.enums.industry import ProcessKind
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw, SocialClass
+from aerona.domain.models.entity_stats import VesselStats
 from aerona.engine.context import TickContext
 from aerona.engine.crafts.works import etched, glazed, inked
 from aerona.engine.economy.book import EconomyBook
@@ -35,9 +38,11 @@ from aerona.engine.factions.guilds import guild_standard
 from aerona.engine.industry.energy import POWER_HEAT, available, scale_by_energy
 from aerona.engine.industry.methods import feed, step_method
 from aerona.engine.lore.blueprints import design_factor
+from aerona.engine.military.shipyard import Commission, commission
 from aerona.engine.military.war_lines import war_output
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import headcount
 from aerona.engine.recording.record import record
 from aerona.engine.structures.readers import workshop_output
@@ -482,6 +487,28 @@ async def launch_ships(ctx: TickContext, book: EconomyBook, community: EntityRow
         await goods_of(ctx.session, ctx.epoch).take(community.id, commodity, amount, GoodsFlow.INPUT)
     yard.fleet += 1
     tally.ships += 1
+    await launch_hull(ctx, community)
+
+
+async def launch_hull(ctx: TickContext, community: EntityRow) -> EntityRow:
+    vessel = await create_record(
+        ctx,
+        RecordSpec(
+            name=f"Ship of {community.name}",
+            entity_type=EntityType.VESSEL,
+            stats=VesselStats(speed=0, range=0, crew=0, armor=100, strangeness=0),
+            body=f"{community.name} launched a ship from its yard.",
+            power=1,
+            world_id=community.world_id,
+            location_id=community.id if community.entity_type is EntityType.SETTLEMENT else community.location_id,
+            subtype="ship",
+        ),
+    )
+    vessel.pending_name = True
+    await BondRepository(ctx.session).connect(BondDraft(community.id, vessel.id, BondKind.OWNS, ctx.epoch, "launched from its yard"))
+    profile = await commission(ctx.session, ctx.rules, vessel, Commission(home_port_id=community.id))
+    profile.crew_community_entity_id = community.id
+    return vessel
 
 
 async def tend_workshops(ctx: TickContext, book: EconomyBook, community: EntityRow) -> None:

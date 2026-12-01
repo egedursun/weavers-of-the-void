@@ -222,7 +222,7 @@ async def birth_whisperers(ctx: TickContext, entity: EntityRow) -> EntityRow:
 
 async def _madness(ctx: TickContext, entity: EntityRow, outer_cults: set[int]) -> None:
     horror = ctx.rules.cosmic_horror
-    rng = ctx.rng("madness")
+    rng = ctx.rng(f"madness.{entity.id}")
     if not rng.chance(horror.madness_chance):
         return
     eligible = entity.entity_type in LAND_COMMUNITIES and entity.id not in outer_cults and not await _whisperers_born(ctx, entity)
@@ -322,7 +322,7 @@ async def summon_outer_being(ctx: TickContext, world: WorldRow) -> EntityRow | N
         return None
     hot = set(await hot_regions(ctx, world.id))
     region = max(regions, key=lambda item: (item.id in hot, stat_or(item, "danger", 0), -item.id))
-    rng = ctx.rng("outer")
+    rng = ctx.rng(f"outer.{world.id}")
     being = await open_record(
         ctx.session,
         ctx.epoch,

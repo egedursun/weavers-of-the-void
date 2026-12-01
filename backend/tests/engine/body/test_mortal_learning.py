@@ -198,3 +198,12 @@ async def test_a_memory_points_only_to_a_happening_that_names_the_one_remembered
     related = await remember(realm.session, RULES, holder_id=holder.id, subject_id=remembered.id, kind=MemoryKind.GOODWILL, magnitude=10, epoch=ctx.epoch)
     assert unrelated is not None and unrelated.incident_id is None
     assert related is not None and related.incident_id == shared.incident_id
+
+
+async def test_a_mortal_speaking_a_tongue_for_an_epoch_can_interpret_it(realm: Realm) -> None:
+    speaker = await mortal(realm, "Orsa")
+    tongue = await make(realm.session, "Plain Speech", EntityType.LANGUAGE, LanguageStats(), world_id=realm.world.id)
+    await connect(realm.session, speaker.id, tongue.id, BondKind.SPEAKS, 1)
+    ctx = context(realm.session, RULES)
+    await speak_tongues(ctx, speaker)
+    assert await tongue_level(realm.session, speaker.id, tongue.id) >= RULES.interpreters.interpreter_skill

@@ -366,6 +366,7 @@ STEPS: MappingProxyType[str, ChainStep] = MappingProxyType({step.key: step for s
 SHIP_HULLS: tuple[tuple[Technique | None, tuple[tuple[CommodityKind, int], ...]], ...] = (
     (T.STEAMSHIPS, ((C.ORE, 4), (C.FUEL, 2))),
     (None, ((C.TIMBER, 4), (C.CLOTH, 1))),
+    (None, ((C.TIMBER, 5),)),
 )
 
 

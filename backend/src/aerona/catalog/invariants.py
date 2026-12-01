@@ -851,6 +851,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the founding community and its partners on other worlds swear into the federation",
     ),
     InvariantSpec(
+        "army_commander_holds_a_seat",
+        "army_officers",
+        "a standing army led by a living commander has that commander in an open seat among its officers",
+        Remedy.REPAIR,
+        "the commander takes the seat of command among the army's officers",
+    ),
+    InvariantSpec(
         "power_ends_with_its_holder",
         "powers",
         "a power whose holder died or was destroyed is lost, or passes into the item it was made in",

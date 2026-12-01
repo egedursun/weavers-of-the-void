@@ -210,3 +210,8 @@ JUDGED_MARK = "old_age.judged."
 async def judged_this_epoch(session: AsyncSession, epoch: int) -> set[int]:
     row = await marker(session, f"{JUDGED_MARK}{epoch}")
     return {int(node) for node in (row.result or {}).get("judged", [])} if row is not None else set()
+
+
+async def escaped_judgement(session: AsyncSession, epoch: int, mortal_id: int) -> bool:
+    row = await marker(session, f"{JUDGED_MARK}{epoch}")
+    return row is not None and mortal_id not in {int(node) for node in (row.result or {}).get("judged", [])}

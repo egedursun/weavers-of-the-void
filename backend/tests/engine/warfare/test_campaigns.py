@@ -3,9 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.lore import ChronicleRow
+from aerona.db.tables.military import ArmyOfficerRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, CaptiveRow, SiegeRow, WarRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
+from aerona.domain.enums.military import ArmyRole
 from aerona.domain.enums.war import BattleOutcome, CaptiveStatus, SiegeStatus, WarEnding, WarStatus
 from aerona.engine.phases.warfare import Theatre, campaigns, fight_battle, force_battle, redirect_uprisings, war_upkeep
 from aerona.engine.services.community_relations import has_blood_feud, relation
@@ -15,6 +17,7 @@ from tests.engine.warfare.factories import bond, make, make_ctx, tune
 
 QUIET = {
     "battle_die": 1,
+    "army_morale_die": 1,
     "duel_chance": 0,
     "capture_chance": 0,
     "four_battle_exhaustion_chance": 0,
@@ -29,12 +32,18 @@ async def test_new_war_mobilises_then_clashes_next_epoch(session: AsyncSession, 
     rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100, "mobilization": 1})
     strong = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000, martiality=90)
     weak = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=6000, martiality=60)
+    marshal = await make(session, "Marshal Ivra", EntityType.MORTAL, world_id)
+    await bond(session, marshal.id, strong.id, BondKind.PROTECTS)
     first_ctx = make_ctx(session, rules, epoch=10)
     await declare_war(first_ctx, strong.id, weak.id, "old grudge")
     await campaigns(first_ctx)
     war = await session.scalar(select(WarRow))
     assert war is not None and war.status is WarStatus.MOBILIZING and war.battles == 0
-    assert len(list(await session.scalars(select(ArmyRow)))) == 2
+    armies = list(await session.scalars(select(ArmyRow)))
+    assert len(armies) == 2
+    led = [army.entity_id for army in armies if army.commander_entity_id is not None]
+    seated = set(await session.scalars(select(ArmyOfficerRow.army_entity_id).where(ArmyOfficerRow.role == ArmyRole.COMMANDER)))
+    assert led and set(led) <= seated
     second_ctx = make_ctx(session, rules, epoch=11)
     await campaigns(second_ctx)
     await session.refresh(war)

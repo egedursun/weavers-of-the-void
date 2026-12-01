@@ -105,7 +105,7 @@ class SkillsRules(Spanned):
     teach_gap_pct: int = rule(100, 0, 400, G, "How much faster an apprentice learns per point the master is ahead (% per 100 points)")
     relearn_pct: int = rule(300, 100, 1000, G, "How fast a rusted skill climbs back toward its old peak (%)")
     spar_xp: int = rule(8, 0, 500, G, "Experience a fighter gains each epoch sparring at home")
-    speak_xp: int = rule(6, 0, 500, G, "Experience a mortal gains each epoch in each tongue they speak")
+    speak_xp: int = rule(40, 0, 500, G, "Experience a mortal gains in each tongue they speak each year they speak it")
     spellcraft_xp: int = rule(10, 0, 500, G, "Experience a caster gains in a school of magic each time they work one of its rites")
     school_backlash_pct: int = rule(60, 0, 100, G, "How much mastery of a school of magic cuts the backlash of its rites (%)")
     foreign_teaching_pct: int = rule(40, 0, 100, G, "Pace of teaching across tongues the master does not speak (%)")

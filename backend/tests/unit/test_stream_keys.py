@@ -42,3 +42,33 @@ def test_a_stream_keyed_by_a_value_that_may_be_missing_is_flagged() -> None:
 def test_the_engine_keys_every_stream_by_a_present_value() -> None:
     module = checker()
     assert module.loose_keys({path: path.read_text(encoding="utf-8") for path in sorted(module.SOURCE.rglob("*.py"))}) == []
+
+
+SHARED = """
+async def fate(ctx, captive: EntityRow):
+    return ctx.rng("captivity").chance(50)
+
+
+async def keyed(ctx, captive: EntityRow):
+    return ctx.rng(f"captivity.{captive.id}").chance(50)
+
+
+async def once(ctx, creator: CreatorRow):
+    return ctx.rng("sign").chance(50)
+
+
+async def phase(ctx):
+    rng = ctx.rng("order")
+    return rng
+"""
+
+
+def test_a_fixed_stream_in_a_function_given_a_row_is_found() -> None:
+    found = checker().shared_streams({Path("sample.py"): SHARED})
+    assert [(item.line, item.name, item.text) for item in found] == [(3, "captive", "captivity")]
+
+
+def test_the_engine_keys_every_stream_drawn_for_one_thing_by_that_thing() -> None:
+    module = checker()
+    files = {path: path.read_text(encoding="utf-8") for path in sorted(module.SOURCE.rglob("*.py"))}
+    assert module.shared_streams(files) == []

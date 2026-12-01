@@ -10,13 +10,14 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.military import CommanderTraitRow
+from aerona.db.tables.military import ArmyOfficerRow, CommanderTraitRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, CaptiveRow, WarRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.body import Capacity, HarmCause
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.entity import COMMUNITY_TYPES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.life_traits import CommanderTraitTrait
+from aerona.domain.enums.military import ArmyRole
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause
 from aerona.domain.enums.society import KnowledgeBranch
@@ -333,7 +334,12 @@ async def raise_commander(ctx: TickContext, army: EntityRow, row: ArmyRow) -> En
             flags=(EntityFlag.NAME_FROM_LANGUAGE,) if name else (),
         ),
     )
+    for officer in await ctx.session.scalars(
+        select(ArmyOfficerRow).where(ArmyOfficerRow.army_entity_id == army.id, ArmyOfficerRow.role == ArmyRole.COMMANDER, ArmyOfficerRow.until_epoch.is_(None))
+    ):
+        officer.until_epoch = ctx.epoch
     row.commander_entity_id = commander.id
+    ctx.session.add(ArmyOfficerRow(army_entity_id=army.id, mortal_entity_id=commander.id, role=ArmyRole.COMMANDER, since_epoch=ctx.epoch, locked=[]))
     bonds = BondRepository(ctx.session)
     await connect(ctx.session, commander.id, community.id, BondKind.PROTECTS, ctx.epoch)
     await connect(ctx.session, commander.id, community.id, BondKind.DESCENDS_FROM, ctx.epoch)

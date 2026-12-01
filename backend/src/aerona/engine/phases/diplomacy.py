@@ -337,7 +337,7 @@ async def _neighbour_pair(
     counters: DiplomacyCounters,
 ) -> None:
     rules = ctx.rules.diplomacy
-    rng = ctx.rng("neighbours")
+    rng = ctx.rng(f"neighbours.{first.id}")
     value = await relation(ctx.session, ctx.rules, first.id, second.id)
     enemy = pair.bonds.between(first.id, second.id, BondKind.ENEMY)
     ally = pair.bonds.between(first.id, second.id, BondKind.ALLY)

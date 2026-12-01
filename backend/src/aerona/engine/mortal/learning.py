@@ -61,7 +61,7 @@ async def speak_tongues(ctx: TickContext, mortal: EntityRow) -> int:
     gained = 0
     for bond in await active_bonds(ctx.session, [BondKind.SPEAKS], sources=[mortal.id]):
         gained += await practise_subject(
-            ctx.session, ctx.rules, mortal.id, SkillKind.LANGUAGES, subject_id=bond.target_node_id, xp=ctx.rules.skills.speak_xp, epoch=ctx.epoch
+            ctx.session, ctx.rules, mortal.id, SkillKind.LANGUAGES, subject_id=bond.target_node_id, xp=ctx.rules.skills.per_epoch(ctx.rules.skills.speak_xp), epoch=ctx.epoch
         )
     return gained
 

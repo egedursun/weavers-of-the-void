@@ -279,7 +279,7 @@ async def wider_kinds(ctx: TickContext, community: EntityRow, shares: Mapping[So
 async def found_faction(ctx: TickContext, community: EntityRow, kind: FactionKind, *, tell: bool = True, name: str | None = None) -> EntityRow:
     rules = ctx.rules.factions
     plan = blueprint(kind)
-    rng = ctx.rng("faction_stats")
+    rng = ctx.rng(f"faction_stats.{community.id}")
     strength, wealth, sway = (
         clamp_int(base + rng.die(rules.faction_stat_die) - rules.faction_stat_shift, 0, PERCENT_MAX) for base in base_stats(ctx.rules, kind)
     )

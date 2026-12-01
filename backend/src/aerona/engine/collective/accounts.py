@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import func, select
 
-from aerona.catalog.life.collective import ACCOUNT_KINDS, ACCOUNT_STANCES, MEDIUM_FADE, MEDIUM_PHRASES, REMEMBERING_KINDS
+from aerona.catalog.life.collective import ACCOUNT_KINDS, ACCOUNT_STANCES, MEDIUM_FADE, MEDIUM_PHRASES, OWN_ACCOUNTS, REMEMBERING_KINDS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.db.record_context import Term
@@ -91,8 +91,6 @@ MYTH_FIDELITY = 30
 MYTH_CREDENCE = 70
 DEBUNKED_CREDENCE = 10
 KEPT_FLOOR = 30
-
-OWN_ACCOUNTS = (AccountKind.OFFICIAL_CHRONICLE, AccountKind.RECORD)
 
 
 @dataclass

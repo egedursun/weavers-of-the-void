@@ -131,3 +131,6 @@ ACCOUNT_STANCES = total(
     },
 )
 REMEMBERING_KINDS = tuple(kind for kind, spec in ACCOUNT_KINDS.items() if spec.remembers)
+
+
+OWN_ACCOUNTS = (AccountKind.OFFICIAL_CHRONICLE, AccountKind.RECORD)

@@ -6,6 +6,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import TraditionProfileRow
 from aerona.db.tables.demography import PeopleBiologyRow, PeopleCultureRow
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.unions import UnionCustomRow
 from aerona.db.tables.warfare import BattleRow, WarRow
@@ -36,6 +37,7 @@ from aerona.engine.demography.peoples import (
     customs_of,
     ensure_profiles,
     funeral_of,
+    funeral_rites,
     kin_from,
     liturgical_of,
     martial_choice,
@@ -256,22 +258,30 @@ def test_customs_produce_every_inheritance_and_marriage() -> None:
 
 
 def test_funeral_rites_follow_land_knowledge_and_values() -> None:
-    found = {
-        funeral_of(None, {KnowledgeBranch.MAGIC: 3}, {ValueAxis.DEATH: 30}),
-        funeral_of(None, {KnowledgeBranch.MAGIC: 2}, {ValueAxis.PIETY: 30}),
-        funeral_of(None, {KnowledgeBranch.ARCHITECTURE: 2}, {ValueAxis.HIERARCHY: 30}),
-        funeral_of(ground(rainfall=10), {KnowledgeBranch.MEDICINE: 2}, {ValueAxis.DEATH: 30}),
-        funeral_of(None, {}, {ValueAxis.KINSHIP: 30, ValueAxis.TRADITION: 30}),
-        funeral_of(None, {}, {ValueAxis.KINSHIP: 60}),
-        funeral_of(None, {}, {ValueAxis.KINSHIP: 30, ValueAxis.MERCY: -60}),
-        funeral_of(ground(dominant_terrain=TerrainKind.MOUNTAINS), {}, {}),
-        funeral_of(ground(coast_kind=next(item for item in CoastKind if item is not CoastKind.NONE)), {KnowledgeBranch.SEAFARING: 1}, {}),
-        funeral_of(None, {}, {ValueAxis.PIETY: 30}),
-        funeral_of(None, {}, {ValueAxis.NATURE: 30}),
-        funeral_of(None, {}, {ValueAxis.DEATH: -60}),
-        funeral_of(None, {}, {}),
-    }
-    assert found == CULTURAL_FUNERALS
+    found = [
+        funeral_rites(None, {KnowledgeBranch.MAGIC: 3}, {ValueAxis.DEATH: 30}),
+        funeral_rites(None, {KnowledgeBranch.MAGIC: 2}, {ValueAxis.PIETY: 30}),
+        funeral_rites(None, {KnowledgeBranch.ARCHITECTURE: 2}, {ValueAxis.HIERARCHY: 30}),
+        funeral_rites(ground(rainfall=10), {KnowledgeBranch.MEDICINE: 2}, {ValueAxis.DEATH: 30}),
+        funeral_rites(None, {}, {ValueAxis.KINSHIP: 30, ValueAxis.TRADITION: 30}),
+        funeral_rites(None, {}, {ValueAxis.KINSHIP: 60}),
+        funeral_rites(None, {}, {ValueAxis.KINSHIP: 30, ValueAxis.MERCY: -60}),
+        funeral_rites(ground(dominant_terrain=TerrainKind.MOUNTAINS), {}, {}),
+        funeral_rites(ground(coast_kind=next(item for item in CoastKind if item is not CoastKind.NONE)), {KnowledgeBranch.SEAFARING: 1}, {}),
+        funeral_rites(None, {}, {ValueAxis.PIETY: 30}),
+        funeral_rites(None, {}, {ValueAxis.NATURE: 30}),
+        funeral_rites(None, {}, {ValueAxis.DEATH: -60}),
+        funeral_rites(None, {}, {}),
+    ]
+    assert set().union(*found) == CULTURAL_FUNERALS
+    assert all(FuneralCustom.BURIAL in rites for rites in found)
+
+
+def test_a_coastal_seafaring_people_may_still_bury_its_dead_in_the_ground() -> None:
+    coast = ground(coast_kind=next(item for item in CoastKind if item is not CoastKind.NONE))
+    peoples = [EntityRow(id=index, name=f"Folk {index}", birth_epoch=1) for index in range(1, 41)]
+    chosen = {funeral_of(people, coast, {KnowledgeBranch.SEAFARING: 1}, {}) for people in peoples}
+    assert chosen == {FuneralCustom.SEA_BURIAL, FuneralCustom.BURIAL}
 
 
 def test_fantasy_kin_come_from_creature_traits_and_species() -> None:

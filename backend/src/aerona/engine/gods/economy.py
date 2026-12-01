@@ -438,7 +438,7 @@ async def create_deposit(ctx: TickContext, region: EntityRow) -> EntityRow | Non
                 resource=resource.name, world=world.name if world else "", region=region.name, rule=resource.rule
             ).strip(),
             stats=ResourceStats(
-                abundance=clamp_int(economy.deposit_abundance + ctx.rng("deposit").die(economy.deposit_abundance_die), 0, PERCENT),
+                abundance=clamp_int(economy.deposit_abundance + ctx.rng(f"deposit.{region.id}").die(economy.deposit_abundance_die), 0, PERCENT),
                 value=economy.deposit_value,
                 might=economy.deposit_might,
             ),
@@ -531,7 +531,7 @@ async def found_faction(ctx: TickContext, kind: EngineKind, region: EntityRow) -
         FactionStats(strength=economy.market_strength, wealth=economy.market_wealth, sway=economy.market_sway)
         if market
         else FactionStats(
-            strength=clamp_int(economy.pirate_strength + ctx.rng("pirates").die(economy.pirate_strength_die), 0, PERCENT),
+            strength=clamp_int(economy.pirate_strength + ctx.rng(f"pirates.{region.id}").die(economy.pirate_strength_die), 0, PERCENT),
             wealth=economy.pirate_wealth,
             sway=economy.pirate_sway,
         )

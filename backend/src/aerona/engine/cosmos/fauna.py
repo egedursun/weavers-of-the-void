@@ -50,7 +50,7 @@ async def merge_species(
     ctx: TickContext, first: EntityRow, second: EntityRow, *, name: str | None = None, maker: EntityRow | None = None, description: str | None = None
 ) -> EntityRow:
     creatures = ctx.rules.creatures
-    rng = ctx.rng("merged_species")
+    rng = ctx.rng(f"merged_species.{first.id}")
     traits = list(dict.fromkeys([*sorted(await traits_of(ctx.session, first.id)), *sorted(await traits_of(ctx.session, second.id))]))
     stats = SpeciesStats(
         hp=max(1, _merged_stat(rng, ctx.rules, first, second, HP_KEY)),
@@ -94,7 +94,7 @@ async def stowaway(ctx: TickContext, origin_world_id: int, region: EntityRow) ->
         for species in await ctx.session.scalars(statement.order_by(EntityRow.id))
         if stat_or(species, DANGER_KEY, 0) < creatures.stowaway_danger_cap and await can_live_on(ctx.session, species.id, region.world_id)
     ]
-    rng = ctx.rng("stowaway")
+    rng = ctx.rng(f"stowaway.{region.id}")
     if not candidates or not rng.chance(creatures.stowaway_chance):
         return None
     source = rng.pick(candidates)

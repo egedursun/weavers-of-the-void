@@ -155,7 +155,7 @@ async def _convert_loser(ctx: TickContext, war: WarRow, victor: EntityRow, loser
         return []
     base = campaigns.conquest_conversion_chance if ending is WarEnding.CONQUEST else campaigns.tribute_conversion_chance
     chance = base * faith_dominance(ctx.rules, victor_god.id, await faith_shares(ctx.session))
-    rng = ctx.rng("conversion")
+    rng = ctx.rng(f"conversion.{war.id}")
     if not rng.chance(chance):
         return []
     syncretic = loser_god is not None and rng.chance(campaigns.conquest_syncretism_pct)

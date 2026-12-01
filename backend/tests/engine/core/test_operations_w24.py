@@ -10,7 +10,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.core.random import RandomKey, SeededRandom
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmic_state import VesselProfileRow
-from aerona.db.tables.economy import CommunityStockRow
+from aerona.db.tables.economy import CommunityStockRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import SchemeRow
 from aerona.db.tables.military import ArmyProfileRow, ArmyUnitRow
@@ -30,7 +30,7 @@ from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.db.tables.warfare import ArmyRow
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.demography import MartialStyle
-from aerona.domain.enums.economy import CommodityKind
+from aerona.domain.enums.economy import CommodityKind, WorkshopKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.intrigue import PlotKind
 from aerona.domain.enums.military import ArmourType, ShieldType, Stance, UnitFamily, UnitKind, VesselStatus
@@ -53,12 +53,13 @@ from aerona.domain.enums.travel import VehicleKind
 from aerona.domain.enums.vehicles import VehicleFrame
 from aerona.domain.enums.war import WarEnding, WarStatus
 from aerona.domain.models.entity_stats import ArmyStats, PolityStats, SpiritStats, VesselStats
+from aerona.engine.economy.refining import launch_hull
 from aerona.engine.military.battle import Field, Side, linear_share, make_stacks, missiles
 from aerona.engine.military.logistics import March
 from aerona.engine.military.orders import create_vessel
 from aerona.engine.military.shipyard import Commission
 from aerona.engine.military.vessels import best_hull
-from aerona.engine.operations.admiralty import AdmiraltyTally, keep_admiralty
+from aerona.engine.operations.admiralty import AdmiraltyTally, builds_ships, keep_admiralty
 from aerona.engine.operations.command import CommandTally, command_edge, issue_orders, organise
 from aerona.engine.operations.control import set_crew
 from aerona.engine.operations.engagement import engage
@@ -67,6 +68,7 @@ from aerona.engine.operations.limits import over_limit
 from aerona.engine.operations.sail import SailTally, set_sail, ship_state, take_prize
 from aerona.engine.operations.supply import SupplyTally, culminate, draw, keep_network, network, supply_season, throughput
 from aerona.engine.operations.theatres import TheatreTally, keep_theatres
+from aerona.engine.pipeline import TICK_ORDER
 from aerona.engine.polity.accords import Clause, sign
 from aerona.engine.polity.treaties import keep_clause
 from aerona.engine.primitives.knowledge import KnowledgeMap
@@ -544,3 +546,22 @@ async def test_a_ship_whose_realm_bond_fell_to_related_is_held_again_by_a_town_o
     )
     assert owners == [town.id]
     assert await own_stray_ships(session, 4) == 0
+
+
+def test_the_order_of_battle_is_drawn_up_after_the_campaigns_that_raise_the_armies() -> None:
+    names = [phase.name for phase in TICK_ORDER]
+    assert names.index("campaigns") < names.index("order_of_battle")
+
+
+async def test_a_realm_with_a_shipyard_keeps_an_admiralty_and_its_yard_launches_real_ships(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "yards")
+    realm, town = await realm_with_town(session, world)
+    assert not await builds_ships(ctx, realm.id)
+    session.add(WorkshopRow(community_entity_id=town.id, kind=WorkshopKind.SHIPYARD, built_epoch=0))
+    await session.flush()
+    assert await builds_ships(ctx, realm.id)
+    vessel = await launch_hull(ctx, town)
+    profile = await session.get(VesselProfileRow, vessel.id)
+    owners = await session.scalars(select(BondRow.source_node_id).where(BondRow.target_node_id == vessel.id, BondRow.kind == BondKind.OWNS))
+    assert vessel.entity_type is EntityType.VESSEL and profile is not None and profile.crew_community_entity_id == town.id
+    assert list(owners) == [town.id]

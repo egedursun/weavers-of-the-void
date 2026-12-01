@@ -173,7 +173,7 @@ async def steal(ctx: TickContext, spymaster: EntityRow, target: EntityRow, netwo
     loot = await _stealable(ctx, spymaster, target)
     if not loot:
         return None
-    knowledge = ctx.rng("loot").pick(loot)
+    knowledge = ctx.rng(f"loot.{spymaster.id}").pick(loot)
     await teach(ctx, spymaster.id, knowledge, f"stolen from {target.name}")
     return await told(ctx, "espionage.stole_knowledge", spymaster, target, facts={"knowledge": knowledge.id})
 

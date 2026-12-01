@@ -108,7 +108,7 @@ async def hard_bodied(ctx: TickContext, work: EntityRow) -> bool:
 
 async def _animate(ctx: TickContext, soul: EntityRow, work: EntityRow, binder_id: int | None) -> EntityRow:
     beyond = ctx.rules.beyond
-    rng = ctx.rng("animated_work")
+    rng = ctx.rng(f"animated_work.{soul.id}")
     animated = await open_record(
         ctx.session,
         ctx.epoch,
@@ -154,7 +154,7 @@ async def realm_regions(session: AsyncSession, world: WorldRow) -> list[EntityRo
 
 async def descend_soul(ctx: TickContext, dead: EntityRow, region: EntityRow) -> EntityRow:
     beyond = ctx.rules.beyond
-    rng = ctx.rng("descent")
+    rng = ctx.rng(f"descent.{dead.id}")
     await EntityRepository(ctx.session).add_flag(dead.id, EntityFlag.SOUL_DESCENDED, ctx.epoch)
     realm = await ctx.session.get(WorldRow, region.world_id)
     soul = await open_record(
@@ -474,7 +474,7 @@ async def _burn_holdings(ctx: TickContext, archive: EntityRow) -> int:
             select(ArchiveHoldingRow).where(ArchiveHoldingRow.archive_entity_id == archive.id).order_by(ArchiveHoldingRow.knowledge_entity_id)
         )
     )
-    rng = ctx.rng("archive_burn")
+    rng = ctx.rng(f"archive_burn.{archive.id}")
     chosen = rng.sample(holdings, len(holdings) * ctx.rules.beyond.archive_burn_loss_pct // PERCENT)
     bonds = BondRepository(ctx.session)
     closed = 0

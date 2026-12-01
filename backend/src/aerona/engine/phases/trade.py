@@ -200,7 +200,9 @@ async def _seize(ctx: TickContext, hungry: EntityRow, holder: EntityRow, resourc
 
 
 async def _barter(ctx: TickContext, first: EntityRow, second: EntityRow, entities: Mapping[int, EntityRow], goods: tuple[set[int], set[int]]) -> bool:
-    if held(first.id, second.id) or not ctx.rng("barter").chance(ctx.rules.trade.barter_chance * await lean_community(ctx, first.id, BiasedDecision.TRADE)):
+    if held(first.id, second.id) or not ctx.rng(f"barter.{first.id}").chance(
+        ctx.rules.trade.barter_chance * await lean_community(ctx, first.id, BiasedDecision.TRADE)
+    ):
         return False
     offered = ", ".join(entities[item].name for item in sorted(goods[0]))
     wanted = ", ".join(entities[item].name for item in sorted(goods[1]))

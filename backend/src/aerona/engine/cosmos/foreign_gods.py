@@ -313,7 +313,7 @@ async def birth_local_god(ctx: TickContext, world: WorldRow, people: EntityRow) 
     god = await add_foreign_god(
         session,
         rules,
-        ctx.rng("local_god"),
+        ctx.rng(f"local_god.{world.id}"),
         ctx.epoch,
         NewForeignGod(
             name=derived or f"{world.name} Sleeper",
@@ -409,7 +409,7 @@ async def resolve_god_war(
     key: str = "pantheon.god_war",
 ) -> GodWarResult:
     tools = ctx.rules.son_tools
-    rng = ctx.rng("god_war")
+    rng = ctx.rng(f"god_war.{son.id}")
     powers = await powers_of(ctx.session, god.id)
     exposure = ctx.rules.divine_wounds.name_exposure_pct
     son_score = round_half_up(

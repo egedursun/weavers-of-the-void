@@ -823,7 +823,7 @@ async def connect_world(ctx: TickContext, world: WorldRow, target_id: int | None
     return await open_route(
         session,
         ctx.rules,
-        ctx.rng("reopen"),
+        ctx.rng(f"reopen.{world.id}"),
         ctx.epoch,
         RouteSpec(chosen.id, world.id, method, known=False, description="A passage the cosmos opened by itself, known to nobody yet."),
     )

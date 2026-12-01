@@ -338,7 +338,7 @@ async def _cosmic_resource(ctx: TickContext, state: BirthState, output: NewWorld
     resource = TravelResource(name=offered.name, description=offered.description, rule=offered.rule, side_effect=offered.side_effect)
     cosmos.travel_resource = resource
     birth = ctx.rules.world_birth
-    rng = ctx.rng("birth_cosmic")
+    rng = ctx.rng(f"birth_cosmic.{'none' if unique is None else unique.id}")
     deposit = await create_cosmic_deposit(
         ctx.session,
         ctx.rules,
@@ -424,7 +424,7 @@ async def _rename_misfits(ctx: TickContext, state: BirthState, language: EntityR
 
 async def _natives(ctx: TickContext, state: BirthState, output: NewWorldOutput, language: EntityRow | None, unique: EntityRow | None) -> None:
     birth = ctx.rules.world_birth
-    rng = ctx.rng("birth_natives")
+    rng = ctx.rng(f"birth_natives.{'none' if language is None else language.id}")
     bonds = BondRepository(ctx.session)
     for item in [native for native in output.natives if native.name.strip()][: birth.natives_max]:
         region = _region_at(state, item.region_index)

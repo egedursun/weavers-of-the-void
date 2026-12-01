@@ -44,6 +44,7 @@ from aerona.services.integrity.agent_d_links import (
     unslotted_traditions,
 )
 from aerona.services.integrity.ages_links import free_keeper_seat, keepers_not_mortal
+from aerona.services.integrity.army_officers import commanders_without_a_seat, seat_the_commander
 from aerona.services.integrity.arsenal_links import (
     dismantle,
     forget_war,
@@ -788,6 +789,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "ruin_without_people": (ruins_still_peopled, empty_the_ruin),
     "power_ends_with_its_holder": (powers_of_the_ended, end_their_powers),
     "federation_has_members": (federations_without_members, seat_federation_members),
+    "army_commander_holds_a_seat": (commanders_without_a_seat, seat_the_commander),
     "settlement_has_a_folk": (settlements_without_folk, give_settlement_its_folk),
     "mortal_lives_in_a_town_of_its_people": (folk_left_in_the_field, settle_in_folk_town),
     "war_named_by_its_parties": (wars_named_after_strangers, name_war_by_its_parties),

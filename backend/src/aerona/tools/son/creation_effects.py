@@ -185,7 +185,7 @@ async def _vessel_route(call: SonCall, args: CreationInput, created: EntityRow) 
         builder_son_id=call.son.id if kind is VehicleKind.BRIDGE else None,
         description=lines.VESSEL_ROUTE.format(son=call.son.name, vessel=created.name),
     )
-    route = await open_route(call.session, call.rules, call.rng("route"), call.epoch, spec)
+    route = await open_route(call.session, call.rules, call.rng(f"route.{created.id}"), call.epoch, spec)
     return result(SonResult.ROUTE_OPENED, id=route.id, world=target.name, method=method_label(method))
 
 

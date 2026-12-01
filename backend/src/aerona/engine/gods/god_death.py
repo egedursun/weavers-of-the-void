@@ -89,7 +89,7 @@ async def _home_region(ctx: TickContext, son: SonRow, worshippers: list[EntityRo
     regions = await canon(ctx.session, [EntityType.REGION])
     local = [region for region in regions if region.world_id == son.current_world_id]
     pool = local or regions
-    return ctx.rng("god_death_home").pick(pool) if pool else None
+    return ctx.rng(f"god_death_home.{son.id}").pick(pool) if pool else None
 
 
 async def _create(ctx: TickContext, draft: EntityDraft) -> EntityRow:
@@ -200,7 +200,7 @@ async def god_death(
     bonds = BondRepository(session)
     await bonds.connect(BondDraft(corpse.id, son.id, BondKind.TELLS_OF, ctx.epoch, god_lines.CORPSE_BOND))
     await bonds.connect(BondDraft(shade.id, son.id, BondKind.DESCENDS_FROM, ctx.epoch, god_lines.SHADE_BOND))
-    rng = ctx.rng("apostasy")
+    rng = ctx.rng(f"apostasy.{son.id}")
     entities = EntityRepository(session)
     loyal: list[EntityRow] = []
     apostates = 0

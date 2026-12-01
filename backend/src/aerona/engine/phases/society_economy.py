@@ -443,7 +443,7 @@ async def strike_famine(ctx: TickContext, entity: EntityRow, society: Society) -
 
 async def forge_weapons(ctx: TickContext, entity: EntityRow, society: Society) -> EntityRow:
     settings = ctx.rules.society
-    rng = ctx.rng("forge")
+    rng = ctx.rng(f"forge.{entity.id}")
     lots = await goods_of(ctx.session, ctx.epoch).take(entity.id, CommodityKind.WEAPONS, ctx.rules.refining.weapon_batch_threshold, GoodsFlow.INPUT)
     best = max(lots, key=lambda lot: (lot.quality, lot.quantity), default=None)
     book = await MaterialBook.load(ctx.session)
@@ -512,7 +512,7 @@ def spoken_language_id(book: CommunityBook, entity_id: int) -> int | None:
 
 async def raise_class_uprising(ctx: TickContext, entity: EntityRow, society: Society, social_class: SocialClass, world: EconomyWorld) -> EntityRow:
     settings = ctx.rules.society
-    rng = ctx.rng("class_uprising")
+    rng = ctx.rng(f"class_uprising.{entity.id}")
     spec = SOCIAL_CLASSES[social_class]
     mood = society.satisfaction[social_class]
     faction = await create_record(

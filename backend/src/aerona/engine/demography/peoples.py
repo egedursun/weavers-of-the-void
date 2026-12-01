@@ -10,6 +10,7 @@ from aerona.catalog.peoples import CREATURE_DIETS, CREATURE_NATURES, CREATURE_PL
 from aerona.catalog.terrain import terrains
 from aerona.catalog.units import UNITS
 from aerona.constants.units import PERCENT
+from aerona.core.random import SeededRandom
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.body import BodyRow
 from aerona.db.tables.bonds import BondRow
@@ -276,7 +277,7 @@ def customs_of(values: dict[ValueAxis, int]) -> tuple[InheritanceCustom, bool]:
     return inheritance, slavery
 
 
-def funeral_of(region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch, int], values: dict[ValueAxis, int]) -> FuneralCustom:
+def funeral_rites(region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch, int], values: dict[ValueAxis, int]) -> list[FuneralCustom]:
     terrain = region.dominant_terrain if region is not None else None
     coastal = region is not None and region.coast_kind is not CoastKind.NONE
     magic = levels.get(KnowledgeBranch.MAGIC, 0)
@@ -296,7 +297,11 @@ def funeral_of(region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch
         (values.get(ValueAxis.NATURE, 0) >= LEAN, FuneralCustom.RETURN_TO_SOIL),
         (values.get(ValueAxis.PIETY, 0) >= LEAN or (region is not None and region.forest_cover >= LEAN * 2), FuneralCustom.CREMATION),
     )
-    return next((rite for matched, rite in ladder if matched), FuneralCustom.BURIAL)
+    return [*(rite for matched, rite in ladder if matched), FuneralCustom.BURIAL]
+
+
+def funeral_of(people: EntityRow, region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch, int], values: dict[ValueAxis, int]) -> FuneralCustom:
+    return SeededRandom.for_epoch(people.id, people.birth_epoch, f"funeral.{people.name}").pick(funeral_rites(region, levels, values))
 
 
 async def faith_tongue(session: AsyncSession, people: EntityRow) -> int | None:
@@ -385,7 +390,7 @@ async def culture_for(session: AsyncSession, rules: Rules, people: EntityRow, re
         **style_columns(values),
         motif_sources=[source.value for source in await canon_motifs(session, people)],
         martial_style=martial_of(region, levels, values),
-        funeral_rite=funeral_of(region, levels, values),
+        funeral_rite=funeral_of(people, region, levels, values),
         inheritance=inheritance,
         slavery_lawful=slavery,
         martial_record={},
