@@ -1,17 +1,23 @@
+from types import SimpleNamespace
+from typing import cast
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.constants.units import PERCENT
+from aerona.db.tables.economy import CurrencyRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.military import ArmyProfileRow, MercenaryContractRow
 from aerona.db.tables.mind import CultureValueRow
+from aerona.db.tables.polity import PolityProfileRow
+from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import WarSideRow
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.military import ContractStatus
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.war import WarStatus
-from aerona.engine.military.finance import pay_contracts
+from aerona.engine.military.finance import debase, pay_contracts
 from aerona.engine.military.occupation import pay_occupier, seeks_peace
 from aerona.engine.military.upkeep import hire_mercenaries, open_wars
 from aerona.engine.primitives.stats import stat
@@ -75,3 +81,20 @@ async def test_an_outnumbered_side_with_coin_hires_a_free_company(session: Async
     found = await pay_contracts(ctx)
     assert found["paid"] == 1 and (stat(small, "wealth") or 0) < 100
     assert contract.unpaid_seasons == 0 and contract.status is not ContractStatus.TURNED
+
+
+async def test_a_coin_is_debased_once_in_an_epoch_however_many_wars_it_pays(session: AsyncSession, world_id: int) -> None:
+    ctx = make_ctx(session)
+    folk = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000)
+    await society(session, folk.id)
+    coin = CurrencyRow(issuer_entity_id=folk.id, name="crowns", purity=90, supply=100, trust=80, minted_epoch=1)
+    session.add(coin)
+    await session.flush()
+    row = await session.get(CommunitySocietyRow, folk.id)
+    assert row is not None
+    row.currency_id = coin.id
+    realm = SimpleNamespace(war_chest=0)
+    assert await debase(ctx, folk, cast(PolityProfileRow, realm))
+    purity = coin.purity
+    assert not await debase(ctx, folk, cast(PolityProfileRow, realm))
+    assert coin.purity == purity

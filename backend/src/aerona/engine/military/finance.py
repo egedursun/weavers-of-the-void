@@ -101,7 +101,7 @@ async def debase(ctx: TickContext, owner: EntityRow, realm: PolityProfileRow) ->
     table = ctx.rules.war_finance
     society = await ctx.session.get(CommunitySocietyRow, owner.id)
     currency = await ctx.session.get(CurrencyRow, society.currency_id) if society is not None and society.currency_id is not None else None
-    if currency is None or currency.purity <= table.debase_purity:
+    if currency is None or currency.purity <= table.debase_purity or currency.debased_epoch == ctx.epoch:
         return False
     currency.purity = clamp_int(currency.purity - table.debase_purity, 0, PERCENT)
     currency.trust = clamp_int(currency.trust - table.debase_trust, 0, PERCENT)
