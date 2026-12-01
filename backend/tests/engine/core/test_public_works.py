@@ -167,3 +167,13 @@ async def test_a_realm_with_the_treasury_begins_a_road_where_its_town_has_none_a
     await keep_works(eager)
     stages = list(await session.scalars(select(PublicWorkStageRow.stage).where(PublicWorkStageRow.works_id == works.id)))
     assert stages == [1] and "works.begun" in await kinds_of(session)
+
+
+async def test_a_realm_without_the_treasury_levies_its_people_to_build_the_road(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    realm, town = await realm_with_town(session, world, treasury=5)
+    eager = tuned(ctx, "public_works", begin_chance_pct=100, labour_per_stage=100)
+    assert await commission_works(eager) == 1
+    works = await session.scalar(select(PublicWorksRow).where(PublicWorksRow.polity_entity_id == realm.id))
+    assert works is not None and works.labour is LabourRegime.CORVEE and works.place_node_id == town.id and works.budget == 0
+    profile = await session.get(PolityProfileRow, realm.id)
+    assert profile is not None and profile.treasury == 5

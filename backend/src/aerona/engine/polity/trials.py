@@ -671,7 +671,22 @@ async def pending_case(session: AsyncSession, accused_id: int, crime: CrimeKind)
     )
 
 
+async def investigate_reported(ctx: TickContext) -> None:
+    reported = await ctx.session.scalars(select(CrimeCaseRow).where(CrimeCaseRow.stage == CaseStage.INVESTIGATION).order_by(CrimeCaseRow.id))
+    for case in list(reported):
+        if case_held(case) or VERDICT in (case.locked or []):
+            continue
+        culprit = await living_entity(ctx.session, case.culprit_entity_id)
+        if culprit is None:
+            close(ctx, case, Verdict.DROPPED)
+            ctx.count("case_dropped")
+            continue
+        investigator = await living_entity(ctx.session, case.investigator_entity_id)
+        await investigate(ctx, case, culprit, investigator)
+
+
 async def tend_cases(ctx: TickContext, tally: TrialTally) -> None:
+    await investigate_reported(ctx)
     rows = await ctx.session.scalars(
         select(CrimeCaseRow).where(CrimeCaseRow.stage == CaseStage.TRIAL, CrimeCaseRow.opened_epoch < ctx.epoch).order_by(CrimeCaseRow.id)
     )

@@ -1,7 +1,8 @@
 from aerona.db.tables.justice import CaseWitnessRow
-from aerona.domain.enums.justice import Deposition, TrialKind
+from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.justice import CaseStage, Deposition, TrialKind, Verdict
 from aerona.domain.enums.mortal import CrimeKind
-from aerona.engine.polity.trials import TRIALS, report_crime
+from aerona.engine.polity.trials import TRIALS, TrialTally, report_crime, tend_cases
 from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.justice.test_trials import court, thief
 from tests.engine.society.factories import Realm, context, mortal, tuned
@@ -53,3 +54,18 @@ async def test_an_ordeal_burns_and_spares_the_innocent_more_often(realm: Realm) 
     assert not await TRIALS[TrialKind.ORDEAL](sure, case, innocent)
     assert (stat(innocent, "hp") or 0) < hp
     assert await TRIALS[TrialKind.ORDEAL](sure, case, culprit)
+
+
+async def test_a_reported_crime_is_investigated_when_the_courts_sit_and_a_case_against_the_dead_is_dropped(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(trials={"standard": 60}))
+    town, _, _ = await court(realm, "Saltmere")
+    culprit = await thief(realm, town, "Rask")
+    case = await report_crime(ctx, town.entity.id, culprit.id, CrimeKind.THEFT)
+    gone = await thief(realm, town, "Vell")
+    lost = await report_crime(ctx, town.entity.id, gone.id, CrimeKind.THEFT)
+    assert case is not None and lost is not None and case.stage is CaseStage.INVESTIGATION
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await realm.session.flush()
+    await tend_cases(ctx, TrialTally())
+    assert case.stage is not CaseStage.INVESTIGATION
+    assert lost.stage is not CaseStage.INVESTIGATION and lost.verdict is Verdict.DROPPED
