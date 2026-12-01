@@ -181,7 +181,7 @@ REALM_MECHANICS = (
         phases=("treaty_cycles", "polity_cycles"),
         surface=Surface(drawer=OATH_SECTION),
         backfill="none: oaths are sworn from the next epoch",
-        templates=("oaths.broken",),
+        templates=("oaths.broken", "oaths.broken_to"),
         fields=("swearer", "recipient", "kind", "witness", "status", "deadline", "honour"),
         tables=(OathRow.__tablename__,),
         targets=("mortal", "polity", "son"),

@@ -59,3 +59,32 @@ def test_every_plain_text_material_column_is_told_by_its_name() -> None:
         if "material" in column.name and isinstance(column.type, String) and not isinstance(column.type, SqlEnum)
     }
     assert plain <= MATERIAL_KEY_COLUMNS
+
+
+def test_a_plain_text_key_is_told_in_words_and_a_name_is_kept() -> None:
+    ledger = Ledger({})
+    for key, told in (("steal_knowledge", "steal knowledge"), ("torture", "torture"), ("Old_Name", "Old_Name")):
+        change = ChangeLine(
+            1,
+            3,
+            None,
+            None,
+            None,
+            None,
+            "spy_networks",
+            "last_operation",
+            5,
+            None,
+            LedgerOperation.UPDATE,
+            None,
+            None,
+            None,
+            None,
+            key,
+            None,
+            ActorKind.ENGINE,
+            None,
+            None,
+            "5",
+        )
+        assert ledger.value_text(change, False) == told

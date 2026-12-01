@@ -112,6 +112,9 @@ async def material_names(session: AsyncSession) -> dict[int, str]:
     return {row_id: name for row_id, name in rows if name is not None}
 
 
+SNAKE_KEY = re.compile(r"[a-z]+(?:_[a-z]+)+")
+
+
 @cache
 def enum_of(table: str, column_name: str | None) -> str | None:
     found = Base.metadata.tables.get(table)
@@ -714,7 +717,9 @@ class Ledger:
         if (change.table_name, change.field) in MATERIAL_KEY_COLUMNS:
             return self.material_text(text)
         kind = enum_of(change.table_name, change.field)
-        return fact_word(kind, text) if kind is not None else text
+        if kind is not None:
+            return fact_word(kind, text)
+        return text.replace("_", " ") if SNAKE_KEY.fullmatch(text) else text
 
     def told_change(self, change: ChangeLine, terms: list[TermLine]) -> ToldChange:
         record = title_of(change.table_name).lower()

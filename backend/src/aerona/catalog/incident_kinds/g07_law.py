@@ -418,6 +418,23 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         steps=frozenset({A.BREAK_OATH}),
     ),
     IncidentKindSpec(
+        "oaths.broken_to",
+        G.LAW,
+        "{subject} broke the {oath_kind} oath sworn to {receiver}: {breach}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.RECEIVER), RoleSpec(R.PATRON, required=False)),
+        facts=(
+            FactSpec("oath_kind", FactValue.ENUM, enum=OathKind),
+            FactSpec("breach", FactValue.ENUM, enum=OathBreach),
+            FactSpec("occasion", FactValue.NODE, required=False),
+            FactSpec("standing_lost", FactValue.NUMBER, unit=FactUnit.STANDING),
+        ),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        terms=True,
+        chronicle_kind=K.WORLD,
+        steps=frozenset({A.BREAK_OATH}),
+    ),
+    IncidentKindSpec(
         "oaths.wrath",
         G.LAW,
         "{patron} turned against {target}, who broke an oath sworn before it.",

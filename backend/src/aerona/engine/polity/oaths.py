@@ -194,7 +194,7 @@ async def broken_oath(ctx: TickContext, oath: OathRow, breach: OathBreach, occas
             await change_relation(ctx, home.id, swearer.id, -table.wrath_relation, MemoryKind.BROKE_OATH, note=f"broke an oath sworn before {witness.name}")
     written = await record(
         ctx,
-        "oaths.broken",
+        "oaths.broken" if oath.recipient_node_id is None else "oaths.broken_to",
         roles={
             IncidentRole.SUBJECT: swearer.id,
             IncidentRole.RECEIVER: oath.recipient_node_id,

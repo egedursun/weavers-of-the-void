@@ -37,6 +37,7 @@ DECLARED = {
     "vendetta.seek_mediation": {StepAction.RECONCILE},
     "gifts.refused": {StepAction.REFUSE, StepAction.INSULT},
     "oaths.broken": {StepAction.BREAK_OATH},
+    "oaths.broken_to": {StepAction.BREAK_OATH},
     "diplomacy.betrayal": {StepAction.BETRAY},
     "diplomacy.betrayal_war": {StepAction.BETRAY},
     "war.call_betrayed": {StepAction.REFUSE, StepAction.BETRAY},

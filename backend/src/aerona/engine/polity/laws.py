@@ -28,6 +28,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.primitives.stats import set_stats, stat_or
+from aerona.engine.primitives.words import names_word
 
 ParamValue = int | str | bool
 KIND_FIXUP = "law_kinds_from_text"
@@ -288,6 +289,11 @@ def justice_of(kind: LawKind, params: Mapping[str, ParamValue], values: Mapping[
     return clamp_int(base, 0, PERCENT)
 
 
+def law_label(kind: LawKind) -> str:
+    said = spoken(kind)
+    return f"the {said}" if names_word(said.lower(), ("law",)) else f"the {said} law"
+
+
 async def enact(
     ctx: TickContext,
     holder: EntityRow,
@@ -299,7 +305,7 @@ async def enact(
     name: str | None = None,
 ) -> EntityRow:
     validate(kind, params or {})
-    title = name or f"{LAW_TITLES.get(kind, 'the ' + spoken(kind) + ' law').capitalize()} of {holder.name}"
+    title = name or f"{LAW_TITLES.get(kind, law_label(kind)).capitalize()} of {holder.name}"
     law = await create_record(
         ctx,
         RecordSpec(

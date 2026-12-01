@@ -274,6 +274,9 @@ async def mark_wound_states(ctx: TickContext, bearer_id: int, rows: list[InjuryR
             ctx.session.add(IncidentStepStateRow(step_id=step_id, node_id=bearer_id, state=state))
 
 
+TOLD_WOUNDS = "told_wounds"
+
+
 def scoped_incident() -> int | None:
     scope = current_scope()
     return scope.incident_id if scope is not None and not scope.key.startswith(f"{PHASE_FAMILY}.") else None
@@ -289,7 +292,13 @@ async def _announce(ctx: TickContext, bearer: Bearer, rows: list[InjuryRow]) -> 
     grave = [row for row in rows if row.severity >= ctx.rules.injury.note_severity or row.kind in MARK_KINDS]
     if not grave or not is_notable(ctx.rules, bearer, await EntityRepository(ctx.session).flags(bearer.id)):
         return
+    told: dict[tuple[int, str, str, int | None, int], int] = ctx.session.sync_session.info.setdefault(TOLD_WOUNDS, {})
     for row in grave:
+        key = (bearer.id, row.kind.value, row.part.value, row.cause_node_id, ctx.epoch)
+        if key in told:
+            if row.step_id is None:
+                row.incident_id = told[key]
+            continue
         roles: dict[IncidentRole, RoleValue] = {IncidentRole.PATIENT: bearer.id, IncidentRole.ACTOR: row.cause_node_id}
         facts: dict[str, FactInput] = {
             "part": row.part,
@@ -300,6 +309,8 @@ async def _announce(ctx: TickContext, bearer: Bearer, rows: list[InjuryRow]) -> 
             "digits_lost": len(row.digits),
         }
         written = await record(ctx, f"injury.{row.kind.value}", roles=roles, facts=facts, place=bearer.location_id)
+        if written.incident_id is not None:
+            told[key] = written.incident_id
         if row.step_id is None:
             row.incident_id = written.incident_id
 

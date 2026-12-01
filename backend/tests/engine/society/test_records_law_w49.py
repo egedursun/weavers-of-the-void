@@ -51,7 +51,7 @@ async def test_a_broken_oath_is_told_with_its_breach_its_witness_and_the_wrath_i
     witness = await son(realm.session, "Vael", realm.world.id)
     oath = await swear(ctx, swearer, OathKind.FEALTY, recipient_id=lord.id, witness=witness)
     await break_oath(ctx, oath, OathBreach.THRONE_SEIZED)
-    broken = await incident_of(realm, "oaths.broken")
+    broken = await incident_of(realm, "oaths.broken_to")
     roles = await roles_of(realm, broken)
     assert roles[IncidentRole.SUBJECT] == {swearer.id} and roles[IncidentRole.RECEIVER] == {lord.id} and roles[IncidentRole.PATRON] == {witness.id}
     facts = await facts_of(realm, broken)

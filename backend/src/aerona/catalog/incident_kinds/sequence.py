@@ -60,7 +60,7 @@ FOLLOWS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
         ("arts.forged", "tools.mortal.forge_work", "tools.mortal.forge_record", "intrigue.scheme_done_forge_work", "intrigue.scheme_done_forge_letter"),
     ),
     (("condition.gained.possession", "affliction.possession"), ("afterlife.possession", "transform.possession")),
-    (("oaths.wrath", "oaths.wrath_cursed", "intrigue.exposed_broken_oath"), ("oaths.broken", "oath.broken")),
+    (("oaths.wrath", "oaths.wrath_cursed", "intrigue.exposed_broken_oath"), ("oaths.broken", "oaths.broken_to", "oath.broken")),
     (("city.service_failed",), ("city.service_founded",)),
     (("tradition.kept_untimely",), ("tradition.slot_closed",)),
     (("death.funeral", "death.funeral_unpaid"), ("death_work.remains_treated", "death_work.exception")),
