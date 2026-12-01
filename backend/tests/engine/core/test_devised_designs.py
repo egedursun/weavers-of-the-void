@@ -85,7 +85,8 @@ async def test_a_worker_practises_the_trade_of_a_workshop_in_their_own_town(sess
     assert levels[here] > 10 and levels[elsewhere] == 60
 
 
-def test_one_epoch_of_work_at_a_trade_reaches_the_skill_a_design_needs() -> None:
+def test_a_working_life_at_a_trade_makes_a_master_who_can_draw_a_design() -> None:
     rules = Rules()
-    needed = sum(level_cost(rules, level) for level in range(rules.refining.design_skill))
-    assert needed <= rules.skills.per_epoch(rules.skills.work_xp)
+    worked = rules.skills.per_epoch(rules.skills.work_xp)
+    for threshold in (rules.refining.design_skill, rules.research.master_skill):
+        assert sum(level_cost(rules, level) for level in range(threshold)) <= worked
