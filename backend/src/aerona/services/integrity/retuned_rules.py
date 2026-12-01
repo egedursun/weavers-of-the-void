@@ -38,6 +38,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("flora", "cultivate_pct"): (10.0, 40.0),
     ("epidemiology", "common_host_pct"): (30.0, 70.0),
     ("research", "progress_pct"): (100.0, 200.0),
+    ("discovery", "great_threshold"): (60.0, 25.0),
     ("theories", "anomaly_pct"): (20.0, 60.0),
     ("theories", "anomaly_window_years"): (50.0, 150.0),
     ("war_aims", "aims_per_side"): (2.0, 3.0),

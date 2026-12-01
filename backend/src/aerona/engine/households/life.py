@@ -573,9 +573,10 @@ async def lend_at_interest(ctx: TickContext, household: HouseholdRow, head: Enti
 
 
 async def decide(ctx: TickContext, household: HouseholdRow, members: list[Member], dwelling: DwellingRow | None, tally: HouseholdTally) -> bool:
-    head = next((member.mortal for member in members if member.mortal.id == household.head_node_id), None)
-    if head is None or held(head.id) or "decisions" in (household.locked or []):
+    leader = next((member for member in members if member.mortal.id == household.head_node_id), None)
+    if leader is None or not leader.grown or held(leader.mortal.id) or "decisions" in (household.locked or []):
         return False
+    head = leader.mortal
     if household.wealth <= 0:
         return (
             await give_up_infant(ctx, household, members, head, tally)

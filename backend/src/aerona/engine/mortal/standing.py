@@ -7,7 +7,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.mind import ThoughtKind, TraitEffect
 from aerona.engine.mind.book import effect_of
 from aerona.engine.mind.thoughts import think
-from aerona.engine.mortal.profile import ensure_profile, is_held
+from aerona.engine.mortal.profile import ensure_profile, is_held, unopened_standing
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.stats import MORTAL_STANDING, has_stat, shift_stat, stat
 from aerona.rules.registry import Rules
@@ -75,4 +75,4 @@ async def standing_of(session: AsyncSession, holder: EntityRow, key: str) -> int
     if column is None:
         return stat(holder, key)
     profile = await session.get(MortalProfileRow, holder.id)
-    return int(getattr(profile, column)) if profile is not None else 0
+    return int(getattr(profile, column)) if profile is not None else await unopened_standing(session, holder, column)

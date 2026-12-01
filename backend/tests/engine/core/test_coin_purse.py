@@ -3,11 +3,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.db.tables.faith import CultDoctrineRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityType, MortalRole
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.models.entity_stats import CultStats, FactionStats, MortalStats, PolityStats, StructureStats
-from aerona.engine.economy.purse import coin_of, give_coin, take_coin, wealth_points
+from aerona.engine.economy.purse import coin_of, give_coin, points_of, take_coin, wealth_points
 from aerona.engine.lore.great_people import monopoly
+from aerona.engine.mortal.profile import ensure_profile
+from aerona.engine.mortal.standing import standing_of
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.core.factories import CoreWorld, entity, settlement
@@ -102,3 +104,12 @@ async def test_coin_given_to_a_holder_without_a_purse_reaches_its_keeper(session
     await give_coin(session, ctx.rules, polity, 30)
     await give_coin(session, ctx.rules, cult, 20)
     assert realm.treasury == 30 and doctrine.treasury == 20
+
+
+async def test_a_mortal_reads_the_same_standing_before_and_after_its_profile_opens(session: AsyncSession, world: CoreWorld) -> None:
+    mortal = await entity(session, "Orla", EntityType.MORTAL, MortalStats(hp=30), world_id=world.world.id)
+    mortal.importance, mortal.mortal_role = 30, MortalRole.MERCHANT
+    await session.flush()
+    before = (await standing_of(session, mortal, "renown"), await points_of(session, mortal), await standing_of(session, mortal, "honour"))
+    profile, created = await ensure_profile(session, mortal.id, 1)
+    assert created and before == (profile.renown, profile.wealth, profile.honour)

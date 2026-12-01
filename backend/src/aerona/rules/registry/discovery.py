@@ -26,7 +26,7 @@ class DiscoveryRules(Spanned):
     chance_find_progress: int = rule(25, 0, 100, K, "Progress toward its technique a find by chance gives")
     stolen_pct: int = rule(4, 0, 100, K, "Chance each epoch a holder at work on a technique has it stolen by a rival that spies on it (%)")
     stolen_progress: int = rule(40, 0, 100, K, "Progress toward the technique a rival gains from stolen work")
-    great_threshold: int = rule(60, 1, 10000, K, "Points a community gathers in a field before a great person rises")
+    great_threshold: int = rule(25, 1, 10000, K, "Points a community gathers in a field before a great person rises")
     threshold_growth: int = rule(20, 0, 1000, K, "Points every living great person of the world adds to the next threshold")
     great_skill: int = rule(25, 0, 100, K, "Skill a great person gains in their field on rising")
     great_renown: int = rule(20, 0, 100, K, "Renown a great person gains on rising")

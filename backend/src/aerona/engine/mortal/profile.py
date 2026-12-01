@@ -18,6 +18,24 @@ async def profile_of(session: AsyncSession, mortal_id: int) -> MortalProfileRow 
     return await session.get(MortalProfileRow, mortal_id)
 
 
+def born_renown(mortal: EntityRow) -> int:
+    return clamp_int(mortal.importance or 0, 0, PERCENT)
+
+
+def born_wealth(rules: Rules, mortal: EntityRow) -> int:
+    return clamp_int(role_status(rules, mortal.mortal_role or MortalRole.COMMONER) * rules.standing.wealth_status_pct / PERCENT, 0, PERCENT)
+
+
+async def unopened_standing(session: AsyncSession, mortal: EntityRow, column: str) -> int:
+    if column == "renown":
+        return born_renown(mortal)
+    if column == "wealth":
+        cosmos = await session.get(CosmosRow, SINGLETON_ID)
+        return born_wealth(rules_from_snapshot(cosmos.rules_snapshot) if cosmos is not None else Rules(), mortal)
+    default = MortalProfileRow.__table__.columns[column].default
+    return int(default.arg) if default is not None and isinstance(default.arg, int) else 0
+
+
 async def ensure_profile(session: AsyncSession, mortal_id: int, epoch: int) -> tuple[MortalProfileRow, bool]:
     row = await session.get(MortalProfileRow, mortal_id)
     if row is not None:
@@ -30,8 +48,7 @@ async def ensure_profile(session: AsyncSession, mortal_id: int, epoch: int) -> t
     )
     row = MortalProfileRow(entity_id=mortal_id, updated_epoch=max(0, epoch), locked=[], **({"life_stage": stage} if stage is not None else {}))
     if mortal is not None and mortal.entity_type is EntityType.MORTAL:
-        row.renown = clamp_int(mortal.importance or 0, 0, PERCENT)
-        row.wealth = clamp_int(role_status(rules, mortal.mortal_role or MortalRole.COMMONER) * rules.standing.wealth_status_pct / PERCENT, 0, PERCENT)
+        row.renown, row.wealth = born_renown(mortal), born_wealth(rules, mortal)
     session.add(row)
     await session.flush()
     return row, True

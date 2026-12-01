@@ -7,7 +7,7 @@ from aerona.db.tables.faith import CultDoctrineRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.entity import EntityType
-from aerona.engine.mortal.profile import ensure_profile
+from aerona.engine.mortal.profile import ensure_profile, unopened_standing
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import has_stat, shift_stat, stat, stat_or
 from aerona.rules.registry import Rules
@@ -41,7 +41,7 @@ async def purse_of(session: AsyncSession, holder: EntityRow) -> MortalProfileRow
 async def points_of(session: AsyncSession, holder: EntityRow) -> int:
     if holder.entity_type is EntityType.MORTAL:
         profile = await purse_of(session, holder)
-        return profile.wealth if profile is not None else 0
+        return profile.wealth if profile is not None else await unopened_standing(session, holder, "wealth")
     return stat(holder, "wealth") or 0
 
 
