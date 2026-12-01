@@ -407,3 +407,19 @@ async def test_a_ruler_who_hates_the_neighbour_sours_the_relation(realm: Realm) 
     await link(realm.session, king.id, home.id, BondKind.RULES)
     await remember(realm.session, ctx.rules, holder_id=king.id, subject_id=other.id, kind=MemoryKind.KILLED_KIN, magnitude=-90, epoch=ctx.epoch)
     assert await refresh_relation(realm.session, ctx.rules, ctx.epoch, home.id, other.id) < calm
+
+
+async def test_an_artisan_whose_mind_came_first_still_learns_its_craft(realm: Realm) -> None:
+    smith = await mortal(realm, "Ivo", role=MortalRole.ARTISAN, age=30)
+    await mind_survey(context(realm.session))
+    await set_skill(realm.session, smith.id, SkillKind.LANGUAGES, 0, epoch=1, source=SkillSource.PRACTICE)
+    for row in (await skills_of(realm.session, smith.id)).values():
+        if row.skill is not SkillKind.LANGUAGES:
+            row.level = 0
+    await realm.session.flush()
+    await mind_survey(context(realm.session))
+    held = await skills_of(realm.session, smith.id)
+    assert any(held[skill].level > 0 for skill in (SkillKind.SMITHING, SkillKind.CARPENTRY, SkillKind.MASONRY) if skill in held)
+    before = {skill: row.level for skill, row in held.items()}
+    await mind_survey(context(realm.session))
+    assert {skill: row.level for skill, row in (await skills_of(realm.session, smith.id)).items()} == before

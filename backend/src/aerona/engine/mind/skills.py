@@ -63,12 +63,14 @@ def seed_level(rules: Rules, mortal: EntityRow, skill: SkillKind, base: int, rng
 
 
 async def seed_skills(session: AsyncSession, rules: Rules, mortal: EntityRow, rng: SeededRandom, epoch: int) -> int:
-    if await skills_of(session, mortal.id):
-        return 0
     role = mortal.mortal_role or MortalRole.COMMONER
+    craft = ROLE_SKILLS.get(role, ROLE_SKILLS[MortalRole.COMMONER])
+    held_skills = await skills_of(session, mortal.id)
+    if any(skill in held_skills and held_skills[skill].level > 0 for skill in craft):
+        return 0
     seeded = 0
     attributes = await effective_attributes(session, rules, mortal)
-    for skill, base in ROLE_SKILLS.get(role, ROLE_SKILLS[MortalRole.COMMONER]).items():
+    for skill, base in craft.items():
         level = seed_level(rules, mortal, skill, base, rng, attributes=attributes)
         if level > 0:
             await set_skill(session, mortal.id, skill, level, epoch=epoch, source=SkillSource.BACKFILL)

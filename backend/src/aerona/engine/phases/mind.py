@@ -194,6 +194,14 @@ async def backfill_community_memories(ctx: TickContext, community: EntityRow) ->
         )
 
 
+async def seed_role_skills(ctx: TickContext, mortals: list[EntityRow]) -> int:
+    seeded = 0
+    for mortal in mortals:
+        if await seed_skills(ctx.session, ctx.rules, mortal, ctx.rng(seed_of("role_skills", mortal.id, ctx.epoch)), ctx.epoch):
+            seeded += 1
+    return seeded
+
+
 @reads(
     "beast.agility",
     "beast.cunning",
@@ -347,6 +355,10 @@ async def mind_survey(ctx: TickContext) -> None:
         if god.id not in known and await seed_mind(ctx, god):
             created += 1
     ctx.count("minds", created)
+    ctx.count(
+        "role_skills_seeded",
+        await seed_role_skills(ctx, [entity for entity in minds if isinstance(entity, EntityRow) and entity.entity_type is EntityType.MORTAL]),
+    )
     ctx.count("belief_axes", await fill_axes(ctx))
     ctx.count("minds_split", await backfill_split(ctx, minds))
     ctx.count("depth_traits", await backfill_depth(ctx.session, ctx.rules, [entity for entity in minds if entity.entity_type is EntityType.MORTAL], ctx.epoch))
