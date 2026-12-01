@@ -9,9 +9,11 @@ from aerona.domain.enums.entity import MortalRole
 from aerona.domain.enums.mind import SkillSource
 from aerona.domain.enums.mortal import LifeStage
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS, devise_designs
+from aerona.engine.mind.skills import level_cost
 from aerona.engine.mortal.course import work_at_trade
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
+from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
 
 
@@ -81,3 +83,9 @@ async def test_a_worker_practises_the_trade_of_a_workshop_in_their_own_town(sess
     await work_at_trade(ctx, artisan, profile)
     levels = {skill: level for skill, level in await session.execute(select(SkillRow.skill, SkillRow.level).where(SkillRow.holder_node_id == artisan.id))}
     assert levels[here] > 10 and levels[elsewhere] == 60
+
+
+def test_one_epoch_of_work_at_a_trade_reaches_the_skill_a_design_needs() -> None:
+    rules = Rules()
+    needed = sum(level_cost(rules, level) for level in range(rules.refining.design_skill))
+    assert needed <= rules.skills.per_epoch(rules.skills.work_xp)

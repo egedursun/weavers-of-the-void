@@ -49,7 +49,7 @@ class RefiningRules(Spanned):
     target_index: int = rule(200, 0, 10000, G, "Supply index of a good its makers work towards before they stop")
     household_batches_pct: int = rule(30, 0, 100, G, "Share of the artisans' batches a community can run at home without a workshop (%)")
     upgrade_chance: int = rule(15, 0, 100, G, "A workshop that ran at full stretch is enlarged (% per epoch)")
-    design_skill: int = rule(50, 0, 100, G, "Skill in a workshop's craft a maker of its town needs to draw a better design for it")
+    design_skill: int = rule(40, 0, 100, G, "Skill in a workshop's craft a maker of its town needs to draw a better design for it")
     master_found_skill: int = rule(30, 0, 100, G, "Skill in a craft at which a maker whose town has no workshop of the craft founds one")
     design_pct: int = rule(30, 0, 100, G, "Chance each epoch such a maker draws a new design for the workshop (%)")
     design_gain: int = rule(10, 0, 400, G, "Output a design drawn by a town's own maker adds to its workshop (%)")
