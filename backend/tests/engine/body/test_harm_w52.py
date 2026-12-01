@@ -3,6 +3,7 @@ from sqlalchemy import select
 from aerona.catalog.kinds.harm import HARM_CAUSES, HARM_DEATHS
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.domain.enums.body import DamageType, HarmCause, InjuryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause
@@ -65,3 +66,17 @@ async def test_a_wound_and_the_lines_told_of_it_share_one_year_after_its_cause(r
     }
     assert told == years and lines == years and min(years) >= dealt
 
+
+async def test_a_smothering_that_strikes_many_parts_tells_each_line_once(realm: Realm) -> None:
+    ctx = context(realm.session)
+    victim = await mortal(realm, "Deep Breath")
+    smothering = Harm(SMOTHERING_DAMAGE * 3, HarmCause.DISASTER, "smothered by a fall of earth", damage_type=DamageType.ASPHYXIA)
+    struck = await apply_hits(ctx, victim, smothering, lethal=False)
+    await apply_hits(ctx, victim, smothering, lethal=False)
+    await realm.session.flush()
+    told = list(
+        await realm.session.scalars(
+            select(ChronicleRow.text).join(IncidentRow, IncidentRow.chronicle_id == ChronicleRow.id).where(IncidentRow.kind == "body.asphyxiated")
+        )
+    )
+    assert len(struck.injuries) > 1 and told and len(told) == len(set(told))

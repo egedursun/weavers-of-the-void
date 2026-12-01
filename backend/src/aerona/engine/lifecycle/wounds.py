@@ -223,16 +223,23 @@ async def injury_year(ctx: TickContext, incident_id: int | None, bearer_id: int)
 
 
 MEMBER_SEVERITY = 3
+TOLD_WOUND_LINES = "told_wound_lines"
 
 
 async def tell_wound(ctx: TickContext, row: InjuryRow, key: str, bearer_id: int, facts: dict[str, FactInput], *, after: int | None) -> int:
-    moment = await incident_moment(ctx.session, after) if after is not None else None
-    told = await record(ctx, key, roles={IncidentRole.SUBJECT: bearer_id}, facts=facts, cause=after if after is not None else row.incident_id, at_moment=moment)
+    lines: dict[tuple[int, str, str, int | None, int], int] = ctx.session.sync_session.info.setdefault(TOLD_WOUND_LINES, {})
+    line = (bearer_id, key, repr(sorted((name, str(value)) for name, value in facts.items())), row.cause_node_id, ctx.epoch)
+    if line not in lines:
+        moment = await incident_moment(ctx.session, after) if after is not None else None
+        told = await record(
+            ctx, key, roles={IncidentRole.SUBJECT: bearer_id}, facts=facts, cause=after if after is not None else row.incident_id, at_moment=moment
+        )
+        lines[line] = told.incident_id
     if after is None:
-        year = await ctx.session.scalar(select(IncidentRow.year).where(IncidentRow.id == told.incident_id))
+        year = await ctx.session.scalar(select(IncidentRow.year).where(IncidentRow.id == lines[line]))
         if year is not None:
             row.year = int(year)
-    return told.incident_id
+    return lines[line]
 
 
 async def body_plan_harm(ctx: TickContext, bearer: Bearer, body: BodyRow, hit: Hit, row: InjuryRow, *, rng_key: str) -> None:
