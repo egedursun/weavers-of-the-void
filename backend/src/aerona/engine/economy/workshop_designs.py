@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import select, update
+from sqlalchemy import and_, or_, select, update
 
 from aerona.catalog.production import WORKSHOP_CRAFTS
 from aerona.constants.units import PERCENT
@@ -17,6 +17,8 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.primitives.stats import stat
+from aerona.engine.recording.moments import epoch_span
 from aerona.engine.recording.record import record
 
 DESIGN_SKILLS = WORKSHOP_CRAFTS
@@ -141,14 +143,21 @@ async def devise_designs(ctx: TickContext) -> int:
         ):
             continue
         here = await present_among(ctx.session, [community.id])
+        lived_here = or_(EntityRow.status == EntityStatus.CANON, and_(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch))
         master = await ctx.session.scalar(
             select(EntityRow)
             .join(SkillRow, SkillRow.holder_node_id == EntityRow.id)
-            .where(here, EntityRow.status == EntityStatus.CANON, SkillRow.skill == skill, SkillRow.level >= table.design_skill)
-            .order_by(SkillRow.level.desc(), EntityRow.id)
+            .where(here, lived_here, SkillRow.skill == skill, SkillRow.level >= table.design_skill)
+            .order_by(EntityRow.status, SkillRow.level.desc(), EntityRow.id)
             .limit(1)
         )
-        if master is None or held(master.id) or not ctx.rng(f"workshop.design.{workshop.id}.{ctx.epoch}").chance(table.design_pct):
+        if master is None or held(master.id):
+            continue
+        rng = ctx.rng(f"workshop.design.{workshop.id}.{ctx.epoch}")
+        start, years = epoch_span(ctx, whole=True)
+        died = stat(master, "death_year") if master.status is not EntityStatus.CANON else None
+        lived = years if died is None else max(0, min(years, died - start))
+        if not lived or not rng.chance(table.design_pct * lived / years):
             continue
         row = WorkshopDesignRow(
             world_id=community.world_id,

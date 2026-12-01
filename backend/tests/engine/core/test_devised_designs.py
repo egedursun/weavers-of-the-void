@@ -4,15 +4,18 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.mind import CAREER_SKILLS
 from aerona.db.tables.economy import WorkshopDesignRow, WorkshopRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import SkillRow
-from aerona.domain.enums.entity import MortalRole
+from aerona.domain.enums.entity import EntityStatus, MortalRole
 from aerona.domain.enums.mind import SkillSource
 from aerona.domain.enums.mortal import LifeStage
+from aerona.domain.models.calendar import epoch_end_year
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS, devise_designs
 from aerona.engine.mind.skills import level_cost
 from aerona.engine.mortal.course import work_at_trade
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.stats import set_stats
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, mortal, settlement, tuned_rules
 
@@ -90,3 +93,23 @@ def test_a_working_life_at_a_trade_makes_a_master_who_can_draw_a_design() -> Non
     worked = rules.skills.per_epoch(rules.skills.work_xp)
     for threshold in (rules.refining.design_skill, rules.research.master_skill):
         assert sum(level_cost(rules, level) for level in range(threshold)) <= worked
+
+
+async def test_a_master_who_dies_in_the_age_draws_a_design_in_the_years_lived_and_none_after(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "late", tuned_rules(refining={"design_pct": 100}))
+    kind, skill = next(iter(DESIGN_SKILLS.items()))
+    start = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch) - ctx.rules.time.years_per_epoch
+    shops = []
+    for index, lived in enumerate((40, 0)):
+        town = await settlement(session, f"Lastford {index}", world, world.regions[index])
+        master = await mortal(session, f"Elder Maker {index}", world, town.id)
+        set_stats(master, death_year=start + lived)
+        master.status, master.end_epoch = EntityStatus.DEAD, ctx.epoch
+        session.add(SkillRow(holder_node_id=master.id, skill=skill, level=80, peak=80, last_used_epoch=1, source=SkillSource.PRACTICE))
+        shop = WorkshopRow(community_entity_id=town.id, kind=kind, level=1, built_epoch=0)
+        session.add(shop)
+        shops.append(shop)
+    await session.flush()
+    assert await devise_designs(ctx) == 1
+    drawn = await session.scalar(select(IncidentRow.year).where(IncidentRow.kind == "workshop.designed"))
+    assert shops[0].design_id is not None and shops[1].design_id is None and drawn is not None and start <= drawn <= start + 40
