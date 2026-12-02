@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from sqlalchemy import select, update
 
 from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
+from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.life.services import PRESENT_MODES
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
@@ -22,6 +23,7 @@ from aerona.engine.recording.births import appeared, birth_year, lived_since
 from aerona.engine.recording.chains import followed, principals
 from aerona.engine.recording.deaths import ended_floor, mortal_floor
 from aerona.engine.recording.moments import incident_moment
+from aerona.engine.recording.record import grown_floor
 
 DATED_KEY = "year"
 
@@ -89,8 +91,12 @@ async def bounds_of(ctx: TickContext, deed: IncidentRow, mortal_id: int) -> Boun
     births = list(await ctx.session.scalars(select(NodeBirthRow).where(NodeBirthRow.node_id.in_(there)).order_by(NodeBirthRow.node_id)))
     carried = [row for row in births if Moment(row.year, row.season, row.day, row.hour) == own and not row.locked and not held(row.node_id)]
     held_back = [Moment(row.year, row.season, row.day, row.hour) for row in births if row not in carried]
+    moved_along = {row.node_id for row in carried}
+    spec = INCIDENT_KINDS.get(deed.kind)
     return Bounds(
         latest(
+            *[await appeared(ctx.session, node) for node in there if node not in moved_along],
+            await grown_floor(ctx, spec, roles) if spec is not None else None,
             await grown_by(ctx, [node for node, role, _ in taking_part if role == IncidentRole.SPOUSE]),
             await incident_moment(ctx.session, deed.cause_incident_id),
             await followed(ctx, deed.kind, principals([(node, role) for node, role in roles])),

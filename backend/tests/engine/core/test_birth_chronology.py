@@ -34,6 +34,7 @@ from aerona.engine.phases.births import bear_child
 from aerona.engine.phases.mortals import mortal_aging, years_lived
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.births import lived_since
+from aerona.engine.recording.last_days import keep_deeds_before
 from aerona.engine.recording.record import record
 from aerona.engine.recording.rites import near_the_dead
 from aerona.rules.registry import Rules
@@ -411,3 +412,22 @@ async def test_a_rite_for_one_dead_before_the_epoch_is_kept_in_its_first_years(c
     await ctx.session.flush()
     moment = await near_the_dead(ctx, "gathering.wake", [dead.id], Moment(start + 40), None)
     assert start <= moment.year <= start + RITE_YEARS
+
+
+async def test_a_deed_moved_before_a_death_stays_after_the_doer_was_made(ctx: TickContext, world: CoreWorld) -> None:
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    patron = await mortal(ctx.session, "Seated Patron", world, world.regions[0].id, age=50)
+    with scoped(RecordScope(key="phase.polity_cycles", epoch=ctx.epoch, moment=Moment(start + MADE_INTO_EPOCH))):
+        officer = await mortal(ctx.session, "Made Officer", world, world.regions[0].id, age=27)
+        await ctx.session.flush()
+    made = await record(
+        ctx,
+        "patronage.bound",
+        roles={IncidentRole.PATRON: patron.id, IncidentRole.ACTOR: officer.id},
+        facts={"role": ClientRole.OFFICIAL},
+        at_moment=Moment(start + MADE_INTO_EPOCH + LATE_LAG + 2),
+    )
+    await keep_deeds_before(ctx, officer.id, Moment(start + MADE_INTO_EPOCH + LATE_LAG))
+    incident = await ctx.session.get(IncidentRow, made.incident_id)
+    assert incident is not None and incident.year is not None
+    assert start + MADE_INTO_EPOCH < incident.year < start + MADE_INTO_EPOCH + LATE_LAG

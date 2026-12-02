@@ -29,7 +29,9 @@ from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.powers import GiftedStance, PowerState, PowerVisibility, SourceAccess, SourceLocus, SourceRelation, SourceRenewal
 from aerona.engine.context import TickContext
 from aerona.engine.powers.control import SourceDraft, create_source
+from aerona.engine.powers.society import BORN_ORIGINS
 from aerona.engine.powers.sources import density_row, know
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import stat_or
 
@@ -217,12 +219,29 @@ async def place_powers(ctx: TickContext) -> int:
         if power.system_id is None and "system_id" not in power.locked:
             power.system_id = system.id
             placed += 1
-        locus = ORIGIN_LOCI[power.origin]
-        source = next((row for row in drawn.get(system.id, []) if row.drawn_from is locus), None)
+        source = await gift_source(ctx, power, holder, drawn.get(system.id, []))
         if power.source_id is None and source is not None and "source_id" not in power.locked:
             power.source_id = source.id
             placed += 1
     return placed
+
+
+async def gift_source(ctx: TickContext, power: PowerRow, holder: EntityRow, sources: list[PowerSourceRow]) -> PowerSourceRow | None:
+    if power.origin not in BORN_ORIGINS:
+        locus = ORIGIN_LOCI[power.origin]
+        return next((row for row in sources if row.drawn_from is locus), None)
+    if not sources:
+        return None
+    region = (await RegionAtlas.load(ctx.session)).top_region(holder.id)
+    dense = {
+        source: density
+        for source, density in await ctx.session.execute(
+            select(SourceDensityRow.source_id, SourceDensityRow.density).where(SourceDensityRow.region_entity_id == region).order_by(SourceDensityRow.source_id)
+        )
+    }
+    if dense:
+        return max(sources, key=lambda row: (dense.get(row.id, 0), -row.id))
+    return ctx.rng(f"power.gift_source.{power.id}").pick(sources)
 
 
 async def grammar_of(ctx: TickContext, world_id: int | None) -> tuple[list[SpellTechnique], list[SpellForm]]:

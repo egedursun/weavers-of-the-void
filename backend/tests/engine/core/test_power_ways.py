@@ -45,6 +45,8 @@ from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
 from tests.engine.core.test_powers_w45 import power_for
 
+GIFTED_MANY = 12
+
 
 async def test_two_systems_that_draw_on_a_common_source_are_joined_by_their_root_once(session: AsyncSession, world: CoreWorld) -> None:
     ley = await built_in_source(session, MagicSource.LEY)
@@ -94,8 +96,9 @@ async def test_a_faith_takes_a_stance_on_every_source_and_its_realm_writes_that_
     assert stances[(shunning, ley.id)] is GiftedStance.FORBIDDEN and stances[(blessing, ley.id)] is GiftedStance.SACRED
     laws = {(row.polity_entity_id, row.source_id): row.level for row in await session.scalars(select(SourceLawRow))}
     assert laws[(shunned_realm, ley.id)] is SourceLawLevel.BANNED and laws[(blessed_realm, ley.id)] is SourceLawLevel.FREE
-    town = (await session.get(PolityProfileRow, shunned_realm)).core_entity_id
-    wielder = await mortal(session, "Lessa", world, town)
+    profile = await session.get(PolityProfileRow, shunned_realm)
+    assert profile is not None and profile.core_entity_id is not None
+    wielder = await mortal(session, "Lessa", world, profile.core_entity_id)
     assert await source_refused(await at(session, 2), wielder, ley) is not None
 
 
@@ -157,7 +160,7 @@ async def test_a_power_born_in_a_world_takes_its_place_in_that_world_s_way_and_t
     session.add(power)
     await session.flush()
     await keep_ways(await at(session, 2))
-    assert power.system_id == system.id and power.source_id == blood.id
+    assert power.system_id == system.id and power.source_id in {blood.id, ley.id}
     grammar = {(row.technique, row.form) for row in await session.scalars(select(MagicSystemGrammarRow).where(MagicSystemGrammarRow.system_id == system.id))}
     assert grammar == {(power.technique, None), (None, power.form)}
 
@@ -222,3 +225,25 @@ async def test_a_land_rich_in_magic_raises_a_source_of_its_own_that_contends_wit
     assert local is not None and local.drawn_from is ley.drawn_from and local.name == f"Source of {region.name}" and "None" not in local.name
     pairs = {frozenset((row.first_source_id, row.second_source_id)) for row in await session.scalars(select(PowerSourceInteractionRow))}
     assert frozenset((local.id, ley.id)) in pairs
+
+
+async def test_gifts_born_in_a_world_draw_on_the_many_sources_of_its_way_and_a_land_s_densest_one_first(session: AsyncSession, world: CoreWorld) -> None:
+    built = {row.id: row for row in [await built_in_source(session, source) for source in MagicSource]}
+    system = MagicSystemRow(name="The wide way", scope_node_id=world.world.id, structure=next(iter(PowerStructure)), locked=[])
+    session.add(system)
+    await session.flush()
+    session.add_all(MagicSystemSourceRow(system_id=system.id, source_id=source_id, locked=[]) for source_id in built)
+    town = await settlement(session, "Widewell", world, world.regions[0])
+    powers = [power_for((await mortal(session, f"Gifted {index}", world, town.id)).id, state=PowerState.LATENT) for index in range(GIFTED_MANY)]
+    session.add_all(powers)
+    await session.flush()
+    await keep_ways(await at(session, 2))
+    assert len({power.source_id for power in powers}) > 1
+    densest = max(built)
+    session.add(SourceDensityRow(region_entity_id=world.regions[1].id, source_id=densest, density=90, base_density=90, renewal_pct=10, locked=[]))
+    far = await settlement(session, "Densewell", world, world.regions[1])
+    late = power_for((await mortal(session, "Dense Gifted", world, far.id)).id, state=PowerState.LATENT)
+    session.add(late)
+    await session.flush()
+    await keep_ways(await at(session, 2))
+    assert late.source_id == densest
