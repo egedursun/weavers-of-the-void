@@ -59,7 +59,7 @@ class EconomicOrderRules(Spanned):
     resistance_pct: int = rule(25, 0, 100, P, "Share of each loser's grievance that adds to the resistance to a change of order (%)")
     fail_from: int = rule(80, 0, 100, P, "Resistance from which a change of economic order breaks")
     demand_support: int = rule(40, 0, 100, P, "Support a movement for abolition or land reform needs before its realm feels its demand")
-    demand_chance_pct: int = rule(10, 0, 100, P, "Chance in an epoch that a realm pressed toward a new economic order begins the change (%)")
+    demand_chance_pct: int = rule(60, 0, 100, P, "Chance in an epoch that a realm pressed toward a new economic order begins the change (%)")
     creed_hold_pct: int = rule(50, 0, 100, P, "Share of a realm's towns a creed must hold before its teaching presses the realm's economic order (%)")
     failure_stability: int = rule(15, 0, 100, P, "Stability a realm loses when its change of economic order breaks")
     redistribution_share: int = rule(20, 0, 100, E, "Share of its goods a town sends to its centre each epoch under redistribution (%)")

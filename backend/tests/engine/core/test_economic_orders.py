@@ -25,10 +25,13 @@ from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.recording.record import record
 from tests.engine.core.factories import CoreWorld, entity, settlement, tuned_rules
 
+PRESSED_REALMS = 12
+PRESSED_FLOOR = 4
 
-async def ordered_realm(session: AsyncSession, world: CoreWorld, **axes: object) -> tuple[EntityRow, EconomicOrderRow, EntityRow]:
-    town = await settlement(session, "Orderford", world, world.regions[0], population=3000)
-    realm = await entity(session, "The Ordered Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+
+async def ordered_realm(session: AsyncSession, world: CoreWorld, name: str = "Orderford", **axes: object) -> tuple[EntityRow, EconomicOrderRow, EntityRow]:
+    town = await settlement(session, name, world, world.regions[0], population=3000)
+    realm = await entity(session, f"The Crown of {name}", EntityType.POLITY, PolityStats(), world_id=world.world.id)
     session.add(
         PolityProfileRow(polity_entity_id=realm.id, government=next(iter(GovernmentKind)), decision_rule=next(iter(DecisionRule)), capital_entity_id=town.id)
     )
@@ -132,3 +135,11 @@ async def test_story_the_granary_and_the_plan(session: AsyncSession, world: Core
     await advance(ctx, transition, tally)
     assert transition.stage is TransitionStage.FAILED and tally.failed == 1
     assert await session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "economy.transition_failed")) is not None
+
+
+async def test_most_realms_pressed_through_an_epoch_begin_their_change_in_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "pressed", tuned_rules())
+    for index in range(PRESSED_REALMS):
+        realm, _order, town = await ordered_realm(session, world, f"Pressford {index}", allocation=AllocationMode.COMMAND)
+        await record(ctx, "economy.plan_shortfall", roles={IncidentRole.SUBJECT: realm.id, IncidentRole.VICTIM: [town.id]}, facts={"planning": 10, "floor": 30})
+    assert await press_orders(ctx, OrderTally()) >= PRESSED_FLOOR
