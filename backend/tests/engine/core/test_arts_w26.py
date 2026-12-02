@@ -9,7 +9,7 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import MovementRow
 from aerona.db.tables.constructs import InstructionOrderRow, InstructionSetRow, RemadeRow
 from aerona.db.tables.contracts import MonsterContractRow
-from aerona.db.tables.culture import ArtworkProfileRow
+from aerona.db.tables.culture import ArtworkProfileRow, HolderLevelRow
 from aerona.db.tables.discovery import ArtFormProfileRow
 from aerona.db.tables.ecology import BeastProfileRow
 from aerona.db.tables.entities import EntityRow
@@ -56,7 +56,7 @@ from aerona.engine.arts.forgery import ForgeryTally, examine, forge, forge_works
 from aerona.engine.arts.market import COLLECTOR_ROLES, MarketTally, bidder_for, gather_collectors
 from aerona.engine.arts.movements import MovementTally, form_canon, found_movements, honour_forms, teach_canon, tend_movements
 from aerona.engine.arts.sport import SportTally, buy_favour, play, prowess, read_line, settle_bets
-from aerona.engine.constructs.making import Design, make_construct
+from aerona.engine.constructs.making import Design, MakingTally, make_construct, make_constructs
 from aerona.engine.constructs.orders import OrderTally, keep_constructs, renewer_near
 from aerona.engine.constructs.remaking import RemadeTally, keep_remade, may_remake, remake
 from aerona.engine.constructs.wards import SealTally, keep_seals, unbind
@@ -83,6 +83,8 @@ def society(town_id: int, lead: SocialClass) -> CommunitySocietyRow:
 
 
 MAKER_TOWNS = 8
+MAKERS = 10
+MAKERS_FLOOR = 3
 
 
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
@@ -577,3 +579,17 @@ async def test_two_makers_of_a_town_most_often_band_into_a_movement_within_the_e
     tally = MovementTally()
     await found_movements(ctx, tally)
     assert tally.founded * 2 >= MAKER_TOWNS
+
+
+async def test_most_skilled_makers_of_a_magic_town_make_a_construct_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Makersfold", world, world.regions[0])
+    session.add(
+        HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.MAGIC, level=4, practitioners=0, progress=0, secret=False, updated_epoch=1, locked=[])
+    )
+    for index in range(MAKERS):
+        maker = await mortal(session, f"Maker {index}", world, town.id)
+        session.add(SkillRow(holder_node_id=maker.id, skill=SkillKind.ENGINEERING, level=6, peak=6, last_used_epoch=1, source=SkillSource.PRACTICE))
+    await session.flush()
+    tally = MakingTally()
+    await make_constructs(await at(session, 3, constructs={"constructs_per_epoch": MAKERS}), tally)
+    assert tally.made >= MAKERS_FLOOR

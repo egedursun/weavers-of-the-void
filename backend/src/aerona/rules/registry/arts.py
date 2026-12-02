@@ -118,13 +118,13 @@ class CircusFactionRules:
 
 @dataclass(frozen=True)
 class ConstructRules:
-    make_chance: int = rule(5, 0, 100, H, "Chance each epoch that a maker with the skill makes a construct (%)")
+    make_chance: int = rule(40, 0, 100, H, "Chance each epoch that a maker with the skill makes a construct (%)")
     constructs_per_epoch: int = rule(3, 0, 1000, H, "Constructs that may be made on one world in one epoch")
     maker_magic: int = rule(4, 0, 10, H, "Magic knowledge a maker's people needs before it makes constructs")
     upkeep: int = rule(5, 0, 100, H, "Power a construct burns each epoch")
     renew: int = rule(20, 0, 100, H, "Power a living maker, or a skilled maker of its town once it is dead, renews in its construct each epoch")
     wear: int = rule(3, 0, 100, H, "Decay a construct gathers each epoch before its material")
-    will_chance: int = rule(10, 0, 100, H, "Chance each epoch that a construct with a bound soul grows in will (%)")
+    will_chance: int = rule(40, 0, 100, H, "Chance each epoch that a construct with a bound soul grows in will (%)")
     guard_defense: int = rule(5, 0, 100, H, "Defence a guarding construct lends its charge")
     serve_goods: int = rule(20, 0, 100000, H, "Goods a serving construct makes for its charge each epoch")
     gather_ore: int = rule(20, 0, 100000, H, "Ore a gathering construct brings each epoch")
