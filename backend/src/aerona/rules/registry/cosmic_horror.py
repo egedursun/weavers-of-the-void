@@ -21,6 +21,9 @@ class CosmicHorrorRules:
         "Most one counted leak source (forbidden knowledge, gates, godless, addicted, outer cults) adds per epoch (0: unlimited)",
     )
     outer_being_threshold: int = rule(85, 1, 100, RuleGroup.COSMIC_HORROR, "Leak at which an Outer Being appears")
+    outer_being_crowding: int = rule(
+        10, 1, 100, RuleGroup.COSMIC_HORROR, "Leak beyond that at which an Outer Being appears that makes room for one more on the world"
+    )
     calling_threshold: int = rule(50, 0, 100, RuleGroup.APOCALYPSE, "Average leak at which the apocalypse turns into the Calling")
     madness_chance: int = rule(30, 0, 100, RuleGroup.COSMIC_HORROR, "Madness event in a community whose sanity collapses (%)")
     whisperers_chance: int = rule(50, 0, 100, RuleGroup.COSMIC_HORROR, "Madness turns into an outer cult (%)")

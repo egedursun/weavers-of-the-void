@@ -29,6 +29,10 @@ from tests.engine.core.factories import CoreWorld, bond, entity, mortal, natural
 LAW = next(law for law in NaturalLaw if law is not NaturalLaw.NONE)
 
 
+WAITING_BEINGS = 10
+WAITING_FLOOR = 3
+
+
 async def at(session: AsyncSession, epoch: int) -> TickContext:
     cosmos = await CosmosRepository(session).require_cosmos()
     cosmos.epoch = epoch
@@ -111,3 +115,14 @@ async def test_the_living_author_of_a_law_spares_its_chosen_from_it(session: Asy
     spared = await session.scalar(select(LawExceptionRow).where(LawExceptionRow.law_entity_id == law.id))
     assert spared is not None and spared.node_id == chosen.id and spared.kind is LawExceptionKind.PERSON
     assert not await spare_chosen(ctx, row)
+
+
+async def test_an_ambitious_god_most_often_bargains_with_the_outer_beings_of_its_world_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    await at(session, 4)
+    ctx = await manual_context(session, "w52_laws", tuned_rules())
+    for index in range(WAITING_BEINGS):
+        await entity(session, f"Waiting Want {index}", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.world.creator_son_id = world.son.id
+    world.son.ambition = 90
+    await session.flush()
+    assert await ambitious_bargains(ctx) >= WAITING_FLOOR

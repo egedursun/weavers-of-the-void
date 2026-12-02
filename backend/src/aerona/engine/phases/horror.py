@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -360,11 +361,12 @@ async def summon_outer_being(ctx: TickContext, world: WorldRow) -> EntityRow | N
 
 async def outer_arrivals(ctx: TickContext) -> int:
     horror = ctx.rules.cosmic_horror
-    present = {entity.world_id for entity in await canon(ctx.session, [EntityType.OUTER_BEING])}
+    present = Counter(entity.world_id for entity in await canon(ctx.session, [EntityType.OUTER_BEING]))
     rng = ctx.rng("outer_roll")
     arrived = 0
     for world in await WorldRepository(ctx.session).all_worlds():
-        if world.leakage < horror.outer_being_threshold or world.id in present or not rng.chance(horror.outer_being_chance):
+        room = 1 + max(0, world.leakage - horror.outer_being_threshold) // horror.outer_being_crowding
+        if world.leakage < horror.outer_being_threshold or present[world.id] >= room or not rng.chance(horror.outer_being_chance):
             continue
         if await summon_outer_being(ctx, world) is not None:
             arrived += 1

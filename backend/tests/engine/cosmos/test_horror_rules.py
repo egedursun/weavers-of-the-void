@@ -6,8 +6,8 @@ from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.society import KnowledgeBranch
-from aerona.domain.models.entity_stats import PeopleStats, PlaceStats
-from aerona.engine.phases.horror import feed_madness_sons, spontaneous_horror, update_leaks, update_sanity
+from aerona.domain.models.entity_stats import OuterBeingStats, PeopleStats, PlaceStats
+from aerona.engine.phases.horror import feed_madness_sons, outer_arrivals, spontaneous_horror, update_leaks, update_sanity
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.rules.registry import Rules
 from tests.engine.cosmos.factories import Cosmos, make_entity, make_region, make_son, make_world, teach, tick, tuned
@@ -110,3 +110,15 @@ async def test_a_world_leaking_near_the_outer_threshold_meets_horrors_in_most_ep
         cosmos.home.leakage = LEAKING
         met += await spontaneous_horror(tick(session, rules, epoch=epoch)) is not None
     assert met * 2 > LEAKING_EPOCHS
+
+
+async def test_a_world_leaking_far_past_the_threshold_draws_a_second_outer_being_and_one_just_past_it_does_not(
+    session: AsyncSession, cosmos: Cosmos, rules: Rules
+) -> None:
+    ctx = tick(session, tuned(rules, "cosmic_horror", outer_being_chance=100))
+    await make_region(session, "Torn Reach", cosmos.home.id)
+    await make_entity(session, "First Want", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=cosmos.home.id)
+    cosmos.home.leakage = rules.cosmic_horror.outer_being_threshold + 1
+    assert await outer_arrivals(ctx) == 0
+    cosmos.home.leakage = 100
+    assert await outer_arrivals(ctx) == 1
