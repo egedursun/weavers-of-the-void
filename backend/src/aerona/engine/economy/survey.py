@@ -16,6 +16,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import ArmyRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, MaterialSlot, TradeRouteStatus, WorkshopKind
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityType
@@ -43,7 +44,6 @@ BACKFILL_FIXUP = "economy.w4_backfill"
 DEPTH_FIXUP = "economy.depth_backfill"
 PROFILE_FIXUP = "economy.resource_profiles"
 C = CommodityKind
-HIDDEN_SEAM_FLOOR = 70
 MINERALS = frozenset(materials_with(MaterialTrait.MINERAL))
 STONY = frozenset(materials_with(MaterialTrait.STONY))
 RAW_MATERIALS = frozenset(commodities_with(CommodityTrait.RAW_MATERIAL))
@@ -311,34 +311,41 @@ async def hide_world_seam(ctx: TickContext, place: EntityRow, world_material_id:
 
 async def hide_seams(ctx: TickContext, book: EconomyBook) -> int:
     hidden = 0
-    worked = {book.ground.atlas.top_region(resource.id) for resource in book.resources()}
-    rng = ctx.rng("hidden_seams")
+    floor = ctx.rules.extraction.seam_floor
+    seamed: set[tuple[int | None, MaterialKind | None, int | None]] = {
+        (book.ground.atlas.top_region(resource.id), profile.material, profile.world_material_id)
+        for resource in book.resources()
+        if (profile := book.profiles.get(resource.id)) is not None
+    }
     for region in sorted(book.ground.regions.values(), key=lambda row: row.entity_id):
         place = book.entities.get(region.entity_id)
-        if place is None or region.entity_id in worked or not region.mineral_layers:
+        if place is None or held(region.entity_id) or not region.mineral_layers:
             continue
-        name, depth = max(region.mineral_layers.items(), key=lambda item: (item[1], item[0]))
-        world_id = world_seam_id(name)
-        if world_id is not None:
-            if depth >= HIDDEN_SEAM_FLOOR and rng.chance(ctx.rules.extraction.hidden_share_pct) and await hide_world_seam(ctx, place, world_id, depth):
-                hidden += 1
-            continue
-        if depth < HIDDEN_SEAM_FLOOR or material_kind(name) not in MINERALS or not rng.chance(ctx.rules.extraction.hidden_share_pct):
-            continue
-        await open_deposit(
-            ctx,
-            Deposit(
-                name=f"Hidden {name.replace('_', ' ').title()} Seam of {place.name}",
-                body=f"A rich seam of {name.replace('_', ' ')} lies under {place.name}, unknown to anyone who lives there.",
-                place=place,
-                commodity=C.STONE if MaterialKind(name) in STONY else C.ORE,
-                material=MaterialKind(name),
-                richness=depth,
-                quality=depth,
-                revealed=False,
-            ),
-        )
-        hidden += 1
+        for name, depth in sorted(region.mineral_layers.items(), key=lambda item: (-item[1], item[0])):
+            world_id = world_seam_id(name)
+            kind = None if world_id is not None else material_kind(name)
+            if depth < floor or (world_id is None and kind not in MINERALS) or (region.entity_id, kind, world_id) in seamed:
+                continue
+            if not ctx.rng(f"hidden_seam.{region.entity_id}.{name}.{ctx.epoch}").chance(ctx.rules.extraction.hidden_share_pct):
+                continue
+            seamed.add((region.entity_id, kind, world_id))
+            if world_id is not None:
+                hidden += int(await hide_world_seam(ctx, place, world_id, depth))
+                continue
+            await open_deposit(
+                ctx,
+                Deposit(
+                    name=f"Hidden {name.replace('_', ' ').title()} Seam of {place.name}",
+                    body=f"A seam of {name.replace('_', ' ')} lies under {place.name}, unknown to anyone who lives there.",
+                    place=place,
+                    commodity=C.STONE if MaterialKind(name) in STONY else C.ORE,
+                    material=MaterialKind(name),
+                    richness=depth,
+                    quality=depth,
+                    revealed=False,
+                ),
+            )
+            hidden += 1
     return hidden
 
 

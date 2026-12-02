@@ -32,7 +32,7 @@ from aerona.engine.economy.materials import corruption_lure, curse_bonus, decay_
 from aerona.engine.economy.provenance import sweep_materials
 from aerona.engine.economy.refining import RefiningTally, refine_community
 from aerona.engine.economy.stocks import sync_aggregates
-from aerona.engine.economy.survey import depth_backfill, economy_backfill, profile_resources, seed_communities
+from aerona.engine.economy.survey import depth_backfill, economy_backfill, hide_seams, profile_resources, seed_communities
 from aerona.engine.economy.w52_goods import seed_new_goods
 from aerona.engine.economy.workshop_designs import devise_designs
 from aerona.engine.environment.book import active_sky
@@ -686,6 +686,7 @@ async def deposit_finding(ctx: TickContext) -> None:
     book = await EconomyBook.load(ctx)
     table = ctx.rules.extraction
     ctx.count("coal_seams_laid", await lay_coal_seams(ctx, book))
+    ctx.count("seams_laid", await hide_seams(ctx, book))
     book = await EconomyBook.load(ctx)
     found = 0
     hidden = [
