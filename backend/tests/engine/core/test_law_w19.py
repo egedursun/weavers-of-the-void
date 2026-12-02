@@ -58,6 +58,8 @@ from aerona.engine.primitives.manual import manual_context
 from aerona.services.integrity.law_links import mend_law_links
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 
+SPYMASTERS = 8
+
 
 async def context(session: AsyncSession, **namespaces: dict[str, int]) -> TickContext:
     return await manual_context(session, "law", rules=tuned_rules(**namespaces))
@@ -631,3 +633,16 @@ async def test_a_convict_with_no_prison_in_reach_is_fined_and_told_as_fined(sess
     thief = await mortal(session, "Wenlock", world, town.id)
     await session.flush()
     assert await sentenced(ctx, thief, CrimeKind.THEFT, PunishmentKind.IMPRISONMENT) is PunishmentKind.FINE
+
+
+async def test_most_seated_spymasters_hunt_for_moles_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    tally = MoleTally()
+    for index in range(SPYMASTERS):
+        town = await settlement(session, f"Watchford {index}", world, world.regions[0])
+        polity = await realm_of(session, world, town)
+        spymaster = await mortal(session, f"Watcher {index}", world, town.id)
+        session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.SPYMASTER, holder_entity_id=spymaster.id))
+        await session.flush()
+        await hunt(ctx, polity.id, spymaster, tally)
+    assert tally.hunts * 4 >= SPYMASTERS * 3

@@ -14,6 +14,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("rites", "invention_chance"): (5.0, 15.0),
     ("crime", "punishment_chance"): (20.0, 100.0),
     ("economic_orders", "demand_chance_pct"): (10.0, 60.0),
+    ("mole_hunts", "hunt_pct"): (15.0, 90.0),
     ("apocalypse", "restless_cap"): (6.0, 5.0),
     ("survey", "colony_level"): (3.0, 4.0),
     ("survey", "conquest_level"): (4.0, 5.0),

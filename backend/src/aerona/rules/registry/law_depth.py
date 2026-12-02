@@ -145,7 +145,7 @@ class SpyDepthRules:
 
 @dataclass(frozen=True)
 class MoleHuntRules:
-    hunt_pct: int = rule(15, 0, 100, W, "Chance each epoch a spymaster hunts for moles (%)")
+    hunt_pct: int = rule(90, 0, 100, W, "Chance each epoch a spymaster hunts for moles (%)")
     paranoid_pct: int = rule(25, 0, 100, W, "Extra hunt chance and false accusation chance of a paranoid spymaster (%)")
     catch_pct: int = rule(40, 0, 100, W, "Chance a hunt finds a mole who is there, at full skill (%)")
     false_pct: int = rule(10, 0, 100, W, "Chance a hunt accuses an innocent official (%)")
