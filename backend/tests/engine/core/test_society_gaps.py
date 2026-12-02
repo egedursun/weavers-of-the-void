@@ -42,6 +42,8 @@ from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, add_empty_world, add_flag, bond, entity, knowledge, mortal, settlement, son_draft, tuned_rules
 from tests.engine.warfare.factories import society as seed_society
 
+WIZARD_TOWNS = 8
+
 
 async def keys(session: AsyncSession) -> list[str | None]:
     return list(await session.scalars(select(ChronicleRow.template_key).order_by(ChronicleRow.id)))
@@ -290,3 +292,21 @@ async def test_one_the_world_raises_is_never_older_than_the_life_its_genome_give
         plan = BirthPlan(name=f"Folk Child {index}", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk.")
         raised = await born_mortal(ctx, world.people, plan)
         assert (stat(raised, "age") or 0) <= round((stat(raised, "lifespan") or 0) * share) + 1
+
+
+async def test_most_wizards_of_magic_towns_work_a_rite_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    lore = await knowledge(session, world, "Deep Lore", KnowledgeBranch.MAGIC)
+    mason = await SonRepository(session).create(son_draft("Orrin", world.world.id, (Domain.STONE, Domain.EARTH)))
+    set_stats(world.regions[0], magic=90)
+    for index in range(WIZARD_TOWNS):
+        town = await settlement(session, f"Spellford {index}", world, world.regions[0], defense=30)
+        mage = await mortal(session, f"Mage {index}", world, town.id, intellect=90)
+        await bond(session, mage.id, lore.id, BondKind.KNOWS)
+        await bond(session, mage.id, mason.id, BondKind.WORSHIPS)
+        await set_skill(session, mage.id, SkillKind.SPELLCRAFT, Rules().rites.wizard_skill, epoch=1, source=SkillSource.PLAYER)
+    ctx = await manual_context(
+        session, "spells", tuned_rules(world_engine={"sorcerer_curse_chance": 0}, world_effects={"sorcerer_protect_chance": 100}, backlash={"per_power_pct": 0})
+    )
+    await wizards(ctx)
+    worked = list(await session.scalars(select(CastingRow.caster_entity_id).distinct()))
+    assert len(worked) * 2 >= WIZARD_TOWNS

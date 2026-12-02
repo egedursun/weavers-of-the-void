@@ -49,7 +49,7 @@ class WorldEngineRules:
     magic_storm_curse_chance: int = rule(30, 0, 100, RuleGroup.COSMIC_HORROR, "An item is cursed in a magic storm (%)")
     famine_migration_chance: int = rule(25, 0, 100, RuleGroup.POPULATION_AND_GROWTH, "Famine migration (%)")
     spirit_haunt_chance: int = rule(30, 0, 100, RuleGroup.THE_BEYOND, "A restless spirit haunts a settlement (%)")
-    sorcerer_act_chance: int = rule(30, 0, 100, RuleGroup.HEROES_AND_MORTALS, "A sorcerer casts magic this epoch (%)")
+    sorcerer_act_chance: int = rule(90, 0, 100, RuleGroup.HEROES_AND_MORTALS, "A sorcerer casts magic this epoch (%)")
     sorcerer_curse_chance: int = rule(50, 0, 100, RuleGroup.HEROES_AND_MORTALS, "A sorcerer curses an enemy (otherwise protects) (%)")
     birth_chance: int = rule(80, 0, 100, RuleGroup.HEROES_AND_MORTALS, "Chance in each spacing of births that lovers or married mortals have a child (%)")
     dialect_split_chance: int = rule(15, 0, 100, RuleGroup.RELIGION_AND_LANGUAGE, "Dialect divergence in an isolated settlement (%)")

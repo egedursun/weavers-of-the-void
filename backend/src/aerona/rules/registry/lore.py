@@ -232,7 +232,7 @@ class RitesRules:
     fire_wet_pct: int = rule(70, 0, 100, H, "Strength a fire rite loses under fully wet weather (%)")
     enchant_chance: int = rule(10, 0, 100, H, "A wizard binds a rite into an item they made (%)")
     cult_chance: int = rule(10, 0, 100, H, "A cult performs a collective rite in an epoch (%)")
-    invention_chance: int = rule(15, 0, 100, H, "A wizard devises a new rite (%)")
+    invention_chance: int = rule(60, 0, 100, H, "A wizard devises a new rite (%)")
     essence_per_power: int = rule(2, 0, 100, H, "Essence a divine rite costs per power")
     hp_per_power: int = rule(4, 0, 1000, H, "Harm a blood rite costs its caster per power")
     reagents_per_power: int = rule(1, 0, 100, H, "Reagents a rite burns per power")
