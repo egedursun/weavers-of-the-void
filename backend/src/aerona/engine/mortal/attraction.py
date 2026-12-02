@@ -9,6 +9,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.cycles import ReproductiveCaste
 from aerona.domain.enums.demography import SexKind
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
@@ -77,7 +78,7 @@ async def assign_attraction(ctx: TickContext) -> AttractionTally:
     tally = AttractionTally()
     for profile in list(await ctx.session.scalars(select(MortalProfileRow).where(MortalProfileRow.drawn_to.is_(None)).order_by(MortalProfileRow.entity_id))):
         mortal = await ctx.session.get(EntityRow, profile.entity_id)
-        if mortal is None or held(mortal.id):
+        if mortal is None or mortal.status is not EntityStatus.CANON or held(mortal.id):
             continue
         await assign(ctx, mortal, profile)
         tally.assigned += 1

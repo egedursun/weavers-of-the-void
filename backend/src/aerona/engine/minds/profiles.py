@@ -13,7 +13,7 @@ from aerona.db.tables.minds import MindLawRow, MindProfileRow
 from aerona.db.tables.node import NodeRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.constructs import MindWill
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.minds import MadeMindsLaw, MindAffect, MindOrigin, MindPurpose, MindSeat, MindUpkeep
 from aerona.domain.enums.node import NodeKind
 from aerona.domain.enums.world import WorldType
@@ -109,7 +109,9 @@ def profile_from(node_id: int, seed: Seed, epoch: int) -> MindProfileRow:
 
 
 def minded_nodes() -> Select[int]:
-    minded_entities = select(EntityRow.id).where(or_(EntityRow.entity_type.in_(MINDED_TYPES), EntityRow.id.in_(select(ConstructRow.entity_id))))
+    minded_entities = select(EntityRow.id).where(
+        EntityRow.status == EntityStatus.CANON, or_(EntityRow.entity_type.in_(MINDED_TYPES), EntityRow.id.in_(select(ConstructRow.entity_id)))
+    )
     living_worlds = select(WorldRow.id).where(WorldRow.world_type == WorldType.LIVING)
     return select(NodeRow.id).where(or_(NodeRow.kind.in_(GODS), NodeRow.id.in_(living_worlds), NodeRow.id.in_(minded_entities)))
 

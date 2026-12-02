@@ -18,7 +18,7 @@ from aerona.engine.customs.rights import unarmed
 from aerona.engine.folkways.purity import barred_professions
 from aerona.engine.means.media import legible
 from aerona.engine.mind.book import is_locked, mind_of, set_skill, skills_of
-from aerona.engine.mind.skills import SKILL_LOCK, level_cost, practise
+from aerona.engine.mind.skills import SKILL_LOCK, level_cost, past_learning, practise
 from aerona.engine.mortal.profile import is_held
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.queries import active_bonds
@@ -35,7 +35,7 @@ async def subject_skill(session: AsyncSession, holder_id: int, skill: SkillKind,
 
 
 async def practise_subject(session: AsyncSession, rules: Rules, holder_id: int, skill: SkillKind, *, subject_id: int, xp: float, epoch: int) -> int:
-    if xp <= 0 or is_locked(await mind_of(session, holder_id), SKILL_LOCK):
+    if xp <= 0 or is_locked(await mind_of(session, holder_id), SKILL_LOCK) or await past_learning(session, holder_id):
         return 0
     row = await subject_skill(session, holder_id, skill, subject_id)
     if row is None:

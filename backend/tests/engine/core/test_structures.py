@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.production import CRAFT_WORKSHOPS
@@ -139,6 +139,34 @@ async def test_a_town_with_stone_but_no_coin_still_builds_by_communal_labour(ctx
     added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
     assert added == round(min(row.cost, workers * table.worker_output) * table.unpaid_work_pct / 100)
     assert row.stalled_epochs == 0 and row.status is ConstructionStatus.ACTIVE
+
+
+async def test_many_unpaid_hands_finish_a_small_work_in_an_epoch_when_their_reduced_output_still_covers_it(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.PRIEST, builders=FEW_BUILDERS * 40)
+    profile = await surveyed(ctx, town)
+    profile.treasury = 0
+    await stocked(ctx, town, CommodityKind.STONE)
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.SHRINE, material=MaterialKind.STONE))
+    table = ctx.rules.construction
+    workers = max(table.builder_floor, round(FEW_BUILDERS * 40 * table.worker_share_pct / 100))
+    assert workers * table.worker_output * table.unpaid_work_pct / 100 >= row.cost
+    added = await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    assert added == row.cost and row.progress == row.cost
+
+
+async def test_a_town_short_of_stone_draws_it_from_the_stores_of_its_people(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world, SocialClass.PRIEST, builders=FEW_BUILDERS)
+    await surveyed(ctx, town)
+    await bond(ctx.session, town.id, world.people.id, BondKind.DESCENDS_FROM)
+    await stocked(ctx, world.people, CommodityKind.STONE)
+    _, row = await begin(ctx, Commission(site=town, kind=StructureKind.TEMPLE, material=MaterialKind.STONE))
+    await advance(ctx, row, active=1, knowledge=await KnowledgeMap.load(ctx.session))
+    left = await ctx.session.scalar(
+        select(func.sum(CommunityStockRow.quantity)).where(
+            CommunityStockRow.community_entity_id == world.people.id, CommunityStockRow.commodity == CommodityKind.STONE
+        )
+    )
+    assert left is not None and left < 100000 and row.materials_pct == 100
 
 
 async def test_no_staff_means_no_function_and_a_plague_on_scribes_closes_the_library(ctx: TickContext, world: CoreWorld) -> None:

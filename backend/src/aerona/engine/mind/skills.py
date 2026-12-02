@@ -16,7 +16,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.write_guard import write_blocked
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.divine import DomainHook
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.mind import Attribute, CareerChange, MemoryKind, SkillKind, SkillSource, ThoughtKind, TraitEffect, ValueAxis
 from aerona.engine.body.book import factor
 from aerona.engine.body.customs import people_of
@@ -83,10 +83,15 @@ def level_cost(rules: Rules, level: int) -> int:
     return max(1, round(table.xp_per_level * (PERCENT + level * table.level_cost_growth_pct) / PERCENT))
 
 
+async def past_learning(session: AsyncSession, node_id: int) -> bool:
+    holder = await session.get(EntityRow, node_id)
+    return holder is not None and holder.status is not EntityStatus.CANON
+
+
 async def practise(
     session: AsyncSession, rules: Rules, node_id: int, skill: SkillKind, xp: float, *, epoch: int, source: SkillSource = SkillSource.PRACTICE
 ) -> int:
-    if xp <= 0 or write_blocked(node_id, SKILLS_KEY):
+    if xp <= 0 or write_blocked(node_id, SKILLS_KEY) or await past_learning(session, node_id):
         return 0
     mind = await mind_of(session, node_id)
     if is_locked(mind, SKILL_LOCK):

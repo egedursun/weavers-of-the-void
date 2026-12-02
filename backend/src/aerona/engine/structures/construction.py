@@ -31,6 +31,7 @@ from aerona.domain.enums.society import Commodity, KnowledgeBranch, NaturalLaw
 from aerona.domain.enums.structure import AbandonCause, BuildScale, ConstructionState, ConstructionStatus, StructureKind
 from aerona.domain.enums.world import Gravity
 from aerona.domain.models.entity_stats import LegendStats, StructureStats
+from aerona.engine.body.customs import people_id_of
 from aerona.engine.context import TickContext
 from aerona.engine.crafts.reckoning import reckoned
 from aerona.engine.economy.materials import sanctity_splendour
@@ -293,6 +294,15 @@ async def engineering(ctx: TickContext, site_id: int, profile: StructureProfileR
     return plain * await reckoned(ctx.session, ctx.rules, site_id, ctx.rules.numeracy.build_pct)
 
 
+async def materials_for(ctx: TickContext, site: EntityRow, commodity: CommodityKind, needed: int) -> int:
+    goods = goods_of(ctx.session, ctx.epoch)
+    delivered = await goods.take_units(site.id, commodity, needed, GoodsFlow.CONSTRUCTION)
+    folk = await people_id_of(ctx.session, site)
+    if delivered < needed and folk is not None and folk != site.id and not held(folk):
+        delivered += await goods.take_units(folk, commodity, needed - delivered, GoodsFlow.CONSTRUCTION)
+    return delivered
+
+
 async def advance(ctx: TickContext, construction: ConstructionRow, *, active: int, knowledge: KnowledgeMap) -> int:
     table = ctx.rules.construction
     work = await ctx.session.get(EntityRow, construction.structure_entity_id)
@@ -312,7 +322,7 @@ async def advance(ctx: TickContext, construction: ConstructionRow, *, active: in
     props = await material_props(ctx.session, work)
     commodity = material_commodity(props.family if props is not None else None)
     needed = round_half_up(wanted * table.materials_per_100_work / PERCENT)
-    delivered = await goods_of(ctx.session, ctx.epoch).take_units(site.id, commodity, needed, GoodsFlow.CONSTRUCTION) if needed else 0
+    delivered = await materials_for(ctx, site, commodity, needed) if needed else 0
     short = needed - delivered
     coin = round_half_up(wanted * table.funds_per_100_work / PERCENT)
     buying = short * table.funds_buy_materials if table.funds_buy_materials > 0 else 0
@@ -323,7 +333,7 @@ async def advance(ctx: TickContext, construction: ConstructionRow, *, active: in
     paid = await pay(ctx, construction, int(coin * afford) if buying > 0 else coin, f"wages for {work.name}") if coin else 0
     communal = table.unpaid_work_pct / PERCENT
     supplied = min(max(delivered / needed, communal) if needed else 1.0, max(paid / coin, communal) if coin else 1.0)
-    added = round_half_up(wanted * supplied)
+    added = min(wanted, round_half_up(capacity * supplied))
     construction.workers = workers
     construction.materials_pct = clamp_int(supplied * PERCENT, 0, PERCENT)
     if added <= 0:
