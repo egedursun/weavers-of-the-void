@@ -25,6 +25,7 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.tongues import LanguageStage
+from aerona.engine.body.customs import folk_culture
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lore import (
@@ -163,7 +164,7 @@ async def courts_and_liturgies(ctx: TickContext) -> tuple[dict[int, int | None],
     for culture in list(await ctx.session.scalars(select(PeopleCultureRow).where(PeopleCultureRow.liturgical_language_id.is_not(None)))):
         liturgies[culture.people_entity_id] = culture.liturgical_language_id
     for cult in await canon(ctx.session, [EntityType.CULT]):
-        home = await ctx.session.get(PeopleCultureRow, cult.location_id) if cult.location_id is not None else None
+        home = await folk_culture(ctx.session, await ctx.session.get(EntityRow, cult.location_id)) if cult.location_id is not None else None
         spoken = await spoken_language(ctx.session, cult.location_id) if cult.location_id is not None else None
         liturgies[cult.id] = home.liturgical_language_id if home is not None and home.liturgical_language_id else (spoken.id if spoken else None)
     return courts, liturgies

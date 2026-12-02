@@ -10,6 +10,7 @@ from aerona.db.read_memo import memo_of, table_names
 from aerona.db.tables.body import BodyCustomRow, ConditionRow, InjuryRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import TraditionProfileRow
+from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import CultureValueRow
 from aerona.domain.enums.body import BodyReading, ConditionKind, HarmCause, InjuryKind
@@ -54,6 +55,11 @@ async def people_of(session: AsyncSession, entity: EntityRow) -> EntityRow | Non
 async def people_id_of(session: AsyncSession, entity: EntityRow | None) -> int | None:
     folk = await people_of(session, entity) if entity is not None else None
     return folk.id if folk is not None else None
+
+
+async def folk_culture(session: AsyncSession, entity: EntityRow | None) -> PeopleCultureRow | None:
+    folk = await people_of(session, entity) if entity is not None else None
+    return await session.get(PeopleCultureRow, folk.id) if folk is not None else None
 
 
 async def _people_of(session: AsyncSession, entity: EntityRow) -> EntityRow | None:

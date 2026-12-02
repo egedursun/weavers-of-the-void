@@ -14,7 +14,6 @@ from aerona.db.tables.body import BodyRow, ConditionRow, InjuryRow, ProsthesisRo
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmic_state import VesselProfileRow
 from aerona.db.tables.culture import HolderLevelRow, ItemEnchantmentRow, ItemProfileRow
-from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.economy import NodeMaterialRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
@@ -42,6 +41,7 @@ from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
 from aerona.engine.arcana.items import use_charge
 from aerona.engine.body.afflictions import afflict
 from aerona.engine.body.conditions import end_condition
+from aerona.engine.body.customs import folk_culture
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.economy.materials import WORLD_KEY_PREFIX, MaterialBook, MaterialProps, battle_wear, enchantment_cap, node_material, slot_key, worth_factor
@@ -445,7 +445,7 @@ class Holding:
 
 
 async def music(ctx: TickContext, held: Holding) -> str | None:
-    culture = await ctx.session.get(PeopleCultureRow, held.home.id) if held.home is not None else None
+    culture = await folk_culture(ctx.session, held.home)
     if culture is None:
         return None
     culture.cohesion = clamp_int(culture.cohesion + ctx.rules.item_powers.instrument_cohesion, 0, PERCENT)

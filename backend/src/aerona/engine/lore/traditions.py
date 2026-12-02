@@ -16,7 +16,6 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import CommemorationRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import TraditionEffectRow, TraditionParticipationRow, TraditionProfileRow
-from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.ecology import SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import NotableYearRow, RegionEnvironmentRow
@@ -39,6 +38,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.region import DangerSource
 from aerona.domain.enums.society import Commodity, SocialClass
 from aerona.domain.models.entity_stats import TraditionStats
+from aerona.engine.body.customs import folk_culture
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import held_coin
@@ -254,7 +254,7 @@ async def participate(ctx: TickContext, tradition: EntityRow, community: EntityR
 
 
 async def cohere(ctx: TickContext, community: EntityRow, step: int) -> None:
-    culture = await ctx.session.get(PeopleCultureRow, community.id)
+    culture = await folk_culture(ctx.session, community)
     if culture is not None:
         culture.cohesion = clamp_int(culture.cohesion + step, 0, PERCENT)
 

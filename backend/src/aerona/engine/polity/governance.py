@@ -737,10 +737,12 @@ async def member_effects(ctx: TickContext, member_id: int, laws: LawBook, polity
             town.tax_rate = int(rate)
         if sanitation is not None and "sanitation" not in town.locked:
             town.sanitation = clamp_int(town.sanitation + int(sanitation) * table.sanitation_gain // PERCENT * 10, 0, PERCENT)
-    culture = await ctx.session.get(PeopleCultureRow, member_id)
+    member = await ctx.session.get(EntityRow, member_id)
+    folk = await people_of(ctx.session, member) if member is not None else None
+    culture = await ctx.session.get(PeopleCultureRow, folk.id) if folk is not None and not held(folk.id) else None
     if culture is not None and status is not None and "slavery_lawful" not in culture.locked:
         culture.slavery_lawful = status in {"allowed", "debt_only"}
-    union = await ctx.session.get(UnionCustomRow, member_id)
+    union = await ctx.session.get(UnionCustomRow, folk.id) if folk is not None and not held(folk.id) else None
     if union is not None:
         if form is not None and "form" not in union.locked:
             union.form = UnionForm(str(form))

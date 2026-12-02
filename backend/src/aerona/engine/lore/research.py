@@ -14,7 +14,6 @@ from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.body import BodyRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import BookContentRow, CustomKindRow, HolderCustomTechniqueRow, HolderLevelRow, HolderTechniqueRow, ItemProfileRow
-from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.governance import OrgResearchRow
 from aerona.db.tables.mind import SkillRow
@@ -32,6 +31,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.engine.agrarian.book import farming_boost
+from aerona.engine.body.customs import folk_culture
 from aerona.engine.context import TickContext
 from aerona.engine.crafts.reckoning import notation_boost
 from aerona.engine.eras.effects import era_floors, tech_bonus
@@ -164,7 +164,7 @@ async def contact(session: AsyncSession, community_id: int, branch: KnowledgeBra
 
 async def research_factor(ctx: TickContext, community: EntityRow, branch: KnowledgeBranch, level: int, levels: Levels) -> float:
     table = ctx.rules.research
-    culture = await ctx.session.get(PeopleCultureRow, community.id)
+    culture = await folk_culture(ctx.session, community)
     literacy = (culture.literacy if culture is not None else 0) / PERCENT
     return (
         (1 + await need_for(ctx.session, community.id, branch) * table.need_pct / PERCENT)

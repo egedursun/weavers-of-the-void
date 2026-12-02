@@ -16,7 +16,6 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.culture import LanguageStandingRow, LegendProfileRow, RumourRow
 from aerona.db.tables.customs import TavernRow
-from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
@@ -37,6 +36,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import RumourDistortion
 from aerona.domain.enums.travel import JourneyStatus
 from aerona.domain.models.entity_stats import LegendStats
+from aerona.engine.body.customs import folk_culture
 from aerona.engine.climes.shifts import current_coasts
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.commerce import news_delay
@@ -266,7 +266,7 @@ async def pilgrims_of(ctx: TickContext, carrier: EntityRow, cache: dict[int, lis
 
 
 async def written(ctx: TickContext, community_id: int) -> float:
-    culture = await ctx.session.get(PeopleCultureRow, community_id)
+    culture = await folk_culture(ctx.session, await ctx.session.get(EntityRow, community_id))
     letters = (culture.literacy if culture is not None else 0) / PERCENT
     tongue = await spoken_language(ctx.session, community_id)
     standing = await ctx.session.get(LanguageStandingRow, tongue.id) if tongue is not None else None
