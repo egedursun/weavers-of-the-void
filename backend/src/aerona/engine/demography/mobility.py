@@ -270,10 +270,13 @@ async def class_mobility(ctx: TickContext, community: EntityRow) -> dict[str, in
         return {}
     people = await people_of(ctx.session, community)
     culture = await ctx.session.get(PeopleCultureRow, people.id) if people is not None else None
-    lawful = culture.slavery_lawful if culture is not None else False
+    custom = culture.slavery_lawful if culture is not None else False
+    status = await law_param(ctx.session, community.id, LawKind.SLAVERY, "status")
+    enslaving = custom if status is None else status == "allowed"
+    keeping = enslaving or status == "debt_only" or await law_param(ctx.session, community.id, LawKind.SERFDOM, "allowed") is True
     society = await ctx.session.get(CommunitySocietyRow, community.id)
-    bound = await settle_captives(ctx, community, rows, lawful)
-    loosed, path = await manumit(ctx, community, rows, lawful)
+    bound = await settle_captives(ctx, community, rows, enslaving)
+    loosed, path = await manumit(ctx, community, rows, keeping)
     await enslaved(ctx, community, bound)
     await freed(ctx, community, loosed, path=path)
     counts = {
