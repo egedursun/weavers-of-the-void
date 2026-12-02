@@ -303,4 +303,4 @@ async def test_a_household_matching_for_kinship_prefers_a_partner_its_single_can
 def test_couples_bear_children_after_the_epoch_s_weddings_and_before_its_ageing() -> None:
     order = [phase.name for phase in all_phases()]
     assert order.index("households") < order.index("couple_births")
-    assert order.index("mortal_life_course") < order.index("couple_births") < order.index("mortal_aging")
+    assert order.index("mortal_life_course") < order.index("couple_births") < order.index("kin_dynamics") < order.index("mortal_aging")
