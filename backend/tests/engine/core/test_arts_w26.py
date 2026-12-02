@@ -82,6 +82,9 @@ def society(town_id: int, lead: SocialClass) -> CommunitySocietyRow:
     )
 
 
+MAKER_TOWNS = 8
+
+
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
     cosmos = await CosmosRepository(session).require_cosmos()
     cosmos.epoch = epoch
@@ -267,7 +270,8 @@ async def test_a_bound_soul_grows_a_will_past_every_order_and_a_kill_switch_stil
     await session.flush()
     await keep_constructs(await at(session, 5, constructs={"will_chance": 100}), tally)
     body = await session.get(EntityRow, row.entity_id)
-    assert mind.will is MindWill.EXCEEDING and tally.freed == 1 and tally.killed == 1
+    await session.refresh(mind)
+    assert str(mind.will) == MindWill.EXCEEDING.value and tally.freed == 1 and tally.killed == 1
     enemy = await session.scalar(
         select(BondRow).where(BondRow.source_node_id == row.entity_id, BondRow.target_node_id == maker.id, BondRow.kind == BondKind.ENEMY)
     )
@@ -314,6 +318,7 @@ async def test_construct_stacks_stand_still_without_their_seal_and_a_dispel_drai
         select(BondRow).where(BondRow.target_node_id == rules.token_entity_id, BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE)
     ):
         await close(session, owned, 2, "stolen")
+    assert rules.token_entity_id is not None
     await connect(session, usurper.id, rules.token_entity_id, BondKind.OWNS, 2)
     await keep_seals(await at(session, 3), tally)
     assert unit.organisation == 0 and tally.stilled == 1
@@ -559,3 +564,16 @@ async def test_a_grown_arrival_is_signed_for_the_epoch_its_age_gives(session: As
     ctx = await at(session, 4)
     row = await sign_birth(ctx, elder, SignTally())
     assert row.born_epoch == 1
+
+
+async def test_two_makers_of_a_town_most_often_band_into_a_movement_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    for index in range(MAKER_TOWNS):
+        town = await settlement(session, f"Inkford {index}", world, world.regions[0])
+        await people_of(session, world, town)
+        for name in ("First", "Second"):
+            maker = await mortal(session, f"{name} Maker {index}", world, town.id)
+            await work(session, world, f"{name} Work {index}", maker, town)
+    ctx = await at(session, 3, art_movements={"movements_per_epoch": MAKER_TOWNS})
+    tally = MovementTally()
+    await found_movements(ctx, tally)
+    assert tally.founded * 2 >= MAKER_TOWNS
