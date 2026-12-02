@@ -300,6 +300,14 @@ async def river_moved(ctx: TickContext, target: EntityRow, severity: int, event:
     return await shift_river(ctx, ground.entity_id, None, cause, event_id=event.id)
 
 
+async def pent_up(ctx: TickContext, target: EntityRow) -> int:
+    region_id = target.id if target.entity_type is EntityType.REGION else (await RegionAtlas.load(ctx.session)).top_region(target.id)
+    ground = await ctx.session.get(RegionEnvironmentRow, region_id) if region_id is not None else None
+    if ground is None:
+        return 0
+    return (await shape_of(ctx.session, ground.entity_id, ground.world_id)).volcanic_pressure
+
+
 async def erupted(ctx: TickContext, target: EntityRow, severity: int) -> RegionGeomorphRow | None:
     region_id = target.id if target.entity_type is EntityType.REGION else (await RegionAtlas.load(ctx.session)).top_region(target.id)
     ground = await ctx.session.get(RegionEnvironmentRow, region_id) if region_id is not None else None

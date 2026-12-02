@@ -42,6 +42,7 @@ class LongSeasonRules(Spanned):
     impact_severity_per_size_pct: int = rule(80, 0, 200, E, "Severity of an impact winter per point of the impact's size (%)")
     eruption_strength_min: int = rule(70, 0, 100, E, "Strength of an eruption from which it brings a long winter instead of a cold snap")
     eruption_world_strength: int = rule(90, 0, 100, E, "Strength of an eruption from which its winter reaches the whole world rather than its half")
+    eruption_pent_strength_pct: int = rule(100, 0, 200, E, "Strength an eruption gains per point of the volcanic pressure its land had built up before it (%)")
     eruption_years_min: int = span(1, 1, 50, E, "Fewest years an eruption winter lasts")
     eruption_years_max: int = span(3, 1, 100, E, "Most years an eruption winter lasts")
     eruption_severity_pct: int = rule(60, 0, 200, E, "Severity of an eruption winter per point of the eruption's strength (%)")

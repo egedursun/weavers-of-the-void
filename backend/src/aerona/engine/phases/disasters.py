@@ -58,7 +58,7 @@ from aerona.engine.economy.routes import trade_links
 from aerona.engine.environment.book import EnvironmentBook, add_scar, region_environment
 from aerona.engine.environment.columns import columns_by_region
 from aerona.engine.environment.deep import dissolve_salt, pumice_rafts, release_fault, ripe_faults
-from aerona.engine.environment.geomorph import erupted, eruption_chance, quaked, river_after_flood, river_after_quake, shapes_by_region
+from aerona.engine.environment.geomorph import erupted, eruption_chance, pent_up, quaked, river_after_flood, river_after_quake, shapes_by_region
 from aerona.engine.environment.long_seasons import eruption_spell
 from aerona.engine.environment.notable import remember_event_year
 from aerona.engine.environment.profile import RIVER_RANK
@@ -584,11 +584,12 @@ async def after_strike(ctx: TickContext, target: EntityRow, disaster: Disaster, 
         impact.notes.append("the ground shook the river from its bed")
         impact.steps.append(StepDraft(StepAction.QUAKE, locus_kind=StepLocus.REGION, locus_node=target.id, outcome=StepOutcome.SUCCESS))
     elif disaster is Disaster.ERUPTION:
+        strength = min(PERCENT, severity + await pent_up(ctx, target) * ctx.rules.long_seasons.eruption_pent_strength_pct // PERCENT)
         await erupted(ctx, target, severity)
         impact.notes.append("ash buried the fields")
         impact.steps.append(StepDraft(StepAction.ERUPT, locus_kind=StepLocus.REGION, locus_node=target.id, outcome=StepOutcome.SUCCESS))
         world = await ctx.session.get(WorldRow, target.world_id) if target.world_id is not None else None
-        spell = await eruption_spell(ctx, world, target, severity) if world is not None else None
+        spell = await eruption_spell(ctx, world, target, strength) if world is not None else None
         cooled = await cold_snap(ctx, target.world_id, ctx.rules.world_life.volcano_cold) if target.world_id is not None and spell is None else 0
         if cooled and target.world_id is not None:
             impact.notes.append("ash in the sky cooled the world")

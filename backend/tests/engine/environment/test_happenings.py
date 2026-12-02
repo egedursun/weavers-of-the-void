@@ -1,11 +1,13 @@
 from sqlalchemy import select
 
 from aerona.db.repositories.bonds import BondDraft, BondRepository
+from aerona.db.tables.ages import IrregularSeasonRow
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import CohortRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.happenings import EventCasualtyRow, EventFootprintRow, EventProfileRow, RegionGeomorphRow, RiverShiftRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
+from aerona.domain.enums.ages import SeasonCause
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import AgeBand, CohortCondition, SexKind
 from aerona.domain.enums.entity import EngineKind, EntityType
@@ -15,7 +17,7 @@ from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import EventStats
-from aerona.engine.environment.geomorph import reshape, shift_river
+from aerona.engine.environment.geomorph import reshape, shape_of, shift_river
 from aerona.engine.happenings.backfill import CASUALTIES_FIXUP, backfill_casualties, lives_in
 from aerona.engine.happenings.control import EventDraft, create_event, set_phase
 from aerona.engine.happenings.emergence import emerge
@@ -33,6 +35,8 @@ from tests.engine.environment.test_environment import surveyed
 from tests.engine.society.factories import Realm, context, make, settlement, tuned
 
 RULES = Rules()
+
+PENT_PRESSURE = 30
 
 
 async def cohorts(realm: Realm, town: EntityRow) -> None:
@@ -254,3 +258,15 @@ async def test_festivals_and_riots_rise_from_the_life_of_towns(realm: Realm) -> 
 def test_plain_names_lose_their_epoch_mark() -> None:
     assert plain_name("Ashmere Flood (Epoch 12)") == "Ashmere Flood"
     assert plain_name("the (Epoch x) thing") == "the (Epoch x) thing"
+
+
+async def test_an_eruption_of_a_land_that_built_up_pressure_brings_a_long_winter_that_a_fresh_one_does_not(realm: Realm) -> None:
+    ground = await surveyed(realm)
+    modest = RULES.long_seasons.eruption_strength_min - PENT_PRESSURE
+    await strike(context(realm.session), realm.region, Disaster.ERUPTION, modest)
+    fresh = await realm.session.scalar(select(IrregularSeasonRow).where(IrregularSeasonRow.source_region_id == realm.region.id))
+    shape = await shape_of(realm.session, realm.region.id, ground.world_id)
+    shape.volcanic_pressure = PENT_PRESSURE
+    await strike(context(realm.session, epoch=4), realm.region, Disaster.ERUPTION, modest)
+    pent = await realm.session.scalar(select(IrregularSeasonRow).where(IrregularSeasonRow.source_region_id == realm.region.id))
+    assert fresh is None and pent is not None and pent.cause is SeasonCause.ERUPTION and shape.volcanic_pressure == 0
