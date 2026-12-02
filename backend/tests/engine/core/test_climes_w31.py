@@ -25,7 +25,7 @@ from aerona.domain.enums.environment import CoastKind, NotableYearKind
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.society_depth import DriftCause
 from aerona.domain.enums.travel import JourneyIntent, JourneyStatus, TravelMethod
-from aerona.domain.models.entity_stats import SpeciesStats
+from aerona.domain.models.entity_stats import SettlementStats, SpeciesStats
 from aerona.engine.climes.crossings import CrossingTally, keep_cultures, keep_windows
 from aerona.engine.climes.seasons import SeasonTally, keep_seasons
 from aerona.engine.climes.shifts import clime_shifts, current_coasts, fire_wind, sea_navigation
@@ -168,6 +168,21 @@ async def test_a_physical_way_between_worlds_waits_for_its_window_but_a_bridge_d
     window.open = True
     await keep_windows(await at(session, 3), tally)
     assert window.open
+
+
+async def test_the_markets_at_both_ends_of_a_busy_road_grow_a_culture_though_no_named_traveller_crossed(session: AsyncSession, world: CoreWorld) -> None:
+    other, regions = await add_empty_world(session)
+    here = await settlement(session, "Quayford", world, world.regions[0], population=4000)
+    there = await entity(session, "Farquay", EntityType.SETTLEMENT, SettlementStats(population=3000), world_id=other.id, location_id=regions[0].id)
+    route = RouteRow(world_a_id=world.world.id, world_b_id=other.id, method=TravelMethod.LIGHT_SAIL, duration_epochs=2, danger=10, created_epoch=1, traffic=500)
+    session.add(route)
+    await session.flush()
+    tally = CrossingTally()
+    await keep_cultures(await at(session, 3, cosmopolitan={"traffic_from": 100}), tally)
+    culture = await session.scalar(select(CosmopolitanCultureRow).where(CosmopolitanCultureRow.route_id == route.id))
+    assert culture is not None and tally.cultures == 1
+    members = set(await session.scalars(select(CosmopolitanMemberRow.community_entity_id).where(CosmopolitanMemberRow.culture_id == culture.id)))
+    assert members == {here.id, there.id}
 
 
 async def test_travellers_of_a_busy_road_grow_a_culture_that_pulls_their_values_and_gives_them_a_tongue(session: AsyncSession, world: CoreWorld) -> None:

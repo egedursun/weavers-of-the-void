@@ -105,6 +105,7 @@ STORES = frozenset({StructureKind.TEMPLE, StructureKind.PALACE, StructureKind.GR
 class OrderTally:
     kinds: int = 0
     orders: int = 0
+    followed: int = 0
     redistributed: int = 0
     dues: int = 0
     shared: int = 0
@@ -602,9 +603,45 @@ async def set_order(ctx: TickContext, polity_id: int, sector: str | None, axes: 
     return order
 
 
+def freed(axis: str, current: str, wanted: str) -> bool:
+    if axis == "labour":
+        return L(current) in BOUND_LABOUR and L(wanted) not in BOUND_LABOUR
+    return axis == "ownership" and OWN(current) in {OWN.RULER, OWN.TEMPLE} and OWN(wanted) is OWN.HOUSEHOLD
+
+
+async def follow_institutions(ctx: TickContext, tally: OrderTally) -> None:
+    query = select(EconomicOrderRow).where(EconomicOrderRow.sector.is_(None)).order_by(EconomicOrderRow.id)
+    for order in list(await ctx.session.scalars(query)):
+        if held(order.polity_entity_id) or await open_transition(ctx.session, order.polity_entity_id, None) is not None:
+            continue
+        realm = await ctx.session.get(PolityProfileRow, order.polity_entity_id)
+        if realm is None:
+            continue
+        current = axes_of(order)
+        moved = {
+            axis: value
+            for axis, value in changed_axes(current, await read_order(ctx, realm)).items()
+            if axis not in order.locked and not freed(axis, current[axis], value)
+        }
+        if not moved:
+            continue
+        for axis, value in moved.items():
+            setattr(order, axis, AXIS_ENUMS[axis](value))
+        order.since_epoch = ctx.epoch
+        order.kind_id = await kind_matching(ctx, axes_of(order))
+        tally.followed += 1
+        await record(
+            ctx,
+            "economy.order_followed",
+            roles={IncidentRole.AUTHORITY: order.polity_entity_id},
+            facts={"allocation": order.allocation, "labour": order.labour, "ownership": order.ownership, "distribution": order.distribution},
+        )
+
+
 async def keep_economy(ctx: TickContext, tally: OrderTally) -> None:
     await seed_kinds(ctx, tally)
     await seed_orders(ctx, tally)
+    await follow_institutions(ctx, tally)
     await keep_orders(ctx, tally)
     await keep_transitions(ctx, tally)
     await ctx.session.flush()

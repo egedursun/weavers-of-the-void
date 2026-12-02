@@ -1,3 +1,5 @@
+from enum import StrEnum
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,6 +55,10 @@ from aerona.services.integrity.orders_links import mend_orders_links
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
 
+def now(value: StrEnum) -> StrEnum:
+    return value
+
+
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
     cosmos = await CosmosRepository(session).require_cosmos()
     cosmos.epoch = epoch
@@ -102,7 +108,7 @@ async def test_households_bury_what_they_save_where_life_is_unsafe_and_lost_hoar
     assert hoard.state is HoardState.LOST
     digger = await mortal(session, "Pell", world, town.id)
     found = await unearth_hoards(await at(session, 4), [town.id], digger)
-    assert found == hoard.amount and hoard.state is HoardState.FOUND and hoard.found_by_node_id == digger.id
+    assert found == hoard.amount and now(hoard.state) is HoardState.FOUND and hoard.found_by_node_id == digger.id
 
 
 async def test_rates_follow_the_coins_changers_profit_shocks_swell_foreign_debts_and_bills_settle(session: AsyncSession, world: CoreWorld) -> None:
@@ -169,6 +175,28 @@ async def test_a_realm_reads_its_order_redistributes_and_collapses_when_its_cent
     assert tally.kinds == 5 and tally.orders == 1
 
 
+async def test_a_realm_founded_before_its_stores_comes_to_follow_them_but_is_never_freed_by_drift(session: AsyncSession, world: CoreWorld) -> None:
+    capital = await settlement(session, "Latehall", world, world.regions[0])
+    realm = await realm_of(session, world, [capital])
+    await keep_economy(await at(session, 1), OrderTally())
+    order = await session.scalar(select(EconomicOrderRow).where(EconomicOrderRow.polity_entity_id == realm.id))
+    assert order is not None and order.allocation is AllocationMode.MARKET
+    store = await entity(session, "The Long Granary", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=capital.id)
+    session.add(
+        StructureProfileRow(
+            structure_entity_id=store.id, kind=StructureKind.GRANARY, host_entity_id=capital.id, construction_state=ConstructionState.COMPLETE, locked=[]
+        )
+    )
+    await session.flush()
+    tally = OrderTally()
+    await keep_economy(await at(session, 3), tally)
+    assert now(order.allocation) is AllocationMode.REDISTRIBUTION and order.labour is OrderLabour.CORVEE and order.since_epoch == 3 and tally.followed == 1
+    await session.delete(await session.get_one(StructureProfileRow, store.id))
+    await session.flush()
+    await keep_economy(await at(session, 4), OrderTally())
+    assert now(order.allocation) is AllocationMode.MARKET and now(order.labour) is OrderLabour.CORVEE
+
+
 async def test_a_change_of_order_moves_holdings_in_stages_against_unpaid_losers(session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Fieldhall", world, world.regions[0])
     ruler = await mortal(session, "Aster", world, town.id)
@@ -200,7 +228,7 @@ async def test_a_change_of_order_moves_holdings_in_stages_against_unpaid_losers(
     assert row.stage is TransitionStage.TRANSFERRING
     await keep_economy(await at(session, 3, economic_orders={"transfers_to_finish": 1}), tally)
     order = await session.scalar(select(EconomicOrderRow).where(EconomicOrderRow.polity_entity_id == realm.id))
-    assert tally.transferred == 1 and row.resistance > 0 and row.stage is TransitionStage.DONE
+    assert tally.transferred == 1 and row.resistance > 0 and now(row.stage) is TransitionStage.DONE
     assert order is not None and order.ownership is OwnershipRegime.STATE
     owner = await session.scalar(
         select(BondRow.source_node_id).where(BondRow.target_node_id == mine.id, BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE)

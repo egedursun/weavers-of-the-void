@@ -513,6 +513,20 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=ProcessClock.INSTANT,
     ),
     IncidentKindSpec(
+        "economy.order_followed",
+        G.EXCHANGE,
+        "{authority} came to order its economy by {allocation}, with {labour} labour, land held by {ownership} and goods shared {distribution}.",
+        roles=(RoleSpec(R.AUTHORITY),),
+        facts=(
+            FactSpec("allocation", FactValue.ENUM, enum=AllocationMode),
+            FactSpec("labour", FactValue.ENUM, enum=OrderLabour),
+            FactSpec("ownership", FactValue.ENUM, enum=OwnershipRegime),
+            FactSpec("distribution", FactValue.ENUM, enum=DistributionRule),
+        ),
+        place=PlaceRule.NONE,
+        clock=ProcessClock.INSTANT,
+    ),
+    IncidentKindSpec(
         "economy.plan_shortfall",
         G.EXCHANGE,
         "The plans of {subject} fell short of what its towns needed: planning stood at {planning}.",

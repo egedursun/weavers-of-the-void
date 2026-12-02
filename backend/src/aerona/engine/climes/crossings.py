@@ -21,6 +21,7 @@ from aerona.domain.models.entity_stats import ArtFormStats
 from aerona.engine.body.customs import people_of
 from aerona.engine.climes.windows import PHYSICAL, opens, pair
 from aerona.engine.context import TickContext
+from aerona.engine.cosmos.commerce import market_of
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
@@ -70,6 +71,16 @@ async def keep_windows(ctx: TickContext, tally: CrossingTally) -> None:
     await ctx.session.flush()
 
 
+async def crossers_of(ctx: TickContext, route: RouteRow) -> list[int]:
+    markets: dict[int, EntityRow | None] = {}
+    ends = [await market_of(ctx, route.world_a_id, markets), await market_of(ctx, route.world_b_id, markets)]
+    found = [end.id for end in ends if end is not None]
+    for home in await travellers_of(ctx, route.id):
+        if home not in found:
+            found.append(home)
+    return found
+
+
 async def travellers_of(ctx: TickContext, route_id: int) -> list[int]:
     rows = await ctx.session.scalars(select(JourneyRow.traveller_entity_id).where(JourneyRow.route_id == route_id).order_by(JourneyRow.id))
     found: list[int] = []
@@ -103,7 +114,7 @@ async def values_of(ctx: TickContext, members: list[int]) -> dict[str, int]:
 
 
 async def found_culture(ctx: TickContext, route: RouteRow, tally: CrossingTally) -> None:
-    members = await travellers_of(ctx, route.id)
+    members = await crossers_of(ctx, route)
     if len(members) < 2:
         return
     tongues: Counter[int] = Counter()
