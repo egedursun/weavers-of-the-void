@@ -1,6 +1,8 @@
 from aerona.engine.context import TickContext
+from aerona.engine.customs.age_sets import AgeSetTally, keep_age_sets
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
+from aerona.engine.phases.dominion import count
 from aerona.engine.youth.groups import keep_youth
 from aerona.engine.youth.seed import seed_youth
 
@@ -30,6 +32,8 @@ from aerona.engine.youth.seed import seed_youth
     "table.youth_standing",
 )
 @writes(
+    "table.age_set_members",
+    "table.age_sets",
     "table.chronicle",
     "table.chronicle_entities",
     "table.faction_memberships",
@@ -55,6 +59,9 @@ async def youth(ctx: TickContext) -> None:
     ctx.count("youth_recruited", tally.recruited)
     ctx.count("youth_coopted", tally.coopted)
     ctx.count("youth_disbanded", tally.disbanded)
+    sets = AgeSetTally()
+    await keep_age_sets(ctx, sets)
+    count(ctx, "age_sets", sets)
 
 
 PHASES = (Phase("youth", youth),)

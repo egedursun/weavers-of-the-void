@@ -1,5 +1,4 @@
 from aerona.engine.context import TickContext
-from aerona.engine.customs.age_sets import AgeSetTally, keep_age_sets
 from aerona.engine.customs.civics import CivicsTally, keep_civics
 from aerona.engine.customs.grades import backfill_duties
 from aerona.engine.customs.intoxicants import IntoxicationTally, keep_intoxication
@@ -117,18 +116,16 @@ from aerona.engine.phases.dominion import count
     "table.true_names",
 )
 async def customs(ctx: TickContext) -> None:
-    revival, intoxication, marks, time, naming, sets = RevivalTally(), IntoxicationTally(), MarkTally(), TimeTally(), NamingTally(), AgeSetTally()
+    revival, intoxication, marks, time, naming = RevivalTally(), IntoxicationTally(), MarkTally(), TimeTally(), NamingTally()
     await keep_revivals(ctx, revival)
     await keep_intoxication(ctx, intoxication)
     await keep_naming(ctx, naming)
     ctx.count("grade_duties_backfilled", await backfill_duties(ctx))
-    await keep_age_sets(ctx, sets)
     await keep_marks(ctx, marks)
     await keep_time_budgets(ctx, time)
     count(ctx, "revivals", revival)
     count(ctx, "intoxication", intoxication)
     count(ctx, "naming", naming)
-    count(ctx, "age_sets", sets)
     count(ctx, "marks", marks)
     count(ctx, "time_budgets", time)
 
