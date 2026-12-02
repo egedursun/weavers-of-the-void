@@ -187,7 +187,7 @@ async def press_for_peace(ctx: TickContext, realm: Realm) -> int:
 
 @PRESSURES.on(MovementCause.CONSERVATION)
 async def conservation(ctx: TickContext, ground: Ground) -> float:
-    return await loss_of_wild(ctx, ground.community) - ground.shares.get(SocialClass.FARMER, 0.0) / 2
+    return await loss_of_wild(ctx, ground.community) * max(0.0, 1 - ground.shares.get(SocialClass.FARMER, 0.0) / (2 * PERCENT))
 
 
 @PRESSURES.on(MovementCause.LABOUR)

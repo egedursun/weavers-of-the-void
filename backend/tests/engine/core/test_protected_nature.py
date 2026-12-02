@@ -1,3 +1,5 @@
+from typing import cast
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -16,10 +18,13 @@ from aerona.domain.enums.faction import FactionKind, MovementCause
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.protected_nature import ProtectedUse, ProtectionBasis, ProtectionMeasure
 from aerona.domain.enums.settlement import SizeTier
+from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats, PolityStats
 from aerona.engine.agrarian.book import reserve_factor
 from aerona.engine.context import TickContext
-from aerona.engine.polity.book import RealmBook
+from aerona.engine.factions.movements import PRESSURES, Ground
+from aerona.engine.polity.book import Realm, RealmBook
+from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import add_flag, remove_flag
 from aerona.engine.primitives.stats import stat
@@ -150,3 +155,15 @@ async def test_a_reserve_set_aside_in_a_later_epoch_is_protected_and_a_lifted_pr
     assert later is not None and later.strength == 40
     again = list(await session.scalars(select(ProtectedAreaRow).where(ProtectedAreaRow.region_entity_id == world.regions[2].id)))
     assert len(again) == 1 and again[0].lifted_epoch is not None
+
+
+async def test_a_farming_town_on_stripped_land_presses_for_the_wild_though_farmers_damp_it(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    land = await land_of(session, world)
+    land.base_forest, land.forest_cover = 90, 10
+    town = await settlement(session, "Stumpfield", world, world.regions[0])
+    await session.flush()
+    farmers = {social: 0.0 for social in SocialClass} | {SocialClass.FARMER: 60.0}
+    ground = Ground(town, cast(Realm, None), cast(LawBook, None), {}, farmers, 0.0)
+    pressure = await PRESSURES[MovementCause.CONSERVATION](ctx, ground)
+    assert pressure < await loss_of_wild(ctx, town)
+    assert pressure >= ctx.rules.movements.found_at
