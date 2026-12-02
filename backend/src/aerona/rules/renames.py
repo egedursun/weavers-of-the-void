@@ -195,6 +195,7 @@ RENAMED_RULES: Mapping[RuleKey, RuleKey] = MappingProxyType(
         ("deep_world", "ruin_grace_epochs"): ("deep_world", "ruin_grace_years"),
         ("domestication", "herd_epochs"): ("domestication", "herd_years"),
         ("domestication", "domesticate_epochs"): ("domestication", "domesticate_years"),
+        ("domestication", "way_epochs"): ("domestication", "way_years"),
         ("beasts", "tribute_epochs"): ("beasts", "tribute_years"),
         ("geomorphology", "ash_weathering_epochs"): ("geomorphology", "ash_weathering_years"),
         ("refining", "upgrade_idle_limit"): ("refining", "upgrade_idle_limit_years"),

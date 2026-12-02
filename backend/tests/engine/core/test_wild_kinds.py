@@ -93,7 +93,7 @@ async def test_a_community_that_keeps_a_herd_devises_its_own_way_to_keep_it(worl
     land = world.regions[0]
     town = await settlement(session, "Fleecebrook", world, land)
     grazers = await entity(session, "Hill Grazers", EntityType.SPECIES, SpeciesStats(strength=30, danger=5), world_id=world.world.id, location_id=land.id)
-    ctx = await manual_context(session, "ways", tuned_rules(domestication={"way_chance": 100, "way_epochs": 0}))
+    ctx = await manual_context(session, "ways", tuned_rules(domestication={"way_chance": 100, "way_years": 0}))
     session.add(SpeciesUseRow(species_entity_id=grazers.id, use=AnimalRole.FIBRE))
     herd = HerdRow(community_entity_id=town.id, species_entity_id=grazers.id, head=40, stage=DomesticationStage.HERDED, since_epoch=0, fed_epochs=2, locked=[])
     session.add(herd)
