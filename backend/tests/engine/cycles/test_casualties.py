@@ -19,6 +19,7 @@ from aerona.engine.phases.casualties import FateWrit, army_experience, disaster_
 from aerona.engine.phases.travel import choose_intent, swallow_chance
 from aerona.engine.primitives.queries import add_flag
 from aerona.engine.primitives.stats import stat
+from aerona.engine.services.community_relations import feud_between
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement
 from tests.engine.cycles.factories import context, event, flags, tune, war
@@ -110,3 +111,29 @@ def test_holy_site_and_warlike_communities_choose_pilgrimage_and_conquest() -> N
     assert choose_intent(rules, rng, 0, False, holy_site=True) is JourneyIntent.PILGRIMAGE
     assert choose_intent(rules, rng, 0, False, warlike=True) is JourneyIntent.CONQUEST
     assert choose_intent(rules, rng, 0, True, holy_site=True, warlike=True) is not JourneyIntent.PILGRIMAGE
+
+
+async def test_a_side_whose_named_fighter_falls_in_battle_swears_a_blood_feud(session: AsyncSession, world: CoreWorld) -> None:
+    city = await settlement(session, "Ashgate", world, world.regions[1])
+    fallen = await mortal(session, "Orvan", world, city.id)
+    fallen.mortal_role = MortalRole.WARRIOR
+    await bond(session, fallen.id, city.id, BondKind.PROTECTS)
+    row = await war(session, world, world.people, city)
+    record = await event(session, world, "Battle of Ashgate", EngineKind.BATTLE, birth_epoch=10)
+    session.add(
+        BattleRow(
+            war_id=row.id,
+            epoch=10,
+            sequence=1,
+            record_entity_id=record.id,
+            winner_entity_id=world.people.id,
+            loser_entity_id=city.id,
+            outcome=BattleOutcome.FIELD_VICTORY,
+            gap=12.0,
+        )
+    )
+    await session.flush()
+    rules = tune(Rules(), casualties={"warrior_loser_death": 100, "wound_chance": 0}, vendetta={"battle_feud_pct": 100})
+    await war_casualties(context(session, world, rules, 10))
+    assert fallen.status is EntityStatus.DEAD
+    assert await feud_between(session, city.id, world.people.id) is not None

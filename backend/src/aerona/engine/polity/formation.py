@@ -156,7 +156,8 @@ async def government_for(ctx: TickContext, core: EntityRow, members: list[Entity
     peoples = sum(1 for member in members if member.entity_type is EntityType.PEOPLE)
     tier = core.civ_tier or 0
     hierarchy = values.get(ValueAxis.HIERARCHY, 0)
-    priestly = ruler is not None and ruler.mortal_role in PRIESTLY and values.get(ValueAxis.PIETY, 0) >= table.theocracy_piety
+    piety = values.get(ValueAxis.PIETY, 0)
+    priestly = (ruler is not None and ruler.mortal_role in PRIESTLY and piety >= table.theocracy_piety) or piety >= table.theocracy_clergy_piety
     imperial = len(members) >= table.empire_members or await has_flag(ctx.session, core.id, EntityFlag.EMPIRE)
     civics = (await known_levels(ctx.session, [core.id])).get(core.id, {}).get(KnowledgeBranch.CIVICS, 0)
     workers = society.share(SocialClass.WORKER) if society is not None else 0.0

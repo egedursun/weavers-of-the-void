@@ -325,6 +325,7 @@ class VendettaRules(Spanned):
     insult_below: int = rule(30, 0, 100, W, "Intensity below which a feud stands at insults alone")
     fade_floor: int = rule(10, 0, 100, W, "Intensity at which a feud fades away")
     peace_tenet_mediation: int = rule(30, 0, 100, W, "A faith of peace mediates a burning feud (%)")
+    battle_feud_pct: int = rule(20, 0, 100, W, "A side swears a blood feud against the side whose fighters slew one of its named members in battle (%)")
 
     @property
     def generation_epochs(self) -> int:

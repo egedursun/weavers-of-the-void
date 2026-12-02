@@ -28,6 +28,7 @@ from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits, fatal_injury
+from aerona.engine.military.feuds import house_feud
 from aerona.engine.military.w52_war import resolve_missing, scatter_named
 from aerona.engine.mortal.course import DEATH_FLAGS
 from aerona.engine.mortal.life import biology_of, folk_lifespan
@@ -43,6 +44,7 @@ from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.record import RoleValue, record
 from aerona.engine.records import death_path
+from aerona.engine.services.community_relations import start_blood_feud
 from aerona.engine.services.sides import SideIndex
 from aerona.engine.services.war import release_captive, war_event
 from aerona.engine.services.war_geography import Neighbourhood
@@ -217,6 +219,7 @@ async def _side_losses(ctx: TickContext, clash: Clash, sides: SideIndex, side_id
             if await fall(ctx, mortal, cause, killer_id, event=clash.event, flag=EntityFlag.DIED_IN_SIEGE if clash.siege else EntityFlag.FELL_IN_BATTLE):
                 fallen += 1
                 count.dead += 1
+                await sworn_for_the_fallen(ctx, clash, mortal, side_id, enemy_id=enemy_id, killer_id=killer_id)
         elif fighter and rng.chance(losses.wound_chance):
             harm = Harm(
                 losses.wound_hp,
@@ -236,6 +239,18 @@ async def _side_losses(ctx: TickContext, clash: Clash, sides: SideIndex, side_id
         elif fighter:
             await spared(ctx, clash, mortal, side_id, victor=victor)
     return fallen
+
+
+async def sworn_for_the_fallen(ctx: TickContext, clash: Clash, mortal: EntityRow, side_id: int, *, enemy_id: int, killer_id: int | None) -> None:
+    reason = f"the blood of {mortal.name}"
+    if killer_id is not None:
+        await house_feud(ctx, killer_id, mortal.id, reason)
+    if (
+        side_id != enemy_id
+        and not held(side_id, enemy_id)
+        and ctx.rng(seed_of("battle_feud", clash.event.id, mortal.id)).chance(ctx.rules.vendetta.battle_feud_pct)
+    ):
+        await start_blood_feud(ctx, side_id, enemy_id, reason)
 
 
 async def spared(ctx: TickContext, clash: Clash, mortal: EntityRow, side_id: int, *, victor: bool) -> None:
@@ -431,6 +446,7 @@ async def mark_duel_dead(ctx: TickContext, clashes: list[Clash]) -> int:
     "table.captives",
     "table.charms",
     "table.commander_traits",
+    "table.community_relations",
     "table.community_societies",
     "table.conditions",
     "table.cosmos",
@@ -451,6 +467,7 @@ async def mark_duel_dead(ctx: TickContext, clashes: list[Clash]) -> int:
     "table.entities",
     "table.entity_flags",
     "table.entity_traits",
+    "table.feuds",
     "table.foreign_gods",
     "table.galactic_structures",
     "table.galaxies",
@@ -522,10 +539,12 @@ async def mark_duel_dead(ctx: TickContext, clashes: list[Clash]) -> int:
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_relations",
     "table.community_societies",
     "table.community_stocks",
     "table.entities",
     "table.entity_flags",
+    "table.feuds",
     "table.goods_flows",
     "table.griefs",
     "table.incident_facts",
