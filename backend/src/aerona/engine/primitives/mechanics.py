@@ -2,8 +2,11 @@ from collections.abc import Sequence
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.goods_traits import HABIT_GOODS
+from aerona.db.tables.economy import ResourceProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.society import NaturalLaw, ResourceMechanic
 from aerona.engine.cosmos.resources import set_mechanics
@@ -36,13 +39,19 @@ async def sacred_god(session: AsyncSession, resource: EntityRow) -> int | None:
     return None
 
 
-def _rolled(rules: Rules, resource: EntityRow, sacred: int | None) -> list[ResourceMechanic]:
+def fits(mechanic: ResourceMechanic, sacred: int | None, commodity: CommodityKind | None) -> bool:
+    if mechanic is ResourceMechanic.SACRED:
+        return sacred is not None
+    if mechanic is ResourceMechanic.ADDICTIVE:
+        return commodity in HABIT_GOODS
+    return True
+
+
+def _rolled(rules: Rules, resource: EntityRow, sacred: int | None, commodity: CommodityKind | None = None) -> list[ResourceMechanic]:
     table = rules.mechanics
     if stable_roll(resource.id, "die") * 100 >= table.resource_die_chance:
         return []
-    weighted = [
-        (mechanic, getattr(table, field)) for mechanic, field in MECHANIC_WEIGHTS.items() if mechanic is not ResourceMechanic.SACRED or sacred is not None
-    ]
+    weighted = [(mechanic, getattr(table, field)) for mechanic, field in MECHANIC_WEIGHTS.items() if fits(mechanic, sacred, commodity)]
     weighted = [(mechanic, weight) for mechanic, weight in weighted if weight > 0]
     total = sum(weight for _, weight in weighted)
     if total <= 0:
@@ -62,7 +71,8 @@ async def choose_resource_mechanics(
     picked = [mechanic for mechanic in dict.fromkeys(chosen) if mechanic is not ResourceMechanic.SACRED or sacred is not None]
     if picked:
         return picked[: rules.mechanics.resource_max]
-    return _rolled(rules, resource, sacred)
+    profile = await session.get(ResourceProfileRow, resource.id)
+    return _rolled(rules, resource, sacred, profile.commodity if profile is not None else None)
 
 
 def choose_law(rules: Rules, law: EntityRow, chosen: NaturalLaw | None = None) -> NaturalLaw:

@@ -172,3 +172,6 @@ def materials_with(trait: MaterialTrait) -> tuple[MaterialKind, ...]:
 
 def workshops_with(trait: WorkshopTrait) -> tuple[WorkshopKind, ...]:
     return tuple(kind for kind, traits in WORKSHOP_TRAITS.items() if trait in traits)
+
+
+HABIT_GOODS = frozenset({C.BREW_BASE, C.SUGAR, C.SPICE, C.HERBS, C.INCENSE, C.MAGICAL_REAGENTS, C.POISON, C.LUXURIES})
