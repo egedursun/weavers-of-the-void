@@ -12,6 +12,7 @@ class ConstructionRules(Spanned):
     pressing_weight: int = rule(
         6, 1, 100, G, "Times more likely a settlement begins a work that answers a pressing trouble (crime, war, sickness, homelessness)"
     )
+    frontier_weight: int = rule(3, 1, 100, G, "Times more likely a settlement begins a work its newest techniques have just made possible")
     plan_floor_pct: int = rule(
         50, 0, 1000, G, "Weight even a settlement's last want keeps against its first when it chooses what to build, as a share of the wants it has (%)"
     )

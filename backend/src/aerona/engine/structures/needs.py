@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from aerona.catalog.life_traits import CONSTRUCTION_STATE_TRAITS, having
-from aerona.catalog.structures import BRANCH_LEVELS, STRUCTURES, WORKSHOP_STRUCTURES
+from aerona.catalog.structures import BRANCH_LEVELS, MEGASTRUCTURES, STRUCTURES, WORKSHOP_STRUCTURES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.disease import OutbreakRow
@@ -352,4 +352,9 @@ def outgrown(facts: SiteFacts, people: int, tier: SizeTier) -> bool:
 def plan_weights(rules: Rules, facts: SiteFacts, kinds: list[StructureKind]) -> list[float]:
     pressing = {kind for kind, test in PRESSING if test(rules, facts)}
     floor = len(kinds) * rules.construction.plan_floor_pct / PERCENT
-    return [(len(kinds) - index + floor) * (rules.construction.pressing_weight if kind in pressing else 1) for index, kind in enumerate(kinds)]
+    return [
+        (len(kinds) - index + floor)
+        * (rules.construction.pressing_weight if kind in pressing else 1)
+        * (rules.construction.frontier_weight if kind in KIND_TECHNIQUES or kind in MEGASTRUCTURES else 1)
+        for index, kind in enumerate(kinds)
+    ]
