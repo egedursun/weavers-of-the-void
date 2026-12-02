@@ -29,6 +29,9 @@ from aerona.engine.phases.creatures import _mutation_chance, danger_reversion, p
 from aerona.rules.registry import Rules
 from tests.engine.cosmos.factories import Cosmos, make_entity, make_region, make_son, make_world, teach, tick, tuned
 
+FIRST_QUEST_EPOCH = 2
+QUEST_EPOCHS = 3
+
 
 async def test_mutation_and_merged_species(session: AsyncSession, cosmos: Cosmos, rules: Rules) -> None:
     ctx = tick(session, tuned(rules, "creatures", mutation_cursed_bonus_pct=100))
@@ -178,3 +181,11 @@ async def test_cosmic_court_and_immortality(session: AsyncSession, cosmos: Cosmo
     assert await pursuit_of_immortality(ctx) == 1
     assert EntityFlag.IMMORTAL in await EntityRepository(session).flags(sage.id)
     assert son.wrath == 20 + rules.beyond.immortality_son_wrath
+
+
+async def test_fate_sets_a_quest_toward_a_standing_cosmic_target_within_a_few_epochs(session: AsyncSession, cosmos: Cosmos, rules: Rules) -> None:
+    cosmos.star.star_type = StarType.DEAD_STAR
+    await session.flush()
+    for epoch in range(FIRST_QUEST_EPOCH, FIRST_QUEST_EPOCH + QUEST_EPOCHS):
+        await legendary_quests(tick(session, rules, epoch=epoch))
+    assert await session.scalar(select(LegendaryQuestRow).where(LegendaryQuestRow.opened_by == ActorKind.FATE)) is not None

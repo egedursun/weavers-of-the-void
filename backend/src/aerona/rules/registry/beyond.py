@@ -24,7 +24,7 @@ class BeyondRules:
     void_storm_chance: int = rule(8, 0, 100, RuleGroup.COSMOS_AND_TRAVEL, "Void storm (% per epoch)")
     storm_reveal_chance: int = rule(50, 0, 100, RuleGroup.COSMOS_AND_TRAVEL, "A hidden route swallowed by the storm is revealed (%)")
     storm_loss_chance: int = rule(50, 0, 100, RuleGroup.COSMOS_AND_TRAVEL, "An expedition on the route is lost in the storm (%)")
-    fate_expedition_chance: int = rule(8, 0, 100, RuleGroup.THE_BEYOND, "Fate opens a legendary expedition (%)")
+    fate_expedition_chance: int = rule(50, 0, 100, RuleGroup.THE_BEYOND, "Fate opens a legendary expedition (%)")
     max_concurrent_expeditions: int = rule(
         1, 0, 20, RuleGroup.THE_BEYOND, "When open legendary expeditions (including the god's) reach this number, Fate opens no new one"
     )
