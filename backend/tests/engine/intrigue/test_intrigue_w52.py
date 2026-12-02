@@ -3,10 +3,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.belonging import FugitiveRow
 from aerona.db.tables.intrigue import BeliefRow, IdentityRow, SecretRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.belonging import FugitiveKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.intrigue import FavourOrigin, HookDemand, HookSource, HookStrength, IdentityReason, IntrigueSecret
-from aerona.domain.models.entity_stats import FactionStats
+from aerona.domain.enums.polity import DecisionRule, GovernmentKind
+from aerona.domain.enums.society import SocialClass
+from aerona.domain.models.entity_stats import FactionStats, PolityStats
+from aerona.engine.belonging.fugitives_w52 import take_flight
 from aerona.engine.intrigue.favours import owe, use_hook
 from aerona.engine.intrigue.identities import assume
 from aerona.engine.intrigue.secrets import expose, grant_hook
@@ -14,6 +18,8 @@ from aerona.engine.intrigue.sources import SourceTally, backfill_power_secrets, 
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
+
+BOUND_MANY = 12
 
 
 async def test_a_silence_demand_wears_a_strong_hook_and_a_favour_for_shelter_is_weighed(session: AsyncSession, world: CoreWorld) -> None:
@@ -70,3 +76,17 @@ async def test_towns_watch_their_neighbours_and_no_faction_watches_or_is_watched
     rows = list(await session.scalars(select(BeliefRow)))
     assert any(row.holder_node_id == here.id and row.subject_node_id == there.id for row in rows)
     assert not any(band.id in (row.holder_node_id, row.subject_node_id) for row in rows)
+
+
+async def test_many_of_those_bound_in_a_realm_run_away_within_an_epoch_of_fifty_years(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "flight")
+    town = await settlement(session, "Boundford", world, world.regions[0])
+    crown = await entity(session, "Crown of Boundford", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(PolityMemberRow(polity_entity_id=crown.id, member_entity_id=town.id))
+    rule_of = next(iter(DecisionRule))
+    session.add(PolityProfileRow(polity_entity_id=crown.id, government=next(iter(GovernmentKind)), decision_rule=rule_of, capital_entity_id=town.id))
+    for index in range(BOUND_MANY):
+        bound = await mortal(session, f"Bound {index}", world, town.id)
+        bound.social_class = SocialClass.SERF_OR_SLAVE
+    await session.flush()
+    assert await take_flight(ctx) * 5 >= BOUND_MANY
