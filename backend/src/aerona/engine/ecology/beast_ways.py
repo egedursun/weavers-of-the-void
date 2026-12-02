@@ -50,11 +50,13 @@ async def keep_grudges(ctx: TickContext, beast: EntityRow, anatomy: CreatureAnat
     harms = await ctx.session.scalars(
         select(MemoryRow).where(MemoryRow.holder_node_id == beast.id, MemoryRow.kind == MemoryKind.HARMED_ME).order_by(MemoryRow.id)
     )
+    wronged_by = [memory.subject_node_id for memory in list(harms) if memory.subject_node_id is not None]
+    wronged_by += [wronger for wronger, _ in await wrongs_against(ctx, beast.id, since=ctx.epoch - 1)]
     fresh: set[int] = set()
-    for memory in list(harms):
-        if memory.subject_node_id is None:
+    for wronger in wronged_by:
+        target = await grudge_holder_of(ctx, wronger)
+        if target == beast.id:
             continue
-        target = await grudge_holder_of(ctx, memory.subject_node_id)
         fresh.add(target)
         if target in held_against:
             continue
@@ -164,17 +166,22 @@ async def habitat_ways(ctx: TickContext, beast: EntityRow, row: BeastProfileRow,
 GRUDGES_FIXUP = "beast_acts.w52_grudges"
 
 
-async def wrongs_against(ctx: TickContext, beast_id: int) -> list[tuple[int, int | None]]:
+async def wrongs_against(ctx: TickContext, beast_id: int, *, since: int = 0) -> list[tuple[int, int | None]]:
     wounds = await ctx.session.execute(
         select(InjuryRow.cause_node_id, InjuryRow.incident_id)
-        .where(InjuryRow.bearer_node_id == beast_id, InjuryRow.cause_node_id.is_not(None))
+        .where(InjuryRow.bearer_node_id == beast_id, InjuryRow.cause_node_id.is_not(None), InjuryRow.epoch >= since)
         .order_by(InjuryRow.id)
     )
     robbed = await ctx.session.execute(
         select(IncidentParticipantRow.node_id, IncidentRow.id)
         .join(IncidentRow, IncidentRow.id == IncidentParticipantRow.incident_id)
         .join(BeastRobbedRole, BeastRobbedRole.incident_id == IncidentRow.id)
-        .where(IncidentRow.kind == HOARD_ROBBED, IncidentParticipantRow.role == IncidentRole.ACTOR, BeastRobbedRole.node_id == beast_id)
+        .where(
+            IncidentRow.kind == HOARD_ROBBED,
+            IncidentParticipantRow.role == IncidentRole.ACTOR,
+            BeastRobbedRole.node_id == beast_id,
+            IncidentRow.epoch >= since,
+        )
         .order_by(IncidentRow.id)
     )
     return [(node, incident) for node, incident in [*wounds, *robbed] if node is not None]

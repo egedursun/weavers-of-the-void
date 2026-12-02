@@ -14,6 +14,7 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.models.entity_stats import ArmyStats, BeastStats
 from aerona.engine.context import TickContext
+from aerona.engine.ecology.anatomy import anatomy_of
 from aerona.engine.ecology.beast_ways import GRUDGES_FIXUP, backfill_grudges, gathers, grudge_town, guard_land, keep_grudges
 from aerona.engine.mind.memories import remember
 from aerona.engine.primitives.distance import RegionAtlas
@@ -101,3 +102,33 @@ async def test_a_proud_or_protective_beast_also_remembers_who_harmed_it(session:
         hunter = await mortal(session, f"Hunter {index}", world, world.regions[0].id)
         await remember(session, ctx.rules, holder_id=beast.id, subject_id=hunter.id, kind=MemoryKind.HARMED_ME, magnitude=-40, epoch=ctx.epoch)
         assert [grudge.target_node_id for grudge in await keep_grudges(ctx, beast, anatomy)] == [hunter.id]
+
+
+async def test_a_vengeful_beast_swears_a_grudge_against_who_wounded_it_this_epoch(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    beast, _row, anatomy = await beast_of(session, world, Temperament.VENGEFUL)
+    hunter = await mortal(session, "Brann", world, world.regions[0].id)
+    session.add(
+        InjuryRow(
+            bearer_node_id=beast.id,
+            part=BodyPart.TORSO,
+            kind=InjuryKind.CUT,
+            damage_type=DamageType.CUT,
+            severity=2,
+            state=InjuryState.FRESH,
+            function_loss=0,
+            cause_kind=HarmCause.MONSTER,
+            cause_node_id=hunter.id,
+            epoch=ctx.epoch,
+        )
+    )
+    await session.flush()
+    assert [grudge.target_node_id for grudge in await keep_grudges(ctx, beast, anatomy)] == [hunter.id]
+
+
+async def test_a_beast_without_a_body_of_its_own_bears_the_temperament_of_its_kind(session: AsyncSession, world: CoreWorld) -> None:
+    beast = await entity(session, "Young Coil", EntityType.BEAST, BeastStats(hp=50), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(BeastProfileRow(beast_entity_id=beast.id, species_entity_id=world.species.id, endurance=20, lair_place_id=world.regions[0].id, locked=[]))
+    session.add(CreatureAnatomyRow(node_id=world.species.id, temperament=Temperament.PROUD, locked=[]))
+    await session.flush()
+    found = await anatomy_of(session, beast.id)
+    assert found is not None and found.temperament is Temperament.PROUD

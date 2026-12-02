@@ -129,7 +129,13 @@ def generate(
 
 
 async def anatomy_of(session: AsyncSession, node_id: int | None) -> CreatureAnatomyRow | None:
-    return await session.get(CreatureAnatomyRow, node_id) if node_id is not None else None
+    if node_id is None:
+        return None
+    own = await session.get(CreatureAnatomyRow, node_id)
+    if own is not None:
+        return own
+    beast = await session.get(BeastProfileRow, node_id)
+    return await session.get(CreatureAnatomyRow, beast.species_entity_id) if beast is not None and beast.species_entity_id is not None else None
 
 
 async def unique_kind(session: AsyncSession, beast: BeastProfileRow) -> bool:
@@ -243,6 +249,7 @@ async def beast_anatomy(ctx: TickContext, beast: EntityRow, row: BeastProfileRow
     inherited = await ctx.session.get(CreatureAnatomyRow, row.species_entity_id) if row.species_entity_id is not None else None
     if inherited is not None and not deep:
         anatomy.skin, anatomy.bone, anatomy.habitat = inherited.skin, inherited.bone, inherited.habitat
+        anatomy.temperament = inherited.temperament or anatomy.temperament
         anatomy.bite = anatomy.bite or inherited.bite
         if not specs and row.species_entity_id is not None:
             kin = await ctx.session.scalars(select(CreatureAttackRow).where(CreatureAttackRow.node_id == row.species_entity_id).order_by(CreatureAttackRow.id))
