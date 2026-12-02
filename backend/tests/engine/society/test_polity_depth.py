@@ -16,13 +16,14 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.justice import CaseStage
-from aerona.domain.enums.mind import MemoryKind
-from aerona.domain.enums.mortal import CrimeKind
+from aerona.domain.enums.mind import MemoryKind, ValueAxis
+from aerona.domain.enums.mortal import CrimeKind, PunishmentKind
 from aerona.domain.enums.polity import DecisionRule, HouseEnd, LawKind, OathBreach, OathKind, OathStatus, OfficeKind
 from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.context import TickContext
+from aerona.engine.mortal.justice import code_punishment
 from aerona.engine.phases.warfare import incite_uprising
 from aerona.engine.polity import governance
 from aerona.engine.polity.book import Realm as PolityRealm
@@ -279,3 +280,41 @@ async def test_a_case_opened_after_the_courts_sat_is_judged_in_the_same_epoch(re
     await punish(ctx, cast(Town, SimpleNamespace(entity=town, profile=town_profile)), laws)
     cases = list(await realm.session.scalars(select(CrimeCaseRow).where(CrimeCaseRow.settlement_entity_id == town.id)))
     assert reported is not None and cases and all(case.stage is CaseStage.CLOSED and case.verdict is not None for case in cases)
+
+
+async def test_a_member_of_a_robber_band_is_charged_with_robbery_and_owes_prison(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Roadford")
+    robber = await mortal(realm, "Kestrel", location_id=town.id)
+    band = await make(realm.session, "The Road Knives", EntityType.FACTION, FactionStats(), world_id=realm.world.id, location_id=town.id)
+    realm.session.add(FactionProfileRow(faction_entity_id=band.id, kind=FactionKind.BANDITS, home_entity_id=town.id, influence_over={}, locked=[]))
+    realm.session.add(FactionMembershipRow(faction_entity_id=band.id, mortal_entity_id=robber.id, locked=[]))
+    await realm.session.flush()
+    found = await offenders(ctx, town.id, await LawBook.load(realm.session))
+    assert [person.id for person in found[CrimeKind.ROBBERY]] == [robber.id]
+    assert robber.id not in {person.id for person in found[CrimeKind.THEFT]}
+    assert await code_punishment(ctx, town.id, CrimeKind.ROBBERY) is PunishmentKind.IMPRISONMENT
+
+
+async def test_a_hierarchical_realm_wishes_for_censorship_once_its_ruler_is_mildly_disapproved(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(realm.session)
+
+    async def disapproved(*_args: object) -> float:
+        return -10.0
+
+    monkeypatch.setattr(governance, "mean_approval", disapproved)
+    town = await town_with_purse(realm, "Hushford")
+    book = await RealmBook.load(realm.session)
+    state = await found_polity(ctx, book, town)
+    wish = await governance.wants_censorship(ctx, state, await LawBook.load(realm.session), {ValueAxis.HIERARCHY: 30})
+    assert wish
+
+
+async def test_a_realm_leaning_to_hierarchy_over_mercy_allows_bondage_without_being_extreme_in_both(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await town_with_purse(realm, "Chainford")
+    book = await RealmBook.load(realm.session)
+    state = await found_polity(ctx, book, town)
+    leaning = {ValueAxis.HIERARCHY: 20, ValueAxis.MERCY: -10}
+    wanted = dict(await governance.wanted_laws(ctx, state, await LawBook.load(realm.session), leaning, lost=False, fighting=False))
+    assert wanted[LawKind.SLAVERY] == {"status": "allowed"}

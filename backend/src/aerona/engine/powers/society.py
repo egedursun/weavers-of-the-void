@@ -8,6 +8,7 @@ from aerona.catalog.life.powers import (
     HEIRS_POWER_ORIGINS,
     KEEP_APART_GIFTED_ATTITUDES,
     MOVE_LAWS_GIFTED_ATTITUDES,
+    POWER_LAW_OF_ATTITUDE,
     STANCE_ATTITUDE,
 )
 from aerona.catalog.life_traits import POWER_ORIGIN_TRAITS, having
@@ -321,7 +322,7 @@ async def move_laws(ctx: TickContext) -> int:
         if polity is None or held(polity.id) or not ctx.rng(f"power.law.{polity.id}.{ctx.epoch}").chance(table.law_adopt_chance):
             continue
         current = str(await law_param(ctx.session, polity.id, LawKind.POWER_LAW, "level") or "free")
-        wanted = "hunted" if row.attitude is GiftedAttitude.PERSECUTED else "registered"
+        wanted = POWER_LAW_OF_ATTITUDE[row.attitude]
         if current == wanted:
             continue
         await enact(ctx, polity, LawKind.POWER_LAW, {"level": wanted, "mind_powers": "licensed"})

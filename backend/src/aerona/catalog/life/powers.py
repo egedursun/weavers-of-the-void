@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from types import MappingProxyType
 
 from aerona.core.total import total
 from aerona.domain.enums.arcana import SpellForm, SpellTechnique
@@ -59,7 +60,10 @@ EFFECT_FOR_SPELL_FORMS_5 = frozenset({SpellForm.SPIRIT, SpellForm.VOID})
 BLOODLINE_POWER_ORIGINS = frozenset({PowerOrigin.BLOODLINE, PowerOrigin.BORN})
 FADE_POWER_ORIGINS = frozenset({PowerOrigin.MADE, PowerOrigin.GROWN, PowerOrigin.HELD})
 TRAIN_POWER_STATES = frozenset({PowerState.ACTIVE, PowerState.LATENT})
-MOVE_LAWS_GIFTED_ATTITUDES = (GiftedAttitude.FEARED, GiftedAttitude.PERSECUTED)
+POWER_LAW_OF_ATTITUDE: Mapping[GiftedAttitude, str] = MappingProxyType(
+    {GiftedAttitude.FEARED: "registered", GiftedAttitude.PERSECUTED: "hunted", GiftedAttitude.REGULATED: "licensed", GiftedAttitude.EXPLOITED: "conscripted"}
+)
+MOVE_LAWS_GIFTED_ATTITUDES = tuple(POWER_LAW_OF_ATTITUDE)
 HEIRS_POWER_ORIGINS = (PowerOrigin.BLOODLINE, PowerOrigin.EXPOSURE)
 AT_DEATH_POWER_ORIGINS = frozenset({PowerOrigin.MADE, PowerOrigin.GROWN, PowerOrigin.HELD})
 KEEP_APART_GIFTED_ATTITUDES = frozenset({GiftedAttitude.FEARED, GiftedAttitude.PERSECUTED, GiftedAttitude.EXPLOITED})

@@ -124,9 +124,9 @@ async def offenders(ctx: TickContext, town_id: int, laws: LawBook) -> dict[Crime
             found[CrimeKind.BLASPHEMY].append(mortal)
         if war and mortal.social_class is SocialClass.WARRIOR and mortal.id not in commanders:
             found[CrimeKind.DESERTION].append(mortal)
-        if (mortal.social_class is SocialClass.OUTCAST or kinds & ROBBER_KINDS) and not ctx.rng(seed_of("relieved", mortal.id, ctx.epoch)).chance(
-            relief * PERCENT
-        ):
+        if kinds & ROBBER_KINDS:
+            found[CrimeKind.ROBBERY].append(mortal)
+        elif mortal.social_class is SocialClass.OUTCAST and not ctx.rng(seed_of("relieved", mortal.id, ctx.epoch)).chance(relief * PERCENT):
             found[CrimeKind.THEFT].append(mortal)
     await wide_offences(ctx, town_id, laws, mortals, found)
     return found

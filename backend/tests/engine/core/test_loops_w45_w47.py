@@ -1,5 +1,6 @@
 from collections.abc import Callable
 from types import SimpleNamespace
+from typing import cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,16 +31,18 @@ from aerona.engine.intrigue.far_sources import minds_read
 from aerona.engine.intrigue.sources import SourceTally
 from aerona.engine.polity.laws import enact, law_param
 from aerona.engine.powers.backfill import built_in_source
-from aerona.engine.powers.society import attitude_for, keep_apart, registry_pull
+from aerona.engine.powers.society import attitude_for, keep_apart, move_laws, registry_pull
 from aerona.engine.powers.sources import contend, density_row
 from aerona.engine.primitives.queries import connect
-from aerona.engine.structures.needs import NEEDS
+from aerona.engine.structures.needs import NEEDS, SiteFacts
 from aerona.engine.structures.own_effects import tend_quarantine
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
 from tests.engine.core.test_powers_audit_w45 import power_for
 from tests.engine.core.test_structure_effects_w47 import build
+
+LAW_EPOCHS = 4
 
 
 async def test_users_of_an_overdrawn_land_race_to_draw_and_come_to_resent_each_other(session: AsyncSession, world: CoreWorld) -> None:
@@ -111,7 +114,7 @@ async def test_a_realm_that_has_registered_most_of_its_gifted_moves_to_conscript
 
 def test_a_lettered_town_that_writes_wants_a_printing_house_and_an_epidemic_wants_a_quarantine_house() -> None:
     rules = Rules()
-    tests: dict[StructureKind, Callable[[Rules, object], bool]] = {}
+    tests: dict[StructureKind, Callable[[Rules, SiteFacts], bool]] = {}
     for kind, test in NEEDS:
         if kind in {StructureKind.PRINTING_HOUSE, StructureKind.QUARANTINE_HOUSE}:
             tests.setdefault(kind, test)
@@ -126,10 +129,10 @@ def test_a_lettered_town_that_writes_wants_a_printing_house_and_an_epidemic_want
     unlettered = SimpleNamespace(
         knows=lambda _branch: True, reaches=lambda _kind: True, at_least=lambda _tier: True, literacy=0, outbreak=False, workshops=set()
     )
-    assert tests[StructureKind.PRINTING_HOUSE](rules, lettered)
-    assert not tests[StructureKind.PRINTING_HOUSE](rules, unlettered)
-    assert tests[StructureKind.QUARANTINE_HOUSE](rules, lettered)
-    assert not tests[StructureKind.QUARANTINE_HOUSE](rules, unlettered)
+    assert tests[StructureKind.PRINTING_HOUSE](rules, cast(SiteFacts, lettered))
+    assert not tests[StructureKind.PRINTING_HOUSE](rules, cast(SiteFacts, unlettered))
+    assert tests[StructureKind.QUARANTINE_HOUSE](rules, cast(SiteFacts, lettered))
+    assert not tests[StructureKind.QUARANTINE_HOUSE](rules, cast(SiteFacts, unlettered))
 
 
 async def test_a_quarantine_house_falls_out_of_use_once_epidemics_are_forgotten_and_reopens_in_the_next(session: AsyncSession, world: CoreWorld) -> None:
@@ -177,3 +180,17 @@ async def test_a_mind_reader_reads_the_folk_of_its_own_town(session: AsyncSessio
     assert tally.beliefs > 0
     held_beliefs = await session.scalars(select(BeliefRow.subject_node_id).where(BeliefRow.holder_node_id == reader.id))
     assert neighbour.id in set(held_beliefs)
+
+
+async def test_a_people_that_regulates_its_gifted_brings_its_realm_to_license_them(session: AsyncSession, world: CoreWorld) -> None:
+    folk = await entity(session, "The Orderly", EntityType.PEOPLE, PeopleStats(population=300), world_id=world.world.id)
+    town = await settlement(session, "Rulebrook", world, world.regions[0])
+    await connect(session, town.id, folk.id, BondKind.DESCENDS_FROM, 1)
+    realm = await entity(session, "The Rulebrook Realm", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=town.id))
+    session.add(GiftedAttitudeRow(people_entity_id=folk.id, attitude=GiftedAttitude.REGULATED, registered_share=0, locked=[]))
+    await session.flush()
+    for epoch in range(2, 2 + LAW_EPOCHS):
+        if await move_laws(await at(session, epoch)):
+            break
+    assert await law_param(session, realm.id, LawKind.POWER_LAW, "level") == "licensed"
