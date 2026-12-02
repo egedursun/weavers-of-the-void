@@ -109,7 +109,14 @@ async def remains(ctx: TickContext) -> list[Remains]:
     ):
         if corpse.id not in laid:
             found.append(Remains(corpse, FossilSource.GOD))
-    return found + await later_remains(ctx, laid, born)
+    return once_each([*found, *await later_remains(ctx, laid, born)])
+
+
+def once_each(every: list[Remains]) -> list[Remains]:
+    kept: dict[int, Remains] = {}
+    for item in every:
+        kept.setdefault(item.entity.id, item)
+    return list(kept.values())
 
 
 async def later_remains(ctx: TickContext, laid: set[int | None], born: dict[int, int]) -> list[Remains]:

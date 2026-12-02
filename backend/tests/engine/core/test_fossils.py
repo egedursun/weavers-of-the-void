@@ -1,11 +1,16 @@
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.tables.constructs import ConstructRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.fossils import FossilBedRow
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.fossil import FossilSource, Preservation
+from aerona.domain.models.entity_stats import BeastStats
 from aerona.engine.context import TickContext
-from aerona.engine.ecology.fossils import depth_of, preservation_of
-from tests.engine.core.factories import CoreWorld, surveyed
+from aerona.engine.ecology.fossils import FossilTally, depth_of, lay_beds, preservation_of
+from aerona.engine.primitives.distance import RegionAtlas
+from tests.engine.core.factories import CoreWorld, entity, surveyed
 
 
 async def test_a_wet_land_keeps_its_beds_in_bog_and_a_dry_one_keeps_them_dry(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
@@ -22,3 +27,14 @@ async def test_a_wet_land_keeps_its_beds_in_bog_and_a_dry_one_keeps_them_dry(ses
 def test_a_bed_lies_deeper_with_the_years(ctx: TickContext) -> None:
     bed = FossilBedRow(region_entity_id=1, source=FossilSource.MEGAFAUNA, richness=30, laid_epoch=0, layer=0, locked=[])
     assert depth_of(ctx, bed) == min(100, ctx.epoch * ctx.rules.fossils.layer_per_epoch)
+
+
+async def test_a_dead_construct_of_a_beast_body_lays_one_bed(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    await surveyed(session, world)
+    body = await entity(session, "Fallen Warden", EntityType.BEAST, BeastStats(hp=0), world_id=world.world.id, location_id=world.regions[0].id)
+    body.status, body.end_epoch = EntityStatus.DEAD, ctx.epoch
+    session.add(ConstructRow(entity_id=body.id, locked=[]))
+    await session.flush()
+    await lay_beds(ctx, await RegionAtlas.load(session), FossilTally())
+    beds = list(await session.scalars(select(FossilBedRow).where(FossilBedRow.source_entity_id == body.id)))
+    assert len(beds) == 1
