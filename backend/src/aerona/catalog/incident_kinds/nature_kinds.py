@@ -76,7 +76,7 @@ AGRARIAN: tuple[IncidentKindSpec, ...] = (
     happening(
         "perennials.felled",
         N,
-        "In {place}, {felled:planting was|plantings were} cut back by {share} percent of their growth.",
+        "In {place}, {share} percent of the growth of {felled:one planting|# plantings} was cut back.",
         roles=(one(R.PLACE),),
         facts=(amount("felled", U.COUNT), amount("share", U.PERCENT)),
         place=P.REQUIRED,
