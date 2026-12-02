@@ -35,7 +35,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.cycles.book import stress_factor
 from aerona.engine.demography.recruitment import founding_factor, recruit
 from aerona.engine.eras.effects import MODERN_FROM, era_at, era_order, era_techniques
-from aerona.engine.factions.agenda import dues, influence_from_members, monopolies, plan_goals, pursue, schisms
+from aerona.engine.factions.agenda import dues, enlist, influence_from_members, monopolies, plan_goals, pursue, schisms
 from aerona.engine.factions.book import FactionBook, backfill_profiles, new_profile
 from aerona.engine.factions.outlaws import hire, pay_companies, privateers, suppress
 from aerona.engine.interconnect.annotations import reads, writes
@@ -542,6 +542,7 @@ async def factions(ctx: TickContext) -> None:
     await influence_from_members(ctx, book)
     ctx.count("faction_goals", await plan_goals(ctx, book, realms))
     ctx.count("faction_acts", await pursue(ctx, book, realms, laws))
+    ctx.count("faction_enlisted", await enlist(ctx, book))
     ctx.count("faction_schisms", await schisms(ctx, book))
     ctx.count("monopolies", await monopolies(ctx, book, laws))
     ctx.count("bands_broken", await suppress(ctx, book, realms))

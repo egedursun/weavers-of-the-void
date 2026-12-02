@@ -25,7 +25,7 @@ from aerona.core.grammar import spoken
 from aerona.db.record_context import Term
 from aerona.db.repositories.chronicle import caused_by
 from aerona.db.tables.communication import APPROVAL_MAX, APPROVAL_MIN, PublicOpinionRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.estates import EstateProfileRow
 from aerona.db.tables.factions import FactionGoalRow, FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.polity import ClaimRow, PolityMemberRow
@@ -35,7 +35,7 @@ from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.write_guard import held as frozen
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import EstatePrivilege, FactionActionKind, FactionGoalKind, FactionKind, FactionRank, FactionScale
 from aerona.domain.enums.law_depth import KillMethod
 from aerona.domain.enums.life_traits import FactionActionKindTrait
@@ -636,7 +636,27 @@ async def circle_folk(ctx: TickContext, home_id: int | None) -> set[int]:
 
 
 async def recruit(move: Move) -> bool:
-    ctx, factions, profile, goal = move.ctx, move.factions, move.profile, move.goal
+    joined = await take_in(move.ctx, move.factions, move.profile)
+    log(move.ctx, move.profile.faction_entity_id, A.RECRUIT, target=move.profile.home_entity_id, goal=move.goal, amount=joined)
+    return True
+
+
+async def enlist(ctx: TickContext, factions: FactionBook) -> int:
+    gone = set(await ctx.session.scalars(ended_ids()))
+    joined = 0
+    for faction_id, profile in sorted(factions.profiles.items()):
+        if frozen(faction_id) or faction_id in gone or profile.home_entity_id is None:
+            continue
+        if not ctx.rng(f"faction_enlist.{faction_id}.{ctx.epoch}").chance(ctx.rules.factions.enlist_chance):
+            continue
+        taken = await take_in(ctx, factions, profile)
+        if taken:
+            log(ctx, faction_id, A.RECRUIT, target=profile.home_entity_id, amount=taken)
+            joined += taken
+    return joined
+
+
+async def take_in(ctx: TickContext, factions: FactionBook, profile: FactionProfileRow) -> int:
     table = ctx.rules.factions
     social = CLASS_OF_KIND.get(profile.kind)
     held = {row.mortal_entity_id for row in factions.members[profile.faction_entity_id]}
@@ -645,6 +665,8 @@ async def recruit(move: Move) -> bool:
     )
     if social is not None:
         statement = statement.where(EntityRow.social_class == social)
+    if profile.kind is FactionKind.MAGE_ORDER:
+        statement = statement.where(EntityRow.id.in_(select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)))
     joined = 0
     circled = await circle_folk(ctx, profile.home_entity_id) if profile.kind is not FactionKind.SOCIAL_CIRCLE else set()
     cap = table.recruit_members + round(table.recruit_members * ctx.rules.circles.recruit_pct / PERCENT) if circled else table.recruit_members
@@ -662,8 +684,7 @@ async def recruit(move: Move) -> bool:
     if social is not None and "cohort_share" not in profile.locked:
         share = profile.cohort_share.get(social.value, 0.0)
         profile.cohort_share = {**profile.cohort_share, social.value: min(float(PERCENT), share + table.recruit_share)}
-    log(ctx, profile.faction_entity_id, A.RECRUIT, target=profile.home_entity_id, goal=goal, amount=joined)
-    return True
+    return joined
 
 
 async def exposed(ctx: TickContext, profile: FactionProfileRow, deed: FactionActionKind, target: int | None) -> bool:

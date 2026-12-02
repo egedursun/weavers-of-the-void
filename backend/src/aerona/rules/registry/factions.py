@@ -54,6 +54,9 @@ class FactionsRules:
         10, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Strength a class faction gains each epoch per point of its class's discontent below the middle (%)"
     )
     act_chance: int = rule(60, 0, 100, RuleGroup.CIVILIZATION, "A faction acts on its agenda in an epoch (%)")
+    enlist_chance: int = rule(
+        60, 0, 100, RuleGroup.CIVILIZATION, "A faction takes in new members from its home in an epoch, beside what it does for its agenda (%)"
+    )
     act_cap: int = rule(40, 0, 100000, RuleGroup.CIVILIZATION, "Base of the most faction acts in an epoch, grown by the number of factions")
     act_cap_faction_divisor: int = rule(1, 0, 1000, RuleGroup.CIVILIZATION, "Factions per extra faction act in an epoch (0: the cap stays at its base)")
     dues_per_member: int = rule(2, 0, 1000, RuleGroup.CIVILIZATION, "Treasury a faction collects per member each epoch")
