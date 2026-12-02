@@ -25,7 +25,7 @@ from aerona.engine.crafts.cover import claim
 from aerona.engine.environment.book import EnvironmentBook, add_scar
 from aerona.engine.environment.season_shape import season_of_warmth, season_phase, wettest
 from aerona.engine.environment.succession import burn_back
-from aerona.engine.environment.years import grant_sub_steps, sampled_years
+from aerona.engine.environment.years import granted_seasons, sampled_years
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.military.units import stacks_of, sync, take
@@ -288,7 +288,7 @@ async def roll_hazards(ctx: TickContext) -> HazardTally:
         if not hazards or (not atlas.communities_in(region_id) and not await _armies_in(ctx, region_id)):
             continue
         years = sampled_years(ctx.environment, ground.world_id)
-        years = years[: grant_sub_steps(ctx.environment, len(years))]
+        years = years[: granted_seasons(ctx.environment, len(years))]
         seasons = book.seasons_of(ground.world_id)
         for hazard in hazards:
             spec = HAZARDS[hazard]

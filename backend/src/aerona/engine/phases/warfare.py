@@ -68,7 +68,7 @@ from aerona.engine.environment.battleground import (
     war_ground,
 )
 from aerona.engine.environment.book import EnvironmentBook, add_scar, region_environment, scar_region
-from aerona.engine.environment.years import grant_sub_steps
+from aerona.engine.environment.years import granted_seasons
 from aerona.engine.equipment.field import main_arms
 from aerona.engine.eras.effects import tech_factor
 from aerona.engine.forecasting.reading import sky_omens
@@ -1837,7 +1837,7 @@ async def campaign(ctx: TickContext, theatre: Theatre, item: OngoingWar, armies:
     attacker, defender = await living_entity(ctx.session, item.attacker_id), await living_entity(ctx.session, item.defender_id)
     if attacker is None or defender is None:
         return 0
-    seasons = grant_sub_steps(ctx.environment, settings.war_seasons())
+    seasons = granted_seasons(ctx.environment, settings.war_seasons())
     if not seasons:
         report = await fight_battle(ctx, theatre, item, armies)
         return int(report is not None)

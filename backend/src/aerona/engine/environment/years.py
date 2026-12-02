@@ -24,6 +24,10 @@ def grant_sub_steps(environment: TickEnvironment, wanted: int) -> int:
     return granted
 
 
+def granted_seasons(environment: TickEnvironment, wanted: int) -> int:
+    return max(1, grant_sub_steps(environment, wanted)) if wanted > 0 else 0
+
+
 def sampled_years(environment: TickEnvironment, world_id: int, count: int | None = None) -> list[SampledYear]:
     years = environment.rules.time.years_per_epoch
     wanted = min(years, count if count is not None else environment.rules.time.sampled_years)
