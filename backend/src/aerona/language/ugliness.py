@@ -10,6 +10,13 @@ def _has_doubled_consonant(word: str) -> bool:
     return any(left == right and not is_vowel(left) for left, right in pairwise(word))
 
 
+def is_weak_name(name: str, rules: Rules) -> bool:
+    if len(name.split()) != 1:
+        return False
+    letters = fold_word(name.casefold())
+    return len(letters) < rules.naming.weak_name_letters or (bool(letters) and is_vowel(letters[0]) and len(letters) < rules.naming.weak_vowel_start_letters)
+
+
 def is_ugly_name(name: str, rules: Rules) -> bool:
     word = fold_word(name)
     if _has_doubled_consonant(word):

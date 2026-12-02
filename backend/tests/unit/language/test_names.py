@@ -3,7 +3,7 @@ from aerona.language.corpus import CorpusSources
 from aerona.language.generator import NameKind, NamingVoice, generate_name
 from aerona.language.phonology import Phonology
 from aerona.language.similarity import NamePool, letter_distance, normalize_name, roman_numeral
-from aerona.language.ugliness import is_ugly_name
+from aerona.language.ugliness import is_ugly_name, is_weak_name
 from aerona.language.voice import build_voice, phonology_for
 from aerona.rules.registry import Rules
 
@@ -114,3 +114,11 @@ def test_a_copied_name_pool_answers_exactly_as_the_original_and_grows_on_its_own
         assert twin.unique(probe) == original.unique(probe)
     twin.add("Zimra")
     assert twin.is_taken("Zimra") and not original.is_taken("Zimra")
+
+
+def test_a_vowel_rich_tongue_never_gives_a_name_the_name_check_calls_weak() -> None:
+    rich = voice(["oma", "onu", "osa", "ila", "ira", "ola", "ina", "oda", "iva", "ora", "ida", "ona", "amoth", "ithil", "orvael", "ulara", "eno"], "k")
+    pool = NamePool([], RULES)
+    names = [generate_name(rich, f"w{index}", NameKind.PERSON, pool, RULES) for index in range(300)]
+    assert any(names)
+    assert not any(is_weak_name(name, RULES) for name in names if name is not None)

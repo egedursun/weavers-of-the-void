@@ -10,7 +10,7 @@ from aerona.language.alphabet import CONLANG_VOWEL_CLASS, capitalize_first, lead
 from aerona.language.phonology import Phonology, SyllableCounts, restrict_to_consonants, weighted_pick
 from aerona.language.signature import LanguageSignature
 from aerona.language.similarity import NamePool
-from aerona.language.ugliness import is_ugly_name
+from aerona.language.ugliness import is_ugly_name, is_weak_name
 from aerona.rules.registry import Rules
 
 VOWEL_CONSONANT_VOWEL = re.compile(f"([{CONLANG_VOWEL_CLASS}])([^{CONLANG_VOWEL_CLASS}])([{CONLANG_VOWEL_CLASS}])")
@@ -93,7 +93,7 @@ def generate_name(voice: NamingVoice, seed: str, kind: NameKind, pool: NamePool,
         if len(name) < settings.name_min_letters or len(name) > settings.name_max_letters:
             continue
         name = capitalize_first(name)
-        if pool.is_taken(name) or is_ugly_name(name, rules):
+        if pool.is_taken(name) or is_ugly_name(name, rules) or is_weak_name(name, rules):
             continue
         if pool.similar_to(name, family=True) is not None:
             fallback = fallback or name

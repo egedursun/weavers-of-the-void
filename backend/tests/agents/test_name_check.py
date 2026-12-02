@@ -1,7 +1,8 @@
-from aerona.agents.fate.name_check import dialect_letters, is_weak, name_problems, type_named_subtype
+from aerona.agents.fate.name_check import dialect_letters, name_problems, type_named_subtype
 from aerona.db.session import Database
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.entity import EntityType
+from aerona.language.ugliness import is_weak_name
 from aerona.prompts.contexts.narrative import NameProblem
 from aerona.rules.registry import Rules
 from aerona.services.name_report import name_report
@@ -10,9 +11,9 @@ from tests.agents.world import PHONOLOGY, AgentWorld
 
 def test_weak_and_dialect_names() -> None:
     rules = Rules()
-    assert is_weak("Imi", rules)
-    assert is_weak("Isal", rules)
-    assert not is_weak("Korvessa", rules)
+    assert is_weak_name("Imi", rules)
+    assert is_weak_name("Isal", rules)
+    assert not is_weak_name("Korvessa", rules)
     assert dialect_letters("Kuzat", PHONOLOGY) == ["u", "z"]
     assert dialect_letters("Kalmor", PHONOLOGY) == []
 

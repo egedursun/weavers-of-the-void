@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.agents.fate.name_check import dialect_letters, god_lookalike, is_weak
+from aerona.agents.fate.name_check import dialect_letters, god_lookalike
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow
@@ -14,6 +14,7 @@ from aerona.engine.primitives.renames import rewrite_name
 from aerona.language.alphabet import first_word
 from aerona.language.generator import NameKind
 from aerona.language.similarity import normalize_name
+from aerona.language.ugliness import is_weak_name
 from aerona.rules.registry import Rules
 
 PERCENT = 100
@@ -68,7 +69,7 @@ async def name_report(session: AsyncSession, rules: Rules) -> NameReport:
         original = first_of.get(normalize_name(match.group(1))) if match else None
         if original is not None and original.entity_type is not record.entity_type:
             numbered += 1
-    weak = sum(1 for record in records if is_weak(record.name, rules))
+    weak = sum(1 for record in records if is_weak_name(record.name, rules))
     lookalikes = 0
     for record in records:
         if len(record.name.split()) == 1 and await god_lookalike(session, rules, record.name):

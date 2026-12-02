@@ -18,6 +18,7 @@ from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.language.alphabet import first_word, fold_letter, is_consonant, is_vowel
 from aerona.language.generator import NameKind
 from aerona.language.similarity import letter_distance, normalize_name
+from aerona.language.ugliness import is_weak_name
 from aerona.prompts.contexts.narrative import DialectWarning, NameProblem
 from aerona.prompts.schemas.shared import NamingItemOutput
 from aerona.rules.registry import Rules
@@ -30,11 +31,6 @@ def letters_of(word: str) -> str:
     return "".join(fold_letter(character) for character in word.casefold())
 
 
-def is_weak(name: str, rules: Rules) -> bool:
-    if len(name.split()) != 1:
-        return False
-    letters = letters_of(name)
-    return len(letters) < rules.naming.weak_name_letters or (bool(letters) and is_vowel(letters[0]) and len(letters) < rules.naming.weak_vowel_start_letters)
 
 
 def dialect_letters(root: str, phonology: Phonology) -> list[str]:
@@ -80,7 +76,7 @@ async def name_problems(session: AsyncSession, rules: Rules, entity: EntityRow, 
     similar = similar or await god_lookalike(session, rules, cleaned)
     if similar is not None and normalize_name(similar) != normalize_name(entity.name):
         problems.append(NameProblem.SIMILAR)
-    if is_weak(cleaned, rules):
+    if is_weak_name(cleaned, rules):
         problems.append(NameProblem.WEAK)
     if not problems:
         return None
