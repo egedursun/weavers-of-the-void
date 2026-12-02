@@ -4,6 +4,7 @@ from sqlalchemy import select
 
 from aerona.catalog.deepened import DENSE, HEAVY_CURSES, HELD_SECTIONS, LIVING_GARDENS, NEW_QUARTERS, SENSE_AIDS, SHAPED_FORMS, SOCIAL_COOPS
 from aerona.constants.units import PERCENT
+from aerona.db.tables.agrarian import ReconstructionRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.crafts import AssistiveAidRow, PublicClockRow
 from aerona.db.tables.culture import ItemProfileRow
@@ -47,6 +48,7 @@ from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
+from aerona.engine.recording.scope import recording
 from aerona.engine.recording.terms import explaining, term
 
 
@@ -141,10 +143,18 @@ async def ruin_by_sinkhole_and_plague(ctx: TickContext, tally: TownTally) -> Non
             select(EntityRow).where(EntityRow.location_id == region, EntityRow.entity_type == EntityType.SETTLEMENT).order_by(EntityRow.id)
         )
         for town in list(towns):
-            row = await mark_ruin(ctx, town, cause)
-            if row is not None and row.started_epoch == ctx.epoch and row.cause is cause:
-                tally.ruins += 1
-                await record(ctx, "deepened.town_ruined", roles={IncidentRole.SUBJECT: town.id}, facts={"cause": cause}, place=town.id)
+            if held(town.id) or await open_rebuild(ctx, town.id) is not None:
+                continue
+            async with recording(ctx, "deepened.town_ruined", participants=[town.id], place_id=town.id):
+                row = await mark_ruin(ctx, town, cause)
+                if row is not None:
+                    tally.ruins += 1
+                    await record(ctx, "deepened.town_ruined", roles={IncidentRole.SUBJECT: town.id}, facts={"cause": cause}, place=town.id)
+
+
+async def open_rebuild(ctx: TickContext, town_id: int) -> ReconstructionRow | None:
+    open_rows = select(ReconstructionRow).where(ReconstructionRow.settlement_entity_id == town_id, ReconstructionRow.finished_epoch.is_(None))
+    return await ctx.session.scalar(open_rows.order_by(ReconstructionRow.id).limit(1))
 
 
 async def choose_relief(ctx: TickContext, tally: TownTally) -> None:

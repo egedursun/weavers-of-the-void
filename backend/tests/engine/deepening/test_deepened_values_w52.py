@@ -13,6 +13,7 @@ from aerona.db.tables.factions import FactionGoalRow, FactionProfileRow
 from aerona.db.tables.gardens import GardenRow
 from aerona.db.tables.households import HouseholdMemberRow, HouseholdRow
 from aerona.db.tables.integrity import StructureSectionRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intrigue import IdentityRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.law_depth import AppealRow
@@ -44,6 +45,7 @@ from aerona.domain.enums.settlement import DistrictKind, SizeTier
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.structure import BuilderKind, BuildingForm, StructureKind, StructureSection
 from aerona.domain.models.entity_stats import FactionStats, ItemStats, PeopleStats, PolityStats, StructureStats
+from aerona.engine.agrarian.resilience import ruin_cause
 from aerona.engine.belonging.fugitives_w52 import flee
 from aerona.engine.communication.dispatches import refused
 from aerona.engine.communication.post import upgraded
@@ -112,6 +114,8 @@ async def test_hollowed_ground_opens_beneath_a_town_and_it_must_be_rebuilt(sessi
     await towns_w52.ruin_by_sinkhole_and_plague(ctx, towns_w52.TownTally())
     row = await session.scalar(select(ReconstructionRow).where(ReconstructionRow.settlement_entity_id == place.id))
     assert row is not None
+    ruined = await session.scalar(select(IncidentRow).where(IncidentRow.kind == "deepened.town_ruined"))
+    assert ruined is not None and await ruin_cause(ctx, row) == ruined.id
 
 
 async def test_a_realm_opens_shelters_for_its_homeless(session: AsyncSession, world: CoreWorld) -> None:
