@@ -7,10 +7,15 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.pantheon import SyncretismRow
 from aerona.domain.enums.bond import BondKind, BondRole, BondState
 from aerona.domain.enums.domain import Domain
+from aerona.domain.enums.entity import EntityType
+from aerona.domain.models.entity_stats import PeopleStats
 from aerona.engine.divine.pantheon import compete, syncretise
-from tests.engine.core.factories import CoreWorld, settlement
+from tests.engine.core.factories import CoreWorld, entity, settlement
 from tests.engine.core.test_arcana_w15 import foreign_caster
 from tests.engine.core.test_minds_w44 import at
+
+KEEPING_PEOPLES = 10
+KEEPING_FLOOR = 3
 
 
 async def home_town(session: AsyncSession, world: CoreWorld) -> EntityRow:
@@ -46,3 +51,16 @@ async def test_two_gods_of_one_domain_contend_for_a_people_through_its_towns(ses
     assert await compete(ctx) == 1
     kept = await session.scalar(select(BondRow).where(BondRow.source_node_id == town.id, BondRow.target_node_id == second.id))
     assert kept is not None and kept.state is BondState.PAST
+
+
+async def test_most_peoples_keeping_both_gods_of_one_domain_hold_them_as_one_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 2)
+    god = await foreign_caster(session, world)
+    world.son.domain_primary = Domain.SEA
+    for index in range(KEEPING_PEOPLES):
+        folk = await entity(session, f"Keepers {index}", EntityType.PEOPLE, PeopleStats(population=300), world_id=world.world.id)
+        town = await settlement(session, f"Keepford {index}", world, world.regions[0])
+        await BondRepository(session).connect(BondDraft(folk.id, town.id, BondKind.LIVES_IN, 1, None, role=BondRole.HOMELAND))
+        await worship(session, folk.id, world.son.id)
+        await worship(session, town.id, god.id)
+    assert await syncretise(ctx) >= KEEPING_FLOOR
