@@ -7,6 +7,7 @@ from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.economy import CommunityStockRow, CurrencyRow, LoanRow, ResourceProfileRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.honours import NamedUnitRow
 from aerona.db.tables.households import HouseholdRow
 from aerona.db.tables.orders import (
@@ -27,6 +28,7 @@ from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.economy import CommodityKind, LoanStatus
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
+from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.orders import (
     AllocationMode,
@@ -282,3 +284,17 @@ async def test_repairs_close_what_a_vanished_realm_merchant_or_host_left_open(se
     assert transition.stage is TransitionStage.FAILED and transition.ended_epoch == 6 and work.active is False and unit.disbanded_epoch == 6
     assert await session.get(ChainHoldingRow, (guild.id, town.id, CommodityKind.CLOTH)) is None
     assert await mend_orders_links(session, 7) == 0
+
+
+async def test_a_chartered_company_puts_work_out_like_a_merchant_guild(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Chartertown", world, world.regions[0])
+    village = await settlement(session, "Spinby", world, world.regions[0], population=200)
+    session.add(SettlementProfileRow(settlement_entity_id=village.id, size_tier=SizeTier.VILLAGE, locked=[]))
+    company = await entity(session, "Chartertown Company", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=company.id, kind=FactionKind.CHARTERED_COMPANY, home_entity_id=town.id, treasury=0, locked=[]))
+    session.add(CommunityStockRow(community_entity_id=town.id, commodity=CommodityKind.WOOL, quantity=50, quality=50))
+    await session.flush()
+    tally = PuttingOutTally()
+    await keep_putting_out(await at(session, 2, putting_out={"found_chance": 100, "volume": 50}), tally)
+    row = await session.scalar(select(PuttingOutRow).where(PuttingOutRow.merchant_entity_id == company.id))
+    assert row is not None and row.town_entity_id == village.id

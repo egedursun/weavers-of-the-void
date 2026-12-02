@@ -4,7 +4,7 @@ from sqlalchemy import func, or_, select
 
 from aerona.catalog.commodities import COMMODITIES
 from aerona.catalog.goods_tables import PUT_OUT
-from aerona.catalog.life_traits import CARRYING_ROUTES
+from aerona.catalog.life_traits import CARRYING_ROUTES, FACTION_KIND_TRAITS, having
 from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.db.faction_kinds import of_kinds
 from aerona.db.tables.economy import ProductionRunRow, TradeRouteProfileRow
@@ -16,6 +16,7 @@ from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.economy import GoodsFlow
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
+from aerona.domain.enums.life_traits import FactionKindTrait
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.settlement import SizeTier
 from aerona.engine.context import TickContext
@@ -28,6 +29,9 @@ from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
 
 VILLAGES = (SizeTier.HAMLET, SizeTier.VILLAGE)
+TRADING: frozenset[FactionKind] = having(FACTION_KIND_TRAITS, FactionKindTrait.TRADES)
+UNDERWRITING: frozenset[FactionKind] = having(FACTION_KIND_TRAITS, FactionKindTrait.UNDERWRITES)
+MERCHANT_BODIES = TRADING & UNDERWRITING
 
 
 @dataclass
@@ -44,7 +48,7 @@ async def merchant_houses(ctx: TickContext) -> list[EntityRow]:
         select(EntityRow)
         .where(
             EntityRow.entity_type == EntityType.FACTION,
-            of_kinds([FactionKind.MERCHANT_GUILD]),
+            of_kinds(sorted(MERCHANT_BODIES)),
             EntityRow.status == EntityStatus.CANON,
             EntityRow.location_id.is_not(None),
         )
