@@ -97,6 +97,8 @@ class SkillsRules(Spanned):
     duel_xp: int = rule(35, 0, 500, G, "Experience a duellist gains")
     craft_xp: int = rule(25, 0, 500, G, "Experience a maker gains from making")
     work_xp: int = rule(45, 0, 500, G, "Experience a grown mortal gains in the best skill of their trade each year they work at it")
+    renown_level: int = rule(40, 0, 100, G, "Skill at which the work of a mortal's trade makes them known for it in their town")
+    renown_gain_pct: int = rule(20, 0, 100, G, "Share of their skill a mortal of known mastery gains as renown in it each epoch they work at it (%)")
     heal_xp: int = rule(25, 0, 500, G, "Experience a healer gains for each patient")
     preach_xp: int = rule(20, 0, 500, G, "Experience a preacher gains")
     travel_xp: int = rule(25, 0, 500, G, "Experience a traveller gains on a journey")

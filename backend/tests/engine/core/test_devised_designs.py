@@ -6,9 +6,11 @@ from aerona.catalog.mind import CAREER_SKILLS
 from aerona.db.tables.economy import WorkshopDesignRow, WorkshopRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import SkillRow
+from aerona.db.tables.renown import ReputationRow
 from aerona.domain.enums.entity import EntityStatus, MortalRole
 from aerona.domain.enums.mind import SkillSource
 from aerona.domain.enums.mortal import LifeStage
+from aerona.domain.enums.renown import ReputationAxis
 from aerona.domain.models.calendar import epoch_end_year
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS, devise_designs
 from aerona.engine.mind.skills import level_cost
@@ -113,3 +115,22 @@ async def test_a_master_who_dies_in_the_age_draws_a_design_in_the_years_lived_an
     assert await devise_designs(ctx) == 1
     drawn = await session.scalar(select(IncidentRow.year).where(IncidentRow.kind == "workshop.designed"))
     assert shops[0].design_id is not None and shops[1].design_id is None and drawn is not None and start <= drawn <= start + 40
+
+
+async def test_a_master_who_works_at_the_trade_becomes_known_for_it_in_the_town(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "work")
+    _kind, skill = next((kind, skill) for kind, skill in DESIGN_SKILLS.items() if skill in CAREER_SKILLS[MortalRole.ARTISAN])
+    town = await settlement(session, "Fameford", world, world.regions[0])
+    master = await mortal(session, "Tamsin", world, town.id, age=40)
+    master.mortal_role = MortalRole.ARTISAN
+    session.add(SkillRow(holder_node_id=master.id, skill=skill, level=60, peak=60, last_used_epoch=0, source=SkillSource.PRACTICE))
+    profile, _ = await ensure_profile(session, master.id, ctx.epoch)
+    profile.life_stage = LifeStage.ADULT
+    await session.flush()
+    await work_at_trade(ctx, master, profile)
+    known = await session.scalar(
+        select(ReputationRow.value).where(
+            ReputationRow.subject_node_id == master.id, ReputationRow.axis == ReputationAxis.SKILL_RENOWN, ReputationRow.skill == skill
+        )
+    )
+    assert known is not None and known >= 10

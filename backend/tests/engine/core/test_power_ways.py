@@ -219,6 +219,6 @@ async def test_a_land_rich_in_magic_raises_a_source_of_its_own_that_contends_wit
     await density_row(ctx, ley, region.id)
     await keep_ways(ctx)
     local = await session.scalar(select(PowerSourceRow).where(PowerSourceRow.scope_node_id == region.id))
-    assert local is not None and local.drawn_from is ley.drawn_from
+    assert local is not None and local.drawn_from is ley.drawn_from and local.name == f"Source of {region.name}" and "None" not in local.name
     pairs = {frozenset((row.first_source_id, row.second_source_id)) for row in await session.scalars(select(PowerSourceInteractionRow))}
     assert frozenset((local.id, ley.id)) in pairs

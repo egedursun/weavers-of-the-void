@@ -33,6 +33,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause, LifeStage, MarriageEnd
 from aerona.domain.enums.polity import OathKind
 from aerona.domain.enums.records import FactUnit, ProcessClock, StepAction, StepOutcome
+from aerona.domain.enums.renown import ReputationAxis
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.unions import UnionForm, UnionPurpose
 from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
@@ -49,7 +50,7 @@ from aerona.engine.genetics.life import climate_health
 from aerona.engine.law.prisons import realm_of_town
 from aerona.engine.military.terms import war_between
 from aerona.engine.mind.aspirations import open_wants
-from aerona.engine.mind.book import stored_values, write_values
+from aerona.engine.mind.book import skill_level, stored_values, write_values
 from aerona.engine.mind.memories import strength_of
 from aerona.engine.mind.opinion import opinion
 from aerona.engine.mind.skills import best_skill, practise
@@ -71,6 +72,7 @@ from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.recording.births import appeared, birth_year
 from aerona.engine.recording.moments import moment_for
 from aerona.engine.recording.record import StepDraft, record
+from aerona.engine.renown.book import acclaim
 from aerona.engine.unions.axes import spousing_of
 from aerona.engine.unions.customs import divorce_rule
 
@@ -331,7 +333,19 @@ async def work_at_trade(ctx: TickContext, mortal: EntityRow, profile: MortalProf
     table = ctx.rules.skills
     worked = await worked_here(ctx, mortal, trade)
     skill = await best_skill(ctx.session, mortal.id, worked or trade)
-    return await practise(ctx.session, ctx.rules, mortal.id, skill, table.per_epoch(table.work_xp), epoch=ctx.epoch)
+    gained = await practise(ctx.session, ctx.rules, mortal.id, skill, table.per_epoch(table.work_xp), epoch=ctx.epoch)
+    level = await skill_level(ctx.session, mortal.id, skill)
+    if mortal.location_id is not None and level >= table.renown_level:
+        await acclaim(
+            ctx.session,
+            mortal.id,
+            mortal.location_id,
+            ReputationAxis.SKILL_RENOWN,
+            amount=level * table.renown_gain_pct / PERCENT,
+            epoch=ctx.epoch,
+            skill=skill,
+        )
+    return gained
 
 
 async def worked_here(ctx: TickContext, mortal: EntityRow, trade: tuple[SkillKind, ...]) -> tuple[SkillKind, ...]:

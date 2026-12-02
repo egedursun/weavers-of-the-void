@@ -72,7 +72,7 @@ async def raise_local_sources(ctx: TickContext) -> int:
         if not ctx.rng(f"source.local.{region.id}.{ctx.epoch}").chance(table.local_source_chance):
             continue
         draft = SourceDraft(
-            name=f"Source of {region.title}",
+            name=f"Source of {region.name}",
             scope_id=region.id,
             locus=SourceLocus.PLACE,
             renewal=SourceRenewal.RETURN_TO_PLACE,
