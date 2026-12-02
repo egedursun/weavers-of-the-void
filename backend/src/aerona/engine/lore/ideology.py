@@ -22,6 +22,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.war import WarCause
 from aerona.domain.models.entity_stats import IdeologyStats, ItemStats
+from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.faith.book import patron_node
 from aerona.engine.lifecycle.states import ended_ids
@@ -112,10 +113,9 @@ async def found_school(ctx: TickContext, founder: EntityRow, tenets: list[Ideolo
             locked=[],
         )
     )
-    if founder.location_id is not None:
-        ctx.session.add(
-            IdeologyAdherentRow(ideology_entity_id=creed.id, adherent_entity_id=founder.location_id, strength=PERCENT // 4, state=False, since_epoch=ctx.epoch)
-        )
+    home = await creed_home(ctx, founder)
+    if home is not None:
+        ctx.session.add(IdeologyAdherentRow(ideology_entity_id=creed.id, adherent_entity_id=home, strength=PERCENT // 4, state=False, since_epoch=ctx.epoch))
     ctx.session.add(IdeologyAdherentRow(ideology_entity_id=creed.id, adherent_entity_id=founder.id, strength=PERCENT, state=False, since_epoch=ctx.epoch))
     return creed
 
@@ -146,6 +146,14 @@ def appeal_for(profile: IdeologyProfileRow, society: CommunitySocietyRow | None,
     return total
 
 
+async def creed_home(ctx: TickContext, mortal: EntityRow) -> int | None:
+    place = await ctx.session.get(EntityRow, mortal.location_id) if mortal.location_id is not None else None
+    if place is not None and place.entity_type in COMMUNITY_TYPES:
+        return place.id
+    folk = await people_of(ctx.session, mortal)
+    return folk.id if folk is not None else None
+
+
 async def learned_paths(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow, adherents: dict[int, IdeologyAdherentRow]) -> list[tuple[int, int]]:
     paths: list[tuple[int, int]] = []
     for book in profile.texts:
@@ -153,7 +161,7 @@ async def learned_paths(ctx: TickContext, creed: EntityRow, profile: IdeologyPro
             select(BondRow.source_node_id).where(BondRow.target_node_id == book, BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE).limit(1)
         )
         reader = await living_entity(ctx.session, owner)
-        home = reader.location_id if reader is not None and reader.entity_type is EntityType.MORTAL else owner
+        home = await creed_home(ctx, reader) if reader is not None and reader.entity_type is EntityType.MORTAL else owner
         source = next(iter(adherents), None)
         if home is not None and source is not None:
             paths.append((source, home))
@@ -161,8 +169,9 @@ async def learned_paths(ctx: TickContext, creed: EntityRow, profile: IdeologyPro
     for mortal in await ctx.session.scalars(
         select(EntityRow).where(EntityRow.id.in_(scholars), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
     ):
-        if mortal.location_id is not None and mortal.id in adherents:
-            paths.append((mortal.id, mortal.location_id))
+        home = await creed_home(ctx, mortal) if mortal.id in adherents else None
+        if home is not None:
+            paths.append((mortal.id, home))
     return paths
 
 
