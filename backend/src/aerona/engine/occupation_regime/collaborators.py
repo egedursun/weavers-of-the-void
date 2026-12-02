@@ -15,6 +15,7 @@ from aerona.engine.lifecycle.wounds import slay
 from aerona.engine.occupation_regime.book import RegimeTally, locals_of
 from aerona.engine.occupation_regime.effects import serving
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.recording.record import record
@@ -50,7 +51,7 @@ async def recruit(ctx: TickContext, regime: OccupationRegimeRow, control: int, t
         return
     taken = {row.collaborator_node_id for row in await serving(ctx.session, regime.id)}
     here = await present_among(ctx.session, [entity.id for entity in await locals_of(ctx, regime)])
-    query = select(EntityRow.id).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, here)
+    query = select(EntityRow.id).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, here, of_age_query())
     pool = [node for node in await ctx.session.scalars(query.order_by(EntityRow.id).limit(CANDIDATES)) if node not in taken and not held(node)]
     chosen = ctx.rng(f"occupation.recruit.who.{regime.id}.{ctx.epoch}").pick_or_none(pool)
     if chosen is not None:

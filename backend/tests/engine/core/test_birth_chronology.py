@@ -21,6 +21,7 @@ from aerona.domain.enums.gathering import CollectionKind, CollectionRole, Gather
 from aerona.domain.enums.mind import GriefStage
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import LifeStage
+from aerona.domain.enums.regime import ClientRole
 from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.domain.models.moment import Moment
@@ -379,3 +380,16 @@ def test_one_made_grown_in_the_first_years_of_the_world_is_never_born_before_it(
     elder = EntityRow(id=1, entity_type=EntityType.MORTAL, stats=MortalStats(age=41))
     assert lived_since(elder, Moment(34)).year == 0
     assert lived_since(elder, Moment(90)).year == 49
+
+
+async def test_a_deed_of_one_grown_within_the_epoch_is_dated_after_it_came_of_age(ctx: TickContext, world: CoreWorld) -> None:
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    patron = await mortal(ctx.session, "Late Patron", world, world.regions[0].id, age=40)
+    client = await mortal(ctx.session, "Old Client", world, world.regions[0].id, age=60)
+    ctx.session.add(NodeBirthRow(node_id=patron.id, year=start + 2, locked=[]))
+    await ctx.session.flush()
+    for _ in range(12):
+        made = await record(ctx, "patronage.bound", roles={IncidentRole.PATRON: patron.id, IncidentRole.MEMBER: client.id}, facts={"role": ClientRole.OFFICIAL})
+        incident = await ctx.session.get(IncidentRow, made.incident_id)
+        assert incident is not None and incident.year is not None
+        assert incident.year >= start + 2 + ctx.rules.succession.regency_age

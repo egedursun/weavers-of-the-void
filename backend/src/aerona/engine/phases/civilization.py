@@ -39,7 +39,7 @@ from aerona.engine.cosmos.tiers import TierScene, may, planned_tiers, tier_lock,
 from aerona.engine.cycles.lineage import kinship_of
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.monetary.authorities import PLAIN_MONEY, money_word
-from aerona.engine.mortal.course import life_moment
+from aerona.engine.mortal.course import life_moment, life_window
 from aerona.engine.mortal.kin import fosterers_of, parents_of
 from aerona.engine.phase import Phase
 from aerona.engine.polity.accords import Clause, sign
@@ -577,6 +577,11 @@ async def adoption_custom(ctx: TickContext, adopter: EntityRow) -> AdoptionKind:
     return system.adoption if system is not None else AdoptionKind.FOSTER
 
 
+async def in_time_to_adopt(ctx: TickContext, adopter: EntityRow, child: EntityRow) -> bool:
+    floor, ceiling = await life_window(ctx, [adopter], (child, life_years(ctx.rules, child, ctx.rules.civilization.adoption_max_child_age)))
+    return floor < ceiling
+
+
 async def adopt(ctx: TickContext, adopter: EntityRow, child: EntityRow) -> str:
     kind = await adoption_custom(ctx, adopter)
     tie = ADOPTION_TIES[kind]
@@ -642,7 +647,7 @@ async def spontaneous_adoption(ctx: TickContext) -> int:
         if held(child.id) or not ctx.rng(f"adoption.{child.id}").chance(civ.adoption_chance) or not await _orphan(ctx, child):
             continue
         adopter = await _adopter_for(ctx, child, mortals, atlas)
-        if adopter is None or held(adopter.id):
+        if adopter is None or held(adopter.id) or not await in_time_to_adopt(ctx, adopter, child):
             continue
         await adopt(ctx, adopter, child)
         adopted += 1

@@ -48,6 +48,7 @@ from aerona.engine.environment.book import region_environment
 from aerona.engine.genetics.genome import effect_steps
 from aerona.engine.genetics.life import climate_health
 from aerona.engine.law.prisons import realm_of_town
+from aerona.engine.lifecycle.aging import aging_rate
 from aerona.engine.military.terms import war_between
 from aerona.engine.mind.aspirations import open_wants
 from aerona.engine.mind.book import skill_level, stored_values, write_values
@@ -66,6 +67,7 @@ from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.maturity import away_among, of_age_query
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import active_bonds, connect, living_entity
 from aerona.engine.primitives.standing import role_status
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
@@ -502,7 +504,7 @@ async def start_age(ctx: TickContext, mortal: EntityRow) -> int:
     return age_at_start(ctx, mortal) if born is None else epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch) - born
 
 
-async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> Moment:
+async def life_window(ctx: TickContext, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> tuple[int, int]:
     years = ctx.rules.time.years_per_epoch
     start = epoch_start_year(ctx.epoch, years)
     floor = 0
@@ -516,9 +518,16 @@ async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor:
     ceiling = years
     if minor is not None:
         child, until = minor
-        ceiling = until - await start_age(ctx, child) + 1
-    floor = min(max(0, floor), years - 1)
-    ceiling = min(years, max(floor + 1, ceiling))
+        rate = await aging_rate(ctx, child, await ctx.laws(), await PhysicsTable.load(ctx.session, ctx.rules))
+        ceiling = math.floor(until / rate) - await start_age(ctx, child) + 1 if rate > 0 else years
+    return max(0, floor), min(years, ceiling)
+
+
+async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> Moment:
+    years = ctx.rules.time.years_per_epoch
+    floor, ceiling = await life_window(ctx, grown, minor)
+    floor = min(floor, years - 1)
+    ceiling = max(floor + 1, ceiling)
     everyone = [*grown, *([minor[0]] if minor is not None else [])]
     stream = ctx.rng(seed_of("life", key, *sorted(mortal.id for mortal in everyone), ctx.epoch))
     progress = (floor + stream.random() * (ceiling - floor)) / years

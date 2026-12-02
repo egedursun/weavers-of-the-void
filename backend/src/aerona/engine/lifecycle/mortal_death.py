@@ -68,7 +68,7 @@ from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import active_bonds, close, connect, count_societies, living_entity, living_sons
 from aerona.engine.primitives.records import RecordSpec, append_sentence, open_record, sweep_dead_bonds
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
-from aerona.engine.recording.births import birth_year
+from aerona.engine.recording.births import appeared, birth_year
 from aerona.engine.recording.chains import anchored
 from aerona.engine.recording.last_days import keep_deeds_before
 from aerona.engine.recording.moments import incident_moment, moment_for
@@ -160,7 +160,8 @@ async def age_at_death(ctx: TickContext, mortal: EntityRow, death_year: int) -> 
     born = await birth_year(ctx.session, mortal.id)
     if born is not None and mortal.birth_epoch < ctx.epoch and born + age < start:
         age += round_half_up((start - born - age) * rate)
-    since = start if born is None else max(start, born + age)
+    seen = await appeared(ctx.session, mortal.id) if born is None else None
+    since = max(start, born + age) if born is not None else max(start, seen.year) if seen is not None else start
     return age + round_half_up(max(0, death_year - since) * rate)
 
 

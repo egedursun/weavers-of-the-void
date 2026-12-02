@@ -7,7 +7,7 @@ from sqlalchemy import select
 from aerona.catalog.incident_kinds.amounts import NEVER_ZERO
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.spec import FactSpec, IncidentKindSpec
-from aerona.catalog.incident_kinds.under_age import ALIVE_ROLES
+from aerona.catalog.incident_kinds.under_age import ACTING_ROLES, ALIVE_ROLES, UNDER_AGE_KINDS
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import spoken
 from aerona.db.fast_session import rows_by_id
@@ -20,6 +20,7 @@ from aerona.db.tables.node import NodeRow
 from aerona.db.tables.records import IncidentFactRow, IncidentStepRow, IncidentStepStateRow, IncidentTermRow
 from aerona.domain.enums.body import DamageType
 from aerona.domain.enums.chronicle import ChronicleKind, FeedCategory
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import (
     FactUnit,
@@ -33,8 +34,10 @@ from aerona.domain.enums.records import (
     StepOutcome,
     StepState,
 )
+from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.recording.births import birth_moments, born_floor, mark_born
 from aerona.engine.recording.chains import anchored, followed, happening_clock, principals
 from aerona.engine.recording.deaths import death_floor
@@ -42,6 +45,8 @@ from aerona.engine.recording.moments import incident_moment, moment_for, next_af
 from aerona.engine.recording.render import indexed, render_incident
 from aerona.engine.recording.rites import before_the_dead, near_the_dead
 from aerona.events.kinds import EventKind
+
+GROWN_EPOCHS = 3
 
 RoleValue = int | Sequence[int] | None
 FactInput = int | float | str | Enum | Sequence[int | float | str | Enum] | None
@@ -241,7 +246,14 @@ async def lift_followers(ctx: TickContext, cause_id: int, floor: Moment) -> None
 
 
 async def moment_of(
-    ctx: TickContext, spec: IncidentKindSpec, nodes: Sequence[int], cause: int | None, world_id: int | None, *, principal: Sequence[int] = ()
+    ctx: TickContext,
+    spec: IncidentKindSpec,
+    nodes: Sequence[int],
+    cause: int | None,
+    world_id: int | None,
+    *,
+    principal: Sequence[int] = (),
+    after: Moment | None = None,
 ) -> Moment:
     scope = current_scope()
     if scope is not None and scope.key == spec.key and scope.incident_id is not None and scope.moment is not None:
@@ -254,7 +266,7 @@ async def moment_of(
                 await lift_followers(ctx, incident.id, floor)
         return scope.moment
     clock = happening_clock(spec)
-    floor = latest(await incident_moment(ctx.session, cause), await followed(ctx, spec.key, principal))
+    floor = latest(await incident_moment(ctx.session, cause), await followed(ctx, spec.key, principal), after)
     prior = anchored(ctx, principal)
     if prior is not None:
         return await next_after(ctx, clock, latest(prior, floor) or prior, participants=nodes, world_id=world_id)
@@ -278,13 +290,31 @@ async def happening_moment(
     if at_moment is not None:
         moment = at_moment
     else:
-        drawn = await moment_of(ctx, spec, named, cause_id, world_id, principal=principal)
+        grown = await grown_floor(ctx, spec, participants)
+        drawn = await moment_of(ctx, spec, named, cause_id, world_id, principal=principal, after=grown)
         living = [node for node, role in participants if role in ALIVE_ROLES]
-        floor = latest(await incident_moment(ctx.session, cause_id), await followed(ctx, spec.key, principal))
+        floor = latest(await incident_moment(ctx.session, cause_id), await followed(ctx, spec.key, principal), grown)
         moment = await before_the_dead(ctx, living, named, drawn, floor)
     if dated is None:
         moment = await lifted_to_births(ctx, moment, named if at_moment is not None else [], place)
     return moment
+
+
+async def grown_floor(ctx: TickContext, spec: IncidentKindSpec, participants: Sequence[tuple[int, IncidentRole]]) -> Moment | None:
+    acting = sorted({node for node, role in participants if role in ACTING_ROLES})
+    if spec.key in UNDER_AGE_KINDS or not acting:
+        return None
+    years = ctx.rules.time.years_per_epoch
+    recent = epoch_start_year(ctx.epoch, years) - years * GROWN_EPOCHS
+    births = await birth_moments(ctx.session, acting)
+    grown: list[Moment] = []
+    for node in acting:
+        born = births.get(node)
+        mortal = await ctx.session.get(EntityRow, node) if born is not None and born.year > recent else None
+        if born is not None and mortal is not None and mortal.entity_type is EntityType.MORTAL:
+            grown.append(Moment(born.year + life_years(ctx.rules, mortal, ctx.rules.succession.regency_age)))
+    floor = latest(*grown)
+    return floor if floor is not None and floor.year <= epoch_end_year(ctx.epoch, years) else None
 
 
 async def lifted_to_births(ctx: TickContext, moment: Moment, named: Sequence[int], place: int | None) -> Moment:

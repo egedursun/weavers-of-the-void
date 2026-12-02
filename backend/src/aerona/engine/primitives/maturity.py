@@ -11,6 +11,7 @@ from aerona.db.tables.law_depth import PrisonerRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import OfficeRow
 from aerona.db.tables.warfare import CaptiveRow
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.life_traits import LifeStageTrait
 from aerona.domain.enums.mortal import StressBreak
 from aerona.domain.enums.polity import OfficeKind
@@ -83,11 +84,13 @@ async def away_among(session: AsyncSession, ids: Iterable[int | None]) -> set[in
 
 
 async def acting_for(session: AsyncSession, realm_id: int, ruler_id: int | None) -> int | None:
-    if ruler_id is None or await of_age(session, ruler_id):
-        return ruler_id
+    ruler = await session.get(EntityRow, ruler_id) if ruler_id is not None else None
+    if ruler is not None and ruler.status is EntityStatus.CANON and await of_age(session, ruler.id):
+        return ruler.id
     return await session.scalar(
         select(OfficeRow.holder_entity_id)
-        .where(OfficeRow.polity_entity_id == realm_id, OfficeRow.kind == OfficeKind.REGENT, OfficeRow.holder_entity_id.is_not(None))
+        .join(EntityRow, EntityRow.id == OfficeRow.holder_entity_id)
+        .where(OfficeRow.polity_entity_id == realm_id, OfficeRow.kind == OfficeKind.REGENT, EntityRow.status == EntityStatus.CANON)
         .order_by(OfficeRow.id)
         .limit(1)
     )
