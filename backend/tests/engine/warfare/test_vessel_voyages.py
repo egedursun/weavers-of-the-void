@@ -5,12 +5,14 @@ from aerona.constants.units import PERCENT
 from aerona.db.tables.cosmic_state import VesselProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.routes import RouteRow
+from aerona.db.tables.vehicles import VesselSectionRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import WeatherKind
 from aerona.domain.enums.military import VesselStatus
 from aerona.domain.enums.travel import TravelMethod, VehicleKind
 from aerona.domain.enums.vehicles import VehicleFrame
+from aerona.engine.collective.designs import draw_design
 from aerona.engine.context import TickContext
 from aerona.engine.military.vessels import (
     SeaTally,
@@ -147,3 +149,16 @@ async def test_the_backfill_never_resets_a_ship_that_already_has_its_profile(ses
     assert (kept.frame, kept.seaworthiness, kept.cargo_capacity, kept.crew, kept.condition) == (VehicleFrame.GALLEY, 91, 77, 33, 64)
     assert kept.locked == ["seaworthiness"]
     assert await session.get(VesselProfileRow, bare.id) is not None
+
+
+async def test_a_fleet_battered_in_battle_takes_hits_to_the_sections_of_its_ships(session: AsyncSession, world_id: int) -> None:
+    ctx = make_ctx(session, tune(Rules(), vehicles={"section_hit": 10}))
+    folk = await make(session, "Keel Folk", EntityType.PEOPLE, world_id, population=4000)
+    vessel, row = await ship(ctx, world_id, "Tern", VehicleFrame.BOAT)
+    row.design_id = (await draw_design(ctx, folk, VehicleFrame.BOAT)).id
+    army = await make(session, "Keel Host", EntityType.PEOPLE, world_id, population=10)
+    row.fleet_army_entity_id = army.id
+    await session.flush()
+    await batter_fleet(ctx, army.id, 0.5, region_id=None)
+    struck = list(await session.scalars(select(VesselSectionRow).where(VesselSectionRow.vessel_entity_id == vessel.id)))
+    assert struck

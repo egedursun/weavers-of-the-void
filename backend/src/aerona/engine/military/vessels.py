@@ -545,8 +545,10 @@ async def batter_fleet(ctx: TickContext, army_id: int, share: float, *, region_i
     tally = SeaTally()
     for vessel, row in await fleet_of(ctx, army_id):
         row.region_entity_id = region_id or row.region_entity_id
+        loss = round_half_up(PERCENT * share)
         if "condition" not in row.locked:
-            row.condition = clamp_int(row.condition - round_half_up(PERCENT * share), 0, PERCENT)
+            row.condition = clamp_int(row.condition - loss, 0, PERCENT)
+        await battered(ctx, vessel, row, loss // ctx.rules.vehicles.section_hit, f"fleet.{army_id}")
         damaged += 1
         if row.condition <= ctx.rules.seafaring.wreck_condition:
             await sink(ctx, vessel, row, "lost in a sea battle", tally, cause=None)
