@@ -38,6 +38,13 @@ async def fertile_regions(ctx: TickContext, world: WorldRow) -> list[EntityRow]:
     return sorted(regions, key=lambda region: (-fertility_of(ctx, region), region.id))
 
 
+async def harshest_hold(ctx: TickContext, world: WorldRow) -> list[EntityRow]:
+    if not await may_arise(ctx.session, ctx.rules, world, people=False):
+        return []
+    regions = list(await canon(ctx.session, [EntityType.REGION], world.id))
+    return sorted(regions, key=lambda region: (-fertility_of(ctx, region), region.id))[: ctx.rules.deep_life.life_region_pick]
+
+
 async def empty_for(ctx: TickContext, world: WorldRow) -> int:
     last_people: int | None = await ctx.session.scalar(
         select(func.max(EntityRow.end_epoch)).where(EntityRow.world_id == world.id, EntityRow.entity_type == EntityType.PEOPLE)
@@ -177,7 +184,7 @@ async def life_seed(ctx: TickContext) -> None:
     rules = ctx.rules
     rng = ctx.rng()
     for world in await ctx.session.scalars(select(WorldRow).where(WorldRow.discovery != Discovery.FORGOTTEN).order_by(WorldRow.id)):
-        regions = await fertile_regions(ctx, world)
+        regions = await fertile_regions(ctx, world) or await harshest_hold(ctx, world)
         if not regions:
             continue
         top = regions[: rules.deep_life.life_region_pick]

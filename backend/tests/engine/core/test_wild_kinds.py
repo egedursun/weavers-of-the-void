@@ -42,6 +42,17 @@ async def test_native_life_arises_in_every_fertile_land_not_only_the_richest(wor
     assert len(lands) == len([region for region in world.regions if not region.is_water])
 
 
+async def test_a_living_world_without_a_fertile_land_still_raises_life_in_its_least_harsh_lands(world: CoreWorld, session: AsyncSession) -> None:
+    rules = tuned_rules(
+        deep_world={"native_species_chance": 100, "native_people_chance": 0},
+        deep_life={"life_min_fertility": 101, "life_region_pick": 2},
+        life_classes={"species_complexity": 0},
+    )
+    ctx = await manual_context(session, "life", rules)
+    await life_seed(ctx)
+    assert await canon(session, [EntityType.SPECIES], world.world.id)
+
+
 def test_a_kind_of_one_land_fits_a_land_of_kin_terrain_better_than_a_strange_one() -> None:
     assert terrain_kinship(TerrainKind.JUNGLE, TerrainKind.FOREST) > terrain_kinship(TerrainKind.JUNGLE, TerrainKind.HILLS)
     assert terrain_kinship(TerrainKind.PLAIN, TerrainKind.PLAIN) == 1.0
