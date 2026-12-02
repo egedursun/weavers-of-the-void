@@ -15,11 +15,12 @@ from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, bond, settlement, tuned_rules
 
 DEEDS_CERTAIN = {"miracle_pct": 100, "avatar_pct": 100, "creature_pct": 100}
+OLD_GODS = 6
 
 
-async def old_god(session: AsyncSession, world: CoreWorld) -> ForeignGodRow:
+async def old_god(session: AsyncSession, world: CoreWorld, name: str = "The Elder of the Shallows") -> ForeignGodRow:
     row = ForeignGodRow(
-        name="The Elder of the Shallows",
+        name=name,
         domain_primary=Domain.SEA,
         world_id=world.world.id,
         power=60,
@@ -72,3 +73,13 @@ async def test_an_old_god_rewards_its_creature_for_a_deed_done(session: AsyncSes
     await tended_by_old_god(ctx, row, beast, CreatureDeed.TEND_FIELDS)
     lesson = await session.scalar(select(CreatureLessonRow).where(CreatureLessonRow.creature_entity_id == beast.id))
     assert lesson is not None and lesson.lesson is CreatureLesson.REWARD and row.weights[CreatureDeed.TEND_FIELDS.value] > before
+
+
+async def test_awake_old_gods_with_flocks_most_often_walk_among_mortals_or_raise_creatures_within_an_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    await settlement(session, "Faithless Hold", world, world.regions[1])
+    for index in range(OLD_GODS):
+        god = await old_god(session, world, f"Elder {index}")
+        flock = await settlement(session, f"Flock {index}", world, world.regions[0])
+        await bond(session, flock.id, god.id, BondKind.WORSHIPS)
+    tally = await old_gods_act(await manual_context(session, "old_gods", rules=tuned_rules()))
+    assert tally.avatars + tally.creatures >= OLD_GODS
