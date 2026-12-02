@@ -22,3 +22,21 @@ class KinDynamicsRules(Spanned):
     overthrow_chance_pct: int = rule(25, 0, 100, S, "Chance in an epoch that the heir overthrows a weak elder (%)")
     step_standing: int = rule(50, 0, 100, S, "Standing step kin start with in a household")
     line_chance_pct: int = rule(50, 0, 100, S, "Chance that a disowned member founds a line of their own (%)")
+    grave_crime_severity: int = rule(45, 0, 100, S, "Severity of a crime from which a sentence of a child of a house may move its head to cast the child out")
+    crime_disown_pct: int = rule(
+        60, 0, 100, S, "Chance in an epoch that a head of full honour casts out a child sentenced for a grave crime, scaled by the head's honour (%)"
+    )
+    faith_disown_pct: int = rule(
+        40, 0, 100, S, "Chance in an epoch that a head of full devotion casts out a child who keeps another faith, scaled by the head's devotion (%)"
+    )
+    marriage_disown_pct: int = rule(
+        40,
+        0,
+        100,
+        S,
+        "Chance in an epoch that a head of full honour casts out a child wed into a house at feud with its own or against its people's custom, scaled by the head's honour (%)",
+    )
+    defiance_regard: int = rule(-40, -100, 100, S, "Regard for the head of its house at or below which a child openly defies the head")
+    defiance_disown_pct: int = rule(
+        30, 0, 100, S, "Chance in an epoch that a head of full conviction casts out a child who openly defies it, scaled by the head's conviction (%)"
+    )

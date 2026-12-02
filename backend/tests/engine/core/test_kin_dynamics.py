@@ -5,18 +5,24 @@ from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kin_dynamics import ElderSwayRow, KinBlendRow, KinDisowningRow, KinFavourRow, KinRivalryRow
 from aerona.db.tables.lifecycle import DesignatedHeirRow
-from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow
+from aerona.db.tables.military import FeudRow
+from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, SentenceRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import InheritanceCustom, MartialStyle
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.kin_dynamics import DisownReason, RivalryCause
-from aerona.domain.models.entity_stats import HouseStats
+from aerona.domain.enums.military import FeudParty, FeudStatus
+from aerona.domain.enums.mind import MemoryKind
+from aerona.domain.enums.mortal import CrimeKind, LifeStage, PunishmentKind
+from aerona.domain.models.entity_stats import CultStats, HouseStats
 from aerona.engine.context import TickContext
 from aerona.engine.kin_dynamics.acts import disown, reconcile, rival
 from aerona.engine.kin_dynamics.book import KinTally, dynamic_of
 from aerona.engine.kin_dynamics.tend import heat_rivalries, mend, tend_kin, weigh_tension
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.records import heir_of
+from aerona.engine.services.community_relations import change_relation
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
 Family = tuple[EntityRow, EntityRow, list[EntityRow]]
@@ -149,3 +155,69 @@ async def test_a_child_cast_out_this_epoch_is_not_taken_back_in_the_same_epoch(s
     row = await disown(ctx, dynamic, head.id, children[0], DisownReason.RIVALRY, tally=tally)
     await mend(ctx, dynamic, tally)
     assert row.reconciled_epoch is None and tally.reconciled == 0
+
+
+CERTAIN = {
+    "favour_chance_pct": 0,
+    "line_chance_pct": 0,
+    "crime_disown_pct": 100,
+    "faith_disown_pct": 100,
+    "marriage_disown_pct": 100,
+    "defiance_disown_pct": 100,
+}
+
+
+async def resolute(session: AsyncSession, head: EntityRow) -> None:
+    session.add(MortalProfileRow(entity_id=head.id, life_stage=LifeStage.ELDER, honour=100, conviction=100, loyalty_god=100, locked=[]))
+    await session.flush()
+
+
+async def cast_reasons(session: AsyncSession, head: EntityRow) -> dict[int, DisownReason]:
+    rows = await session.scalars(select(KinDisowningRow).where(KinDisowningRow.disowner_node_id == head.id))
+    return {row.disowned_node_id: row.reason for row in rows}
+
+
+async def test_a_head_of_honour_casts_out_a_child_sentenced_for_a_grave_crime(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "crime", tuned_rules(kin_dynamics=CERTAIN))
+    _house, head, children = await family(session, world)
+    await resolute(session, head)
+    session.add(SentenceRow(mortal_entity_id=children[0].id, crime=CrimeKind.ROBBERY, penalty=PunishmentKind.IMPRISONMENT, epoch=ctx.epoch))
+    session.add(SentenceRow(mortal_entity_id=children[1].id, crime=CrimeKind.THEFT, penalty=PunishmentKind.FINE, epoch=ctx.epoch))
+    await session.flush()
+    await tend_kin(ctx)
+    assert await cast_reasons(session, head) == {children[0].id: DisownReason.CRIME}
+
+
+async def test_a_devout_head_casts_out_a_child_who_keeps_another_faith(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "faith", tuned_rules(kin_dynamics=CERTAIN))
+    _house, head, children = await family(session, world)
+    await resolute(session, head)
+    own = await entity(session, "First Rite", EntityType.CULT, CultStats(), world_id=world.world.id)
+    other = await entity(session, "Other Rite", EntityType.CULT, CultStats(), world_id=world.world.id)
+    await bond(session, head.id, own.id, BondKind.WORSHIPS)
+    await bond(session, children[0].id, own.id, BondKind.WORSHIPS)
+    await bond(session, children[1].id, other.id, BondKind.WORSHIPS)
+    await tend_kin(ctx)
+    assert await cast_reasons(session, head) == {children[1].id: DisownReason.FAITH}
+
+
+async def test_a_head_casts_out_a_child_wed_into_a_house_at_feud_with_its_own(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "marriage", tuned_rules(kin_dynamics=CERTAIN))
+    house, head, children = await family(session, world)
+    await resolute(session, head)
+    foes = await entity(session, "House Thorn", EntityType.HOUSE, HouseStats(), world_id=world.world.id)
+    spouse = await mortal(session, "Ama Thorn", world, children[2].location_id, age=30)
+    session.add(HouseMemberRow(house_entity_id=foes.id, mortal_entity_id=spouse.id))
+    session.add(FeudRow(first_entity_id=house.id, second_entity_id=foes.id, party=FeudParty.HOUSE, status=FeudStatus.ACTIVE, since_epoch=0, locked=[]))
+    await bond(session, children[2].id, spouse.id, BondKind.SPOUSE_OF)
+    await tend_kin(ctx)
+    assert await cast_reasons(session, head) == {children[2].id: DisownReason.MARRIAGE}
+
+
+async def test_a_head_of_conviction_casts_out_a_child_who_openly_defies_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "defiance", tuned_rules(kin_dynamics=CERTAIN))
+    _house, head, children = await family(session, world)
+    await resolute(session, head)
+    await change_relation(ctx, children[1].id, head.id, -200, MemoryKind.BETRAYED_ME)
+    await tend_kin(ctx)
+    assert await cast_reasons(session, head) == {children[1].id: DisownReason.DISOBEDIENCE}

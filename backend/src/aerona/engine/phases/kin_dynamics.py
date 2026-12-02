@@ -13,6 +13,7 @@ from aerona.engine.phase import Phase
     "table.designated_heirs",
     "table.elder_sway",
     "table.entities",
+    "table.feuds",
     "table.held_identities",
     "table.house_members",
     "table.house_profiles",
@@ -22,6 +23,8 @@ from aerona.engine.phase import Phase
     "table.kin_dynamics",
     "table.kin_favours",
     "table.kin_rivalries",
+    "table.memories",
+    "table.mortal_profiles",
     "table.node_births",
     "table.nodes",
     "table.offices",
@@ -30,7 +33,9 @@ from aerona.engine.phase import Phase
     "table.professions_of_value",
     "table.relationships",
     "table.reputations",
+    "table.sentences",
     "table.tradition_profiles",
+    "table.union_customs",
 )
 @writes(
     "table.chronicle",

@@ -17,6 +17,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.kin_dynamics.acts import disown, favour, reconcile, rival, split_house
 from aerona.engine.kin_dynamics.book import KinTally, children_of, dynamic_of, parents_of
+from aerona.engine.kin_dynamics.grievances import cast_out
 from aerona.engine.kin_dynamics.heirs import disowned_by, favoured_by, leaves_a_choice
 from aerona.engine.lifecycle.succession import designate_heir
 from aerona.engine.primitives.numbers import clamp_int
@@ -195,6 +196,7 @@ async def tend_kin(ctx: TickContext) -> KinTally:
         await designate(ctx, head, profile.house_entity_id, tally)
         await office_rivals(ctx, dynamic, head, tally)
         await heat_rivalries(ctx, dynamic, tally)
+        await cast_out(ctx, dynamic, profile.house_entity_id, head, tally)
         await mend(ctx, dynamic, tally)
         await blend(ctx, dynamic, head, members, tally)
         await sway(ctx, dynamic, head, tally)
