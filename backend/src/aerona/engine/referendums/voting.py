@@ -103,7 +103,7 @@ async def hold(ctx: TickContext, row: ReferendumRow, tally: ReferendumTally) -> 
     row.held_epoch = ctx.epoch
     tally.held += 1
     await record(ctx, "vote.held", roles={IncidentRole.SUBJECT: holder.id}, facts={"question": row.subject, "turnout": row.turnout_pct, "yes": row.yes_pct})
-    if row.fraud and ctx.rng(f"referendums.fraud.{row.id}").chance(row.fraud * table.fraud_detect_pct // PERCENT):
+    if row.fraud and ctx.rng(f"referendums.fraud.{row.id}").chance(row.fraud * table.fraud_detect_pct / PERCENT):
         row.result = ReferendumResult.VOID
         tally.voided += 1
         await record(ctx, "vote.fraud_exposed", roles={IncidentRole.SUBJECT: holder.id}, facts={"question": row.subject, "fraud": row.fraud})

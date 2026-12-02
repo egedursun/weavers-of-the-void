@@ -65,7 +65,7 @@ async def loose_designed(ctx: TickContext) -> int:
         maker = await ctx.session.get(EntityRow, line.maker_node_id) if line is not None and line.maker_node_id is not None else None
         if disease is None or disease.status is not EntityStatus.CANON or maker is None or held(disease.id) or held(maker.id):
             continue
-        chance = table.escape_chance * (PERCENT - (ctx.rules.living.regulated_escape_cut_pct if await regulated(ctx.session, maker) else 0)) // PERCENT
+        chance = table.escape_chance * (PERCENT - (ctx.rules.living.regulated_escape_cut_pct if await regulated(ctx.session, maker) else 0)) / PERCENT
         if not ctx.rng(f"living.loose.{disease.id}.{ctx.epoch}").chance(chance):
             continue
         await strike_plague(ctx, maker, table.escape_severity, disease=disease, path=SpreadPath.LOOSED)

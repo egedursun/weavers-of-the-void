@@ -193,7 +193,7 @@ async def restless(ctx: TickContext, row: CarrionPulseRow, ground: RegionEnviron
     if ground is not None:
         add_scar(ground, ScarKind.HAUNTED, table.haunting)
     mass = per_living(table.restless_dead, living)
-    chance = table.restless_chance * CARRION_RESTS[row.rest].restless(ctx.rules) // PERCENT
+    chance = table.restless_chance * CARRION_RESTS[row.rest].restless(ctx.rules) / PERCENT
     if row.carrion < mass or not ctx.rng(f"carrion.restless.{region.id}.{ctx.epoch}").chance(chance):
         return
     strength = clamp_percent(row.carrion // mass * 10)

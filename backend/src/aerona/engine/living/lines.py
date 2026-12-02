@@ -260,12 +260,12 @@ async def escape(ctx: TickContext, line: LivingLineRow) -> bool:
         return False
     traits = await traits_of(ctx.session, line.id)
     spreads = any(traits.get(trait, 0) > 0 for trait in SPREADING)
-    chance = ctx.rules.living_methods.escape_chance * (PERCENT + (ctx.rules.living.escape_spread_pct if spreads else 0)) // PERCENT
+    chance = ctx.rules.living_methods.escape_chance * (PERCENT + (ctx.rules.living.escape_spread_pct if spreads else 0)) / PERCENT
     if line.outcome is LineOutcome.EXCEEDED:
-        chance = chance * (PERCENT + ctx.rules.living.exceeded_escape_pct) // PERCENT
+        chance = chance * (PERCENT + ctx.rules.living.exceeded_escape_pct) / PERCENT
     owner = await ctx.session.get(EntityRow, line.owner_node_id) if line.owner_node_id is not None else None
     if await regulated(ctx.session, owner):
-        chance = chance * (PERCENT - ctx.rules.living.regulated_escape_cut_pct) // PERCENT
+        chance = chance * (PERCENT - ctx.rules.living.regulated_escape_cut_pct) / PERCENT
     if not ctx.rng(f"living.escape.{line.id}.{ctx.epoch}").chance(chance):
         return False
     return await run_wild(ctx, line)

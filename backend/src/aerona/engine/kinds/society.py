@@ -179,7 +179,7 @@ async def work_mishaps(ctx: TickContext, people: EntityRow, tally: SocietyKindTa
         if kind.base is None:
             continue
         rng = ctx.rng(seed_of("society_kinds.mishap", people.id, kind.id, ctx.epoch))
-        if not rng.chance(clamp_int(kind.mishap_exposure * holding.strength * table.mishap_pct // (PERCENT * PERCENT), 0, PERCENT)):
+        if not rng.chance(clamp_int(kind.mishap_exposure * holding.strength * table.mishap_pct / (PERCENT * PERCENT), 0, PERCENT)):
             continue
         workers = list(
             await ctx.session.scalars(

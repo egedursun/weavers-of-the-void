@@ -53,7 +53,7 @@ async def cut_dissent(ctx: TickContext, _town: EntityRow, profile: SettlementPro
 @WATCHES.on(SurveillanceFocus.FOREIGNERS)
 async def find_spies(ctx: TickContext, town: EntityRow, _profile: SettlementProfileRow, reach: int) -> None:
     for spies in list(await ctx.session.scalars(select(SpyNetworkRow).where(SpyNetworkRow.target_entity_id == town.id))):
-        if ctx.rng(f"watch.spies.{spies.id}.{ctx.epoch}").chance(reach * ctx.rules.surveillance.spy_find_pct // PERCENT):
+        if ctx.rng(f"watch.spies.{spies.id}.{ctx.epoch}").chance(reach * ctx.rules.surveillance.spy_find_pct / PERCENT):
             spies.agents = max(0, spies.agents - 1)
 
 

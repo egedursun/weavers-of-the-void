@@ -70,7 +70,7 @@ async def spread_holding(ctx: TickContext, book: SpreadBook, row: KindHoldingRow
     table = ctx.rules.kinds
     chance = table.spread_pct + prestige_of(kind) * table.prestige_spread_pct // PERCENT
     rng = ctx.rng(seed_of("kind.spread", row.concept.value, row.kind_id, row.holder_node_id, ctx.epoch))
-    if not rng.chance(clamp_int(chance * row.strength // PERCENT, 0, PERCENT)):
+    if not rng.chance(clamp_int(chance * row.strength / PERCENT, 0, PERCENT)):
         return
     known = book.holders.setdefault((row.concept, row.kind_id), set())
     targets = [(target, how) for target, how in await reach_of(ctx, book, row.holder_node_id) if target not in known and not held(target)]

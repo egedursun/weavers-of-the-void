@@ -131,7 +131,7 @@ async def weigh_seats(ctx: TickContext, tally: DepartureTally) -> None:
             continue
         weight, kind, customary = await weigh(ctx, seat)
         key = f"departures.leave.{seat.holder.id}.{seat.office.id if seat.office else seat.org.org_node_id if seat.org else 0}.{ctx.epoch}"
-        if not customary and not ctx.rng(key).chance(weight * table.leave_chance_pct // PERCENT):
+        if not customary and not ctx.rng(key).chance(weight * table.leave_chance_pct / PERCENT):
             continue
         reason = "custom retires those of that age" if customary and kind is DepartureKind.RETIREMENT else await trouble_of(ctx, seat)
         await leave(ctx, seat, kind, heir=None, conditions=terms_for(kind), why=reason)

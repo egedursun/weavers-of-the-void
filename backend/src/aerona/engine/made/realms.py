@@ -133,7 +133,7 @@ async def escapes(ctx: TickContext, realm: MadeRealmRow, minds: list[MindProfile
     if realm.realm_purpose is not RealmPurpose.CONFINEMENT or realm.sealed:
         return
     for mind in minds:
-        chance = ctx.rules.made_realms.escape_pct * AWARE_ESCAPE[realm.aware_inside] // PERCENT
+        chance = ctx.rules.made_realms.escape_pct * AWARE_ESCAPE[realm.aware_inside] / PERCENT
         if held(mind.node_id) or not ctx.rng(f"realm.escape.{mind.node_id}.{ctx.epoch}").chance(chance):
             continue
         mind.seat, mind.seat_node_id = MindSeat.BODY, mind.node_id

@@ -512,7 +512,7 @@ async def discover(ctx: TickContext, party: Party, tally: ExpeditionTally) -> No
     table = ctx.rules.expeditions
     if not party.alive:
         return
-    chance = table.discovery_chance + party.count(R.CARTOGRAPHER) * effect(ctx, R.CARTOGRAPHER) // 3
+    chance = table.discovery_chance + party.count(R.CARTOGRAPHER) * effect(ctx, R.CARTOGRAPHER) / 3
     if not ctx.rng(f"discovery.{party.row.id}.{party.row.legs_done}.{ctx.epoch}").chance(chance):
         return
     finder = party.alive[0]
@@ -742,7 +742,7 @@ async def keep_expeditions(ctx: TickContext, tally: ExpeditionTally) -> None:
         if leader is None or leader.entity_type is not EntityType.MORTAL or leader.status is not EntityStatus.CANON:
             continue
         quirks = await quirks_of(ctx, leader.id)
-        chance = table.launch_chance * (2 if Q.RESTLESS in quirks else 1) // (2 if Q.HOMESICK in quirks else 1)
+        chance = table.launch_chance * (2 if Q.RESTLESS in quirks else 1) / (2 if Q.HOMESICK in quirks else 1)
         rng = ctx.rng(f"expedition.launch.{leader.id}.{ctx.epoch}")
         if not rng.chance(chance):
             continue

@@ -40,7 +40,7 @@ async def crack_structures(ctx: TickContext, ground: RegionEnvironmentRow) -> in
 
 
 async def erode_silt(ctx: TickContext, ground: RegionEnvironmentRow) -> bool:
-    if ground.cleared <= 0 or not ctx.rng(f"silt.{ground.entity_id}").chance(ctx.rules.soils.silt_erosion_pct * ground.cleared // PERCENT):
+    if ground.cleared <= 0 or not ctx.rng(f"silt.{ground.entity_id}").chance(ctx.rules.soils.silt_erosion_pct * ground.cleared / PERCENT):
         return False
     add_scar(ground, ScarKind.ERODED, ground.cleared // 2)
     await record(

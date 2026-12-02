@@ -58,7 +58,7 @@ async def bend(ctx: TickContext, authority: MonetaryAuthorityRow, issuer: Entity
     realm = await realm_of(ctx, issuer.id) or issuer.id
     if not await pressed(ctx, realm):
         return False
-    chance = table.bend_chance_pct * (PERCENT - authority.independence) // PERCENT
+    chance = table.bend_chance_pct * (PERCENT - authority.independence) / PERCENT
     if ctx.rng(f"monetary.bend.{authority.id}.{ctx.epoch}").chance(chance):
         authority.aim = MonetaryAim.FUND_THE_STATE
         tally.bent += 1

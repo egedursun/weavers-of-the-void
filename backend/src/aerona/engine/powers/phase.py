@@ -161,7 +161,7 @@ async def take_powers(ctx: TickContext) -> int:
             victim = await ctx.session.get(EntityRow, power.holder_node_id)
             if victim is None or held(victim.id) or "holder_node_id" in power.locked:
                 continue
-            chance = table.transfer_device_pct * (PERCENT + (ctx.rules.gifted.envy_theft_pct if await envied(ctx, victim) else 0)) // PERCENT
+            chance = table.transfer_device_pct * (PERCENT + (ctx.rules.gifted.envy_theft_pct if await envied(ctx, victim) else 0)) / PERCENT
             if ctx.rng(f"power.transfer.{taker.id}.{power.id}.{ctx.epoch}").chance(chance):
                 await transfer_power(ctx, power, victim, taker)
                 taken += 1

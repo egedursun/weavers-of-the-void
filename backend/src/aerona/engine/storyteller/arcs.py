@@ -396,7 +396,7 @@ async def detect(ctx: TickContext, tally: ArcTally) -> None:
             if len(current) >= table.open_arcs or any(row.template is candidate.template for row in current):
                 continue
             weighted = table.detect_chance * ARCS[candidate.template].weight(ctx.rules) // (PERCENT // 2)
-            chance = clamp_int(weighted * (PERCENT + await echo_weight(ctx, candidate.template)) // PERCENT, 0, PERCENT)
+            chance = clamp_int(weighted * (PERCENT + await echo_weight(ctx, candidate.template)) / PERCENT, 0, PERCENT)
             if not ctx.rng(f"arc.detect.{candidate.subject_id}.{candidate.template.value}.{ctx.epoch}").chance(chance):
                 continue
             row = await open_arc(ctx, candidate.subject_id, candidate.template, candidate.figures)

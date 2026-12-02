@@ -495,7 +495,7 @@ TRIALS: Mapping[TrialKind, Callable[[TickContext, CrimeCaseRow, EntityRow], Awai
 
 
 def erred(ctx: TickContext, case: CrimeCaseRow, trial: TrialKind, guilty: bool) -> bool:
-    chance = TRIAL_SPECS[trial].error * (PERCENT - case.evidence) // PERCENT
+    chance = TRIAL_SPECS[trial].error * (PERCENT - case.evidence) / PERCENT
     return not guilty if ctx.rng(f"trials.error.{case.id}").chance(chance) else guilty
 
 

@@ -258,7 +258,7 @@ async def after_death(ctx: TickContext, cult: LeaderCultRow, leader: EntityRow, 
         successor = await begin(ctx, heir, list(cult.promoters or []), tally)
         successor.intensity = cult.intensity // 2
         tally.passed += 1
-    elif ctx.rng(f"cults.apotheosis.{cult.id}").chance(table.apotheosis_chance_pct * cult.intensity // PERCENT):
+    elif ctx.rng(f"cults.apotheosis.{cult.id}").chance(table.apotheosis_chance_pct * cult.intensity / PERCENT):
         await deify(ctx, cult, leader)
         await end(ctx, cult, CultFate.BECAME_FAITH, tally)
         tally.faiths += 1

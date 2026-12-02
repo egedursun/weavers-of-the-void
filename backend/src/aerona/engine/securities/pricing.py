@@ -132,7 +132,7 @@ async def insiders(ctx: TickContext, security: IssuedSecurityRow, before: int, e
         await give_coin(ctx.session, ctx.rules, holder, row.amount * before)
         await traded(ctx, security, row.amount)
         row.amount = 0
-        if not ban or not ctx.rng(f"securities.insider.{security.id}.{holder.id}.{ctx.epoch}").chance(table.insider_exposure_pct * ban // PERCENT):
+        if not ban or not ctx.rng(f"securities.insider.{security.id}.{holder.id}.{ctx.epoch}").chance(table.insider_exposure_pct * ban / PERCENT):
             continue
         fine = round_half_up(escaped * table.insider_fine_pct / PERCENT)
         await take_coin(ctx.session, ctx.rules, holder, fine)

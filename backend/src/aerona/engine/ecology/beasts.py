@@ -551,7 +551,7 @@ async def beast_ways(
     if (
         near
         and gathers(anatomy)
-        and ctx.rng(f"lair.gather.{beast.id}.{ctx.epoch}").chance(ctx.rules.beast_acts.acquisitive_raid_pct * PERCENT // (PERCENT + sum(row.hoard.values())))
+        and ctx.rng(f"lair.gather.{beast.id}.{ctx.epoch}").chance(ctx.rules.beast_acts.acquisitive_raid_pct * PERCENT / (PERCENT + sum(row.hoard.values())))
     ):
         target = await richest(ctx, near)
         if target is not None:

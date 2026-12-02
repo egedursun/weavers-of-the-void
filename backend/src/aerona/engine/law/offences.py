@@ -70,11 +70,11 @@ async def wide_offences(ctx: TickContext, town_id: int, laws: LawBook, mortals: 
     kinds = [crime for crime in WIDE_OFFENCES if chargeable(laws, town_id, crime)]
     for mortal in mortals:
         rng = ctx.rng(seed_of("offence", mortal.id, ctx.epoch))
-        if mortal.id in taken or not rng.chance(town.crime * table.offence_pct // PERCENT):
+        if mortal.id in taken or not rng.chance(town.crime * table.offence_pct / PERCENT):
             continue
         open_kinds = [crime for crime in kinds if open_to(mortal, crime)]
         if not open_kinds:
             continue
         crime = rng.weighted(open_kinds, [PERCENT + 1 - CRIMES[crime].severity for crime in open_kinds])
-        if rng.chance(CRIMES[crime].detection * (PERCENT + town.public_order) // (2 * PERCENT)):
+        if rng.chance(CRIMES[crime].detection * (PERCENT + town.public_order) / (2 * PERCENT)):
             found[crime].append(mortal)

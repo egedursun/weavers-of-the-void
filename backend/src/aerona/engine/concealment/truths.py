@@ -230,7 +230,7 @@ async def overt_breach(ctx: TickContext, user: EntityRow, overt: bool, witnesses
     chance = table.overt_breach if overt else table.subtle_breach
     made = 0
     for truth in await truths_about(ctx, user.id):
-        if ctx.rng(f"truth.use.{truth.id}.{user.id}.{ctx.epoch}").chance(chance * (PERCENT - truth.strength // 2) // PERCENT):
+        if ctx.rng(f"truth.use.{truth.id}.{user.id}.{ctx.epoch}").chance(chance * (PERCENT - truth.strength / 2) / PERCENT):
             made += int(await breach(ctx, truth, BreachCause.OVERT_USE, place_id=user.location_id, witnesses=witnesses) is not None)
     return made
 
@@ -244,7 +244,7 @@ async def seek(ctx: TickContext, seeker: TruthSeekerRow, truth: HiddenTruthRow) 
     )
     if archived is not None and "progress" not in seeker.locked:
         seeker.progress = clamp_percent(seeker.progress + table.seeker_gain * table.archivist_seek_pct // PERCENT)
-    chance = seeker.progress * table.seeker_breach_pct // PERCENT * (PERCENT - truth.strength) // PERCENT
+    chance = seeker.progress * table.seeker_breach_pct / PERCENT * (PERCENT - truth.strength) / PERCENT
     if ctx.rng(f"truth.seek.{seeker.id}.{ctx.epoch}").chance(chance):
         found = await ctx.session.get(EntityRow, seeker.seeker_node_id)
         if seeker.aim is not SeekerAim.PROTECT:
@@ -358,7 +358,7 @@ async def presence_breaches(ctx: TickContext, truth: HiddenTruthRow) -> None:
     if truth.kind is not HiddenTruthKind.PRESENCE or not truth.by_passing:
         return
     ctx.count("hidden_folk_trading_towns", await passing_trade(ctx, truth))
-    if ctx.rng(f"truth.presence.{truth.id}.{ctx.epoch}").chance(ctx.rules.concealment.witness_breach * (PERCENT - truth.strength) // PERCENT):
+    if ctx.rng(f"truth.presence.{truth.id}.{ctx.epoch}").chance(ctx.rules.concealment.witness_breach * (PERCENT - truth.strength) / PERCENT):
         subject = await ctx.session.get(EntityRow, truth.subject_node_id)
         await breach(ctx, truth, BreachCause.WITNESS, place_id=subject.location_id if subject is not None else None)
 

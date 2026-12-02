@@ -45,7 +45,7 @@ async def try_case(
     await record(
         ctx, "reckoning.trial", roles={IncidentRole.ACCUSED: accused.id, IncidentRole.JUDGE: row.polity_entity_id}, facts={"acts": len(case.incident_ids or [])}
     )
-    chance = ctx.rules.reckoning.convict_pct * measure.strength // PERCENT if case.incident_ids else 0
+    chance = ctx.rules.reckoning.convict_pct * measure.strength / PERCENT if case.incident_ids else 0
     if ctx.rng(f"reckoning.verdict.{case.id}").chance(chance):
         case.outcome = CaseOutcome.CONVICTED
         tally.convicted += 1

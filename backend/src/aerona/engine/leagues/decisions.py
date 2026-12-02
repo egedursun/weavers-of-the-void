@@ -93,7 +93,7 @@ async def vote(ctx: TickContext, profile: PolityLeagueRow, decision: LeagueDecis
 
 async def obeys(ctx: TickContext, league: EntityRow, member: LeagueMemberRow, key: str) -> bool:
     strength = stat_or(league, "strength", 0)
-    chance = clamp_int(ctx.rules.leagues.obedience_base_pct * (PERCENT + strength) // (2 * PERCENT), 0, PERCENT)
+    chance = clamp_int(ctx.rules.leagues.obedience_base_pct * (PERCENT + strength) / (2 * PERCENT), 0, PERCENT)
     if ctx.rng(f"leagues.obey.{key}.{member.polity_entity_id}.{ctx.epoch}").chance(chance):
         return True
     member.defiance += 1

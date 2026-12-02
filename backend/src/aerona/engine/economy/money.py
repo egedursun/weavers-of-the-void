@@ -279,7 +279,7 @@ async def strain(ctx: TickContext, currency: CurrencyRow, issuer: EntityRow) -> 
     table = ctx.rules.money
     spec = MONEY_FORMS[currency.form]
     rng = ctx.rng(f"money.strain.{await stored_id(ctx.session, currency)}.{ctx.epoch}")
-    copied = table.counterfeit_chance * spec.counterfeit_pct * (PERCENT - currency.trust) // (PERCENT * PERCENT)
+    copied = table.counterfeit_chance * spec.counterfeit_pct * (PERCENT - currency.trust) / (PERCENT * PERCENT)
     if rng.chance(copied):
         currency.trust = clamp_int(currency.trust - table.counterfeit_trust_loss, 0, PERCENT)
     if spec.intrusion and rng.chance(table.intrusion_chance):
