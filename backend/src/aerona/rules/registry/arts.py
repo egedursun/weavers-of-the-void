@@ -73,7 +73,7 @@ class ArtMovementRules:
     found_artists: int = rule(2, 1, 100, C, "Makers of works in a town from which they band into a movement")
     found_chance: int = rule(50, 0, 100, C, "Chance each epoch that such makers found a movement (%)")
     maker_level: int = rule(30, 0, 100, C, "Skill in an art at which a mortal makes works of that art of their own accord")
-    maker_work_pct: int = rule(25, 0, 100, C, "Chance each epoch that such a maker finishes a work of their own (%)")
+    maker_work_pct: int = rule(80, 0, 100, C, "Chance each epoch that such a maker finishes a work of their own (%)")
     movements_per_epoch: int = rule(3, 0, 1000, C, "Movements that may be founded on one world in one epoch")
     scandal_chance: int = rule(8, 0, 100, C, "Chance each epoch that a movement breaches the norms of its town (%)")
     scandal_agitation: int = rule(10, 0, 100, C, "Agitation a scandal stirs in the town's crowd")

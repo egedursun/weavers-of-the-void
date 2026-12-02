@@ -6,6 +6,8 @@ from sqlalchemy.orm.attributes import flag_modified
 from aerona.db.repositories.cosmos import CosmosRepository
 
 RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
+    ("cosmic_horror", "horror_event_divisor"): (250.0, 100.0),
+    ("outer_beings", "bargain_pct"): (5.0, 40.0),
     ("nomadism", "confederation_min"): (3.0, 2.0),
     ("putting_out", "found_chance"): (10.0, 50.0),
     ("putting_out", "chain_chance"): (30.0, 60.0),
@@ -23,7 +25,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("districts", "spymaster_tier"): (3.0, 2.0),
     ("espionage", "polity_spy_chance"): (15.0, 60.0),
     ("occupation", "measure_chance_pct"): (30.0, 100.0),
-    ("rites", "invention_chance"): (5.0, 15.0),
+    ("rites", "invention_chance"): (15.0, 60.0),
     ("star_life", "cult_chance"): (2.0, 10.0),
     ("transform", "star_god_epochs"): (10.0, 4.0),
     ("interworld", "campaign_chance_pct"): (10.0, 50.0),
@@ -50,6 +52,8 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("constructs", "make_chance"): (5.0, 40.0),
     ("constructs", "will_chance"): (10.0, 40.0),
     ("company_power", "influence_per_holding"): (3.0, 15.0),
+    ("art_movements", "maker_work_pct"): (25.0, 80.0),
+    ("world_engine", "sorcerer_act_chance"): (30.0, 90.0),
     ("apocalypse", "restless_cap"): (6.0, 5.0),
     ("survey", "colony_level"): (3.0, 4.0),
     ("survey", "conquest_level"): (4.0, 5.0),
@@ -97,9 +101,11 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("war_aims", "battle_score"): (10.0, 25.0),
     ("deep_world", "native_species_chance"): (25.0, 50.0),
     ("rites", "spellcraft_xp"): (600.0, 1000.0),
+    ("symbionts", "partner_chance"): (10.0, 50.0),
 }
 
 EARLIER: Mapping[tuple[str, str], tuple[float, ...]] = {
+    ("rites", "invention_chance"): (5.0,),
     ("putting_out", "chain_chance"): (5.0,),
     ("rites", "spellcraft_xp"): (4.0,),
 }
