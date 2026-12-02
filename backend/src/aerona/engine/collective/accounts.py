@@ -525,6 +525,9 @@ async def rewrite_reigns(ctx: TickContext, tally: HistoryTally) -> None:
                 continue
             if await revise(ctx, account, ousted, office.holder_entity_id) is not None:
                 tally.revisions += 1
+                keeper = await scholar_in(ctx, office.polity_entity_id) or office.holder_entity_id
+                if keeper is not None:
+                    await keep_secret(ctx, keeper, IntrigueSecret.TRUE_HISTORY, about_id=office.polity_entity_id, source="historiography")
                 for node in ousted:
                     await strike(ctx, office.polity_entity_id, node, tally)
 

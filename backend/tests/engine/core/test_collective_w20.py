@@ -346,6 +346,8 @@ async def test_story_16_the_revised_king(session: AsyncSession, world: CoreWorld
     revision = await session.scalar(select(AccountRow).where(AccountRow.revised_from_id == official.id))
     assert tally.revisions == 1 and revision is not None
     assert (await session.get(AccountStanceRow, (revision.id, old_king.id))).stance in {AccountStance.VILIFY, AccountStance.OMIT}
+    buried = await session.scalar(select(SecretRow).where(SecretRow.kind == IntrigueSecret.TRUE_HISTORY))
+    assert buried is not None and buried.about_node_id == office.polity_entity_id
     revised_stances = [row.stance for row in await session.scalars(select(AccountStanceRow).where(AccountStanceRow.account_id == revision.id))]
     original_stances = [row.stance for row in await session.scalars(select(AccountStanceRow).where(AccountStanceRow.account_id == official.id))]
     assert distance_from_truth(revision, revised_stances) > distance_from_truth(official, original_stances)
