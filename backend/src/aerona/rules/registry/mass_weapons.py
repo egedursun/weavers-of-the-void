@@ -27,4 +27,4 @@ class MassWeaponsRules(Spanned):
     clearance_spend: int = rule(200, 0, 100000, S, "Treasury a realm spends when it clears remnants")
     limit_treaty_chance_pct: int = rule(10, 0, 100, S, "Chance in an epoch that two armed rivals bind their arsenals by treaty (%)")
     resident_harm_chance_pct: int = rule(20, 0, 100, S, "Chance in an epoch that a remnant at full density kills one who lives in its land (%)")
-    seek_chance_pct: int = rule(5, 0, 100, S, "Chance in an epoch that a realm with rivals begins a programme whose making it knows (%)")
+    seek_chance_pct: int = rule(25, 0, 100, S, "Chance in an epoch that a realm with rivals begins a programme whose making it knows (%)")

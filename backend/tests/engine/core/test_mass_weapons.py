@@ -34,6 +34,10 @@ def stage_of(weapon: MassWeaponRow) -> ProgrammeStage:
     return weapon.stage
 
 
+ARMING_REALMS = 20
+ARMING_FLOOR = 3
+
+
 async def realm(session: AsyncSession, world: CoreWorld, name: str, region: int = 0) -> tuple[EntityRow, EntityRow]:
     town = await settlement(session, f"{name} Seat", world, world.regions[region], population=5000)
     polity = await entity(session, name, EntityType.POLITY, PolityStats(), world_id=world.world.id)
@@ -174,3 +178,18 @@ async def test_a_realm_seeks_arms_with_what_its_core_community_knows(session: As
     await seek_arms(ctx, ArsenalTally())
     sought = list(await session.scalars(select(MassWeaponRow).where(MassWeaponRow.holder_entity_id == holder.id)))
     assert [(row.harm, row.reach) for row in sought] == [(MassHarm.POISON, MassReach.SETTLEMENT)]
+
+
+async def test_realms_facing_rivals_with_the_means_often_begin_a_programme_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "seek", tuned_rules())
+    holders = []
+    for index in range(ARMING_REALMS):
+        holder, seat = await realm(session, world, f"The Herb Crown {index}")
+        _rival, other = await realm(session, world, f"The Far Crown {index}", 1)
+        await bond(session, seat.id, other.id, BondKind.ENEMY)
+        session.add(HolderTechniqueRow(holder_entity_id=seat.id, technique=Technique.HERBALISM, since_epoch=0))
+        holders.append(holder.id)
+    await session.flush()
+    await seek_arms(ctx, ArsenalTally())
+    sought = {row.holder_entity_id for row in await session.scalars(select(MassWeaponRow).where(MassWeaponRow.holder_entity_id.in_(holders)))}
+    assert len(sought) >= ARMING_FLOOR

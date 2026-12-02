@@ -65,6 +65,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("war_aims", "battle_score"): (10.0, 25.0),
     ("deep_world", "native_species_chance"): (25.0, 50.0),
     ("rites", "spellcraft_xp"): (600.0, 1000.0),
+    ("mass_weapons", "seek_chance_pct"): (5.0, 25.0),
 }
 
 EARLIER: Mapping[tuple[str, str], tuple[float, ...]] = {
