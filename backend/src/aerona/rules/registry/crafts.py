@@ -206,7 +206,7 @@ class AffinityRules:
 
 @dataclass(frozen=True)
 class SympathyRules:
-    take_chance: int = rule(10, 0, 100, D, "Chance each epoch a caster near the one it means to curse takes something of it (%)")
+    take_chance: int = rule(50, 0, 100, D, "Chance each epoch a caster near the one it means to curse takes something of it (%)")
     rite_pct: int = rule(50, 0, 100, D, "Strength a link at full strength adds to a rite through it (%)")
     decay: int = rule(5, 0, 100, D, "Strength a link loses each epoch")
     burn_chance: int = rule(20, 0, 100, D, "Chance each epoch a cursed mortal burns what could link to it (%)")

@@ -19,7 +19,7 @@ from aerona.db.tables.crafts import (
     PublicClockRow,
     SympatheticLinkRow,
 )
-from aerona.db.tables.culture import ArtworkProfileRow, HolderTechniqueRow
+from aerona.db.tables.culture import ArtworkProfileRow, HolderTechniqueRow, RiteEffectRow
 from aerona.db.tables.customs import EvidenceRow
 from aerona.db.tables.ecology import SpeciesRangeRow
 from aerona.db.tables.economy import CommunityStockRow, ResourceProfileRow, ResourceWorkerRow, WorldMaterialRow
@@ -27,7 +27,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.folkways import AccusationRow
 from aerona.db.tables.households import HouseholdMemberRow, HouseholdRow
 from aerona.db.tables.justice import CrimeCaseRow
-from aerona.db.tables.mind import SkillRow, ThoughtRow
+from aerona.db.tables.mind import MemoryRow, SkillRow, ThoughtRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.ages import SeasonCause, SeasonSpell
 from aerona.domain.enums.body import ConditionKind, HarmCause
@@ -46,14 +46,14 @@ from aerona.domain.enums.crafts import (
     RightAcquired,
     RightKind,
 )
-from aerona.domain.enums.culture import ArtMode, MagicSchool, Technique
+from aerona.domain.enums.culture import ArtMode, MagicSchool, RiteEffectKind, Technique
 from aerona.domain.enums.customs import EvidenceKind
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.genetics import HouseholdRole
 from aerona.domain.enums.justice import CaseStage
 from aerona.domain.enums.kind_crafts import GameCategory
-from aerona.domain.enums.mind import Emotion, SkillKind, SkillSource, ThoughtKind
+from aerona.domain.enums.mind import Emotion, MemoryKind, SkillKind, SkillSource, ThoughtKind
 from aerona.domain.enums.mortal import CrimeKind
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
@@ -80,10 +80,14 @@ from aerona.engine.crafts.sympathy import SympathyTally, keep_sympathy
 from aerona.engine.crafts.timekeeping import clock_muster, clock_output
 from aerona.engine.crafts.works import blasted, fertilised, soap_relief
 from aerona.engine.environment.long_seasons import SeasonTally, keep_seasons
+from aerona.engine.lore.rites import devise
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import has_flag
 from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
+
+CURSERS = 12
+CURSE_FLOOR = 4
 
 
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
@@ -376,3 +380,19 @@ async def test_numeracy_and_a_telescope_sharpen_a_forecast_of_the_long_seasons(s
     await keep_seasons(await at(session, 3, long_seasons=rules, numeracy={"forecast_pct": 50}, aids={"telescope_forecast_pct": 50}), SeasonTally())
     forecast = await session.scalar(select(WinterForecastRow).where(WinterForecastRow.people_entity_id == world.people.id))
     assert forecast is not None and forecast.predicted_end_epoch == 6
+
+
+async def test_most_cursers_near_the_one_they_hate_take_something_of_it_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 3)
+    town = await home(session, world, "Grudgeford")
+    for index in range(CURSERS):
+        caster = await mortal(session, f"Curser {index}", world, town.id)
+        hated = await mortal(session, f"Hated {index}", world, town.id)
+        rite, _ = await devise(ctx, MagicSchool.EARTH, caster)
+        session.add(RiteEffectRow(rite_entity_id=rite.id, effect=RiteEffectKind.CURSE, magnitude=5))
+        await bond(session, caster.id, rite.id, BondKind.OWNS)
+        session.add(MemoryRow(holder_node_id=caster.id, subject_node_id=hated.id, kind=MemoryKind.HARMED_ME, magnitude=-60, epoch=3, decay_pct=10))
+    await session.flush()
+    tally = SympathyTally()
+    await keep_sympathy(ctx, tally)
+    assert tally.taken >= CURSE_FLOOR
