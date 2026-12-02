@@ -1051,3 +1051,18 @@ async def test_integrity_lets_the_camp_of_a_gone_town_and_the_creed_of_the_dead_
     await mend_cycle_links(session, 6)
     assert await session.get(CampRow, town.id) is None
     assert await session.get(IdeologyAdherentRow, (creed.id, believer.id)) is None
+
+
+async def test_two_roaming_camps_gather_under_their_most_charismatic_figure(session: AsyncSession, world: CoreWorld) -> None:
+    first = await town_of(session, world, "Felts", region=0, population=800, tier=SizeTier.VILLAGE)
+    second = await town_of(session, world, "Hides", region=0, population=800, tier=SizeTier.VILLAGE)
+    for town in (first, second):
+        session.add(CampRow(settlement_entity_id=town.id, mode=MobilityMode.TRANSHUMANT, circuit=[world.regions[0].id], locked=[]))
+    elder = await mortal(session, "Elder Tam", world, first.id, charisma=30)
+    elder.importance = 99
+    voice = await mortal(session, "Voice Ora", world, first.id, charisma=90)
+    voice.importance = 10
+    await session.flush()
+    await keep_nomads(await context(session, nomadism={"raid_pct": 0}), NomadTally())
+    league = await session.scalar(select(ConfederationRow))
+    assert league is not None and league.leader_entity_id == voice.id

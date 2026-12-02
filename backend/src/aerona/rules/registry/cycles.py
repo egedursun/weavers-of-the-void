@@ -275,7 +275,7 @@ class NomadismRules:
     raid_take: int = rule(10, 0, 1000, W, "Coin each hundred riders carry off in a raid")
     raid_relation: int = rule(10, 0, 100, W, "Relation a raided settlement loses with the raiders")
     leader_charisma: int = rule(70, 0, 100, P, "Charisma from which a leader can gather camps into a confederation")
-    confederation_min: int = rule(3, 2, 100, P, "Roaming camps near a leader needed to form a confederation")
+    confederation_min: int = rule(2, 2, 100, P, "Roaming camps near a leader needed to form a confederation, the leader's own among them")
     steppe_asabiyya: int = rule(2, 0, 50, M, "Solidarity a roaming people gains each epoch on the move")
 
 

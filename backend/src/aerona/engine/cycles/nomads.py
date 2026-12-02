@@ -307,12 +307,12 @@ async def trade(ctx: TickContext, town: EntityRow, camp: CampRow, other: EntityR
 
 
 async def charismatic(ctx: TickContext, town: EntityRow) -> EntityRow | None:
-    return await ctx.session.scalar(
+    folk = await ctx.session.scalars(
         select(EntityRow)
         .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_in(ctx.session, town))
-        .order_by(EntityRow.importance.desc(), EntityRow.id)
-        .limit(1)
+        .order_by(EntityRow.id)
     )
+    return max(folk, key=lambda mortal: (stat_or(mortal, "charisma", 0), mortal.importance, -mortal.id), default=None)
 
 
 async def confederate(
