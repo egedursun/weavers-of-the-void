@@ -28,6 +28,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import NotableYearRow, RegionEnvironmentRow
 from aerona.db.tables.flora import RegionCropRow
 from aerona.db.tables.households import HouseholdRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intrigue import FavourRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.mortal import MortalProfileRow
@@ -110,6 +111,7 @@ from aerona.engine.polity.mandates import issue, met, units_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat_or
+from aerona.engine.recording.scope import recording
 from aerona.engine.services.community_relations import change_relation
 from aerona.services.integrity.agrarian_links import mend_agrarian_links
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
@@ -418,6 +420,22 @@ async def test_a_burned_town_rebuilds_in_haste_and_an_elite_seizes_the_burned_la
     for _ in range(4):
         await rebuild(ctx, ResilienceTally())
     assert planned.finished_epoch == ctx.epoch and profile.morphology is Morphology.PLANNED
+
+
+async def test_a_town_is_told_rebuilt_only_after_the_happening_that_ruined_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await surveyed(session)
+    hollin = await town(session, world, "Hollin", 0, BIG)
+    async with recording(ctx, "deepened.town_ruined", participants=[hollin.id]) as scope:
+        row = await mark_ruin(ctx, hollin, RebuildCause.FIRE)
+        await session.flush()
+    assert row is not None
+    for _ in range(4):
+        await rebuild(ctx, ResilienceTally())
+    assert row.finished_epoch == ctx.epoch
+    rebuilt = await session.scalar(select(IncidentRow).where(IncidentRow.kind.like("reconstruction.%")).order_by(IncidentRow.id.desc()))
+    ruined = await session.get(IncidentRow, scope.incident_id)
+    assert rebuilt is not None and ruined is not None and rebuilt.cause_incident_id == ruined.id
+    assert (rebuilt.year, rebuilt.season or 0, rebuilt.day or 0) >= (ruined.year, ruined.season or 0, ruined.day or 0)
 
 
 async def test_a_keystone_thins_its_producers_enriches_its_holder_and_brings_war_when_scarce(session: AsyncSession, world: CoreWorld) -> None:

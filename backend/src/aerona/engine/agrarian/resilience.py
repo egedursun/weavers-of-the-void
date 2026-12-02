@@ -9,9 +9,11 @@ from aerona.catalog.life_traits import REBUILD_CAUSE_TRAITS, having
 from aerona.catalog.rebuilding import REBUILD_PLANS
 from aerona.constants.units import PER_MILLE, PERCENT
 from aerona.core.dispatch import Handlers
+from aerona.db.ledger_capture import key_text
 from aerona.db.tables.affairs import MandateRow
 from aerona.db.tables.agrarian import PreparednessRow, ReconstructionRow, ReliefAidRow
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.law_depth import RegistryRow
@@ -564,7 +566,18 @@ async def finish(ctx: TickContext, row: ReconstructionRow, town: EntityRow, prof
         roles={IncidentRole.SUBJECT: town.id, IncidentRole.MAKER: row.planner_entity_id},
         facts={"cost": row.cost},
         place=town.id,
+        cause=await ruin_cause(ctx, row),
     )
+
+
+async def ruin_cause(ctx: TickContext, row: ReconstructionRow) -> int | None:
+    found: int | None = await ctx.session.scalar(
+        select(StateChangeRow.incident_id)
+        .where(StateChangeRow.table_name == ReconstructionRow.__tablename__, StateChangeRow.row_key == key_text({"id": row.id}))
+        .order_by(StateChangeRow.id)
+        .limit(1)
+    )
+    return found
 
 
 async def rebuild(ctx: TickContext, tally: ResilienceTally) -> None:
