@@ -4,7 +4,7 @@ from aerona.domain.enums.culture import ItemClass
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.structure import ConstructionState
 
-MAKING_SKILLS = (SkillKind.ALCHEMY, SkillKind.ENGINEERING)
+MAKING_SKILLS = (SkillKind.ALCHEMY, SkillKind.ENGINEERING, SkillKind.SPELLCRAFT)
 
 
 TOKEN_CLASS = {CommandToken.ITEM: ItemClass.SEAL, CommandToken.NETWORK_KEY: ItemClass.KEY}
