@@ -133,7 +133,7 @@ class ConcealmentRules(Spanned):
     overt_breach: int = rule(30, 0, 100, K, "Chance an overt use of power before witnesses breaches a truth about it")
     subtle_breach: int = rule(8, 0, 100, K, "Chance a subtle use breaches a truth about it")
     witness_breach: int = rule(5, 0, 100, K, "Chance each epoch a truth of presence is breached by its people living among others")
-    accident_breach: int = rule(2, 0, 100, K, "Chance each epoch any kept truth slips out by accident, against its strength")
+    accident_breach: int = rule(40, 0, 100, K, "Chance each epoch any kept truth slips out by accident, against its strength")
     hunt_harm: int = rule(10, 0, 100, K, "Harm a seeker who means to destroy the hidden does to them when it finds them")
     hush_money: int = rule(20, 0, 10000, K, "Coin a seeker who means to exploit a hidden truth wrings from its subject")
     seeker_breach_pct: int = rule(50, 0, 100, K, "Share of a seeker's progress added to the chance of a breach (%)")

@@ -10,6 +10,7 @@ from aerona.domain.enums.concealment import BreachCause, SeekerAim, TruthAttitud
 from aerona.domain.enums.entity import EntityType
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import give_coin, take_coin
+from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.stats import shift_stat
 
 LOW_TRUST = PERCENT // 4
@@ -66,5 +67,5 @@ async def leaked(ctx: TickContext, truth: HiddenTruthRow) -> BreachCause | None:
 
 
 def by_accident(ctx: TickContext, truth: HiddenTruthRow) -> bool:
-    chance = ctx.rules.concealment.accident_breach * (PERCENT - truth.strength) // PERCENT
+    chance = round_half_up(ctx.rules.concealment.accident_breach * (PERCENT - truth.strength) / PERCENT)
     return ctx.rng(f"truth.accident.{truth.id}.{ctx.epoch}").chance(chance)
