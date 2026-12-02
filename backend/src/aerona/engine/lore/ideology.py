@@ -27,7 +27,7 @@ from aerona.engine.faith.book import patron_node
 from aerona.engine.lifecycle.states import ended_ids
 from aerona.engine.lore.civics import holders_know
 from aerona.engine.lore.creed_change import media_factor
-from aerona.engine.lore.items import profile_of
+from aerona.engine.lore.items import profile_of, ruler_of
 from aerona.engine.lore.printing import banned_for, printed, read_in_secret
 from aerona.engine.lore.research import institutions
 from aerona.engine.mind.book import stored_values, values_for, write_values
@@ -233,7 +233,10 @@ async def spread(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow
             gained += 1
     for row in adherents.values():
         society = await ctx.session.get(CommunitySocietyRow, row.adherent_entity_id)
-        row.strength = clamp_int(row.strength + round_half_up(appeal_for(profile, society, table.discontent_pct) * table.value_pressure * 5), 0, PERCENT)
+        if society is None or held(row.adherent_entity_id):
+            continue
+        pull = appeal_for(profile, society, table.discontent_pct) * PERCENT
+        row.strength = clamp_int(row.strength + round_half_up((pull - row.strength) * table.rooting_pct / PERCENT), 0, PERCENT)
     set_stats(creed, adherents=len(adherents))
     return gained
 
@@ -257,6 +260,25 @@ async def realm_communities(ctx: TickContext, realm: PolityProfileRow) -> set[in
     return members | ({realm.core_entity_id} if realm.core_entity_id is not None else set())
 
 
+async def embrace(
+    ctx: TickContext, creed: EntityRow, polity_id: int, rows: list[IdeologyAdherentRow], held_by: dict[int, IdeologyAdherentRow]
+) -> IdeologyAdherentRow | None:
+    ruler_id = await ruler_of(ctx, polity_id)
+    if ruler_id is None:
+        return None
+    if ruler_id in held_by:
+        return held_by[ruler_id]
+    strength = max((row.strength for row in rows), default=0)
+    chance = strength * ctx.rules.ideologies.ruler_embrace_pct / PERCENT
+    if held(ruler_id) or strength <= 0 or not ctx.rng(f"creed_embrace.{creed.id}.{ruler_id}.{ctx.epoch}").chance(chance):
+        return None
+    row = IdeologyAdherentRow(ideology_entity_id=creed.id, adherent_entity_id=ruler_id, strength=PERCENT * 3 // 4, state=False, since_epoch=ctx.epoch)
+    ctx.session.add(row)
+    held_by[ruler_id] = row
+    await record(ctx, "lore.creed_embraced", roles={IncidentRole.ACTOR: ruler_id}, facts={"creed": creed.id})
+    return row
+
+
 async def adopt(ctx: TickContext, creed: EntityRow) -> int:
     table = ctx.rules.ideologies
     adopted = 0
@@ -267,12 +289,15 @@ async def adopt(ctx: TickContext, creed: EntityRow) -> int:
         if held(realm.polity_entity_id) or "ideology_entity_id" in realm.locked:
             continue
         rows = [held_by[community] for community in sorted(await realm_communities(ctx, realm)) if community in held_by]
-        wanted = max((row.strength for row in rows), default=0) >= table.adoption_strength
+        ruler = await embrace(ctx, creed, realm.polity_entity_id, rows, held_by)
+        wanted = max((row.strength for row in [*rows, *([ruler] if ruler is not None else [])]), default=0) >= table.adoption_strength
         if wanted and realm.ideology_entity_id is None:
             realm.ideology_entity_id = creed.id
             adopted += 1
+            await record(ctx, "lore.state_creed", roles={IncidentRole.SUBJECT: realm.polity_entity_id}, facts={"creed": creed.id})
         elif not wanted and realm.ideology_entity_id == creed.id:
             realm.ideology_entity_id = None
+            await record(ctx, "lore.state_creed_dropped", roles={IncidentRole.SUBJECT: realm.polity_entity_id}, facts={"creed": creed.id})
         for row in rows:
             row.state = realm.ideology_entity_id == creed.id
     return adopted

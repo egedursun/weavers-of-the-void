@@ -206,6 +206,8 @@ class IdeologiesRules:
     spread_chance: int = rule(10, 0, 100, C, "A creed spreads along a road or through a school (%)")
     discontent_pct: int = rule(100, 0, 500, C, "Weight of an unhappy class in a creed's appeal (%)")
     adoption_strength: int = rule(60, 0, 100, C, "Adherence at which a realm takes a creed as its own")
+    rooting_pct: int = rule(25, 0, 100, C, "Share of the way from its adherence toward the share of a community its creed appeals to that the adherence moves in an epoch (%)")
+    ruler_embrace_pct: int = rule(40, 0, 300, C, "Weight of the adherence among a realm's communities in the chance its ruler takes up the creed in an epoch (%)")
     decision_pct: int = rule(30, 0, 300, C, "Weight a state creed lends its favoured decisions (%)")
     revolution_satisfaction: int = rule(30, 0, 100, C, "Class satisfaction below which an egalitarian creed calls revolution")
     revolution_stability: int = rule(40, 0, 100, C, "Realm stability below which a revolution breaks out")

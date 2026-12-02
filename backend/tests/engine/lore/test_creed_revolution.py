@@ -1,14 +1,18 @@
+from sqlalchemy import select
+
 from aerona.db.tables.culture import IdeologyAdherentRow, IdeologyProfileRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
+from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import IdeologyTenet
 from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.polity import OfficeKind
 from aerona.engine.lore.control import create_lore
-from aerona.engine.lore.ideology import revolution, spread
-from tests.engine.society.factories import Realm, bonded, context, link, settlement, tuned
+from aerona.engine.lore.ideology import adopt, revolution, spread
+from tests.engine.society.factories import Realm, bonded, context, link, mortal, settlement, tuned
 from tests.engine.statecraft.crowns import crown
 from tests.engine.warfare.factories import society
 
@@ -90,3 +94,34 @@ async def test_a_creed_reaches_a_partner_whose_trade_runs_toward_its_adherent(re
     await link(realm.session, partner.id, town_id, BondKind.TRADES_WITH)
     assert await spread(context(realm.session, tuned(ideologies={"spread_chance": 100})), creed, profile) == 1
     assert await realm.session.get(IdeologyAdherentRow, (creed_id, partner.id)) is not None
+
+
+async def test_a_ruler_takes_up_a_creed_rooted_in_the_realm_and_the_realm_takes_it_as_its_own(realm: Realm) -> None:
+    creed_id, town_id, _core_id = await ripe_realm(realm)
+    row = await realm.session.get(IdeologyAdherentRow, (creed_id, town_id))
+    assert row is not None
+    row.strength = 40
+    polity_id = await realm.session.scalar(select(PolityMemberRow.polity_entity_id).where(PolityMemberRow.member_entity_id == town_id))
+    ruler = await mortal(realm, "Orsel", location_id=town_id)
+    realm.session.add(OfficeRow(polity_entity_id=polity_id, kind=OfficeKind.RULER, holder_entity_id=ruler.id, powers=[], locked=[]))
+    await realm.session.flush()
+    creed = await realm.session.get(EntityRow, creed_id)
+    assert creed is not None
+    await adopt(context(realm.session, tuned(ideologies={"ruler_embrace_pct": 300})), creed)
+    profiles = list(await realm.session.scalars(select(PolityProfileRow)))
+    assert any(profile.ideology_entity_id == creed_id for profile in profiles)
+    kinds = set(await realm.session.scalars(select(IncidentRow.kind)))
+    assert {"lore.creed_embraced", "lore.state_creed"} <= kinds
+
+
+async def test_a_creed_takes_root_toward_the_share_of_a_town_it_appeals_to(realm: Realm) -> None:
+    creed_id, town_id, _core_id = await ripe_realm(realm)
+    row = await realm.session.get(IdeologyAdherentRow, (creed_id, town_id))
+    profile = await realm.session.get(IdeologyProfileRow, creed_id)
+    creed = await realm.session.get(EntityRow, creed_id)
+    assert row is not None and profile is not None and creed is not None
+    profile.appeal = {"farmer": 100}
+    row.strength = 0
+    await realm.session.flush()
+    await spread(context(realm.session, tuned(ideologies={"rooting_pct": 50})), creed, profile)
+    assert row.strength > 10
