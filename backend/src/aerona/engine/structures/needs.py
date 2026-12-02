@@ -199,6 +199,13 @@ NEEDS: tuple[Need, ...] = (
     (K.ROBOTICS_WORKS, lambda rules, f: f.reaches(K.ROBOTICS_WORKS) and f.has(K.FACTORY)),
     (K.AI_CORE, lambda rules, f: f.reaches(K.AI_CORE) and f.has(K.DATA_CENTRE)),
     (K.TELEPORTER, lambda rules, f: f.reaches(K.TELEPORTER) and f.at_least(SizeTier.CITY)),
+    (K.SPACE_STATION, lambda rules, f: f.reaches(K.SPACE_STATION) and f.at_least(SizeTier.TOWN)),
+    (K.SPACE_ELEVATOR, lambda rules, f: f.reaches(K.SPACE_ELEVATOR) and f.has(K.SPACE_STATION)),
+    (K.ORBITAL_RING, lambda rules, f: f.reaches(K.ORBITAL_RING) and f.has(K.SPACE_ELEVATOR)),
+    (K.HABITAT_RING, lambda rules, f: f.reaches(K.HABITAT_RING) and f.has(K.ORBITAL_RING) and homeless_share(f) > 0),
+    (K.STAR_COLLECTOR, lambda rules, f: f.reaches(K.STAR_COLLECTOR) and f.has(K.SPACE_STATION) and f.power_lacking(rules) > 0),
+    (K.PLANETARY_ENGINE, lambda rules, f: f.reaches(K.PLANETARY_ENGINE) and f.has(K.SPACE_STATION) and f.harvest < rules.construction.need_terraform_harvest),
+    (K.BEACON, lambda rules, f: f.reaches(K.BEACON) and f.capital),
     *((kind, lambda rules, f, kind=kind: kind in f.workshops) for kind in sorted(set(WORKSHOP_STRUCTURES.values()), key=lambda item: item.value)),
 )
 KIND_TECHNIQUES = {
@@ -218,6 +225,8 @@ KIND_TECHNIQUES = {
     K.CLONING_FACILITY: Technique.GENETIC_ENGINEERING,
     K.ROBOTICS_WORKS: Technique.ARTIFICIAL_MINDS,
     K.AI_CORE: Technique.ARTIFICIAL_MINDS,
+    K.SPACE_STATION: Technique.ROCKETRY,
+    K.SPACE_ELEVATOR: Technique.ROCKETRY,
 }
 TECHNIQUE_GATES = {K.AQUEDUCT: Technique.AQUEDUCT, K.SEWER: Technique.ARCH, K.CITADEL: Technique.FORTIFICATION, K.WONDER: Technique.DOME}
 COUNTED_STATES = having(CONSTRUCTION_STATE_TRAITS, ConstructionStateTrait.COUNTED_STATES)
@@ -331,7 +340,13 @@ PRESSING: tuple[Need, ...] = (
     (K.HOSPITAL, lambda rules, f: f.outbreak),
     (K.QUARANTINE_HOUSE, lambda rules, f: f.outbreak),
     (K.ALMSHOUSE, lambda rules, f: homeless_share(f) >= rules.city_plan.almshouse_need_pct),
+    (K.ROAD, lambda rules, f: outgrown(f, rules.urban.town_population, SizeTier.TOWN)),
+    (K.GRANARY, lambda rules, f: outgrown(f, rules.urban.city_population, SizeTier.CITY)),
 )
+
+
+def outgrown(facts: SiteFacts, people: int, tier: SizeTier) -> bool:
+    return facts.town is not None and stat_or(facts.site, "population", 0) >= people and facts.tier() < TIER_ORDER.index(tier)
 
 
 def plan_weights(rules: Rules, facts: SiteFacts, kinds: list[StructureKind]) -> list[float]:

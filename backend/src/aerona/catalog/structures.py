@@ -283,7 +283,7 @@ STRUCTURES: MappingProxyType[StructureKind, StructureSpec] = total(
                 (S.PROFESSIONAL, W.SOME),
                 U.BEDS,
                 (B.GRAND, C.MEDICINE, T.CITY),
-                branch=KnowledgeBranch.BIOMANCY,
+                branch=KnowledgeBranch.MEDICINE,
             ),
             spec(
                 (K.ROBOTICS_WORKS, G.PRODUCTION, "Robotics works"),
@@ -416,10 +416,17 @@ BRANCH_LEVELS: MappingProxyType[StructureKind, int] = MappingProxyType(
         K.VERTICAL_FARM: 6,
         K.RECYCLING_PLANT: 5,
         K.WATER_PURIFICATION: 5,
-        K.CLONING_FACILITY: 3,
+        K.CLONING_FACILITY: 10,
         K.ROBOTICS_WORKS: 7,
         K.AI_CORE: 9,
         K.TELEPORTER: 3,
+        K.SPACE_STATION: 3,
+        K.SPACE_ELEVATOR: 5,
+        K.ORBITAL_RING: 6,
+        K.HABITAT_RING: 7,
+        K.STAR_COLLECTOR: 10,
+        K.PLANETARY_ENGINE: 10,
+        K.BEACON: 9,
     }
 )
 MEGASTRUCTURES = frozenset({K.ORBITAL_RING, K.SPACE_ELEVATOR, K.SPACE_STATION, K.STAR_COLLECTOR, K.BEACON, K.PLANETARY_ENGINE, K.HABITAT_RING})

@@ -9,26 +9,26 @@ from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intrigue import IdentityRow
 from aerona.db.tables.made import AugmentRow, CompanyHoldingRow, CompanyPresenceRow, EnclaveRow, MadeRelicRow
-from aerona.db.tables.networks import NetworkNodeRow
+from aerona.db.tables.networks import NetworkNodeRow, NetworkProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.cosmography import BeingKind, BeingPhase
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EngineKind, EntityType
+from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
 from aerona.domain.enums.intrigue import IdentityReason
 from aerona.domain.enums.made import AugmentKind, AugmentMake, AugmentSlot, CompanyCharter, CompanyHoldingKind, RelicState, RelicUse, ReplicatorOutput
 from aerona.domain.enums.minds import MakingOutcome, MindOrigin, MindUpkeep, WillCause
 from aerona.domain.enums.networks import NetworkRole
 from aerona.domain.enums.orders import AllocationMode
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
-from aerona.domain.models.entity_stats import EventStats, FactionStats, PolityStats, StructureStats
+from aerona.domain.models.entity_stats import EventStats, FactionStats, NetworkStats, PolityStats, StructureStats
 from aerona.engine.augments import keep_one
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.beings import act, create_being
 from aerona.engine.cosmos.placement import Cosmography
 from aerona.engine.made.company_power import holding_places, keep_company_power
 from aerona.engine.made.intrusion import locate
-from aerona.engine.made.relics import restore_or_dismantle
+from aerona.engine.made.relics import mark_collapse, restore_or_dismantle
 from aerona.engine.minds.kinds import will_cause
 from aerona.engine.minds.making import apply_outcome, outcome_of
 from aerona.engine.minds.profiles import profile_of
@@ -203,3 +203,14 @@ async def test_a_company_holding_its_seat_and_land_takes_its_seat_as_an_enclave_
     for _ in range(ENCLAVE_EPOCHS):
         await keep_company_power(ctx)
     assert await session.get(EnclaveRow, seat.id) is not None
+
+
+async def test_a_network_whose_keeper_has_fallen_becomes_a_relic(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session)
+    fallen = await entity(session, "Fallen Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    fallen.status, fallen.end_epoch = EntityStatus.DEAD, 1
+    line = await entity(session, "Old Wire", EntityType.NETWORK, NetworkStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(NetworkProfileRow(network_entity_id=line.id, owner_node_id=fallen.id, tech_level=1, locked=[]))
+    await session.flush()
+    assert await mark_collapse(ctx) == 1
+    assert await session.get(MadeRelicRow, line.id) is not None

@@ -18,6 +18,7 @@ from aerona.engine.lore.research import raise_holder
 from aerona.engine.made.backfill import keep_made_kinds
 from aerona.engine.made.doctrine import doctrine_here
 from aerona.engine.primitives.numbers import clamp_percent
+from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.technology.profiles import family_level
@@ -38,9 +39,10 @@ async def mark_collapse(ctx: TickContext) -> int:
     for network in list(
         await ctx.session.scalars(select(NetworkProfileRow).where(NetworkProfileRow.tech_level > 0).order_by(NetworkProfileRow.network_entity_id))
     ):
-        if network.owner_node_id is None or held(network.network_entity_id) or await ctx.session.get(MadeRelicRow, network.network_entity_id) is not None:
+        if held(network.network_entity_id) or await ctx.session.get(MadeRelicRow, network.network_entity_id) is not None:
             continue
-        if await family_level(ctx.session, network.owner_node_id, TechFamily.COMMUNICATION) >= network.tech_level:
+        keeper = await living_entity(ctx.session, network.owner_node_id) if network.owner_node_id is not None else None
+        if keeper is not None and await family_level(ctx.session, keeper.id, TechFamily.COMMUNICATION) >= network.tech_level:
             continue
         ctx.session.add(
             MadeRelicRow(
