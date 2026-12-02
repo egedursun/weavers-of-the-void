@@ -4,11 +4,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.law_depth import KillingRow
 from aerona.db.tables.military import FeudRow
 from aerona.db.tables.mind import PersonalityValueRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.law_depth import KillMethod
 from aerona.domain.enums.military import FeudAction, FeudParty, FeudStatus
 from aerona.domain.enums.mind import MemoryKind, ValueAxis
 from aerona.domain.enums.war import WarCause
@@ -97,7 +99,9 @@ async def test_wergild_moves_wealth_and_lays_the_feud_to_rest(session: AsyncSess
     first, second = await peoples(session, world_id)
     feud = await burning(ctx, first, second)
     deed = await act(ctx, FeudAction.DEMAND_WERGILD, first, second)
-    assert deed is not None and deed.facts["wergild"] > 0
+    assert deed is not None
+    wergild = deed.facts["wergild"]
+    assert isinstance(wergild, int) and wergild > 0
     assert (stat(first, "wealth") or 0) > (stat(second, "wealth") or 0)
     assert feud.status is FeudStatus.SETTLED
 
@@ -118,6 +122,8 @@ async def test_an_assassin_kills_the_enemy_ruler_and_the_feud_turns_back(session
     assert await target_of(ctx, second) is lord
     deed = await act(ctx, FeudAction.ASSASSINATE, first, second)
     assert deed is not None and lord.status is EntityStatus.DEAD
+    killing = await session.scalar(select(KillingRow).where(KillingRow.victim_entity_id == lord.id))
+    assert killing is not None and killing.killer_entity_id == first.id and killing.method is KillMethod.BLADE
 
 
 async def test_an_assassin_finds_no_one_where_the_enemy_has_no_ruler(session: AsyncSession, world_id: int) -> None:

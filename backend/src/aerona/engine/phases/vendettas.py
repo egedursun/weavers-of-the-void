@@ -13,6 +13,7 @@ from aerona.db.write_guard import held as frozen
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.culture import TraditionFunction
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.law_depth import KillMethod
 from aerona.domain.enums.military import DuelContext, FeudAction, FeudParty, FeudStatus
 from aerona.domain.enums.mind import ActKind, MemoryKind, TraitKind, ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
@@ -30,6 +31,7 @@ from aerona.engine.lore.taboos import forbidden
 from aerona.engine.lore.traditions import keeps
 from aerona.engine.military.feud_acts import Deed, abduct, ambush, banned, call_allies, destroy_property, mediator_for, raise_level, seek_mediation
 from aerona.engine.military.feuds import active_feuds, head_of, peace_mediator, realm_party, sides_of, temper
+from aerona.engine.military.forensics import examine
 from aerona.engine.mind.book import traits_of, values_for
 from aerona.engine.mind.opinion import mortal_rulers
 from aerona.engine.phase import Phase
@@ -158,6 +160,7 @@ async def assassinate(ctx: TickContext, avenger: EntityRow, enemy: EntityRow) ->
     victim = await target_of(ctx, enemy)
     if victim is None:
         return None
+    await examine(ctx, victim, avenger.id, KillMethod.BLADE)
     await death_path(
         ctx, victim, f"murdered in the blood feud with {avenger.name}", avenger.id, "feud killing", forced=True, harm=HarmCause.BATTLE, manner=DeathCause.MURDER
     )

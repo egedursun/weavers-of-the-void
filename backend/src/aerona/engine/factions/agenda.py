@@ -37,6 +37,7 @@ from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import EstatePrivilege, FactionActionKind, FactionGoalKind, FactionKind, FactionRank, FactionScale
+from aerona.domain.enums.law_depth import KillMethod
 from aerona.domain.enums.life_traits import FactionActionKindTrait
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -51,7 +52,8 @@ from aerona.engine.factions.offshoots import found_offshoot
 from aerona.engine.faith.book import patron_node
 from aerona.engine.finance.contraband import smuggle_books
 from aerona.engine.labour.walkouts import strike_as_body
-from aerona.engine.lifecycle.wounds import apply_hits
+from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
+from aerona.engine.military.forensics import examine
 from aerona.engine.mind.memories import remember
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.governance import consider
@@ -558,7 +560,7 @@ async def assassinate(move: Move) -> bool:
         return False
     struck = ctx.rng(f"assassin.{profile.faction_entity_id}.{ctx.epoch}").chance(table.assassinate_chance)
     if struck:
-        await apply_hits(
+        struck_down = await apply_hits(
             ctx,
             mark,
             Harm(
@@ -568,6 +570,8 @@ async def assassinate(move: Move) -> bool:
                 killer_id=profile.faction_entity_id,
             ),
         )
+        if struck_down.outcome is WoundOutcome.DIED:
+            await examine(ctx, mark, profile.faction_entity_id, KillMethod.POISON)
     await exposed(ctx, profile, A.ASSASSINATE, mark.id)
     log(ctx, profile.faction_entity_id, A.ASSASSINATE, target=mark.id, goal=goal, success=struck)
     return struck
