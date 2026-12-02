@@ -23,7 +23,7 @@ class CultureDriftRules:
     history_war_martial: int = rule(4, 0, 50, G, "Martial value a people gains per war in its history")
     history_trade: int = rule(4, 0, 50, G, "Openness and commerce a people gains per trade partner")
     history_cap: int = rule(25, 0, 100, G, "Most a people's history adds to one value")
-    seed_jitter: int = rule(6, 0, 50, G, "Random spread of a starting value vector")
+    seed_jitter: int = rule(30, 0, 50, G, "Random spread of a starting value vector")
     personal_deviation: int = rule(18, 0, 100, G, "How far a mortal's values stray from their culture at birth")
     drift_rate_pct: int = rule(12, 0, 100, G, "Share of the pull toward its pressures a culture moves each epoch (%)")
     neighbour_pull_pct: int = rule(20, 0, 100, G, "Pull of a people's neighbours on its values (%)")

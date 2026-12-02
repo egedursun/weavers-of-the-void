@@ -688,12 +688,12 @@ async def investigate_reported(ctx: TickContext) -> None:
 async def tend_cases(ctx: TickContext, tally: TrialTally) -> None:
     await investigate_reported(ctx)
     rows = await ctx.session.scalars(
-        select(CrimeCaseRow).where(CrimeCaseRow.stage == CaseStage.TRIAL, CrimeCaseRow.opened_epoch < ctx.epoch).order_by(CrimeCaseRow.id)
+        select(CrimeCaseRow).where(CrimeCaseRow.stage == CaseStage.TRIAL, CrimeCaseRow.opened_epoch <= ctx.epoch).order_by(CrimeCaseRow.id)
     )
     laws = await LawBook.load(ctx.session)
     tried: dict[tuple[int, CrimeKind], CrimeCaseRow] = {}
     for case in list(rows):
-        if VERDICT in (case.locked or []) or case_held(case) or case.opened_epoch + TRIAL_SPECS[case.trial or TrialKind.JUDGE].delay >= ctx.epoch:
+        if VERDICT in (case.locked or []) or case_held(case) or case.opened_epoch + TRIAL_SPECS[case.trial or TrialKind.JUDGE].delay > ctx.epoch:
             continue
         first = tried.get((case.accused_entity_id, case.crime)) if case.accused_entity_id is not None else None
         if first is not None and first.verdict is not None:

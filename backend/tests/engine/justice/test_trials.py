@@ -53,7 +53,7 @@ async def thief(realm: Realm, town: Town, name: str) -> EntityRow:
     return found
 
 
-async def test_a_crime_becomes_a_case_that_witnesses_carry_to_a_verdict_and_a_sentence(realm: Realm) -> None:
+async def test_a_crime_becomes_a_case_that_witnesses_carry_to_a_verdict_and_a_sentence_in_the_same_epoch(realm: Realm) -> None:
     rules = tuned(trials=OPEN)
     town, judge, _ = await court(realm, "Saltmere")
     culprit = await thief(realm, town, "Kel")
@@ -66,8 +66,6 @@ async def test_a_crime_becomes_a_case_that_witnesses_carry_to_a_verdict_and_a_se
     assert len(witnesses) == 3 and all(row.testimony is Deposition.ACCUSES for row in witnesses)
     tally = TrialTally()
     await tend_cases(context(realm.session, rules, epoch=3), tally)
-    assert case.stage is CaseStage.TRIAL
-    await tend_cases(context(realm.session, rules, epoch=4), tally)
     assert case.verdict is Verdict.GUILTY and not case.wrongful and tally.convicted == 1
     sentence = await realm.session.scalar(select(SentenceRow).where(SentenceRow.case_id == case.id))
     assert sentence is not None and sentence.mortal_entity_id == culprit.id

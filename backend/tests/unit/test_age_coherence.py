@@ -4,11 +4,13 @@ from aerona.catalog.crimes import PUNISHMENTS
 from aerona.catalog.methods import METHODS
 from aerona.catalog.structures import BRANCH_LEVELS
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.industry import MethodKind
 from aerona.domain.enums.mortal import PunishmentKind
+from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.structure import StructureKind
 from aerona.domain.enums.world import TechnologyEra
@@ -79,3 +81,11 @@ def test_a_world_that_began_in_an_age_leaves_older_methods_freely_but_pays_for_n
     assert founded_past(churning, creamery, TechnologyEra.INFORMATION)
     assert not founded_past(churning, creamery, TechnologyEra.IRON)
     assert not founded_past(bloomery, furnace, TechnologyEra.IRON)
+
+
+def test_a_village_with_a_market_wants_a_tavern_among_its_first_works() -> None:
+    village = facts(2, frozenset())
+    village.town = SettlementProfileRow(settlement_entity_id=SITE, size_tier=SizeTier.VILLAGE)
+    village.present = Counter({StructureKind.MARKET: 1})
+    kinds = wanted(Rules(), village)
+    assert StructureKind.TAVERN in kinds[:3]
