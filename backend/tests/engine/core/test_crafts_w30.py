@@ -82,7 +82,7 @@ from aerona.engine.crafts.works import blasted, fertilised, soap_relief
 from aerona.engine.environment.long_seasons import SeasonTally, keep_seasons
 from aerona.engine.lore.rites import devise
 from aerona.engine.primitives.manual import manual_context
-from aerona.engine.primitives.queries import has_flag
+from aerona.engine.primitives.queries import add_flag, has_flag
 from aerona.engine.primitives.stats import set_stats, stat
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
@@ -396,3 +396,19 @@ async def test_most_cursers_near_the_one_they_hate_take_something_of_it_within_t
     tally = SympathyTally()
     await keep_sympathy(ctx, tally)
     assert tally.taken >= CURSE_FLOOR
+
+
+async def test_a_wizard_who_practises_the_school_of_a_curse_takes_a_link_without_having_devised_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 3, sympathy={"take_chance": 100})
+    town = await home(session, world, "Hexford")
+    inventor = await mortal(session, "Old Hexer", world, world.regions[1].id)
+    rite, _ = await devise(ctx, MagicSchool.EARTH, inventor)
+    session.add(RiteEffectRow(rite_entity_id=rite.id, effect=RiteEffectKind.CURSE, magnitude=5))
+    wizard = await mortal(session, "Young Hexer", world, town.id)
+    hated = await mortal(session, "Hated One", world, town.id)
+    await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+    session.add(MemoryRow(holder_node_id=wizard.id, subject_node_id=hated.id, kind=MemoryKind.HARMED_ME, magnitude=-60, epoch=3, decay_pct=10))
+    await session.flush()
+    tally = SympathyTally()
+    await keep_sympathy(ctx, tally)
+    assert tally.taken == 1

@@ -6,10 +6,10 @@ from aerona.catalog.life.crafts import BURN_AND_FADE_LINK_TOKENS, GUARDED_TOKENS
 from aerona.constants.units import PERCENT
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.crafts import MaterialAffinityRow, SympatheticLinkRow
-from aerona.db.tables.culture import ArtworkProfileRow, ItemHistoryRow, RiteEffectRow
+from aerona.db.tables.culture import ArtworkProfileRow, ItemHistoryRow, RiteEffectRow, RiteProfileRow
 from aerona.db.tables.customs import EvidenceRow
 from aerona.db.tables.economy import WorldMaterialRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.folkways import AccusationRow
 from aerona.db.tables.intrigue import TrueNameRow
 from aerona.db.tables.mind import MemoryRow
@@ -24,6 +24,7 @@ from aerona.domain.enums.folkways import AccusationOutcome
 from aerona.domain.enums.mind import ValueAxis
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
+from aerona.engine.lore.rites import schools_for
 from aerona.engine.mind.book import values_for
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.queries import active_bonds, has_flag
@@ -91,7 +92,15 @@ async def casters(ctx: TickContext) -> list[EntityRow]:
     if not cursing:
         return []
     bonds = await active_bonds(ctx.session, [BondKind.OWNS], targets=sorted(cursing))
-    ids = sorted({bond.source_node_id for bond in bonds})
+    schools = set(await ctx.session.scalars(select(RiteProfileRow.school).where(RiteProfileRow.rite_entity_id.in_(sorted(cursing)))))
+    wizards = await ctx.session.scalars(
+        select(EntityRow)
+        .join(EntityFlagRow, EntityFlagRow.entity_id == EntityRow.id)
+        .where(EntityFlagRow.flag == EntityFlag.WIZARD, EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
+        .order_by(EntityRow.id)
+    )
+    practised = [wizard.id for wizard in list(wizards) if schools & set(await schools_for(ctx, wizard))]
+    ids = sorted({bond.source_node_id for bond in bonds} | set(practised))
     rows = await ctx.session.scalars(
         select(EntityRow)
         .where(EntityRow.id.in_(ids), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
