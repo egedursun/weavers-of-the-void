@@ -152,8 +152,13 @@ async def raise_official(ctx: TickContext, realm: Realm, kind: OfficeKind) -> En
         subtype="official",
         role=OFFICIAL_ROLES.get(kind, MortalRole.OFFICER),
         body=f"Rose from among the people of {home.name} to serve {realm.entity.name}.",
+        in_prime=True,
     )
-    return await born_mortal(ctx, home, plan)
+    official = await born_mortal(ctx, home, plan)
+    kept = await reserved_class(ctx.session, realm.entity.id)
+    if kept is not None:
+        official.social_class = kept
+    return official
 
 
 def adult(ctx: TickContext, mortal: EntityRow) -> bool:
@@ -173,17 +178,19 @@ async def pressed_candidate(ctx: TickContext, realm: Realm, candidates: list[Ent
     return None
 
 
-async def appoint(ctx: TickContext, realm: Realm, office: OfficeRow, holder: EntityRow | None, *, by_id: int | None, reason: str) -> None:
-    if holder is not None and ctx.rules.citizenship.rightless_office and not await has_right(ctx.session, holder.id, MemberRight.OFFICE, realm.entity.id):
-        return
-    if holder is not None and office.kind is not OfficeKind.RULER and past_office_age(ctx.rules, holder, years_to_step(ctx.environment)):
-        return
-    if holder is not None and holder.id in await away_among(ctx.session, [holder.id]):
-        return
-    if holder is not None and await heads_a_foe(ctx.session, holder.id, realm.entity.id):
-        return
+async def may_hold(ctx: TickContext, realm: Realm, office: OfficeRow, holder: EntityRow) -> bool:
+    if ctx.rules.citizenship.rightless_office and not await has_right(ctx.session, holder.id, MemberRight.OFFICE, realm.entity.id):
+        return False
+    if office.kind is not OfficeKind.RULER and past_office_age(ctx.rules, holder, years_to_step(ctx.environment)):
+        return False
+    if holder.id in await away_among(ctx.session, [holder.id]) or await heads_a_foe(ctx.session, holder.id, realm.entity.id):
+        return False
     kept = await reserved_class(ctx.session, realm.entity.id)
-    if holder is not None and kept is not None and holder.social_class is not kept and office.kind not in KEPT_OFFICES:
+    return kept is None or holder.social_class is kept or office.kind in KEPT_OFFICES
+
+
+async def appoint(ctx: TickContext, realm: Realm, office: OfficeRow, holder: EntityRow | None, *, by_id: int | None, reason: str) -> None:
+    if holder is not None and not await may_hold(ctx, realm, office, holder):
         return
     if office.holder_entity_id is not None and office.id is not None:
         ctx.session.add(
@@ -290,13 +297,13 @@ async def staff(ctx: TickContext, book: RealmBook, realm: Realm, occupied: set[i
             continue
         if "offices" in realm.profile.locked or "holder" in office.locked:
             continue
-        candidates = [mortal for mortal in people if mortal.id not in occupied]
+        candidates = [mortal for mortal in people if mortal.id not in occupied and await may_hold(ctx, realm, office, mortal)]
         if not candidates and raised < ctx.rules.government.officials_raised:
             official = await raise_official(ctx, realm, kind)
             raised += 1
             if official is not None and adult(ctx, official):
                 people.append(official)
-                candidates = [official]
+                candidates = [official] if await may_hold(ctx, realm, office, official) else []
         if candidates:
             occupied.add(await seat_the_best(ctx, realm, office, candidates))
             filled += 1

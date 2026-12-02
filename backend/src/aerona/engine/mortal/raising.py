@@ -1,3 +1,4 @@
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
@@ -10,14 +11,15 @@ from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, Mor
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.genetics.life import express, found_genome
-from aerona.engine.mortal.life import biology_of, folk_lifespan
+from aerona.engine.mortal.life import age_to, biology_of, folk_lifespan, stage_bounds
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.folk import homes_of
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, spoken_language
 from aerona.engine.primitives.records import RecordSpec, open_record
-from aerona.engine.primitives.stats import headcount
+from aerona.engine.primitives.stats import headcount, stat_or
+from aerona.engine.recording.scope import phase_moment
 
 STAT_KEYS = ("strength", "agility", "intellect", "charisma")
 
@@ -30,6 +32,9 @@ async def home_within(session: AsyncSession, community: EntityRow) -> int | None
     return max(settled, key=lambda town: (headcount(town), -town.id)).id if settled else community.location_id
 
 
+PRIME_MARGIN_PCT = 20
+
+
 @dataclass(frozen=True)
 class BirthPlan:
     name: str
@@ -40,6 +45,7 @@ class BirthPlan:
     extra_lifespan: int = 0
     flags: tuple[EntityFlag, ...] = ()
     age: int | None = None
+    in_prime: bool = False
 
 
 async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, namer: Namer | None = None) -> EntityRow:
@@ -54,7 +60,12 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
         + plan.extra_lifespan
     )
     drawn = round_half_up(lifespan * (life.birth_age_min_pct / PERCENT + rng.random() * life.birth_age_range_pct / PERCENT))
-    age = drawn if plan.age is None else plan.age
+    if plan.in_prime:
+        bounds = stage_bounds(ctx.rules, await biology_of(ctx.session, community), lifespan)
+        settled = bounds.youth + max(0.0, bounds.mature - bounds.youth) / 4
+        serving = min(bounds.mature, lifespan * max(0, ctx.rules.departures.retirement_age_share_pct - PRIME_MARGIN_PCT) / PERCENT)
+        drawn = round_half_up(settled + rng.random() * max(0.0, serving - settled))
+    age = min(drawn, phase_moment(ctx.environment).year) if plan.age is None else plan.age
     flags = plan.flags + ((EntityFlag.NAME_FROM_LANGUAGE,) if language_name else ())
     mortal = await open_record(
         ctx.session,
@@ -83,5 +94,11 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
         await connect(ctx.session, mortal.id, language.id, BondKind.SPEAKS, ctx.epoch)
     genome = await found_genome(ctx, mortal)
     express(ctx.rules, mortal, genome.genes)
+    if plan.in_prime:
+        span = stat_or(mortal, "lifespan", lifespan)
+        grown = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), span)
+        serving = min(math.floor(grown.mature), math.floor(span * max(0, ctx.rules.departures.retirement_age_share_pct - PRIME_MARGIN_PCT) / PERCENT))
+        prime = max(math.ceil(grown.youth), min(stat_or(mortal, "age", 0), serving))
+        await age_to(ctx.session, ctx.rules, mortal, min(prime, phase_moment(ctx.environment).year))
     ctx.count("mortals_born")
     return mortal

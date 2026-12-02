@@ -37,6 +37,7 @@ from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer
 from aerona.engine.primitives.queries import active_bonds, has_flag
 from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.recording.scope import phase_moment
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, add_empty_world, add_flag, bond, entity, knowledge, mortal, settlement, son_draft, tuned_rules
 from tests.engine.warfare.factories import society as seed_society
@@ -271,3 +272,10 @@ async def test_a_mortal_born_of_a_people_lives_in_its_largest_town(session: Asyn
         await bond(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
     born = await born_mortal(ctx, world.people, BirthPlan(name="Hearth Child", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk."))
     assert born.location_id == large.id
+
+
+async def test_one_the_world_raises_is_never_older_than_the_world_it_rises_in(session: AsyncSession, world: CoreWorld) -> None:
+    world.cosmos.epoch = 1
+    ctx = await manual_context(session, "born")
+    young = await born_mortal(ctx, world.people, BirthPlan(name="First Child", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk."))
+    assert (stat(young, "age") or 0) <= phase_moment(ctx.environment).year

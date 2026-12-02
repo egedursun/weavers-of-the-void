@@ -8,6 +8,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.models.entity_stats import HouseStats, PolityStats
+from aerona.engine.mortal.life import biology_of, stage_bounds
 from aerona.engine.phases.realms import polity_cycles
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.crowning import fill_empty_thrones
@@ -15,6 +16,8 @@ from aerona.engine.polity.formation import refresh_realms
 from aerona.engine.polity.houses import head_ended_houses
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.offices import fill_ended_seats, name_heir, succession_line
+from aerona.engine.primitives.stats import stat, stat_or
+from aerona.rules.registry import Rules
 from tests.engine.estates.test_estates import realm_with
 from tests.engine.society.factories import Realm, context, link, make, mortal, people, settlement
 
@@ -253,8 +256,27 @@ async def test_a_realm_fills_every_empty_seat_it_can_from_its_people_in_one_epoc
     for kind in (OfficeKind.CHANCELLOR, OfficeKind.MARSHAL, OfficeKind.SPYMASTER):
         realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=kind, holder_entity_id=None, powers=[], locked=[]))
     await realm.session.flush()
-    await fill_ended_seats(context(realm.session))
+    await fill_ended_seats(context(realm.session, epoch=3))
     empty = await realm.session.scalars(
         select(OfficeRow.id).where(OfficeRow.polity_entity_id == polity.id, OfficeRow.kind != OfficeKind.RULER, OfficeRow.holder_entity_id.is_(None))
     )
     assert list(empty) == []
+
+
+RULES_FOR_AGES = Rules()
+
+
+async def test_an_official_raised_for_a_seat_is_in_the_prime_of_life(realm: Realm) -> None:
+    town = await settlement(realm, "Primecourt")
+    ruler = await mortal(realm, "Hale", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, ruler)
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.CHANCELLOR, holder_entity_id=None, powers=[], locked=[]))
+    await realm.session.flush()
+    await fill_ended_seats(context(realm.session, epoch=3))
+    holder_id = await realm.session.scalar(
+        select(OfficeRow.holder_entity_id).where(OfficeRow.polity_entity_id == polity.id, OfficeRow.kind == OfficeKind.CHANCELLOR)
+    )
+    official = await realm.session.get(EntityRow, holder_id)
+    assert official is not None and official.subtype == "official"
+    bounds = stage_bounds(RULES_FOR_AGES, await biology_of(realm.session, official), stat_or(official, "lifespan", 70))
+    assert bounds.youth <= (stat(official, "age") or 0) <= bounds.mature
