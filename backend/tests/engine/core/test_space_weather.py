@@ -3,10 +3,12 @@ from dataclasses import replace
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.tables.cosmography import PhenomenonProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.means import NavigationKitRow
 from aerona.db.tables.space_weather import SpaceWeatherEventRow, WorldFieldRow
 from aerona.db.write_guard import HELD_SCOPE, HeldScope
+from aerona.domain.enums.cosmography import PhenomenonKind
 from aerona.domain.enums.means import NavigationAid
 from aerona.domain.enums.space_weather import SpaceWeatherKind
 from aerona.engine.context import TickContext
@@ -56,3 +58,14 @@ async def test_a_compass_errs_once_the_field_errs_past_its_threshold(world: Core
     threshold = ctx.rules.space_weather.compass_error_threshold
     assert aid_works(ctx.rules, kit, world.world, threshold - 1)
     assert not aid_works(ctx.rules, kit, world.world, threshold)
+
+
+async def test_a_strong_burst_of_rays_leaves_a_surge_of_power_in_a_land(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    world.world.magnetism = 0
+    session.add(WorldFieldRow(world_id=world.world.id, shielding=0, locked=[]))
+    await session.flush()
+    stormed = stormy(ctx)
+    rules = replace(stormed.rules, phenomena=replace(stormed.rules.phenomena, ray_burst_chance=100, aurora_chance=100))
+    await keep_space_weather(replace(stormed, environment=replace(stormed.environment, rules=rules)), SpaceWeatherTally())
+    marks = list(await session.scalars(select(PhenomenonProfileRow.kind)))
+    assert PhenomenonKind.POWER_SURGE in marks

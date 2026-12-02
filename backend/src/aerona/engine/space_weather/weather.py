@@ -12,14 +12,17 @@ from aerona.db.tables.space_weather import SpaceWeatherEventRow, StarActivityRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.ages import LongSeasonReach, SeasonCause
 from aerona.domain.enums.body import HarmCause
+from aerona.domain.enums.cosmography import PhenomenonCause, PhenomenonKind
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.networks import OutageCause
 from aerona.domain.enums.space_weather import SpaceWeatherKind
+from aerona.domain.enums.transform import TransformKind
 from aerona.domain.enums.world import Atmosphere, SkyEventKind
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
+from aerona.engine.cosmos.phenomena import form_phenomenon
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.environment.long_seasons import single_winter
 from aerona.engine.environment.spells import SpellSources
@@ -27,9 +30,11 @@ from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.made.control import cut_network
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining_alone, term
+from aerona.engine.transform.record import blocked, record_transformation
 from aerona.rules.registry import Rules
 
 STORM_KINDS = tuple(kind for kind, spec in SPACE_WEATHER.items() if spec.from_star and kind is not SpaceWeatherKind.FLARE)
@@ -126,11 +131,29 @@ async def strike(ctx: TickContext, world: WorldRow, field: WorldFieldRow, blow: 
     if field.aurora_reach >= PEAK:
         await record(ctx, "sky.aurora_spread", roles={IncidentRole.SUBJECT: world.id}, facts={"reach": field.aurora_reach}, world_id=world.id)
         await read_omen(ctx, world, field.aurora_reach, tally)
+        await leave_mark(ctx, world, PhenomenonKind.LASTING_LIGHTS, blow.star_id, ctx.rules.phenomena.aurora_chance)
+    if kind is SpaceWeatherKind.COSMIC_RAY_BURST:
+        await leave_mark(ctx, world, PhenomenonKind.POWER_SURGE, blow.star_id, ctx.rules.phenomena.ray_burst_chance)
+    if kind is SpaceWeatherKind.METEOR_SHOWER:
+        await leave_mark(ctx, world, PhenomenonKind.MINERAL_GROWTH, blow.star_id, ctx.rules.phenomena.meteor_chance)
     if dose >= table.outage_threshold:
         await fail_signals(ctx, world, dose, tally)
         await harm_the_exposed(ctx, world, dose, tally)
     if dose >= table.crop_dose:
         await stress_harvests(ctx, world)
+
+
+async def leave_mark(ctx: TickContext, world: WorldRow, kind: PhenomenonKind, star_id: int | None, chance: int) -> None:
+    regions = sorted(await canon(ctx.session, [EntityType.REGION], world.id), key=lambda row: row.id)
+    rng = ctx.rng(f"sky_mark.{kind.value}.{world.id}.{ctx.epoch}")
+    if not regions or not rng.chance(chance):
+        return
+    region = rng.pick(regions)
+    if await blocked(ctx, TransformKind.EVENT_PHENOMENON, region.id):
+        return
+    made = await form_phenomenon(ctx, kind, region, PhenomenonCause.SKY_EVENT, cause_node_id=star_id)
+    if made is not None:
+        await record_transformation(ctx, TransformKind.EVENT_PHENOMENON, None, made.id)
 
 
 async def fail_signals(ctx: TickContext, world: WorldRow, dose: int, tally: SpaceWeatherTally) -> None:
