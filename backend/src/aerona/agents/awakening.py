@@ -106,6 +106,8 @@ async def awaken_one(
         region=region,
         located=True,
     )
+    for nature in sorted(set(item.people.natures)):
+        await EntityRepository(session).add_trait(people.id, nature)
     language = await add_record(
         session,
         rules,

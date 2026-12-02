@@ -8,7 +8,7 @@ from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.kinds import KindConcept
 from aerona.domain.enums.material import MaterialKind
-from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw, ResourceMechanic
+from aerona.domain.enums.society import CreatureTrait, KnowledgeBranch, NaturalLaw, ResourceMechanic
 from aerona.domain.enums.structure import StructureKind
 from aerona.domain.enums.world import Atmosphere, ClimateEra, Gravity, StarType, WorldType
 from aerona.prompts.schemas.base import OutputModel
@@ -126,6 +126,9 @@ class AwakenedPeopleRecord(AwakenedRecord):
     martiality: int = Field(ge=0, le=PERCENT_MAX)
     craft: int = Field(ge=0, le=PERCENT_MAX)
     magic: int = Field(ge=0, le=PERCENT_MAX)
+    natures: list[CreatureTrait] = Field(
+        default_factory=list, description="Natures of this people's bodies and minds that the seed or its own description holds; empty when it holds none"
+    )
 
 
 class AwakenedLanguage(AwakenedRecord):
