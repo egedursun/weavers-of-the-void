@@ -94,7 +94,7 @@ from aerona.engine.cycles.indenture import freed_stigma
 from aerona.engine.cycles.kinship import KinshipTally, keep_kinship
 from aerona.engine.cycles.legacy import LegacyTally, keep_legacies
 from aerona.engine.cycles.lineage import breeds, descent_heirs, kin_bars
-from aerona.engine.cycles.nomads import NomadTally, keep_nomads
+from aerona.engine.cycles.nomads import NomadTally, charismatic, keep_nomads
 from aerona.engine.cycles.plans import PlanTally, advance_plans
 from aerona.engine.cycles.reproduction import ReproductionTally, keep_reproduction
 from aerona.engine.cycles.seeding import SeedTally, seed_peoples
@@ -116,6 +116,8 @@ from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, t
 
 POPULATION = 2000
 
+
+UNEQUAL_IMPORTANCE = 5
 
 async def context(session: AsyncSession, **namespaces: dict[str, int]) -> TickContext:
     return await manual_context(session, "cycles", rules=tuned_rules(**namespaces))
@@ -1085,4 +1087,17 @@ async def test_a_people_whose_biology_is_written_late_follows_it_into_its_way_of
     biology.traits = [NaturalTrait.HIVE_MINDED.value]
     await session.flush()
     await seed_peoples(ctx, SeedTally())
-    assert seeded.system is ReproductiveSystem.CASTE
+    await session.refresh(seeded)
+    assert str(seeded.system) == ReproductiveSystem.CASTE.value
+
+
+async def test_the_most_charismatic_of_a_camp_leads_it_even_where_some_hold_no_importance(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    camp = await town_of(session, world, "Wanderhold", region=0, population=800, tier=SizeTier.VILLAGE)
+    first = await mortal(session, "Equal One", world, camp.id, charisma=70)
+    second = await mortal(session, "Equal Two", world, camp.id, charisma=70)
+    first.importance = None
+    second.importance = UNEQUAL_IMPORTANCE
+    await session.flush()
+    leader = await charismatic(ctx, camp)
+    assert leader is not None and leader.id == second.id
