@@ -6,6 +6,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from aerona.db.repositories.cosmos import CosmosRepository
 
 RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
+    ("nomadism", "confederation_min"): (3.0, 2.0),
     ("putting_out", "found_chance"): (10.0, 50.0),
     ("putting_out", "chain_chance"): (30.0, 60.0),
     ("communication", "censor_wish_at"): (-30.0, -5.0),
@@ -23,6 +24,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("espionage", "polity_spy_chance"): (15.0, 60.0),
     ("occupation", "measure_chance_pct"): (30.0, 100.0),
     ("rites", "invention_chance"): (5.0, 15.0),
+    ("interworld", "campaign_chance_pct"): (10.0, 50.0),
     ("pantheon_life", "merge_pct"): (10.0, 40.0),
     ("foreign_gods", "avatar_pct"): (10.0, 40.0),
     ("foreign_gods", "creature_pct"): (10.0, 40.0),

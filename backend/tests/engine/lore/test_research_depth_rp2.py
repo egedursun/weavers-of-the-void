@@ -110,7 +110,7 @@ async def test_neighbours_who_know_a_technique_speed_it(session: AsyncSession, r
 
 
 async def test_an_institution_is_born_spreads_and_a_refusal_holds_research_back(session: AsyncSession, realm: Realm) -> None:
-    rules = replace(RULES, research_depth=replace(RULES.research_depth, spread_pct=100, origin_trade=1))
+    rules = replace(RULES, research_depth=replace(RULES.research_depth, spread_pct=100))
     ctx = make_ctx(session, rules)
     home = await make(session, "Ledger Town", EntityType.SETTLEMENT, realm.world.id, location_id=realm.region.id, population=4000, prosperity=90)
     partner = await make(session, "Far Folk", EntityType.PEOPLE, realm.world.id, location_id=realm.far_region.id, population=4000)
@@ -246,3 +246,19 @@ async def test_a_postal_service_speeds_letters(session: AsyncSession, realm: Rea
     await session.flush()
     assert await post.posted(ctx, sender.id)
     assert await post.delay(ctx, atlas, sender.id, far.id, medium=Medium.LETTER, owner_id=sender.id) <= slow
+
+
+async def test_a_technique_a_holder_is_not_focused_on_is_adopted_within_two_epochs_once_its_gate_is_met(session: AsyncSession, realm: Realm) -> None:
+    people = await folk(session, realm, "Sela Folk")
+    session.add_all(
+        [
+            level(people.id, B.MEDICINE, 2),
+            level(people.id, B.AGRICULTURE, 1),
+            HolderTechniqueRow(holder_entity_id=people.id, technique=Technique.HERBALISM, since_epoch=1, secret=False),
+        ]
+    )
+    session.add(ResearchFocusRow(holder_entity_id=people.id, technique=Technique.SAILING, chooser=ResearchChooser.SCHOLARS, options=[], epoch=1, locked=[]))
+    await session.flush()
+    for epoch in (2, 3):
+        await research_depth.adopt_techniques(make_ctx(session, epoch=epoch))
+    assert Technique.AMPUTATION in await research.techniques_of(session, people.id)

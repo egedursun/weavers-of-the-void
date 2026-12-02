@@ -4,20 +4,23 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from aerona.catalog.eras import ERA_FLOORS, ERA_MARKERS, POWDER, TECHNIQUE_ERAS
+from aerona.catalog.knowledge import KNOWLEDGE_BRANCHES, branch_label
 from aerona.catalog.life.eras import KEPT, LIVE, SPECIALISMS
 from aerona.catalog.techniques import BRANCH_GRAPH, PROGRAMMES, TECHNIQUES, TechniqueSpec
 from aerona.constants.units import PERCENT
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.eras import TechProgrammeRow
 from aerona.db.tables.military import SpyNetworkRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.routes import RouteRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.eras import EraChannel, ProgrammeStage
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
@@ -29,12 +32,15 @@ from aerona.engine.cosmos.routes import RouteSpec, can_reach, open_route
 from aerona.engine.economy.purse import coin_of, take_coin
 from aerona.engine.eras.effects import channel_value, era_order, era_techniques, held_by, world_start
 from aerona.engine.lore.research import gate_open
+from aerona.engine.phases.society_support.knowledge import teach
 from aerona.engine.primitives.folk import folk_among
 from aerona.engine.primitives.knowledge import knowledge_level
-from aerona.engine.primitives.naming import seed_of
+from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record as record_incident
+from aerona.language.generator import NameKind
 
 COMMUNITIES = (EntityType.SETTLEMENT, EntityType.PEOPLE)
 
@@ -111,7 +117,76 @@ async def keep_floors(ctx: TickContext, tally: EraTally) -> None:
                 raised = True
         tally.floored += 1 if raised else 0
     tally.floored += await lift_knowledge(ctx, floors)
+    tally.floored += await know_floors(ctx, floors)
     await ctx.session.flush()
+
+
+async def floor_record(ctx: TickContext, branch: KnowledgeBranch, keeper: EntityRow, level: int) -> EntityRow:
+    lost = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.LOST)
+    found = await ctx.session.scalar(
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.KNOWLEDGE,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.knowledge_branch == branch,
+            EntityRow.world_id == keeper.world_id,
+            EntityRow.id.not_in(lost),
+        )
+        .order_by(EntityRow.id)
+        .limit(1)
+    )
+    if found is not None:
+        return found
+    label = branch_label(branch)
+    name = await Namer(ctx.session, ctx.rules).from_speaker(keeper.id, seed_of("knowledge", branch.value, ctx.epoch, keeper.id), NameKind.GENERAL)
+    made = await create_record(
+        ctx,
+        RecordSpec(
+            name=name or f"{keeper.name} {label}",
+            entity_type=EntityType.KNOWLEDGE,
+            body=f"{keeper.name} kept {label.lower()} as a body of knowledge of its own. {KNOWLEDGE_BRANCHES[branch].effect}",
+            stats=KnowledgeStats(level=level, spread=ctx.rules.knowledge.discovery_spread),
+            power=ctx.rules.knowledge.discovery_power,
+            world_id=keeper.world_id,
+            subtype=label.lower(),
+            knowledge_branch=branch,
+        ),
+    )
+    await record_incident(ctx, "knowledge.discovered", roles={IncidentRole.ACTOR: keeper.id, IncidentRole.PRODUCT: made.id}, facts={"branch": branch})
+    return made
+
+
+async def know_floors(ctx: TickContext, floors: Mapping[KnowledgeBranch, int]) -> int:
+    branches = sorted((branch for branch, level in floors.items() if level > 0), key=lambda branch: branch.value)
+    if not branches:
+        return 0
+    keepers = list(
+        await ctx.session.scalars(
+            select(EntityRow)
+            .where(EntityRow.entity_type.in_(list(COMMUNITIES)), EntityRow.status == EntityStatus.CANON, EntityRow.world_id.is_not(None))
+            .order_by(EntityRow.id)
+        )
+    )
+    known = {
+        (source, target)
+        for source, target in await ctx.session.execute(
+            select(BondRow.source_node_id, BondRow.target_node_id).where(BondRow.kind == BondKind.KNOWS, BondRow.state == BondState.ACTIVE)
+        )
+    }
+    taught = 0
+    records: dict[tuple[int | None, KnowledgeBranch], EntityRow] = {}
+    for keeper in keepers:
+        if held(keeper.id):
+            continue
+        for branch in branches:
+            key = (keeper.world_id, branch)
+            if key not in records:
+                records[key] = await floor_record(ctx, branch, keeper, floors[branch])
+            record = records[key]
+            if (keeper.id, record.id) not in known and not held(record.id):
+                taught += int(await teach(ctx, keeper.id, record, "held since the age began"))
+                known.add((keeper.id, record.id))
+    return taught
 
 
 async def lift_knowledge(ctx: TickContext, floors: Mapping[KnowledgeBranch, int]) -> int:

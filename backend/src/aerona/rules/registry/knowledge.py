@@ -65,7 +65,7 @@ class KnowledgeRules:
     craft_level_bonus: int = rule(1, 0, 10, RuleGroup.CIVILIZATION, "Extra level for a strongly crafting community when it develops a knowledge")
     deepen_chance: int = rule(40, 0, 100, RuleGroup.CIVILIZATION, "Engine: base chance a knowing community deepens one of its knowledges per epoch (%)")
     deepen_scribe_divisor: int = rule(4, 1, 1000, RuleGroup.CIVILIZATION, "Engine: scribe share (%) divided by this is added to the deepening chance (%)")
-    deepen_fields: int = rule(3, 1, 20, RuleGroup.CIVILIZATION, "Engine: branches a knowing community works to deepen each epoch")
+    deepen_fields: int = rule(6, 1, 20, RuleGroup.CIVILIZATION, "Engine: branches a knowing community works to deepen each epoch")
     learn_from_pct: int = rule(
         34,
         0,

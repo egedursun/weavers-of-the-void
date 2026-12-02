@@ -233,6 +233,11 @@ async def learn_from_partners(ctx: TickContext, scene: KnowledgeScene) -> int:
     return learned
 
 
+def own_level(ctx: TickContext, own: dict[KnowledgeBranch, int], record: EntityRow) -> int:
+    branch = record.knowledge_branch
+    return own.get(branch, knowledge_level(ctx.rules, record)) if branch is not None else knowledge_level(ctx.rules, record)
+
+
 async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     table = ctx.rules.knowledge
     deepened = 0
@@ -243,11 +248,14 @@ async def deepen_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     for community in ctx.rng("deepen.order").shuffled(unheld(scene.communities)):
         if at_cap(deepened, table.deepen_cap):
             break
-        options = [
+        own = levels.get(community.id, {})
+        held_options = [
             scene.knowledge[item]
             for item in scene.held.get(community.id, [])
-            if item not in scene.lost and not frozen(item) and knowledge_level(ctx.rules, scene.knowledge[item]) < table.level_cap
-        ] or leveled_options(ctx, scene, of_branch, community, levels)
+            if item not in scene.lost and not frozen(item) and own_level(ctx, own, scene.knowledge[item]) < table.level_cap
+        ]
+        kept = {record.knowledge_branch for record in held_options}
+        options = held_options + [record for record in leveled_options(ctx, scene, of_branch, community, levels) if record.knowledge_branch not in kept]
         if not options:
             continue
         rng = ctx.rng(f"deepen.{community.id}")

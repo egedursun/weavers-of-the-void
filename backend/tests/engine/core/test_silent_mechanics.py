@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.life_traits import CARRYING_ROUTES
 from aerona.catalog.mythic import SKILL_DOMAINS
 from aerona.db.repositories.bonds import BondDraft, BondRepository
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import HolderCustomTechniqueRow, HolderLevelRow
 from aerona.db.tables.cycles import IndentureRow
 from aerona.db.tables.ecology import SpeciesProfileRow
@@ -21,7 +22,7 @@ from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.powers import PowerSourceKnowledgeRow, PowerSourceRow, SourceDensityRow
 from aerona.db.tables.renown import ReputationRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
-from aerona.domain.enums.bond import BondKind, BondRole
+from aerona.domain.enums.bond import BondKind, BondRole, BondState
 from aerona.domain.enums.culture import CustomCatalog, Technique
 from aerona.domain.enums.ecology import SpeciesClass
 from aerona.domain.enums.economy import CommodityKind, TradeMode
@@ -475,3 +476,25 @@ async def test_an_elder_fated_to_die_this_epoch_writes_a_will_first(ctx: TickCon
     await mortal_survey(survey)
     assert elder.status is EntityStatus.DEAD
     assert await ctx.session.scalar(select(WillRow.id).where(WillRow.testator_node_id == elder.id)) is not None
+
+
+async def test_a_community_deepens_by_its_own_level_a_top_record_and_a_branch_it_holds_without_knowing_its_record(
+    ctx: TickContext, world: CoreWorld
+) -> None:
+    town = await settlement(ctx.session, "Inkby", world, world.regions[0], population=5000, prosperity=80)
+    script = await entity(ctx.session, "Lore of Letters", EntityType.KNOWLEDGE, KnowledgeStats(level=10, spread=20), world_id=world.world.id)
+    script.knowledge_branch = KnowledgeBranch.WRITING
+    ledger = await entity(ctx.session, "Lore of Ledgers", EntityType.KNOWLEDGE, KnowledgeStats(level=1, spread=20), world_id=world.world.id)
+    ledger.knowledge_branch = KnowledgeBranch.TRADE
+    ctx.session.add_all(
+        [
+            HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.WRITING, level=1, progress=0),
+            HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.TRADE, level=1, progress=0),
+            BondRow(source_node_id=town.id, target_node_id=script.id, kind=BondKind.KNOWS, state=BondState.ACTIVE, epoch=1),
+        ]
+    )
+    await ctx.session.flush()
+    sure = await manual_context(ctx.session, "deepen", tuned_rules(knowledge={"deepen_chance": 100, "deepen_fields": 5}, research={"progress_pct": 500}))
+    assert await knowledge_levels.deepen_round(sure, await knowledge_levels.KnowledgeScene.load(sure)) == 2
+    levels = {row.branch: row.level for row in await ctx.session.scalars(select(HolderLevelRow).where(HolderLevelRow.holder_entity_id == town.id))}
+    assert levels[KnowledgeBranch.WRITING] == 2 and levels[KnowledgeBranch.TRADE] == 2

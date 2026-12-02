@@ -10,7 +10,7 @@ K = RuleGroup.CIVILIZATION
 class ResearchDepthRules:
     options: int = rule(3, 1, 12, K, "Techniques a researching holder draws to choose among each epoch")
     focus_pct: int = rule(100, 0, 400, K, "Progress the chosen technique makes each epoch, as a share of the base pace (%)")
-    unfocused_pct: int = rule(25, 0, 100, K, "Progress every other open technique makes each epoch, as a share of the base pace (%)")
+    unfocused_pct: int = rule(50, 0, 100, K, "Progress every other open technique makes each epoch, as a share of the base pace (%)")
     need_weight: int = rule(3, 1, 20, K, "How much more often a technique of a branch the holder needs is drawn")
     boost_weight: int = rule(2, 1, 20, K, "How much more often a technique already pushed by a deed is drawn")
     boost_progress: int = rule(35, 0, 100, K, "Progress a fitting deed adds to a technique")
@@ -24,7 +24,7 @@ class ResearchDepthRules:
     era_known_pct: int = rule(25, 0, 400, K, "How much faster a technique of an era the world has already entered is learned (%)")
     captive_leak: int = rule(5, 0, 100, K, "Progress a captor makes on a technique its captives' people know")
     origin_wealth: int = rule(60, 0, 100, K, "Prosperity a community needs to give birth to an institution")
-    origin_trade: int = rule(2, 0, 50, K, "Trade partners a community needs to give birth to an institution")
+    origin_trade: int = rule(1, 0, 50, K, "Trade partners a community needs to give birth to an institution")
     spread_pct: int = rule(12, 0, 100, K, "Chance an institution spreads to a bordering or trading community each epoch (%)")
     kin_spread_pct: int = rule(50, 0, 300, K, "Extra spread chance to a community of the same people or faith (%)")
     embrace_cost: int = rule(40, 0, 10000, K, "Treasury a realm spends to embrace an institution that reached it")

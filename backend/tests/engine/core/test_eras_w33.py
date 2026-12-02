@@ -4,15 +4,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.eras import ERA_FLOORS
 from aerona.catalog.units import SUCCESSORS
 from aerona.db.repositories.cosmos import CosmosRepository
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import BookContentRow, HolderLevelRow, HolderTechniqueRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.eras import TechProgrammeRow
 from aerona.db.tables.military import SpyNetworkRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.eras import EraChannel, ProgrammeStage, TechFamily
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.military import UnitKind
@@ -145,7 +146,7 @@ async def test_a_realm_without_coin_suspends_then_abandons_and_a_spying_rival_se
     assert watched.sabotaged == 1 and watched.progress == 50 + table.base_progress - table.sabotage_loss
     starved.progress = table.suspended_decay
     await keep_programmes(ctx, tally)
-    assert starved.stage is ProgrammeStage.ABANDONED and tally.abandoned == 1
+    assert str(starved.stage) == ProgrammeStage.ABANDONED.value and tally.abandoned == 1
 
 
 async def test_the_starting_era_gives_fresh_towns_their_floor_of_knowledge(session: AsyncSession, world: CoreWorld) -> None:
@@ -232,3 +233,23 @@ async def test_a_town_that_knows_writing_sets_down_what_it_knows_once(session: A
     assert await write_down(ctx) == 0
     contents = list(await session.scalars(select(BookContentRow.knowledge_entity_id)))
     assert contents == [lore.id]
+
+
+async def test_a_town_of_the_starting_era_knows_a_kept_record_of_each_floor_branch_never_a_lost_one(session: AsyncSession, world: CoreWorld) -> None:
+    cosmos = await CosmosRepository(session).require_cosmos()
+    cosmos.genesis_settings = GenesisSettings(magic=50, danger=50, peoples=1, technology=TechnologyEra.IRON)
+    lost = await entity(session, "Forgotten Smithing", EntityType.KNOWLEDGE, KnowledgeStats(level=3, spread=0), world_id=world.world.id)
+    lost.knowledge_branch = KnowledgeBranch.METALLURGY
+    session.add(EntityFlagRow(entity_id=lost.id, flag=EntityFlag.LOST, epoch=1))
+    town = await settlement(session, "Ironford", world, world.regions[0])
+    await session.flush()
+    await keep_floors(await at(session, 2), EraTally())
+    known = list(
+        await session.scalars(
+            select(EntityRow)
+            .join(BondRow, BondRow.target_node_id == EntityRow.id)
+            .where(BondRow.source_node_id == town.id, BondRow.kind == BondKind.KNOWS, EntityRow.entity_type == EntityType.KNOWLEDGE)
+        )
+    )
+    branches = {record.knowledge_branch for record in known}
+    assert set(ERA_FLOORS[TechnologyEra.IRON]) <= branches and lost.id not in {record.id for record in known}

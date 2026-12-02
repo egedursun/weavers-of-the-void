@@ -183,7 +183,7 @@ class ResearchRules:
 
 @dataclass(frozen=True)
 class TechGraphRules:
-    adopt_chance: int = rule(30, 0, 100, C, "A holder adopts a technique whose gate it meets (%)")
+    adopt_chance: int = rule(100, 0, 100, C, "Progress toward a technique whose gate it meets a holder makes in an epoch at the base pace (%)")
     secret_pct: int = rule(30, 0, 100, C, "Techniques a guild or cult keeps secret (%)")
     steal_chance: int = rule(20, 0, 100, C, "Spies steal a secret technique (%)")
     cap: int = rule(40, 0, 1000, C, "Most techniques one holder adopts in an epoch")
