@@ -14,6 +14,7 @@ from aerona.domain.enums.entity import EntityFlag, EntityType, MortalRole
 from aerona.domain.enums.polity import OfficeKind
 from aerona.domain.models.calendar import epoch_end_year
 from aerona.domain.models.entity_stats import MortalStats
+from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext
 from aerona.engine.lifecycle.aging import aging_rate
 from aerona.engine.lifecycle.ruler_roles import ruler_role
@@ -26,6 +27,7 @@ from aerona.engine.primitives.queries import active_bonds, close, connect, livin
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import stat, stat_or
+from aerona.engine.recording.births import date_born
 from aerona.language.titles import holder_title_of
 from aerona.rules.registry import Rules
 
@@ -103,6 +105,10 @@ async def _spawn_heir(ctx: TickContext, dead: EntityRow, primary: EntityRow | No
             flags=flags,
         ),
     )
+    died = stat(dead, "death_year")
+    if died is not None:
+        date_born(ctx.session, heir.id, Moment(died - born.age))
+        await ctx.session.flush()
     if born.child:
         await connect(ctx.session, dead.id, heir.id, BondKind.PARENT_OF, ctx.epoch, description="named heir")
     else:

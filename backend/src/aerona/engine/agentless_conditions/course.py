@@ -61,7 +61,7 @@ async def burden(ctx: TickContext, row: ConditionRow, bearer: EntityRow) -> None
     table = ctx.rules.agentless_conditions
     span = stat_or(bearer, "lifespan", 0)
     if span:
-        set_stats(bearer, lifespan=max(stat_or(bearer, "age", 0), span - table.lifespan_cost * row.severity))
+        set_stats(bearer, lifespan=min(span, max(stat_or(bearer, "age", 0), span - table.lifespan_cost * row.severity)))
     await shift_points(ctx.session, bearer, -table.care_cost * row.severity)
 
 

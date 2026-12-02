@@ -13,7 +13,7 @@ from aerona.domain.enums.body_systems import BodySystem
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.engine.agentless_conditions.arise import ConditionTally, arise, roll_conditions
 from aerona.engine.agentless_conditions.catalogue import SYSTEMS, seed_catalogue
-from aerona.engine.agentless_conditions.course import tend_courses
+from aerona.engine.agentless_conditions.course import burden, tend_courses
 from aerona.engine.economy.purse import points_of, shift_points
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.primitives.manual import manual_context
@@ -34,6 +34,10 @@ QUIET = {
 
 def rules_with(**changes: int) -> Rules:
     return tuned_rules(agentless_conditions={**QUIET, "ease_pct": 0, "medicine_ease_pct": 0, "worsen_pct": 0, **changes})
+
+
+PAST_SPAN_AGE = 150
+PAST_SPAN_LIFESPAN = 90
 
 
 async def homeland(session: AsyncSession, world: CoreWorld, name: str, prosperity: int = 50) -> EntityRow:
@@ -120,3 +124,13 @@ async def test_a_people_without_a_body_bears_no_such_conditions(session: AsyncSe
     await roll_conditions(ctx, ConditionTally())
     assert await borne(session, shade) == []
     assert BodySystem.NONE not in SYSTEMS
+
+
+async def test_a_condition_never_lengthens_the_span_of_one_already_past_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "conditions")
+    elder = await mortal(session, "Longlived", world, world.regions[0].id, age=PAST_SPAN_AGE, lifespan=PAST_SPAN_LIFESPAN)
+    row = ConditionRow(bearer_node_id=elder.id, kind=ConditionKind.CHRONIC_ILLNESS, severity=2, source=HarmCause.AGE, since_epoch=0)
+    session.add(row)
+    await session.flush()
+    await burden(ctx, row, elder)
+    assert stat_or(elder, "lifespan", 0) == PAST_SPAN_LIFESPAN

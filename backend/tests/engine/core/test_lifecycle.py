@@ -42,6 +42,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.queries import has_flag
 from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.recording.scope import phase_scope
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, add_flag, bond, entity, knowledge, mortal, natural_law, settlement, son_draft, tuned_rules
 
@@ -51,6 +52,7 @@ HOSPITAL_LEVEL = 6
 ANCIENT_RULER_AGE = 140
 YOUNG_RULER_AGE = 45
 HEIR_WANTED = 20
+LATE_IN_EPOCH = 42
 RULER_LIFESPAN = 80
 
 
@@ -421,3 +423,18 @@ async def test_one_born_this_epoch_whose_span_ends_in_it_is_judged_before_the_ep
     await session.flush()
     assert await old_age_fates(ctx) == 1
     assert brief.status is EntityStatus.DEAD and (stat(brief, "age") or 0) <= SHORT_SPAN * 2
+
+
+async def test_an_heir_is_born_its_own_age_before_the_death_that_made_it_heir(world: CoreWorld, session: AsyncSession) -> None:
+    ctx = await manual_context(session, "heir")
+    town = await settlement(session, "Latehold", world, world.regions[0])
+    ruler = await mortal(session, "Late Ruler", world, town.id, age=60, lifespan=70)
+    ruler.mortal_role = MortalRole.RULER
+    await bond(session, ruler.id, town.id, BondKind.RULES)
+    died = world.cosmos.epoch_start_year + LATE_IN_EPOCH
+    with phase_scope(ctx.environment, "mortal_fates"):
+        result = await die(ctx, ruler, natural=True, year=died)
+    assert result is not None and result.heir is not None
+    born = await session.get(NodeBirthRow, result.heir.id)
+    assert stat(ruler, "death_year") == died
+    assert born is not None and born.year == died - (stat(result.heir, "age") or 0)
