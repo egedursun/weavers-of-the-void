@@ -17,6 +17,13 @@ class FaithRules:
         RuleGroup.RELIGION_AND_LANGUAGE,
         "Faith: minimum contribution of each worshipping people, settlement and cult (a small community's faith is not rounded to zero)",
     )
+    cult_join_chance: int = rule(
+        50,
+        0,
+        100,
+        RuleGroup.RELIGION_AND_LANGUAGE,
+        "A named mortal at a cult's seat who follows its god, and belongs to no cult, joins it over an epoch (%)",
+    )
     multiplier_power_pct: int = rule(150, 100, 1000, RuleGroup.RELIGION_AND_LANGUAGE, "Effect of the faith-multiplier power (%)")
     cult_saturation: int = rule(
         20,

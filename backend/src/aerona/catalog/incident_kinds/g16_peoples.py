@@ -612,6 +612,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.WORSHIP,
     ),
     IncidentKindSpec(
+        "faith.joined_cult",
+        G.PEOPLES,
+        "{subject} joined {authority}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.AUTHORITY)),
+        facts=(FactSpec("chance", FactValue.NUMBER, FactUnit.PERCENT),),
+        chronicle_kind=K.WORSHIP,
+    ),
+    IncidentKindSpec(
         "faith.temple",
         G.PEOPLES,
         "{maker} raised a temple from its tithes.",

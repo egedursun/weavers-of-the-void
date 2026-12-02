@@ -23,7 +23,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.military.orders import raise_standing_army
 from aerona.engine.military.support import new_side
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.faith import patron_node
+from aerona.engine.primitives.faith import patron_node, seats_of
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
@@ -144,9 +144,9 @@ async def vowed_of(ctx: TickContext, order: EntityRow) -> list[int]:
 
 
 async def take_vows(ctx: TickContext, order: EntityRow, row: HolyOrderProfileRow, cult: EntityRow, tally: OrderTally) -> None:
-    home = row.fortress_entity_id or cult.location_id
+    homes = [row.fortress_entity_id] if row.fortress_entity_id is not None else await seats_of(ctx.session, cult)
     faith = await patron_node(ctx.session, cult)
-    if home is None:
+    if not homes:
         return
     sworn = set(await vowed_of(ctx, order))
     faithful = {bond.source_node_id for bond in await active_bonds(ctx.session, [BondKind.MEMBER_OF], targets=[cult.id])}
@@ -155,7 +155,7 @@ async def take_vows(ctx: TickContext, order: EntityRow, row: HolyOrderProfileRow
         .where(
             EntityRow.entity_type == EntityType.MORTAL,
             EntityRow.status == EntityStatus.CANON,
-            await present_among(ctx.session, [home]),
+            await present_among(ctx.session, homes),
             EntityRow.social_class.in_(tuple(VOWED)),
         )
         .order_by(EntityRow.id)

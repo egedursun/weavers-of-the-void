@@ -67,7 +67,7 @@ from aerona.engine.mortal.profile import is_held
 from aerona.engine.mortal.standing import add_renown, add_wealth
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.faith import living_patron
+from aerona.engine.primitives.faith import cults_at, living_patron, patron_node
 from aerona.engine.primitives.knowledge import known_levels
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
@@ -293,13 +293,12 @@ async def sorrow(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow,
 
 @BREAKS.on(StressBreak.ZEAL)
 async def zeal(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow, rng: SeededRandom) -> Broke:
-    community = await living_entity(ctx.session, mortal.location_id) if mortal.location_id is not None else None
-    cults = await active_bonds(ctx.session, [BondKind.MEMBER_OF], targets=[community.id]) if community is not None else []
+    cults = await cults_at(ctx.session, mortal.location_id) if mortal.location_id is not None else []
+    own = await patron_node(ctx.session, mortal)
     joined: int | None = None
-    for bond in cults:
-        cult = await living_entity(ctx.session, bond.source_node_id)
-        if cult is not None and cult.entity_type is EntityType.CULT:
-            await connect(ctx.session, mortal.id, cult.id, BondKind.MEMBER_OF, ctx.epoch, description="sought refuge in zeal")
+    same_god = {cult.id for cult in cults if own is not None and await patron_node(ctx.session, cult) == own}
+    for cult in sorted(cults, key=lambda cult: (cult.id not in same_god, cult.id)):
+        if await connect(ctx.session, mortal.id, cult.id, BondKind.MEMBER_OF, ctx.epoch, description="sought refuge in zeal") is not None:
             joined = cult.id
             break
     if not is_held(profile, "loyalty_god"):

@@ -11,6 +11,7 @@ from aerona.engine.faith.backfill import backfill_faith
 from aerona.engine.faith.book import Church, FaithBook, FaithLine
 from aerona.engine.faith.doctrine import ensure_doctrines, staff
 from aerona.engine.faith.exorcism import possessions
+from aerona.engine.faith.recruits import recruit
 from aerona.engine.faith.souls import fear_of_torment, gnaw, possess, profiles, realm_essence, reincarnate, soul_eaters, tend
 from aerona.engine.faith.strata_life import stratum_turn
 from aerona.engine.faith.works import (
@@ -108,6 +109,9 @@ async def church_year(ctx: TickContext, church: Church, book: FaithBook, *, laws
     ctx.count("holding_income", await holding_income(ctx, church))
     ctx.count("tithes", await tithe(ctx, church, laws))
     ctx.count("devotion", await devotion(ctx, church, book.faith.patron(cult)))
+    joined = await recruit(ctx, church, book)
+    ctx.count("cult_joined", len(joined))
+    lines.extend(joined)
     built = await spend(ctx, church, knowledge)
     if built == "temple":
         lines.append(FaithLine("faith.temple", {IncidentRole.MAKER: cult}))

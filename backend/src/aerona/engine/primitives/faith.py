@@ -1,6 +1,6 @@
 from collections import defaultdict
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.powers import unlocked_power_slots
@@ -28,6 +28,24 @@ from aerona.engine.primitives.stats import stat
 from aerona.rules.registry import Rules
 
 GOD_NODE_KINDS = frozenset({NodeKind.SON, NodeKind.CREATOR})
+
+
+async def cults_at(session: AsyncSession, place_id: int) -> list[EntityRow]:
+    inside = select(BondRow.source_node_id).where(BondRow.target_node_id == place_id, BondRow.kind == BondKind.INSIDE, BondRow.state == BondState.ACTIVE)
+    statement = select(EntityRow).where(
+        EntityRow.entity_type == EntityType.CULT,
+        EntityRow.status == EntityStatus.CANON,
+        or_(EntityRow.location_id == place_id, EntityRow.id.in_(inside)),
+    )
+    return list(await session.scalars(statement.order_by(EntityRow.id)))
+
+
+async def seats_of(session: AsyncSession, cult: EntityRow) -> list[int]:
+    inside = select(BondRow.target_node_id).where(BondRow.source_node_id == cult.id, BondRow.kind == BondKind.INSIDE, BondRow.state == BondState.ACTIVE)
+    seats = set(await session.scalars(inside))
+    if cult.location_id is not None:
+        seats.add(cult.location_id)
+    return sorted(seats)
 
 
 async def patron_node(session: AsyncSession, entity: EntityRow) -> int | None:
