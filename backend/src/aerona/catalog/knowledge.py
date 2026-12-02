@@ -87,12 +87,12 @@ NATURAL_LAWS: dict[NaturalLaw, KeyedText[NaturalLaw]] = {
 RESOURCE_MECHANICS: dict[ResourceMechanic, KeyedText[ResourceMechanic]] = {
     item.key: item
     for item in (
-        KeyedText(ResourceMechanic.DECAYING, "Decaying", "Rots in storage: its abundance drops each epoch and never regenerates."),
+        KeyedText(ResourceMechanic.DECAYING, "Decaying", "Wastes away: its abundance drops each epoch and never regenerates."),
         KeyedText(ResourceMechanic.ADDICTIVE, "Addictive", "Communities that own it become addicted; losing it causes withdrawal."),
-        KeyedText(ResourceMechanic.SENTIENT, "Sentient", "Chooses who mines it and makes demands; abandons owners who ignore them."),
-        KeyedText(ResourceMechanic.DEPLETION_PRICE, "Depletion price", "When its last drop is drawn a curse falls on its land and doom approaches."),
+        KeyedText(ResourceMechanic.SENTIENT, "Sentient", "Chooses who works it and makes demands; abandons owners who ignore them."),
+        KeyedText(ResourceMechanic.DEPLETION_PRICE, "Depletion price", "When the last of it is taken a curse falls on its land and doom approaches."),
         KeyedText(ResourceMechanic.FIXED, "Fixed", "A fixed amount in the cosmos that never regenerates."),
-        KeyedText(ResourceMechanic.SACRED, "Sacred", "Belongs to a god who is angered when non-worshippers mine it."),
+        KeyedText(ResourceMechanic.SACRED, "Sacred", "Belongs to a god who is angered when non-worshippers take from it."),
     )
 }
 

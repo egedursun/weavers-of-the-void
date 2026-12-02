@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.agents.chronicle import EPOCH_CLOSE, ChroniclePhase, record_line
+from aerona.catalog.incident_kinds.sequence import RITE_YEARS
 from aerona.db.record_context import RecordScope, scoped
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.entities import EntityRow
@@ -34,6 +35,7 @@ from aerona.engine.phases.mortals import mortal_aging, years_lived
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.births import lived_since
 from aerona.engine.recording.record import record
+from aerona.engine.recording.rites import near_the_dead
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal
 from tests.engine.gods.factories import make_son
@@ -393,3 +395,13 @@ async def test_a_deed_of_one_grown_within_the_epoch_is_dated_after_it_came_of_ag
         incident = await ctx.session.get(IncidentRow, made.incident_id)
         assert incident is not None and incident.year is not None
         assert incident.year >= start + 2 + ctx.rules.succession.regency_age
+
+
+async def test_a_rite_for_one_dead_before_the_epoch_is_kept_in_its_first_years(ctx: TickContext, world: CoreWorld) -> None:
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    dead = await mortal(ctx.session, "Long Gone", world, world.regions[0].id, age=50)
+    set_stats(dead, death_year=start - 30)
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
+    await ctx.session.flush()
+    moment = await near_the_dead(ctx, "gathering.wake", [dead.id], Moment(start + 40), None)
+    assert start <= moment.year <= start + RITE_YEARS

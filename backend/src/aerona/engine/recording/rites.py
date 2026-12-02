@@ -20,10 +20,10 @@ async def near_the_dead(ctx: TickContext, key: str, nodes: Sequence[int], moment
     if key not in SOON_AFTER_DEATH:
         return moment
     death = await mortal_floor(ctx.session, nodes)
-    if death is None or moment.year <= death.year + RITE_YEARS or death.year < this_epoch_start(ctx):
+    if death is None or moment.year <= max(death.year, this_epoch_start(ctx)) + RITE_YEARS:
         return moment
     first = min(nodes) if nodes else 0
-    year = death.year + ctx.rng(f"rite_year.{key}.{first}.{death.year}").integer(0, RITE_YEARS)
+    year = max(death.year, this_epoch_start(ctx)) + ctx.rng(f"rite_year.{key}.{first}.{death.year}").integer(0, RITE_YEARS)
     return Moment(year, moment.season, moment.day, moment.hour).at_least(floor)
 
 

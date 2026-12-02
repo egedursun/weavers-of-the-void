@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
-from aerona.catalog.gatherings import UNDER_AGE_HOSTS
+from aerona.catalog.gatherings import FOR_THE_DEAD, UNDER_AGE_HOSTS
 from aerona.catalog.life.domain import STANDING_STATES
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import TraditionParticipationRow, TraditionProfileRow
@@ -98,12 +98,20 @@ async def weddings(ctx: TickContext) -> list[Occasion]:
     return found
 
 
+MOURNED = select(GatheringRow.honoured_node_id).where(GatheringRow.kind.in_(sorted(FOR_THE_DEAD)), GatheringRow.honoured_node_id.is_not(None))
+
+
 async def deaths(ctx: TickContext) -> list[Occasion]:
     found: list[Occasion] = []
     rows = await ctx.session.execute(
         select(EntityRow, MortalProfileRow.renown)
         .join(MortalProfileRow, MortalProfileRow.entity_id == EntityRow.id)
-        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch - 1)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.DEAD,
+            EntityRow.end_epoch.in_((ctx.epoch - 1, ctx.epoch)),
+            EntityRow.id.not_in(MOURNED),
+        )
         .order_by(EntityRow.id)
     )
     for dead, renown in rows:

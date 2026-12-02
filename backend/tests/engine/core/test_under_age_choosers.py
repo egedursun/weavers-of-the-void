@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.db.tables.belonging import FugitiveRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow
+from aerona.db.tables.gatherings import GatheringRow
 from aerona.db.tables.governance import OrgGovernanceRow
 from aerona.db.tables.kin import KinGroupMemberRow, KinGroupRow
 from aerona.db.tables.law_depth import PrisonerRow
@@ -151,3 +152,16 @@ async def test_a_fugitive_or_a_prisoner_is_away_and_never_chosen_head(session: A
     await session.flush()
     assert [entity.id for entity in await candidates(ctx, elected)] == [grown.id]
     assert await away_among(session, [grown.id, hiding.id, jailed.id]) == {hiding.id, jailed.id}
+
+
+async def test_the_dead_of_this_epoch_are_mourned_now_and_none_is_mourned_twice(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    fresh = await person(session, world, "Dorn", LifeStage.ADULT)
+    mourned = await person(session, world, "Isk", LifeStage.ADULT)
+    spouse = await person(session, world, "Ama", LifeStage.ADULT)
+    for dead, ended in ((fresh, ctx.epoch), (mourned, ctx.epoch - 1)):
+        await bond(session, dead.id, spouse.id, BondKind.SPOUSE_OF)
+        dead.status, dead.end_epoch = EntityStatus.DEAD, ended
+    session.add(GatheringRow(host_node_id=spouse.id, kind=GatheringKind.WAKE, honoured_node_id=mourned.id, epoch=ctx.epoch - 1, locked=[]))
+    await session.flush()
+    honoured = {occasion.honoured_id for occasion in await deaths(ctx)}
+    assert fresh.id in honoured and mourned.id not in honoured
