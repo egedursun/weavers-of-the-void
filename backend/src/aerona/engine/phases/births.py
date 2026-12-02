@@ -1037,6 +1037,8 @@ async def hunger_of(ctx: TickContext, mortal: EntityRow) -> int:
 
 
 async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: Namer, progress: float | None = None) -> list[EntityRow]:
+    if first.status is not EntityStatus.CANON or second.status is not EntityStatus.CANON:
+        return []
     table = ctx.rules.fertility
     rng = ctx.rng(seed_of("delivery", first.id, second.id, ctx.epoch))
     bearer = await bearer_among(ctx.session, first, second, rng, bearer_of(first, second))

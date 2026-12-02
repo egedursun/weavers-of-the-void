@@ -279,3 +279,14 @@ async def test_one_the_world_raises_is_never_older_than_the_world_it_rises_in(se
     ctx = await manual_context(session, "born")
     young = await born_mortal(ctx, world.people, BirthPlan(name="First Child", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk."))
     assert (stat(young, "age") or 0) <= phase_moment(ctx.environment).year
+
+
+async def test_one_the_world_raises_is_never_older_than_the_life_its_genome_gives(session: AsyncSession, world: CoreWorld) -> None:
+    world.cosmos.epoch = 4
+    ctx = await manual_context(session, "born")
+    table = ctx.rules.deep_life
+    share = (table.birth_age_min_pct + table.birth_age_range_pct) / 100
+    for index in range(12):
+        plan = BirthPlan(name=f"Folk Child {index}", subtype="commoner", role=MortalRole.COMMONER, body="Born among the folk.")
+        raised = await born_mortal(ctx, world.people, plan)
+        assert (stat(raised, "age") or 0) <= round((stat(raised, "lifespan") or 0) * share) + 1

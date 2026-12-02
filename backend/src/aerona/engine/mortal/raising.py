@@ -94,8 +94,10 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
         await connect(ctx.session, mortal.id, language.id, BondKind.SPEAKS, ctx.epoch)
     genome = await found_genome(ctx, mortal)
     express(ctx.rules, mortal, genome.genes)
+    span = stat_or(mortal, "lifespan", lifespan)
+    if plan.age is None and not plan.in_prime and span < lifespan:
+        await age_to(ctx.session, ctx.rules, mortal, round_half_up(stat_or(mortal, "age", 0) * span / max(1, lifespan)))
     if plan.in_prime:
-        span = stat_or(mortal, "lifespan", lifespan)
         grown = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), span)
         serving = min(math.floor(grown.mature), math.floor(span * max(0, ctx.rules.departures.retirement_age_share_pct - PRIME_MARGIN_PCT) / PERCENT))
         prime = max(math.ceil(grown.youth), min(stat_or(mortal, "age", 0), serving))

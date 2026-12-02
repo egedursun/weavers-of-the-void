@@ -16,7 +16,7 @@ from aerona.db.tables.relations import RelationshipRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.collective import RoleKind
 from aerona.domain.enums.demography import SexKind
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.intimacy import (
     BirthAttendant,
@@ -46,8 +46,9 @@ from aerona.engine.intimacy.restraint import RestraintTally, break_vows, vow_cus
 from aerona.engine.intimacy.seed import seed_intimacy
 from aerona.engine.lifecycle.aging import effective_lifespan
 from aerona.engine.mortal.kin import partners_of
-from aerona.engine.phases.births import couple_chance, fertile_after, spouse_from_the_folk, wed_within_the_community
+from aerona.engine.phases.births import couple_chance, deliver, fertile_after, spouse_from_the_folk, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.naming import Namer
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
@@ -351,3 +352,12 @@ async def test_a_spouse_of_a_shorter_lived_folk_weds_at_the_same_stage_of_its_ow
     born = await session.get(NodeBirthRow, spouse.id)
     assert own_span < 150 and age <= own_span and age == round(120 * own_span / 150)
     assert born is not None and born.year == 7 + 120 - age
+
+
+async def test_a_couple_one_of_whom_has_died_bears_no_child(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "births")
+    town = await settlement(session, "Widowmere", world, world.regions[0])
+    living_one, gone = await mortal(session, "Aldra", world, town.id, age=30), await mortal(session, "Brenn", world, town.id, age=30)
+    gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    assert await deliver(ctx, living_one, gone, Namer(session, ctx.rules), 0.5) == []
