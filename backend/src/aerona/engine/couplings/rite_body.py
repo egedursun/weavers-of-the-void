@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from aerona.catalog.couplings import (
     BIOLOGY_COMPONENTS,
@@ -19,20 +19,18 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.constructs import ConstructRow
 from aerona.db.tables.couplings import CaptiveRestraintRow, RiteComponentRow
 from aerona.db.tables.culture import RiteProfileRow
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.warfare import CaptiveRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.biology import BiologyVariant
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.couplings import RestraintKind, RiteComponent
-from aerona.domain.enums.entity import EntityStatus, EntityType
-from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.war import CaptiveStatus
 from aerona.engine.body.book import function_unhindered
 from aerona.engine.body.variants import folk_biology
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.recording.record import record
 
 
 @dataclass(frozen=True)
@@ -115,10 +113,11 @@ def biology_factor(ctx: TickContext, needed: set[RiteComponent], variants: tuple
 async def casters_held(ctx: TickContext) -> list[tuple[CaptiveRow, EntityRow]]:
     rites = select(RiteProfileRow.rite_entity_id)
     owners = select(BondRow.source_node_id).where(BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE, BondRow.target_node_id.in_(rites))
+    wizards = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)
     statement = (
         select(CaptiveRow, EntityRow)
         .join(EntityRow, EntityRow.id == CaptiveRow.captive_entity_id)
-        .where(CaptiveRow.status == CaptiveStatus.HELD, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(owners))
+        .where(CaptiveRow.status == CaptiveStatus.HELD, EntityRow.status == EntityStatus.CANON, or_(EntityRow.id.in_(owners), EntityRow.id.in_(wizards)))
         .order_by(CaptiveRow.id)
     )
     return [(captive, entity) for captive, entity in await ctx.session.execute(statement)]
@@ -147,28 +146,3 @@ async def seed_components(ctx: TickContext) -> int:
         seeded += 1
     await ctx.session.flush()
     return seeded
-
-
-@reads("table.captives", "table.entities", "table.nodes", "table.rite_profiles")
-async def restrain_casters(ctx: TickContext) -> None:
-    ctx.count("rite_parts_drawn", await seed_components(ctx))
-    for captive, entity in await casters_held(ctx):
-        if held(entity.id, captive.captor_entity_id):
-            continue
-        needed = set().union(*[await components_of(ctx, rite) for rite in await owned_rites(ctx, entity.id)])
-        known = await restraints_of(ctx, entity.id)
-        added: list[RestraintKind] = []
-        for restraint, blocks in sorted(RESTRAINT_BLOCKS.items()):
-            if restraint not in known and blocks & needed:
-                ctx.session.add(CaptiveRestraintRow(captive_id=captive.id, restraint=restraint))
-                added.append(restraint)
-        if added:
-            ctx.count("casters_restrained")
-            captor = await ctx.session.get(EntityRow, captive.captor_entity_id)
-            await record(
-                ctx,
-                "rite.restrained",
-                roles={IncidentRole.SUBJECT: [entity.id, captive.captor_entity_id]},
-                facts={"detail": str(captor.name if captor else "Its captors"), "entity": str(entity.name)},
-            )
-    await ctx.session.flush()

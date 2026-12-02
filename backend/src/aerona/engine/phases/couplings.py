@@ -5,7 +5,7 @@ from aerona.engine.couplings.fisheries import closures
 from aerona.engine.couplings.novelty import novelty
 from aerona.engine.couplings.offices import office_creation
 from aerona.engine.couplings.registers import sign_languages, sociolects
-from aerona.engine.couplings.rite_body import restrain_casters
+from aerona.engine.couplings.restraints import restrain_casters
 from aerona.engine.couplings.teachers import teachings
 from aerona.engine.phase import Phase
 
