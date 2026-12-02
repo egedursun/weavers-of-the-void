@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.life.domain import WHOLE_STATES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.folkways import ImpuritySourceRow, PurityRow
@@ -37,7 +37,7 @@ async def trading_post_at(session: AsyncSession, town_ids: tuple[int, int]) -> b
         select(StructureProfileRow.structure_entity_id)
         .where(
             StructureProfileRow.kind == StructureKind.KONTOR,
-            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
+            StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)),
             StructureProfileRow.host_entity_id.in_(list(town_ids)),
         )
         .limit(1)

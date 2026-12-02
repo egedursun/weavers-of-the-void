@@ -14,7 +14,7 @@ from aerona.domain.models.entity_stats import HouseStats
 from aerona.engine.context import TickContext
 from aerona.engine.kin_dynamics.acts import disown, reconcile, rival
 from aerona.engine.kin_dynamics.book import KinTally, dynamic_of
-from aerona.engine.kin_dynamics.tend import heat_rivalries, tend_kin, weigh_tension
+from aerona.engine.kin_dynamics.tend import heat_rivalries, mend, tend_kin, weigh_tension
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.records import heir_of
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
@@ -49,7 +49,9 @@ async def test_a_head_favours_a_child_whom_siblings_resent_and_whom_a_ruler_name
     tally = await tend_kin(ctx)
     favour = await session.scalar(select(KinFavourRow).where(KinFavourRow.parent_node_id == head.id))
     assert favour is not None and favour.child_node_id in {child.id for child in children} and tally.favoured >= 1
-    assert tally.rivalries == 2
+    assert tally.rivalries == 4
+    resented = set(await session.scalars(select(KinRivalryRow.second_node_id).where(KinRivalryRow.first_node_id == head.id)))
+    assert resented == {child.id for child in children} - {favour.child_node_id}
     named = await session.get(DesignatedHeirRow, head.id)
     assert named is not None and named.heir_entity_id == favour.child_node_id and tally.designated == 1
     heir = await heir_of(session, head, favour_reach=ctx.rules.kin_dynamics.favour_inheritance_pct)
@@ -121,3 +123,29 @@ async def test_a_familys_tension_is_its_hottest_rivalry_and_its_unmended_disowni
     hot.ended_epoch = ctx.epoch
     await weigh_tension(ctx, dynamic)
     assert dynamic.tension == 15
+
+
+async def test_one_who_already_left_the_house_founds_no_second_branch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "split", tuned_rules(kin_dynamics={"split_threshold": 30, "line_chance_pct": 0}))
+    house, _head, children = await family(session, world)
+    youngest = children[2]
+    youngest.stats = youngest.stats.model_copy(update={"age": 20})
+    dynamic = await dynamic_of(ctx, house=house.id)
+    tally = KinTally()
+    for elder in children[:2]:
+        row = await rival(ctx, dynamic, elder.id, youngest.id, RivalryCause.FAVOUR, tally=tally)
+        row.heat = 25
+    await heat_rivalries(ctx, dynamic, tally)
+    branches = list(await session.scalars(select(HouseProfileRow).where(HouseProfileRow.founder_entity_id == youngest.id)))
+    assert tally.splits == 1 and len(branches) == 1
+    assert await session.get(HouseMemberRow, (house.id, children[0].id)) is not None
+
+
+async def test_a_child_cast_out_this_epoch_is_not_taken_back_in_the_same_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "mend", tuned_rules(kin_dynamics={"reconcile_chance_pct": 100, "line_chance_pct": 0}))
+    house, head, children = await family(session, world)
+    dynamic = await dynamic_of(ctx, house=house.id)
+    tally = KinTally()
+    row = await disown(ctx, dynamic, head.id, children[0], DisownReason.RIVALRY, tally=tally)
+    await mend(ctx, dynamic, tally)
+    assert row.reconciled_epoch is None and tally.reconciled == 0

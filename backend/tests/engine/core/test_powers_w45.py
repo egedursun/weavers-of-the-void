@@ -286,3 +286,18 @@ async def test_a_power_kept_in_its_own_item_is_lost_with_the_item_and_counted_on
     ctx = await at(session, 8)
     assert await at_death(ctx) == 1 and power.state is PowerState.LOST
     assert await at_death(ctx) == 0
+
+
+async def test_a_truth_breached_out_in_the_wilds_is_learnt_by_the_town_its_subject_lives_in(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Hearthwick", world, world.regions[0])
+    hidden = await mortal(session, "Vael", world, town.id)
+    ctx = await at(session, 2, concealment={"spread_pct": 100, "belief_pct": 100})
+    truth = HiddenTruthRow(
+        title="one who walks unseen", subject_node_id=hidden.id, kind=HiddenTruthKind.PRESENCE, hidden_from=ConcealScope.EVERYONE, strength=0, locked=[]
+    )
+    session.add(truth)
+    await session.flush()
+    row = await breach(ctx, truth, BreachCause.WITNESS, place_id=world.regions[0].id)
+    assert row is not None
+    known = await session.scalar(select(PublicKnowledgeRow).where(PublicKnowledgeRow.truth_id == truth.id))
+    assert known is not None and known.population_node_id == town.id and known.know_pct > 0

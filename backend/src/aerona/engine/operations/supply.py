@@ -170,7 +170,7 @@ def distance(web: Network, first: int | None, second: int | None) -> int:
 def need_of(ctx: TickContext, march: March) -> int:
     table = ctx.rules.supply_network
     size = stat_or(march.army, "size", 0)
-    base = size * table.need_per_hundred // PERCENT
+    base = -(-size * table.need_per_hundred // PERCENT)
     if march.profile.stance in RESTING:
         return round_half_up(base * table.rest_need_pct / PERCENT)
     if march.attacking and march.profile.stance is not Stance.RETREAT:

@@ -71,12 +71,12 @@ async def speculators(ctx: TickContext, book: EconomyBook) -> list[tuple[int, En
     return [(merchant, market) for merchant, market in found if not held(merchant) and not held(market.id)]
 
 
-def best_rise(ctx: TickContext, now: dict[CommodityKind, int], before: dict[CommodityKind, int]) -> CommodityKind | None:
+def rising_goods(ctx: TickContext, now: dict[CommodityKind, int], before: dict[CommodityKind, int]) -> list[CommodityKind]:
     table = ctx.rules.speculation
     rising = [
         (now[kind] * PERCENT / before[kind], kind) for kind in now if before.get(kind) and now[kind] * PERCENT >= before[kind] * (PERCENT + table.rise_pct)
     ]
-    return max(rising, key=lambda item: (item[0], item[1].value))[1] if rising else None
+    return [kind for _, kind in sorted(rising, key=lambda item: (-item[0], item[1].value))]
 
 
 async def open_hoard(ctx: TickContext, merchant: int, market: EntityRow, commodity: CommodityKind, price: int, *, famine: bool) -> SpeculationRow | None:
@@ -111,6 +111,15 @@ async def open_hoard(ctx: TickContext, merchant: int, market: EntityRow, commodi
     return row
 
 
+async def hoard_first(
+    ctx: TickContext, merchant: int, market: EntityRow, wanted: list[CommodityKind], now: dict[CommodityKind, int], *, famine: bool
+) -> SpeculationRow | None:
+    for commodity in wanted:
+        if commodity in now and (row := await open_hoard(ctx, merchant, market, commodity, now[commodity], famine=famine)) is not None:
+            return row
+    return None
+
+
 async def open_hoards(ctx: TickContext, book: EconomyBook, tally: SpeculationTally) -> None:
     table = ctx.rules.speculation
     for merchant, market in await speculators(ctx, book):
@@ -120,10 +129,8 @@ async def open_hoards(ctx: TickContext, book: EconomyBook, tally: SpeculationTal
         now, before = await prices(ctx, market.id, ctx.epoch), await prices(ctx, market.id, ctx.epoch - 1)
         seen = await believed_prices(ctx, merchant, market.id, now)
         famine = await hunger_at(ctx, market.id) >= table.famine_hunger
-        commodity = next((kind for kind in FOOD_HOARDS if kind in now), None) if famine else best_rise(ctx, seen, before)
-        if commodity is None or commodity not in now:
-            continue
-        if await open_hoard(ctx, merchant, market, commodity, now[commodity], famine=famine) is not None:
+        wanted = [kind for kind in FOOD_HOARDS if kind in now] if famine else rising_goods(ctx, seen, before)
+        if await hoard_first(ctx, merchant, market, wanted, now, famine=famine) is not None:
             tally.opened += 1
             tally.famine_hoards += int(famine)
 

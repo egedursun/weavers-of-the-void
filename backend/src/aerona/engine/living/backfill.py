@@ -77,21 +77,25 @@ async def grown_works(ctx: TickContext) -> int:
     return made
 
 
+def bank_holder(entity: EntityRow, profile: StructureProfileRow) -> int | None:
+    return entity.affiliated_entity_id or profile.host_entity_id or entity.location_id
+
+
 async def banks(ctx: TickContext) -> int:
     made = 0
-    rows = await ctx.session.scalars(
-        select(EntityRow)
+    rows = await ctx.session.execute(
+        select(EntityRow, StructureProfileRow)
         .join(StructureProfileRow, StructureProfileRow.structure_entity_id == EntityRow.id)
         .where(StructureProfileRow.kind == StructureKind.CLONING_FACILITY, EntityRow.status == EntityStatus.CANON)
         .order_by(StructureProfileRow.structure_entity_id)
     )
-    for entity in list(rows):
+    for entity, profile in list(rows.all()):
         if held(entity.id) or await ctx.session.get(GeneBankRow, entity.id) is not None:
             continue
         ctx.session.add(
             GeneBankRow(
                 structure_entity_id=entity.id,
-                holder_node_id=entity.affiliated_entity_id,
+                holder_node_id=bank_holder(entity, profile),
                 upkeep=ctx.rules.genome_design.bank_upkeep,
                 unpaid_epochs=0,
                 locked=[],

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from aerona.catalog.laws import CRIME_TERMS, penal_cruelty
-from aerona.catalog.life.domain import WHOLE_STATES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.law_depth import OutlawRow, PrisonerRow, PrisonRow
@@ -52,7 +52,7 @@ async def prison_in(ctx: TickContext, town_id: int | None) -> StructureProfileRo
         .where(
             StructureProfileRow.kind == StructureKind.PRISON,
             StructureProfileRow.host_entity_id == town_id,
-            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
+            StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)),
         )
         .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)
         .limit(1)
@@ -203,7 +203,7 @@ async def keep_prison(ctx: TickContext, structure: StructureProfileRow, tally: P
 async def keep_prisons(ctx: TickContext, tally: PrisonTally) -> None:
     structures = await ctx.session.scalars(
         select(StructureProfileRow)
-        .where(StructureProfileRow.kind == StructureKind.PRISON, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
+        .where(StructureProfileRow.kind == StructureKind.PRISON, StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)))
         .order_by(StructureProfileRow.structure_entity_id)
     )
     for structure in list(structures):

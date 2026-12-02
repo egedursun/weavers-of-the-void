@@ -231,7 +231,10 @@ async def estates_have_rights(ctx: TickContext, realm: Realm) -> bool:
 
 @memoized(FactionProfileRow)
 async def faction_profiles(session: AsyncSession) -> tuple[FactionProfileRow, ...]:
-    return tuple(await session.scalars(select(FactionProfileRow).order_by(FactionProfileRow.faction_entity_id)))
+    living = select(EntityRow.id).where(EntityRow.status == EntityStatus.CANON)
+    return tuple(
+        await session.scalars(select(FactionProfileRow).where(FactionProfileRow.faction_entity_id.in_(living)).order_by(FactionProfileRow.faction_entity_id))
+    )
 
 
 async def hear_factions(ctx: TickContext, hearing: Hearing) -> None:

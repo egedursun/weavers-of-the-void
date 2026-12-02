@@ -10,24 +10,26 @@ from aerona.db.tables.ecology import SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.genetics import GenomeRow
 from aerona.db.tables.industry import CommunityMethodRow
-from aerona.db.tables.living import GeneBankRow, GeneBankSampleRow, LivingLineRow, LivingLineSourceRow, LivingLineTraitRow, LivingProfileRow
+from aerona.db.tables.living import GeneBankRow, GeneBankSampleRow, LivingLineRow, LivingLineSourceRow, LivingLineTraitRow, LivingProfileRow, SymbiontRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseMemberRow, TreatyClauseRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.agrarian import PerennialKind
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.ecology import DomesticationStage
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.industry import MethodKind, ProcessKind
-from aerona.domain.enums.living import CultivationMethod, GrowthStage, LineTrait, LivingCraftStance, Metabolism
+from aerona.domain.enums.living import CultivationMethod, GrowthStage, HostRelation, LineTrait, LivingCraftStance, Metabolism
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.polity import ClauseKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.domain.models.entity_stats import DiseaseStats, HouseStats, SpeciesStats, StructureStats, TreatyStats
 from aerona.engine.disease.designed import designed_aim
 from aerona.engine.disease.emergence import ensure_profile
 from aerona.engine.industry.methods import MethodTally
-from aerona.engine.living.backfill import LEGACY_FIXUP, bred_sources, legacy_backfill
-from aerona.engine.living.kin import clone, keep_banks, sampled
+from aerona.engine.living.backfill import LEGACY_FIXUP, banks, bred_sources, legacy_backfill
+from aerona.engine.living.kin import clone, keep_banks, keep_symbionts, sampled
 from aerona.engine.living.lines import LineDraft, escape, germline_traits, make_line
 from aerona.engine.living.production import blight_monocultures, keep_living_works
 from aerona.engine.living.profiles import keep_profiles
@@ -297,6 +299,34 @@ async def test_a_town_that_takes_up_a_living_method_grows_its_living_works(sessi
     tally.adopted.append((town.id, MethodKind.CULTURED_CROPS))
     assert await grow_living_works(ctx, tally) == 1
     grown = await session.scalar(
-        select(func.count()).select_from(LivingProfileRow).join(EntityRow, EntityRow.id == LivingProfileRow.thing_node_id).where(EntityRow.location_id == town.id)
+        select(func.count())
+        .select_from(LivingProfileRow)
+        .join(EntityRow, EntityRow.id == LivingProfileRow.thing_node_id)
+        .where(EntityRow.location_id == town.id)
     )
     assert grown == 1
+
+
+async def test_a_cloning_facility_raised_by_the_engine_is_kept_by_its_town(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Seedwick", world, world.regions[0])
+    vault = await works(session, world, town.id, "the seed vault")
+    session.add(StructureProfileRow(structure_entity_id=vault.id, kind=StructureKind.CLONING_FACILITY))
+    await session.flush()
+    await banks(await at(session, 2))
+    bank = await session.get(GeneBankRow, vault.id)
+    assert bank is not None and bank.holder_node_id == town.id
+    bank.holder_node_id = None
+    await session.flush()
+    await keep_banks(await at(session, 3))
+    assert bank.holder_node_id == town.id
+
+
+async def test_a_people_keeping_a_living_line_takes_it_in_as_a_partner(session: AsyncSession, world: CoreWorld) -> None:
+    kind = await entity(session, "Hearth moss", EntityType.SPECIES, SpeciesStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    line = LivingLineRow(name="hearth moss line", method=next(iter(CultivationMethod)), owner_node_id=world.people.id, species_entity_id=kind.id)
+    session.add(line)
+    await session.flush()
+    ctx = await at(session, 2, symbionts={"partner_chance": 100, "spread_chance": 0})
+    await keep_symbionts(ctx)
+    partner = await session.scalar(select(SymbiontRow).where(SymbiontRow.line_id == line.id))
+    assert partner is not None and partner.host_node_id == world.people.id and partner.relation is HostRelation.MUTUAL

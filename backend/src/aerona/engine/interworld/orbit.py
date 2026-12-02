@@ -37,7 +37,8 @@ async def contest(ctx: TickContext, world_id: int, challenger: int, army: Entity
         return False
     attack = await orbit_power(ctx, army)
     defence = row.strength if row is not None and row.holder_entity_id != challenger else 0
-    won = attack > 0 and ctx.rng(f"orbit.{world_id}.{challenger}.{ctx.epoch}").chance(PERCENT * attack / max(1, attack + defence))
+    share = PERCENT * attack / max(1, attack + defence)
+    won = attack > 0 and ctx.rng(f"orbit.{world_id}.{challenger}.{ctx.epoch}").chance(share)
     if not won:
         await batter_fleet(ctx, army.id, LOSER_DAMAGE, region_id=None)
         if row is not None:
@@ -47,7 +48,7 @@ async def contest(ctx: TickContext, world_id: int, challenger: int, army: Entity
     if row is None:
         row = OrbitalControlRow(world_id=world_id, holder_entity_id=challenger, locked=[])
         ctx.session.add(row)
-    row.holder_entity_id, row.strength, row.contested_by_entity_id, row.since_epoch = challenger, clamp_int(attack, 0, PERCENT), None, ctx.epoch
+    row.holder_entity_id, row.strength, row.contested_by_entity_id, row.since_epoch = challenger, clamp_int(round_half_up(share), 0, PERCENT), None, ctx.epoch
     await ctx.session.flush()
     tally.orbits_won += 1
     await record(ctx, "war.orbit_won", roles={IncidentRole.ACTOR: challenger, IncidentRole.VICTIM: loser}, facts={"strength": row.strength}, world_id=world_id)

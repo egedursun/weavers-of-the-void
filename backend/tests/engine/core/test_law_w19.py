@@ -35,7 +35,7 @@ from aerona.domain.enums.mind import MemoryKind, SkillKind, SkillSource, TraitKi
 from aerona.domain.enums.mortal import CrimeKind, PunishmentKind
 from aerona.domain.enums.mythic import ServitorRole
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
-from aerona.domain.enums.structure import StructureKind
+from aerona.domain.enums.structure import ConstructionState, StructureKind
 from aerona.domain.models.entity_stats import CultStats, PolityStats, SpiritStats, StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.demography.mobility import debtors_prison
@@ -568,3 +568,16 @@ def test_every_punishment_a_code_can_choose_has_its_cruelty() -> None:
         kind: PENALTY_CRUELTY[name] for name, kind in reversed(list(CODE_PUNISHMENTS.items()))
     } | {PunishmentKind.FINE: PENALTY_CRUELTY["fine"]}
     assert cruelty_of(PunishmentKind.EYES) == PENALTY_CRUELTY["blinding"] and cruelty_of(PunishmentKind.PUBLIC_SHAMING) == PENALTY_CRUELTY["pillory"]
+
+
+async def test_a_damaged_prison_that_still_stands_takes_the_convicted(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await settlement(session, "Cracked Wall", world, world.regions[0])
+    jail = await prison_in(session, world, town)
+    profile = await session.get(StructureProfileRow, jail.id)
+    assert profile is not None
+    profile.construction_state = ConstructionState.DAMAGED
+    convict = await mortal(session, "Ossa", world, town.id)
+    assert await sentence(ctx, convict, CrimeKind.THEFT, PunishmentKind.IMPRISONMENT)
+    row = await session.get(PrisonerRow, convict.id)
+    assert row is not None and row.prison_entity_id == jail.id

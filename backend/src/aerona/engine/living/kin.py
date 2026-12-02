@@ -13,6 +13,7 @@ from aerona.db.tables.genetics import GenomeRow
 from aerona.db.tables.living import GeneBankRow, GeneBankSampleRow, LivingLineRow, SymbiontRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
@@ -23,6 +24,7 @@ from aerona.domain.enums.polity import LawKind
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
+from aerona.engine.living.backfill import bank_holder
 from aerona.engine.mind.book import set_skill
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
@@ -76,6 +78,10 @@ async def keep_banks(ctx: TickContext) -> int:
     for bank in list(await ctx.session.scalars(select(GeneBankRow).order_by(GeneBankRow.structure_entity_id))):
         if held(bank.structure_entity_id):
             continue
+        if bank.holder_node_id is None and "holder_node_id" not in bank.locked:
+            structure = await ctx.session.get(EntityRow, bank.structure_entity_id)
+            profile = await ctx.session.get(StructureProfileRow, bank.structure_entity_id)
+            bank.holder_node_id = bank_holder(structure, profile) if structure is not None and profile is not None else None
         holder = await ctx.session.get(EntityRow, bank.holder_node_id) if bank.holder_node_id is not None else None
         paid = holder is not None and holder.status is EntityStatus.CANON and await points_of(ctx.session, holder) >= bank.upkeep
         if paid and holder is not None and not held(holder.id):
@@ -118,7 +124,12 @@ async def spread(ctx: TickContext, row: SymbiontRow, host: EntityRow) -> int:
     hosted = select(SymbiontRow.host_node_id).where(SymbiontRow.line_id == row.line_id)
     other = await ctx.session.scalar(
         select(EntityRow)
-        .where(await present_among(ctx.session, [host.location_id]), EntityRow.entity_type == EntityType.MORTAL, EntityRow.id.not_in(hosted))
+        .where(
+            await present_among(ctx.session, [host.location_id]),
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.id.not_in(hosted),
+        )
         .order_by(EntityRow.id)
         .limit(1)
     )
@@ -144,8 +155,32 @@ async def spread(ctx: TickContext, row: SymbiontRow, host: EntityRow) -> int:
     return 1
 
 
+async def take_partners(ctx: TickContext) -> int:
+    hosted = select(SymbiontRow.line_id).where(SymbiontRow.line_id.is_not(None))
+    lines = await ctx.session.scalars(select(LivingLineRow).where(LivingLineRow.id.not_in(hosted)).order_by(LivingLineRow.id))
+    taken = 0
+    for line in list(lines):
+        folk = await ctx.session.get(EntityRow, line.owner_node_id) if line.owner_node_id is not None else None
+        if (
+            folk is None
+            or folk.entity_type is not EntityType.PEOPLE
+            or folk.status is not EntityStatus.CANON
+            or held(folk.id)
+            or line.species_entity_id is None
+        ):
+            continue
+        if not ctx.rng(f"symbiont.partner.{line.id}.{ctx.epoch}").chance(ctx.rules.symbionts.partner_chance):
+            continue
+        ctx.session.add(
+            SymbiontRow(host_node_id=folk.id, line_id=line.id, placement=HostPlacement.GUT, relation=HostRelation.MUTUAL, since_epoch=ctx.epoch, locked=[])
+        )
+        taken += 1
+        await record(ctx, "living.partnered", roles={IncidentRole.SUBJECT: folk.id, IncidentRole.PRODUCT: line.species_entity_id})
+    return taken
+
+
 async def keep_symbionts(ctx: TickContext) -> int:
-    spread_to = 0
+    spread_to = await take_partners(ctx)
     for row in list(await ctx.session.scalars(select(SymbiontRow).order_by(SymbiontRow.id))):
         host = await ctx.session.get(EntityRow, row.host_node_id)
         if host is None or host.status is not EntityStatus.CANON or held(host.id) or row.locked:

@@ -16,6 +16,7 @@ from aerona.engine.cosmos.landing import landing_region
 from aerona.engine.interworld.book import InterworldTally, carriers_of, orbit_of, route_between, route_open
 from aerona.engine.interworld.orbit import contest
 from aerona.engine.military.units import resize
+from aerona.engine.polity.signatories import realm_of_party
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat
@@ -171,7 +172,7 @@ async def campaigns_to_send(ctx: TickContext, tally: InterworldTally) -> None:
     sides = list(await ctx.session.scalars(query))
     for side in sides:
         attacker = await living_entity(ctx.session, side.entity_id)
-        if attacker is None or held(attacker.id) or await ctx.session.get(PolityProfileRow, attacker.id) is None:
+        if attacker is None or held(attacker.id) or not await wages_realm_war(ctx, attacker):
             continue
         for foe in sides:
             enemy = await living_entity(ctx.session, foe.entity_id) if foe.war_id == side.war_id and foe.side is not side.side else None
@@ -183,6 +184,13 @@ async def campaigns_to_send(ctx: TickContext, tally: InterworldTally) -> None:
                 continue
             await launch(ctx, attacker, army, enemy.world_id, route, tally=tally, defender=enemy.id)
             break
+
+
+async def wages_realm_war(ctx: TickContext, side: EntityRow) -> bool:
+    if await ctx.session.get(PolityProfileRow, side.id) is not None:
+        return True
+    realm = await realm_of_party(ctx.session, side.id)
+    return realm is not None and await living_entity(ctx.session, realm) is not None
 
 
 async def idle_army(ctx: TickContext, owner: EntityRow) -> EntityRow | None:

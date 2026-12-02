@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.biology import BURNING_VARIANTS
 from aerona.catalog.goods_traits import workshops_with
-from aerona.catalog.life.domain import WHOLE_STATES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.catalog.materials import BUILD_MATERIALS, MATERIALS
 from aerona.catalog.urban import QUARTER_WORKS
 from aerona.catalog.zones import CIVIC_QUARTERED, CIVIC_SERVICE_OF
@@ -338,7 +338,7 @@ async def quarter_wants(ctx: TickContext, town: Town) -> list[str]:
     built = list(
         await ctx.session.scalars(
             select(StructureProfileRow.kind).where(
-                StructureProfileRow.host_entity_id == town.entity.id, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES))
+                StructureProfileRow.host_entity_id == town.entity.id, StructureProfileRow.construction_state.in_(sorted(STANDING_STATES))
             )
         )
     )

@@ -671,6 +671,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         (number("returned", U.PEOPLE),),
     ),
     kind(
+        "warfare.army_broken",
+        "{subject} broke up in the field: {returned:soldier|soldiers} still standing went home.",
+        (role(R.SUBJECT, accepts=ARMY), role(R.OWNER, required=False)),
+        (number("returned", U.PEOPLE),),
+        feed=F.WAR,
+    ),
+    kind(
         "tools.mortal.army",
         "{actor} called {count:person|people} to arms: {product}.",
         (role(R.ACTOR), role(R.PRODUCT, accepts=ARMY)),

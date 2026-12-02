@@ -380,3 +380,9 @@ async def test_a_planetary_engine_raised_on_a_moon_moves_the_planet_it_circles(s
     tally = MegaTally()
     await move_world(ctx, profile, 1.0, state, tally)
     assert moon.orbit == 0.02 and cosmos.home.orbit > 1.0 and tally.moved == 1
+
+
+def test_a_world_whose_air_a_people_cannot_breathe_is_never_fit_to_settle_and_calls_for_reshaping(rules: Rules) -> None:
+    biology = PeopleBiologyRow(biochemistry=Biochemistry.CARBON_WATER, air=AirNeed.METHANE, gravity_low=0.5, gravity_high=1.6)
+    physics = WorldPhysicsRow(pressure=1.0, oxygen=21, methane=0, carbon_dioxide=0, gravity_g=1.0)
+    assert world_fit(rules, biology, physics, (Biochemistry.CARBON_WATER,)) < rules.life_classes.settle_floor

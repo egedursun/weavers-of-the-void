@@ -782,6 +782,14 @@ def regenerate(rules: Rules, bearer: EntityRow, body: BodyRow, infected: bool) -
     set_stats(bearer, hp=min(body.hp_max, round_half_up(hp + gain)))
 
 
+async def unfitted_losses(ctx: TickContext) -> set[int]:
+    fitted = select(ProsthesisRow.injury_id)
+    lost = select(InjuryRow.bearer_node_id).where(
+        InjuryRow.state == InjuryState.PERMANENT, InjuryRow.kind.in_(sorted(TOTAL_LOSS_KINDS)), InjuryRow.id.not_in(fitted)
+    )
+    return set(await ctx.session.scalars(lost))
+
+
 async def heal_wounds(ctx: TickContext) -> None:
     world = await HealingWorld.load(ctx.session, ctx.rules)
     list(await ctx.session.scalars(select(BodyRow)))
@@ -789,8 +797,9 @@ async def heal_wounds(ctx: TickContext) -> None:
     bearers.extend(await ctx.session.scalars(select(SonRow)))
     bearers.extend(await ctx.session.scalars(select(ForeignGodRow)))
     open_bearers = set(await ctx.session.scalars(select(InjuryRow.bearer_node_id).where(InjuryRow.state.in_(OPEN_INJURY_STATES))))
+    tended = open_bearers | await unfitted_losses(ctx)
     for bearer in bearers:
-        outcome = await tend(ctx, bearer, world) if bearer.id in open_bearers else Tending()
+        outcome = await tend(ctx, bearer, world) if bearer.id in tended else Tending()
         if outcome.died:
             ctx.count("festered")
             continue

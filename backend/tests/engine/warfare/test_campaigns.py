@@ -2,6 +2,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.repositories.bonds import BondRepository
+from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.military import ArmyOfficerRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, CaptiveRow, SiegeRow, WarRow
@@ -9,7 +11,8 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
 from aerona.domain.enums.military import ArmyRole
 from aerona.domain.enums.war import BattleOutcome, CaptiveStatus, SiegeStatus, WarEnding, WarStatus
-from aerona.engine.phases.warfare import Theatre, campaigns, fight_battle, force_battle, redirect_uprisings, war_upkeep
+from aerona.engine.phases.warfare import Theatre, break_worn_armies, campaigns, fight_battle, force_battle, redirect_uprisings, war_upkeep
+from aerona.engine.primitives.stats import set_stats
 from aerona.engine.services.community_relations import has_blood_feud, relation
 from aerona.engine.services.war import OngoingWar, army_or_raise, declare_war, open_war
 from aerona.rules.registry import Rules
@@ -167,3 +170,19 @@ async def test_a_war_clashes_in_the_epoch_it_is_declared_when_armies_need_no_epo
     await campaigns(ctx)
     war = await session.scalar(select(WarRow))
     assert war is not None and war.status is WarStatus.ONGOING and war.battles >= 1
+
+
+async def test_an_army_worn_to_a_handful_breaks_up_and_its_last_soldiers_go_home(session: AsyncSession, world_id: int) -> None:
+    rules = tune(Rules(), campaigns={**QUIET, "battle_chance": 100, "mobilization": 1})
+    strong = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000, martiality=90)
+    weak = await make(session, "Reed Folk", EntityType.PEOPLE, world_id, population=6000, martiality=60)
+    ctx = make_ctx(session, rules, epoch=10)
+    await declare_war(ctx, strong.id, weak.id, "old grudge")
+    await campaigns(ctx)
+    worn, whole = list(await session.scalars(select(ArmyRow).order_by(ArmyRow.entity_id)))
+    worn_army = await session.get(EntityRow, worn.entity_id)
+    assert worn_army is not None
+    set_stats(worn_army, size=rules.campaigns.broken_army_below - 1)
+    assert await break_worn_armies(make_ctx(session, rules, epoch=11)) == 1
+    assert worn.disbanded_epoch == 11 and whole.disbanded_epoch is None
+    assert await session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "warfare.army_broken")) is not None

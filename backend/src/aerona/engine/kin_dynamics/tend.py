@@ -21,6 +21,7 @@ from aerona.engine.kin_dynamics.heirs import disowned_by, favoured_by, leaves_a_
 from aerona.engine.lifecycle.succession import designate_heir
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
 
@@ -56,6 +57,7 @@ async def designate(ctx: TickContext, head: EntityRow, house: int, tally: KinTal
         for passed in await children_of(ctx.session, head.id):
             if passed != heir.id and not held(passed):
                 await rival(ctx, dynamic, heir.id, passed, RivalryCause.INHERITANCE, tally=tally)
+                await rival(ctx, dynamic, head.id, passed, RivalryCause.INHERITANCE, tally=tally)
 
 
 async def office_rivals(ctx: TickContext, dynamic: KinDynamicRow, head: EntityRow, tally: KinTally) -> None:
@@ -72,6 +74,13 @@ async def office_rivals(ctx: TickContext, dynamic: KinDynamicRow, head: EntityRo
         for first, second in pairwise(ranked):
             if not held(first) and not held(second):
                 await rival(ctx, dynamic, first, second, RivalryCause.OFFICE, tally=tally)
+
+
+async def who_leaves(ctx: TickContext, first: EntityRow, second: EntityRow) -> EntityRow:
+    heirs = set(await ctx.session.scalars(select(DesignatedHeirRow.heir_entity_id).where(DesignatedHeirRow.heir_entity_id.in_([first.id, second.id]))))
+    if (first.id in heirs) != (second.id in heirs):
+        return second if first.id in heirs else first
+    return min((first, second), key=lambda kin: (stat_or(kin, "age", 0), -kin.id))
 
 
 async def heat_rivalries(ctx: TickContext, dynamic: KinDynamicRow, tally: KinTally) -> None:
@@ -94,13 +103,17 @@ async def heat_rivalries(ctx: TickContext, dynamic: KinDynamicRow, tally: KinTal
             await disown(ctx, dynamic, parent.id, child, DisownReason.RIVALRY, tally=tally)
             row.ended_epoch = ctx.epoch
         else:
-            await split_house(ctx, dynamic, row, second, tally)
+            await split_house(ctx, dynamic, row, await who_leaves(ctx, first, second), tally)
 
 
 async def mend(ctx: TickContext, dynamic: KinDynamicRow, tally: KinTally) -> None:
     query = select(KinDisowningRow).where(KinDisowningRow.dynamic_id == dynamic.id, KinDisowningRow.reconciled_epoch.is_(None)).order_by(KinDisowningRow.id)
     for row in list(await ctx.session.scalars(query)):
-        if not held(row.disowned_node_id) and ctx.rng(f"kin.mend.{row.id}.{ctx.epoch}").chance(ctx.rules.kin_dynamics.reconcile_chance_pct):
+        if (
+            row.epoch < ctx.epoch
+            and not held(row.disowned_node_id)
+            and ctx.rng(f"kin.mend.{row.id}.{ctx.epoch}").chance(ctx.rules.kin_dynamics.reconcile_chance_pct)
+        ):
             await reconcile(ctx, row, tally)
 
 

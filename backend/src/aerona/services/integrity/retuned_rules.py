@@ -44,6 +44,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("refining", "design_skill"): (50.0, 40.0),
     ("skills", "work_xp"): (30.0, 45.0),
     ("skills", "speak_xp"): (6.0, 40.0),
+    ("life_classes", "air_pct"): (40.0, 30.0),
     ("kinship", "community_marriage_chance"): (1.0, 8.0),
     ("kinship", "folk_spouse_pct"): (50.0, 80.0),
     ("flora", "spread_pct"): (10.0, 60.0),

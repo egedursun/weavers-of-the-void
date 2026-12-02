@@ -321,6 +321,27 @@ async def end_wars_with_subjects(ctx: TickContext) -> int:
     return ended
 
 
+async def break_worn_armies(ctx: TickContext) -> int:
+    floor = ctx.rules.campaigns.broken_army_below
+    repository = EntityRepository(ctx.session)
+    broken = 0
+    query = select(ArmyRow).where(ArmyRow.disbanded_epoch.is_(None), ArmyRow.war_id.is_not(None)).order_by(ArmyRow.entity_id)
+    for row in list(await ctx.session.scalars(query)):
+        army = await living_entity(ctx.session, row.entity_id)
+        if army is None or held(army.id) or (stat(army, "size") or 0) >= floor or await repository.has_flag(army.id, EntityFlag.IMMORTAL):
+            continue
+        owner = await living_entity(ctx.session, row.owner_entity_id)
+        returned = stand_down(ctx.rules, army, owner)
+        row.disbanded_epoch = ctx.epoch
+        await disband_units(ctx, army.id, HonourTally())
+        await retire_stacks(ctx.session, army.id)
+        await retire_in(ctx, army, "the army broke up in the field; its last soldiers went home", close_bonds=True)
+        roles = {IncidentRole.SUBJECT: army.id, **({IncidentRole.OWNER: owner.id} if owner is not None else {})}
+        await record(ctx, "warfare.army_broken", roles=roles, facts={"returned": returned}, place=army.location_id)
+        broken += 1
+    return broken
+
+
 async def idle_armies(ctx: TickContext) -> int:
     campaigns = ctx.rules.campaigns
     repository = EntityRepository(ctx.session)
@@ -653,6 +674,7 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
 async def war_upkeep(ctx: TickContext) -> None:
     ctx.count("army_sizes_backfilled", await backfill_army_sizes(ctx))
     ctx.count("armies_stood_down", await idle_armies(ctx))
+    ctx.count("armies_broken", await break_worn_armies(ctx))
     ctx.count("heat_losses", await heat_toll(ctx))
     ctx.count("stale_wars_closed", await close_stale_wars(ctx))
     ctx.count("uprisings_redirected", await redirect_uprisings(ctx))

@@ -27,7 +27,7 @@ from aerona.engine.finance.contraband import smuggle_books, traffic
 from aerona.engine.finance.credit import CreditTally, borrowers, interest_for, on_default, rate, rated_interest
 from aerona.engine.finance.indicators import IndicatorTally, record_indicators
 from aerona.engine.finance.policy import PolicyBook, PolicyTally, smuggle, tend_policies
-from aerona.engine.finance.speculation import SpeculationTally, open_hoard, settle_hoards
+from aerona.engine.finance.speculation import SpeculationTally, hoard_first, open_hoard, settle_hoards
 from aerona.engine.industry.energy import industry_row
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, context, make, mortal, settlement, tuned
@@ -236,3 +236,15 @@ async def test_a_realm_that_has_ended_is_rated_for_credit_no_more(realm: Realm) 
     await realm.session.flush()
     rated = await borrowers(ctx)
     assert standing.id in rated and fallen.id not in rated
+
+
+async def test_a_speculator_hoards_the_steepest_rise_the_market_actually_holds(realm: Realm) -> None:
+    ctx = context(realm.session)
+    market = await settlement(realm, "Emptystall")
+    realm.session.add(CommunityStockRow(community_entity_id=market.id, commodity=CommodityKind.LUXURIES, quantity=200, quality=50))
+    guild = await make(realm.session, "Thin Guild", EntityType.FACTION, FactionStats(), world_id=realm.world.id)
+    realm.session.add(FactionProfileRow(faction_entity_id=guild.id, kind=FactionKind.MERCHANT_GUILD, home_entity_id=market.id, treasury=1000))
+    await realm.session.flush()
+    now = {CommodityKind.GRAIN: 300, CommodityKind.LUXURIES: 100}
+    row = await hoard_first(ctx, guild.id, market, [CommodityKind.GRAIN, CommodityKind.LUXURIES], now, famine=False)
+    assert row is not None and row.commodity is CommodityKind.LUXURIES

@@ -601,6 +601,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         facts=(number("integration", U.PERCENT),),
     ),
     kind("living.partner_lost", "{subject} lost the partner that lived with them.", roles=(role(R.SUBJECT),), facts=(number("loss", U.PERCENT),)),
+    kind("living.partnered", "{subject} took {product} in as a partner that lives within its folk.", roles=(role(R.SUBJECT), role(R.PRODUCT)), facts=()),
     kind("living.profile_made", "{subject} came alive.", roles=(role(R.SUBJECT),), facts=(number("lifespan", U.YEARS), number("gift", U.STRENGTH))),
     kind(
         "living.refused",

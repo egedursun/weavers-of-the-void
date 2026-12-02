@@ -6,7 +6,7 @@ from sqlalchemy import ColumnElement, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.arcana import COMMANDING_TECHNIQUES, SCHOOL_GRAMMAR, TARGETS
-from aerona.catalog.life.domain import WHOLE_STATES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.catalog.lore import DESPERATE_SCHOOLS, DOMAIN_SCHOOLS, RITE_TEMPLATES
 from aerona.catalog.mythic import GEAS_ACTS
 from aerona.constants.units import PERCENT
@@ -705,7 +705,7 @@ async def named_by(ctx: TickContext, spirit: SpiritProfileRow, caster: EntityRow
 async def bind_wandering(ctx: TickContext, work: Working, spirit: SpiritProfileRow) -> str:
     keep = await ctx.session.scalar(
         select(StructureProfileRow.structure_entity_id)
-        .where(StructureProfileRow.host_entity_id == work.caster.location_id, StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)))
+        .where(StructureProfileRow.host_entity_id == work.caster.location_id, StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)))
         .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)
         .limit(1)
     )

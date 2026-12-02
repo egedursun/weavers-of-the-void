@@ -14,7 +14,7 @@ from aerona.db.tables.society_depth import PolityLoyaltyRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EngineKind, EntityType
+from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.finance import TradePolicyKind
 from aerona.domain.enums.intrigue import IntrigueSecret
@@ -223,3 +223,22 @@ async def test_a_realm_ruled_by_an_assembly_that_knows_codified_law_writes_its_c
     assert laws.in_force(autocrat.id, LawKind.CONSTITUTION) is None and laws.in_force(unlettered.id, LawKind.CONSTITUTION) is None
     await tend_policy(ctx, tally)
     assert tally.codified == 1
+
+
+async def test_a_fallen_faction_that_once_bought_sway_wins_no_seat(realm: Realm) -> None:
+    ctx = context(realm.session)
+    polity, town, _ = await realm_of(realm, "Ashmere", DecisionRule.ASSEMBLY)
+    estate = await make(realm.session, "Lords of Ashmere", EntityType.FACTION, FactionStats(), world_id=realm.world.id)
+    realm.session.add(FactionProfileRow(faction_entity_id=estate.id, kind=FactionKind.ESTATE, home_entity_id=town.id, influence_over={}, locked=[]))
+    realm.session.add(
+        EstateProfileRow(faction_entity_id=estate.id, polity_entity_id=polity.id, social_class=SocialClass.NOBLE, loyalty=60, influence=20, locked=[])
+    )
+    fallen = await make(realm.session, "Broken Purse", EntityType.FACTION, FactionStats(), world_id=realm.world.id)
+    realm.session.add(
+        FactionProfileRow(faction_entity_id=fallen.id, kind=FactionKind.MERCHANT_GUILD, home_entity_id=town.id, influence_over={str(polity.id): 90}, locked=[])
+    )
+    fallen.status, fallen.end_epoch = EntityStatus.DESTROYED, 1
+    await realm.session.flush()
+    await tend_elections(ctx, ElectionTally())
+    holders = set(await realm.session.scalars(select(CouncilSeatRow.holder_node_id).where(CouncilSeatRow.polity_entity_id == polity.id)))
+    assert estate.id in holders and fallen.id not in holders

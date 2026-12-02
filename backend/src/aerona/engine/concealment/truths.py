@@ -17,7 +17,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.collective import CollectiveActKind, CollectiveTrigger
 from aerona.domain.enums.concealment import BreachCause, ConcealScope, HiddenTruthKind, KeeperResponse, KeeperRole, SeekerAim, TruthAttitude
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.life_traits import BreachCauseTrait, HiddenTruthKindTrait
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
@@ -53,7 +53,16 @@ async def population_for(ctx: TickContext, truth: HiddenTruthRow, place_id: int 
     place = await ctx.session.get(EntityRow, place_id) if place_id is not None else None
     if place is not None and place.entity_type is EntityType.SETTLEMENT:
         return place.id
-    return truth.scope_node_id
+    if truth.scope_node_id is not None:
+        return truth.scope_node_id
+    subject = await ctx.session.get(EntityRow, truth.subject_node_id)
+    for near in (place, subject):
+        home = await ctx.session.get(EntityRow, near.location_id) if near is not None and near.location_id is not None else None
+        if home is not None and home.entity_type is EntityType.SETTLEMENT and home.status is EntityStatus.CANON:
+            return home.id
+    if subject is not None and subject.entity_type in COMMUNITY_TYPES and subject.status is EntityStatus.CANON:
+        return subject.id
+    return None
 
 
 async def knowledge(ctx: TickContext, truth_id: int, population_id: int) -> PublicKnowledgeRow:

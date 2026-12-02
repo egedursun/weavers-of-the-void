@@ -86,12 +86,14 @@ async def split_house(ctx: TickContext, dynamic: KinDynamicRow, row: KinRivalryR
         return None
     book = await HouseBook.load(ctx)
     profile = book.profiles.get(dynamic.house_entity_id)
-    if profile is None or "branches" in (profile.locked or []):
+    kept = await ctx.session.get(HouseMemberRow, (dynamic.house_entity_id, leaver.id))
+    if profile is None or "branches" in (profile.locked or []) or kept is None:
+        row.ended_epoch = ctx.epoch if kept is None else row.ended_epoch
         return None
     cadet = await found_house(ctx, book, leaver, parent=dynamic.house_entity_id, polity_id=profile.polity_entity_id)
-    kept = await ctx.session.get(HouseMemberRow, (dynamic.house_entity_id, leaver.id))
-    if kept is not None:
-        await ctx.session.delete(kept)
+    still = await ctx.session.get(HouseMemberRow, (dynamic.house_entity_id, leaver.id))
+    if still is not None:
+        await ctx.session.delete(still)
     row.ended_epoch = ctx.epoch
     tally.splits += 1
     await record(

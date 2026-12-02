@@ -17,7 +17,7 @@ from aerona.domain.enums.war import WarCause, WarSide
 from aerona.domain.models.entity_stats import ArmyStats, EventStats, PolityStats, SettlementStats
 from aerona.engine.context import TickContext
 from aerona.engine.interworld.book import InterworldTally
-from aerona.engine.interworld.campaigns import launch, tend_campaign
+from aerona.engine.interworld.campaigns import launch, tend_campaign, wages_realm_war
 from aerona.engine.interworld.migrations import begin, count_arrivals, move
 from aerona.engine.interworld.orbit import blockade, bombard
 from aerona.engine.primitives.manual import manual_context
@@ -151,3 +151,24 @@ async def test_a_world_at_war_with_the_movers_refuses_them(ctx: TickContext, ses
     assert row.moved == 0 and row.waiting == row.per_epoch and tally.refused == 1
     assert await session.scalar(select(InterworldMigrationRow.id)) == row.id
     assert await session.scalar(select(InterworldCampaignRow.id)) is None
+
+
+async def test_an_unopposed_host_takes_the_whole_orbit_and_may_land_under_the_world_rules(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    route, target, _regions = await two_worlds(session, world)
+    attacker = await crown(session, world, "The Sole Crown", await settlement(session, "Farhaven", world, world.regions[0]))
+    army = await host_of(session, world, attacker, 600)
+    tally = InterworldTally()
+    row = await launch(ctx, attacker, army, target, route, tally=tally)
+    row.stage = CampaignStage.SUPREMACY
+    await tend_campaign(ctx, row, tally)
+    orbit = await session.scalar(select(OrbitalControlRow).where(OrbitalControlRow.world_id == target))
+    assert orbit is not None and orbit.strength == 100 and row.stage is CampaignStage.LANDING
+
+
+async def test_a_town_of_a_realm_fights_for_its_realm_across_the_worlds_and_a_lone_town_does_not(
+    ctx: TickContext, session: AsyncSession, world: CoreWorld
+) -> None:
+    member = await settlement(session, "Crownport", world, world.regions[0])
+    await crown(session, world, "The Far Crown", member)
+    lone = await settlement(session, "Freehold", world, world.regions[0])
+    assert await wages_realm_war(ctx, member) and not await wages_realm_war(ctx, lone)

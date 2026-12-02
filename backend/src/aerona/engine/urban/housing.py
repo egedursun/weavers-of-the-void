@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.life.domain import WHOLE_STATES
+from aerona.catalog.life.domain import STANDING_STATES
 from aerona.catalog.urban import FINE_HOMES, HOUSING_GATES, HOUSING_ORDER, NEEDS
 from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memoized
@@ -129,7 +129,7 @@ async def almshouse_levels(ctx: TickContext, settlement_id: int) -> int:
         select(StructureProfileRow.level).where(
             StructureProfileRow.kind == StructureKind.ALMSHOUSE,
             StructureProfileRow.host_entity_id == settlement_id,
-            StructureProfileRow.construction_state.in_(sorted(WHOLE_STATES)),
+            StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)),
         )
     )
     return int(sum(levels))

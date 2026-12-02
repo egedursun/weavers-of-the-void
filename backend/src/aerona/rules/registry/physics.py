@@ -197,7 +197,7 @@ class LifeClassRules:
     rise_chance: int = rule(4, 0, 100, E, "Chance the life of a living world in its temperate band grows one step more complex in an epoch (%)")
     rise_health: int = rule(50, 0, 100, E, "Biosphere health a world needs for its life to grow more complex")
     mismatch_pct: int = rule(20, 0, 100, E, "Habitability a people keeps on a world of another life (%)")
-    air_pct: int = rule(40, 0, 100, E, "Habitability a people keeps where it cannot breathe the air (%)")
+    air_pct: int = rule(30, 0, 100, E, "Habitability a people keeps where it cannot breathe the air (%)")
     gravity_pct: int = rule(60, 0, 100, E, "Habitability a people keeps outside the gravity it bears (%)")
     growth_pct: int = rule(100, 0, 300, E, "How strongly a people's habitability sets its growth (%)")
     disease_per_point: int = rule(3, 0, 50, E, "Disease load an unfit world adds per ten points of habitability lost")

@@ -30,6 +30,9 @@ class CampaignsRules(Spanned):
         "Share of an army without an ongoing war that goes home each epoch (%; a deathless army keeps watch and never stands down)",
     )
     idle_army_disband_below: int = rule(50, 0, 1000000, RuleGroup.WAR_AND_DIPLOMACY, "An idle army below this many soldiers disbands")
+    broken_army_below: int = rule(
+        10, 0, 1000000, RuleGroup.WAR_AND_DIPLOMACY, "An army at war worn below this many soldiers breaks up and its survivors go home"
+    )
     army_morale_base: int = rule(55, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Base morale of a new army")
     army_morale_die: int = rule(25, 1, 100, RuleGroup.WAR_AND_DIPLOMACY, "Die added to a new army's morale (1\u2013N)")
     holy_guard_zealotry_divisor: int = rule(5, 1, 100, RuleGroup.WAR_AND_DIPLOMACY, "Holy guard morale: zealotry / this number")

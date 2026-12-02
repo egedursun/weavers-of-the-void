@@ -4,9 +4,11 @@ from sqlalchemy import select
 
 from aerona.constants.units import PERCENT
 from aerona.db.tables.affairs import CouncilSeatRow, ElectionRow
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import EstateProfileRow, MovementProfileRow, MovementSupportRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionRank
 from aerona.domain.enums.intrigue import HookDemand
 from aerona.domain.enums.modifier import IncidentRole
@@ -55,16 +57,22 @@ def electing(laws: LawBook, realm: Realm) -> bool:
     return realm.profile.decision_rule is DecisionRule.ASSEMBLY or laws.param(realm.entity.id, LawKind.SUCCESSION_RULE, "rule") == "elective"
 
 
+async def living_factions(ctx: TickContext) -> set[int]:
+    found = await ctx.session.scalars(select(EntityRow.id).where(EntityRow.entity_type == EntityType.FACTION, EntityRow.status == EntityStatus.CANON))
+    return set(found)
+
+
 async def candidates(ctx: TickContext, realm: Realm) -> tuple[dict[int, SocialClass], dict[int, int]]:
+    living = await living_factions(ctx)
     estates = {
         row.faction_entity_id: row.social_class
         for row in await ctx.session.scalars(select(EstateProfileRow).where(EstateProfileRow.polity_entity_id == realm.entity.id))
-        if not held(row.faction_entity_id)
+        if row.faction_entity_id in living and not held(row.faction_entity_id)
     }
     parties = {
         row.faction_entity_id: row.support
         for row in await ctx.session.scalars(select(MovementProfileRow).where(MovementProfileRow.polity_entity_id == realm.entity.id))
-        if not held(row.faction_entity_id)
+        if row.faction_entity_id in living and not held(row.faction_entity_id)
     }
     return estates, parties
 
@@ -93,9 +101,10 @@ async def count_votes(ctx: TickContext, book: RealmBook, realm: Realm, voters: f
             if backing is not None:
                 votes[party_id] = votes.get(party_id, 0.0) + weight * allowed * backing.share / PERCENT * table.party_appeal_pct / PERCENT
     await sway(ctx, book, realm, votes, voters)
+    living = await living_factions(ctx)
     for profile in await ctx.session.scalars(select(FactionProfileRow).order_by(FactionProfileRow.faction_entity_id)):
         purse = int((profile.influence_over or {}).get(str(realm.entity.id), 0))
-        if purse > 0 and not held(profile.faction_entity_id):
+        if purse > 0 and profile.faction_entity_id in living and not held(profile.faction_entity_id):
             votes[profile.faction_entity_id] = votes.get(profile.faction_entity_id, 0.0) + enfranchised * purse / PERCENT * table.purse_appeal_pct / PERCENT
     turnout = round(enfranchised / people * PERCENT) if people else 0
     return {holder: value for holder, value in votes.items() if value > 0}, turnout
