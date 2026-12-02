@@ -8,7 +8,7 @@ from aerona.db.tables.cosmography import CosmicBeingProfileRow
 from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.intrigue import IdentityRow
-from aerona.db.tables.made import AugmentRow, CompanyHoldingRow, CompanyPresenceRow, MadeRelicRow
+from aerona.db.tables.made import AugmentRow, CompanyHoldingRow, CompanyPresenceRow, EnclaveRow, MadeRelicRow
 from aerona.db.tables.networks import NetworkNodeRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.constructs import MindWill
@@ -36,6 +36,8 @@ from aerona.engine.networks.phase import quaked
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
+
+ENCLAVE_EPOCHS = 4
 
 
 async def at(session: AsyncSession, epoch: int = 3, **rules: dict[str, int]) -> TickContext:
@@ -183,3 +185,21 @@ async def test_a_company_holds_its_seat_and_once_rich_its_land_and_so_gains_a_pr
     assert presence is not None and presence.influence > 0
     await keep_company_power(ctx)
     assert len(list(await session.scalars(select(CompanyHoldingRow).where(CompanyHoldingRow.company_entity_id == company.id)))) == 2
+
+
+async def test_a_company_holding_its_seat_and_land_takes_its_seat_as_an_enclave_within_a_few_epochs(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session)
+    seat = await settlement(session, "Tollhall", world, world.regions[0])
+    polity = await entity(session, "Tollhall Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(
+        PolityProfileRow(
+            polity_entity_id=polity.id, government=GovernmentKind.CHIEFDOM, decision_rule=DecisionRule.AUTOCRATIC, emblem={}, legitimacy_parts={}, locked=[]
+        )
+    )
+    session.add(PolityMemberRow(polity_entity_id=polity.id, member_entity_id=seat.id))
+    company = await entity(session, "Tollhall Company", EntityType.FACTION, FactionStats(), world_id=world.world.id)
+    session.add(CompanyProfileRow(faction_entity_id=company.id, headquarters_entity_id=seat.id, value=80, charter=CompanyCharter.FREE, locked=[]))
+    await session.flush()
+    for _ in range(ENCLAVE_EPOCHS):
+        await keep_company_power(ctx)
+    assert await session.get(EnclaveRow, seat.id) is not None

@@ -77,7 +77,7 @@ class InformationRules:
 
 @dataclass(frozen=True)
 class CompanyPowerRules:
-    influence_per_holding: int = rule(3, 0, 100, E, "Influence each holding gives a company in its realm")
+    influence_per_holding: int = rule(15, 0, 100, E, "Influence each holding gives a company in its realm in an epoch")
     enclave_influence: int = rule(60, 0, 100, E, "Influence at which a company takes a town as an enclave")
     sovereignty_enclaves: int = rule(3, 1, 100, E, "Enclaves at which a company may become a realm of its own")
     capture_influence: int = rule(80, 0, 100, E, "Influence at which a company captures a realm's rule")
