@@ -8,7 +8,7 @@ from aerona.db.tables.polity import OfficeRow, PolityMemberRow
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.polity import OfficeKind
 from aerona.domain.models.entity_stats import PolityStats
-from aerona.engine.phases.espionage import found_networks, watched
+from aerona.engine.phases.espionage import found_networks, recruits_wanted, watched
 from aerona.rules.registry import Rules
 from tests.engine.warfare.factories import make, make_ctx
 from tests.tools.factories import make_entity
@@ -37,3 +37,13 @@ async def test_a_realm_at_peace_with_a_spymaster_sets_spies_on_its_neighbour_but
     assert await found_networks(ctx) >= 1
     network = await session.scalar(select(SpyNetworkRow).where(SpyNetworkRow.owner_entity_id == watcher))
     assert network is not None and network.target_entity_id == foreign
+
+
+async def test_a_deep_network_recruits_enough_agents_to_replace_the_retired_and_more(session: AsyncSession, world_id: int) -> None:
+    ctx = make_ctx(session)
+    _, home = await realm_of(session, "Varnhold", world_id, 9000)
+    _, target = await realm_of(session, "Quellmere", world_id, 7000)
+    network = SpyNetworkRow(owner_entity_id=home, target_entity_id=target, depth=50, since_epoch=1, locked=[])
+    session.add(network)
+    await session.flush()
+    assert recruits_wanted(ctx, network) == 3 + 2

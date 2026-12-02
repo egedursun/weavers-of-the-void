@@ -1,3 +1,4 @@
+import math
 from collections.abc import Awaitable, Callable, Mapping
 
 from sqlalchemy import select
@@ -440,6 +441,12 @@ async def network_for(ctx: TickContext, owner: EntityRow, target: EntityRow, bon
     return found
 
 
+def recruits_wanted(ctx: TickContext, network: SpyNetworkRow) -> int:
+    rules = ctx.rules.espionage
+    replacing = math.ceil(ctx.rules.time.years_per_epoch / max(1, rules.agent_service_years))
+    return replacing + network.depth // max(1, rules.depth_per_agent)
+
+
 async def deepen(ctx: TickContext, network: SpyNetworkRow) -> None:
     rules = ctx.rules.espionage
     skill = await skill_level(ctx.session, network.spymaster_entity_id, SkillKind.INTRIGUE) if network.spymaster_entity_id is not None else 0
@@ -447,7 +454,9 @@ async def deepen(ctx: TickContext, network: SpyNetworkRow) -> None:
         gain = round_half_up(rules.depth_gain * (1 + skill / PERCENT) * await topology_pct(ctx, network) / PERCENT)
         network.depth = clamp_int(network.depth + round_half_up(inside(ctx, network, cover_access(network, gain))), 0, PERCENT)
     ctx.count("agents_retired", await retire_agents(ctx, network))
-    if "agents" not in network.locked and await recruit(ctx, network) is not None:
+    for _ in range(recruits_wanted(ctx, network)):
+        if "agents" in network.locked or await recruit(ctx, network) is None:
+            break
         network.agents += 1
     network.intel = clamp_int(network.intel + round_half_up(rules.intel_gain * network.depth / PERCENT), 0, PERCENT)
     network.exposure = clamp_int(network.exposure - rules.exposure_decay, 0, PERCENT)

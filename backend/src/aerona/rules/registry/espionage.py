@@ -45,6 +45,7 @@ class EspionageRules(Spanned):
     exposure_per_operation: int = rule(15, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Exposure an operation leaves behind")
     exposure_decay: int = rule(5, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Exposure that fades in a quiet epoch")
     agent_service_years: int = span(20, 1, 25000, RuleGroup.WAR_AND_DIPLOMACY, "Years a spy serves before retiring from the network")
+    depth_per_agent: int = rule(25, 1, 100, RuleGroup.WAR_AND_DIPLOMACY, "Depth a network gains for each agent it keeps beyond those who replace the retired")
     counter_intel_pct: int = rule(100, 0, 300, RuleGroup.WAR_AND_DIPLOMACY, "Weight of the target's spymaster in catching spies (%)")
     watch_chance_pct: int = rule(
         75,
