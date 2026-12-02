@@ -273,7 +273,7 @@ def customs_of(values: dict[ValueAxis, int]) -> tuple[InheritanceCustom, bool]:
         (hierarchy <= -LEAN, InheritanceCustom.ELECTIVE),
     )
     inheritance = next((custom for matched, custom in ladder if matched), InheritanceCustom.EQUAL_SHARES)
-    slavery = hierarchy >= LEAN and mercy <= -LEAN
+    slavery = hierarchy - mercy >= LEAN
     return inheritance, slavery
 
 

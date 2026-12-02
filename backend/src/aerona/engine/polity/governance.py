@@ -242,7 +242,7 @@ async def wanted_laws(
         wants.append((LawKind.PENAL_CODE, humane_code() if humane else {"theft": "hand" if harsh else "fine", "murder": "death" if harsh else "wergild"}))
     wants.extend(await outraged_laws(ctx, realm, laws, values))
     if laws.in_force(polity.id, LawKind.SLAVERY) is None:
-        lawful = values.get(ValueAxis.HIERARCHY, 0) >= LEAN and values.get(ValueAxis.MERCY, 0) <= -LEAN
+        lawful = values.get(ValueAxis.HIERARCHY, 0) - values.get(ValueAxis.MERCY, 0) >= LEAN
         wants.append((LawKind.SLAVERY, {"status": "allowed" if lawful else "banned"}))
     if laws.in_force(polity.id, LawKind.RELIGIOUS_TOLERANCE) is None:
         level = "free" if values.get(ValueAxis.XENOPHILIA, 0) >= LEAN else "persecution" if values.get(ValueAxis.PIETY, 0) >= LEAN * 2 else "tolerated"
