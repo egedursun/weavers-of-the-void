@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.db.faction_kinds import kind_of
+from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.concealment import HiddenTruthRow, TruthKeeperRow
 from aerona.db.tables.cycles import LongPlanRow
 from aerona.db.tables.economy import LoanRow
@@ -37,6 +38,9 @@ from aerona.engine.securities.holdings import SecuritiesTally, default_premium
 from aerona.engine.securities.pricing import SHOCKS, crash, move_price
 from aerona.engine.securities.shares import float_shares, sync_shares
 from tests.engine.core.factories import CoreWorld, entity, settlement, tuned_rules
+
+BANKING_TOWNS = 10
+EXCHANGE_EPOCHS = 3
 
 
 async def company(session: AsyncSession, world: CoreWorld, name: str, *, wealth: int = 50) -> tuple[EntityRow, EntityRow]:
@@ -264,3 +268,22 @@ async def test_the_bank_of_a_town_is_known_by_the_kind_its_profile_holds(session
     unprofiled.engine_kind = EngineKind.MERCHANT_GUILD
     await session.flush()
     assert await kind_of(session, unprofiled.id) is FactionKind.MERCHANT_GUILD
+
+
+async def test_most_towns_with_a_bank_and_banking_open_an_exchange_within_a_few_epochs(session: AsyncSession, world: CoreWorld) -> None:
+    towns = []
+    for index in range(BANKING_TOWNS):
+        town, bank = await company(session, world, f"Counting House {index}", wealth=90)
+        session.add(FactionProfileRow(faction_entity_id=bank.id, kind=FactionKind.FINANCIERS, influence_over={}, locked=[]))
+        towns.append(town.id)
+    await session.flush()
+    cosmos = await CosmosRepository(session).require_cosmos()
+    for epoch in range(2, 2 + EXCHANGE_EPOCHS):
+        cosmos.epoch = epoch
+        await session.flush()
+        ctx = await manual_context(session, f"exchange {epoch}", tuned_rules())
+        for town_id in towns:
+            await set_technique(ctx, town_id, Technique.BANKING, held=True, secret=False)
+        await open_exchanges(ctx, SecuritiesTally())
+    opened = {row.settlement_entity_id for row in await session.scalars(select(StockExchangeRow).where(StockExchangeRow.settlement_entity_id.in_(towns)))}
+    assert len(opened) * 2 >= BANKING_TOWNS

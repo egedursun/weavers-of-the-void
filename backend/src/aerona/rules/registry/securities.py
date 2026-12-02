@@ -20,7 +20,7 @@ class SecuritiesRules(Spanned):
     crash_mood: int = rule(40, 0, 100, S, "Gloom a crash spreads over its exchange")
     stir_mood: int = rule(30, 0, 100, S, "Points a son moves the mood of an exchange")
     exchange_min_population: int = rule(3000, 0, 100000000, S, "People a town with a bank needs before an exchange opens there")
-    exchange_chance_pct: int = rule(10, 0, 100, S, "Chance in an epoch that a town fit for one opens an exchange (%)")
+    exchange_chance_pct: int = rule(35, 0, 100, S, "Chance in an epoch that a town fit for one opens an exchange (%)")
     bond_treasury_below: int = rule(50, 0, 100000000, S, "Treasury under which a realm at war or building issues bonds")
     bond_amount: int = rule(20, 1, 100000, S, "Units of a bond a realm issues at once")
     bond_face: int = rule(10, 1, 100000, S, "Face value of one unit of a realm's bond")
