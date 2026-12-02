@@ -30,11 +30,12 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lore.research import Levels, gate_open, holder_levels, raise_holder, research_factor
 from aerona.engine.phase import Phase
 from aerona.engine.phases.society_support.knowledge import teach
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import knowledge_level
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import at_cap, clamp_int, round_half_up
-from aerona.engine.primitives.queries import canon, flags_by_entity
+from aerona.engine.primitives.queries import canon, flags_by_entity, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import stat, stat_or
@@ -290,7 +291,16 @@ class BranchOption:
     weight: float
 
 
-def branch_options(ctx: TickContext, scene: KnowledgeScene, discoverer: EntityRow, empty: list[KnowledgeBranch]) -> list[BranchOption]:
+def land_weight(ctx: TickContext, branch: KnowledgeBranch, land: EntityRow | None) -> float:
+    if branch is not KnowledgeBranch.MAGIC:
+        return 1.0
+    magic = stat_or(land, "magic", 0) if land is not None else 0
+    return magic * ctx.rules.knowledge.magic_land_weight_pct / PERCENT / PERCENT
+
+
+def branch_options(
+    ctx: TickContext, scene: KnowledgeScene, discoverer: EntityRow, empty: list[KnowledgeBranch], land: EntityRow | None = None
+) -> list[BranchOption]:
     known = {scene.knowledge[item].knowledge_branch: scene.knowledge[item] for item in scene.held.get(discoverer.id, [])}
     levels = {branch: knowledge_level(ctx.rules, record) for branch, record in known.items() if branch is not None}
     options: list[BranchOption] = []
@@ -300,8 +310,9 @@ def branch_options(ctx: TickContext, scene: KnowledgeScene, discoverer: EntityRo
         if not gate_open(gate, levels):
             continue
         base = next((known[item] for item in needed if item in known), None)
-        weight = ctx.rules.knowledge.rare_branch_weight_pct if needed else ORDINARY_WEIGHT
-        options.append(BranchOption(branch, base, weight))
+        weight = (ctx.rules.knowledge.rare_branch_weight_pct if needed else ORDINARY_WEIGHT) * land_weight(ctx, branch, land)
+        if weight > 0:
+            options.append(BranchOption(branch, base, weight))
     return options
 
 
@@ -333,6 +344,7 @@ async def discover_branch(ctx: TickContext, discoverer: EntityRow, option: Branc
 
 async def discovery_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     table = ctx.rules.knowledge
+    atlas = await RegionAtlas.load(ctx.session)
     found = 0
     for world in ctx.rng("discovery.order").shuffled(await WorldRepository(ctx.session).reachable_worlds()):
         if at_cap(found, table.discovery_cap):
@@ -350,25 +362,32 @@ async def discovery_round(ctx: TickContext, scene: KnowledgeScene) -> int:
         candidates = [item for item in able if not frozen(item.id)][: max(1, ceil(len(able) * table.discovery_candidates / PERCENT))]
         if not candidates:
             continue
-        discoverer = rng.pick(candidates)
-        options = branch_options(ctx, scene, discoverer, empty)
-        if not options:
-            continue
-        option = rng.weighted_by(options, lambda item: item.weight)
-        knowledge = await discover_branch(ctx, discoverer, option)
-        scene.knowledge[knowledge.id] = knowledge
-        scene.held[discoverer.id].append(knowledge.id)
-        found += 1
-        await record_incident(
-            ctx,
-            "knowledge.discovered",
-            roles={
-                IncidentRole.ACTOR: discoverer.id,
-                IncidentRole.PRODUCT: knowledge.id,
-                IncidentRole.PREDECESSOR: option.base.id if option.base is not None else None,
-            },
-            facts={"branch": option.branch},
-        )
+        for attempt in range(1 + len(able) // table.communities_per_discovery):
+            if at_cap(found, table.discovery_cap) or not empty:
+                break
+            if attempt and not rng.chance(table.discovery_chance):
+                continue
+            discoverer = rng.pick(candidates)
+            land = await living_entity(ctx.session, atlas.top_region(discoverer.id)) if atlas.top_region(discoverer.id) is not None else None
+            options = branch_options(ctx, scene, discoverer, empty, land)
+            if not options:
+                continue
+            option = rng.weighted_by(options, lambda item: item.weight)
+            knowledge = await discover_branch(ctx, discoverer, option)
+            scene.knowledge[knowledge.id] = knowledge
+            scene.held[discoverer.id].append(knowledge.id)
+            empty.remove(option.branch)
+            found += 1
+            await record_incident(
+                ctx,
+                "knowledge.discovered",
+                roles={
+                    IncidentRole.ACTOR: discoverer.id,
+                    IncidentRole.PRODUCT: knowledge.id,
+                    IncidentRole.PREDECESSOR: option.base.id if option.base is not None else None,
+                },
+                facts={"branch": option.branch},
+            )
     return found
 
 

@@ -91,6 +91,16 @@ class KnowledgeRules:
         10, 1, 100, RuleGroup.CIVILIZATION, "Engine: share of a world's able communities, most scribed first, that may discover a new branch (%, at least one)"
     )
     discovery_min_scribe_pct: int = rule(4, 0, 100, RuleGroup.CIVILIZATION, "Engine: lowest scribe share of a community able to discover a new branch (%)")
+    communities_per_discovery: int = rule(
+        100, 1, 100000, RuleGroup.CIVILIZATION, "Engine: able communities of a world for each further branch it may discover in an epoch, beyond the first"
+    )
+    magic_land_weight_pct: int = rule(
+        600,
+        0,
+        10000,
+        RuleGroup.CIVILIZATION,
+        "Engine: discovery weight of magic in a land of full magic (%; scaled by the land's magic, an ordinary branch is 100)",
+    )
     rare_branch_weight_pct: int = rule(
         300, 0, 10000, RuleGroup.CIVILIZATION, "Engine: discovery weight of a rare branch whose prerequisite is known (%; an ordinary branch is 100)"
     )
