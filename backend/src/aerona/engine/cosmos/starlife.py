@@ -8,12 +8,14 @@ from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.celestial import SkyEventRow, StarRow
 from aerona.db.tables.physics import StarPhysicsRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.tables.space_weather import SpaceWeatherEventRow
 from aerona.db.tables.transform import StarModifierRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.cosmography import GalaxyAge, StarAge
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityFlag
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.son import SonStatus
+from aerona.domain.enums.space_weather import SpaceWeatherKind
 from aerona.domain.enums.world import SkyEventKind
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.catastrophe import scorch_world
@@ -240,6 +242,7 @@ async def star_cults(ctx: TickContext, cosmography: Cosmography, dimmed: dict[in
     "table.galaxy_clusters",
     "table.nodes",
     "table.sky_events",
+    "table.space_weather_events",
     "table.star_modifiers",
     "table.star_physics",
     "table.stars",
@@ -254,8 +257,16 @@ async def star_lives(ctx: TickContext) -> None:
         await ctx.session.scalars(
             select(SkyEventRow.star_id).where(
                 SkyEventRow.kind == SkyEventKind.FLARE,
-                (SkyEventRow.until_epoch.is_(None)) | (SkyEventRow.until_epoch >= ctx.epoch),
+                (SkyEventRow.until_epoch.is_(None)) | (SkyEventRow.until_epoch >= ctx.epoch - 1),
                 SkyEventRow.star_id.is_not(None),
+            )
+        )
+    ) | set(
+        await ctx.session.scalars(
+            select(SpaceWeatherEventRow.star_id).where(
+                SpaceWeatherEventRow.kind == SpaceWeatherKind.FLARE,
+                SpaceWeatherEventRow.epoch >= ctx.epoch - 1,
+                SpaceWeatherEventRow.star_id.is_not(None),
             )
         )
     )

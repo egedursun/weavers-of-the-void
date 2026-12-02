@@ -8,7 +8,7 @@ G = RuleGroup.COSMOS
 
 @dataclass(frozen=True)
 class SpaceWeatherRules(Spanned):
-    flare_base_pct: int = rule(5, 0, 100, G, "Chance each epoch that an active star sends a flare to a world it lights (%)")
+    flare_base_pct: int = rule(15, 0, 100, G, "Chance each epoch that an active star sends a flare to a world it lights (%)")
     storm_base_pct: int = rule(3, 0, 100, G, "Chance each epoch that an active star sends a particle storm, a field storm or a wind surge to a world (%)")
     burst_base_pct: int = rule(1, 0, 100, G, "Chance each epoch that a burst of rays from far away reaches a world (%)")
     meteor_shower_pct: int = rule(4, 0, 100, G, "Chance each epoch that a shower of falling stars crosses a world (%)")

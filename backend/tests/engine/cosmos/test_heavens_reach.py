@@ -12,6 +12,7 @@ from aerona.db.tables.economy import CommunityStockRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.faith import AfterlifeStratumRow
 from aerona.db.tables.routes import JourneyRow
+from aerona.db.tables.space_weather import SpaceWeatherEventRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.cosmography import (
     BeingAgenda,
@@ -34,6 +35,7 @@ from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.faith import StratumKind
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw, SocialClass
+from aerona.domain.enums.space_weather import SpaceWeatherKind
 from aerona.domain.enums.travel import JourneyEventKind, JourneyIntent, TravelMethod
 from aerona.domain.models.entity_stats import ArmyStats, MortalStats, PeopleStats, SettlementStats
 from aerona.domain.models.records import PassengerLine
@@ -69,6 +71,7 @@ from aerona.engine.phases.doom import cosmic_items
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import LawBook
 from aerona.engine.primitives.ledger import DoomItem
+from aerona.engine.primitives.queries import flags_by_entity
 from aerona.engine.primitives.stats import stat_or
 from aerona.rules.registry import Rules
 from aerona.rules.renames import canonical_key
@@ -486,3 +489,15 @@ async def test_a_rite_whose_backlash_leaks_can_tear_a_rift(ctx: TickContext, cos
 )
 def test_every_bond_the_beings_make_is_one_the_bond_book_allows(kind: BondKind, subject: EntityType, target: EntityType) -> None:
     assert endpoints_valid(kind, subject, target)
+
+
+async def test_a_flare_the_star_sent_at_the_end_of_the_last_epoch_can_raise_its_worship(session: AsyncSession, cosmos: Cosmos, rules: Rules) -> None:
+    ctx = tick(session, tuned(rules, "star_life", cult_chance=100))
+    community = await people(ctx, "Skywatchers", cosmos.home.id)
+    cosmos.star.brightness = 50
+    session.add(
+        SpaceWeatherEventRow(star_id=cosmos.star.id, world_id=cosmos.home.id, kind=SpaceWeatherKind.FLARE, strength=60, dose=10, epoch=ctx.epoch - 1, locked=[])
+    )
+    await session.flush()
+    await star_lives(ctx)
+    assert community in await flags_by_entity(session, EntityFlag.WORSHIPS_STAR)
