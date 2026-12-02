@@ -49,7 +49,7 @@ async def realm(session: AsyncSession, world: CoreWorld, name: str, region: int 
 
 
 async def test_a_programme_grows_ready_through_its_stages_and_rivals_see_it(session: AsyncSession, world: CoreWorld) -> None:
-    ctx = await manual_context(session, "programme", tuned_rules(mass_weapons={"readiness_step": 100, "stage_visibility_pct": 100}))
+    ctx = await manual_context(session, "programme", tuned_rules(mass_weapons={"stage_visibility_pct": 100}))
     holder, _town = await realm(session, world, "The Forging Crown")
     rival, _seat = await realm(session, world, "The Watching Crown", 1)
     await bond(session, holder.id, rival.id, BondKind.ENEMY)

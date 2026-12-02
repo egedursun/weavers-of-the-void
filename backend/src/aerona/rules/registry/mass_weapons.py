@@ -14,7 +14,7 @@ class MassWeaponsRules(Spanned):
     remnant_decay_per_epoch: int = rule(3, 0, 50, S, "Density a remnant loses in an epoch")
     clearance_per_budget: int = rule(1, 0, 20, S, "Density cleared for each hundred of treasury spent on clearance")
     stage_visibility_pct: int = rule(30, 0, 100, S, "Chance that rivals see a programme reach a new stage (%)")
-    readiness_step: int = rule(20, 0, 100, S, "Readiness a programme gains in an epoch when it is paid for")
+    readiness_step: int = rule(100, 0, 100, S, "Readiness a programme gains in an epoch when it is paid for")
     programme_cost: int = rule(100, 0, 100000, S, "Treasury a programme costs in an epoch for each step of its reach")
     test_chance_pct: int = rule(20, 0, 100, S, "Chance in an epoch that a ready weapon is tested (%)")
     test_credibility: int = rule(15, 0, 100, S, "Credibility a test lends the holder's postures")
