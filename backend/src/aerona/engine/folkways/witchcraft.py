@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import func, select
 
+from aerona.catalog.crimes import TRIALS
 from aerona.catalog.life.folkways import PENALTY_OUTCOMES
 from aerona.catalog.life_traits import MEMORY_KIND_TRAITS, having
 from aerona.constants.units import PERCENT
@@ -25,7 +26,7 @@ from aerona.domain.enums.disease import OutbreakStatus
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faith import FanaticismKind
 from aerona.domain.enums.folkways import AccusationOutcome, MishapResponse
-from aerona.domain.enums.justice import CaseStage, Verdict
+from aerona.domain.enums.justice import CaseStage, TrialKind, Verdict
 from aerona.domain.enums.life_traits import MemoryKindTrait
 from aerona.domain.enums.mind import PressureKind, TraitKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -39,7 +40,7 @@ from aerona.engine.law.outlawry import declare_outlaw
 from aerona.engine.mind.book import pressures_of
 from aerona.engine.mortal.kin import close_kin_of
 from aerona.engine.polity.laws import LawBook
-from aerona.engine.polity.trials import judge_for, pending_case, trial_for
+from aerona.engine.polity.trials import TrialTally, judge_for, pending_case, trial_for, try_case
 from aerona.engine.primitives.folk import present_in
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
@@ -436,11 +437,25 @@ async def settle(ctx: TickContext, tally: WitchTally) -> None:
             hunt.killed += 1
 
 
+async def judge_now(ctx: TickContext, tally: WitchTally) -> None:
+    laws = await LawBook.load(ctx.session)
+    fresh = select(AccusationRow).where(AccusationRow.outcome == AccusationOutcome.PENDING, AccusationRow.opened_epoch == ctx.epoch).order_by(AccusationRow.id)
+    for row in list(await ctx.session.scalars(fresh)):
+        case = await ctx.session.get(CrimeCaseRow, row.case_id) if row.case_id is not None else None
+        if held(row.accused_node_id) or "outcome" in row.locked or case is None or case.verdict is not None:
+            continue
+        await before_judgement(ctx, row, case, tally)
+        if case.verdict is None and case.opened_epoch + TRIALS[case.trial or TrialKind.JUDGE].delay <= ctx.epoch:
+            await try_case(ctx, case, laws, TrialTally())
+
+
 async def keep_witchcraft(ctx: TickContext, tally: WitchTally) -> None:
     await settle(ctx, tally)
     await answer_mishaps(ctx, tally)
     await stir_hunts(ctx, tally)
     await run_hunts(ctx, tally)
+    await judge_now(ctx, tally)
+    await settle(ctx, tally)
     await ctx.session.flush()
 
 

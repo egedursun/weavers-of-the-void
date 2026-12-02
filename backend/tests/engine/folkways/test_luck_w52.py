@@ -11,14 +11,14 @@ from aerona.domain.enums.affliction import PackageKind
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.folkways import AccusationOutcome, CharmPower, LuckReach, LuckSign
-from aerona.domain.enums.justice import Verdict
+from aerona.domain.enums.justice import CaseStage, TrialKind, Verdict
 from aerona.domain.enums.kind_crafts import ColourFocus
 from aerona.domain.enums.mortal import CrimeKind
 from aerona.domain.models.entity_stats import ItemStats, PeopleStats
 from aerona.engine.folkways.fed import real_charm
 from aerona.engine.folkways.luck import read_luck
 from aerona.engine.folkways.mishaps import bind_affection
-from aerona.engine.folkways.witchcraft import WitchTally, before_judgement
+from aerona.engine.folkways.witchcraft import WitchTally, before_judgement, keep_witchcraft
 from aerona.engine.primitives.stats import stat_or
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement
 from tests.engine.core.test_sacred_w25 import at
@@ -92,3 +92,26 @@ async def test_an_accused_may_confess_before_judgement_or_flee_and_be_outlawed(s
     assert fled.outcome is AccusationOutcome.FLED and fled_case.verdict is Verdict.FLED
     assert await session.get(OutlawRow, innocent.id) is not None
     assert await session.scalar(select(IncidentRow).where(IncidentRow.kind == "hunt.accusation")) is not None
+
+
+async def test_an_accusation_made_this_epoch_is_judged_this_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Hollowmere", world, world.regions[0])
+    accused = await mortal(session, "Wenna", world, town.id)
+    case = CrimeCaseRow(
+        settlement_entity_id=town.id,
+        crime=CrimeKind.WITCHCRAFT,
+        accused_entity_id=accused.id,
+        stage=CaseStage.TRIAL,
+        trial=TrialKind.JUDGE,
+        evidence=0,
+        opened_epoch=3,
+        locked=[],
+    )
+    session.add(case)
+    await session.flush()
+    row = AccusationRow(settlement_entity_id=town.id, accused_node_id=accused.id, case_id=case.id, guilty_in_truth=False, opened_epoch=3, locked=[])
+    session.add(row)
+    await session.flush()
+    rules = {"true_confession_pct": 0, "reconcile_pct": 0, "flight_pct": 0}
+    await keep_witchcraft(await at(session, 3, hunts=rules, persuasion={"false_confession_pct": 0}), WitchTally())
+    assert case.verdict is not None and row.outcome is not AccusationOutcome.PENDING and row.closed_epoch == 3
