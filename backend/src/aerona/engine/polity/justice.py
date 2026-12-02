@@ -25,6 +25,7 @@ from aerona.engine.faith.book import patron_node
 from aerona.engine.law.offences import wide_offences
 from aerona.engine.mind.book import values_for
 from aerona.engine.polity.laws import LawBook
+from aerona.engine.polity.offices import adult
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.naming import seed_of
 
@@ -74,6 +75,7 @@ async def offenders(ctx: TickContext, town_id: int, laws: LawBook) -> dict[Crime
             .order_by(EntityRow.id)
         )
     )
+    mortals = [mortal for mortal in mortals if adult(ctx, mortal)]
     found: dict[CrimeKind, list[EntityRow]] = {kind: [] for kind in CrimeKind}
     if not mortals:
         return found

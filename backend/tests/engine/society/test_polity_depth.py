@@ -37,7 +37,7 @@ from aerona.engine.polity.oaths import break_oath, lapse, swear
 from aerona.engine.polity.standing import legitimacy, secede
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.queries import connect, has_flag
-from aerona.engine.primitives.stats import stat
+from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.services.war import WarBlock, can_open_war
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import punish
@@ -332,3 +332,16 @@ async def test_a_strongly_hierarchical_realm_wishes_for_censorship_even_when_its
     laws = await LawBook.load(realm.session)
     assert await governance.wants_censorship(ctx, state, laws, {ValueAxis.HIERARCHY: 60})
     assert not await governance.wants_censorship(ctx, state, laws, {ValueAxis.HIERARCHY: 30})
+
+
+async def test_a_child_of_a_robber_band_is_not_brought_before_the_law(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Cubford")
+    child = await mortal(realm, "Wren", location_id=town.id)
+    set_stats(child, age=10)
+    band = await make(realm.session, "The Cub Knives", EntityType.FACTION, FactionStats(), world_id=realm.world.id, location_id=town.id)
+    realm.session.add(FactionProfileRow(faction_entity_id=band.id, kind=FactionKind.BANDITS, home_entity_id=town.id, influence_over={}, locked=[]))
+    realm.session.add(FactionMembershipRow(faction_entity_id=band.id, mortal_entity_id=child.id, locked=[]))
+    await realm.session.flush()
+    found = await offenders(ctx, town.id, await LawBook.load(realm.session))
+    assert child.id not in {person.id for people in found.values() for person in people}
