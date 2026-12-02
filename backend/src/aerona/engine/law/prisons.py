@@ -47,11 +47,28 @@ class PrisonTally:
 async def prison_in(ctx: TickContext, town_id: int | None) -> StructureProfileRow | None:
     if town_id is None:
         return None
+    return await standing_prison(ctx, [town_id]) or await standing_prison(ctx, await realm_towns(ctx, town_id))
+
+
+async def realm_towns(ctx: TickContext, town_id: int) -> list[int]:
+    realm = await ctx.session.scalar(select(PolityMemberRow.polity_entity_id).where(PolityMemberRow.member_entity_id == town_id).limit(1))
+    if realm is None:
+        return []
+    return list(
+        await ctx.session.scalars(
+            select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == realm).order_by(PolityMemberRow.member_entity_id)
+        )
+    )
+
+
+async def standing_prison(ctx: TickContext, hosts: list[int]) -> StructureProfileRow | None:
+    if not hosts:
+        return None
     rows = await ctx.session.scalars(
         select(StructureProfileRow)
         .where(
             StructureProfileRow.kind == StructureKind.PRISON,
-            StructureProfileRow.host_entity_id == town_id,
+            StructureProfileRow.host_entity_id.in_(hosts),
             StructureProfileRow.construction_state.in_(sorted(STANDING_STATES)),
         )
         .order_by(StructureProfileRow.level.desc(), StructureProfileRow.structure_entity_id)

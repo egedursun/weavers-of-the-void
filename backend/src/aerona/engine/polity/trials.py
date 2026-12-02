@@ -55,7 +55,7 @@ from aerona.engine.mind.book import skill_level, traits_of, values_for
 from aerona.engine.mind.ethics import culture_of, ethic_reading, honour_of
 from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import remember
-from aerona.engine.mortal.justice import CRIME_TEXT, code_punishment, community_ruler, cruelty_of, sentence
+from aerona.engine.mortal.justice import CRIME_TEXT, code_punishment, community_ruler, cruelty_of, sentenced
 from aerona.engine.mortal.kin import close_kin_of
 from aerona.engine.mortal.standing import add_renown, add_stress
 from aerona.engine.polity.justice import offenders
@@ -532,8 +532,12 @@ async def convict(ctx: TickContext, case: CrimeCaseRow, accused: EntityRow, laws
     cruelty = cruelty_of(punishment)
     if judge is not None and punishment not in MUTILATIONS and cruelty >= CRUEL:
         await shift_infamy(ctx, judge.id, ctx.rules.legislation.penal_infamy * cruelty // PERCENT)
-    applied = await sentence(ctx, accused, case.crime, punishment, judge=judge, case_id=case.id)
-    case.penalty, case.immune = (punishment, False) if applied else (None, True)
+    applied = await sentenced(ctx, accused, case.crime, punishment, judge=judge, case_id=case.id)
+    case.penalty, case.immune = (applied, False) if applied is not None else (None, True)
+    if applied is not None and applied is not punishment:
+        given = await ctx.session.scalar(select(SentenceRow).where(SentenceRow.case_id == case.id).order_by(SentenceRow.id.desc()).limit(1))
+        if given is not None:
+            given.penalty = applied
     if case.wrongful:
         await grieve(ctx, case, accused, punishment)
         tally.wrongful += 1

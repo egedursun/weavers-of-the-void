@@ -43,14 +43,14 @@ from aerona.engine.law.appeals import AppealTally, file_appeal, hear_appeals
 from aerona.engine.law.jurisdictions import claimed_court
 from aerona.engine.law.outlawry import OutlawTally, hunt_outlaws
 from aerona.engine.law.pardons import PardonTally, declare_amnesty, grant_pardon
-from aerona.engine.law.prisons import PrisonTally, keep_prisons
+from aerona.engine.law.prisons import PrisonTally, imprison, keep_prisons
 from aerona.engine.law.registries import RegistryTally, enforce
 from aerona.engine.law.systems import SystemTally, adopt_systems, by_system, system_for, system_for_case
 from aerona.engine.military.forensics import examine
 from aerona.engine.military.mole_hunts import MoleTally, hunt
 from aerona.engine.military.spy_depth import CellTally, compromise, defect, loyalty_for, motive_for, organise
 from aerona.engine.mind.book import add_trait, set_skill, skill_level
-from aerona.engine.mortal.justice import CODE_PUNISHMENTS, cruelty_of, sentence
+from aerona.engine.mortal.justice import CODE_PUNISHMENTS, cruelty_of, sentence, sentenced
 from aerona.engine.mythic.divine_spies import DivineSpyTally, spy_for_gods
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.trials import TrialTally, try_case
@@ -608,3 +608,26 @@ def test_the_engine_can_come_to_every_legal_system() -> None:
         for leading in (None, *ValueAxis)
     }
     assert reached == set(LegalSystem)
+
+
+async def test_a_convict_of_a_town_without_a_prison_is_sent_to_a_prison_of_the_realm(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    seat = await settlement(session, "Gaolford", world, world.regions[0])
+    village = await settlement(session, "Littlemere", world, world.regions[1])
+    realm = await realm_of(session, world, seat)
+    session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=village.id))
+    jail = await entity(session, "The Gaol", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=seat.id)
+    session.add(StructureProfileRow(structure_entity_id=jail.id, kind=StructureKind.PRISON, host_entity_id=seat.id))
+    thief = await mortal(session, "Brannoc", world, village.id)
+    await session.flush()
+    row = await imprison(ctx, thief)
+    assert row is not None and row.prison_entity_id == jail.id
+
+
+async def test_a_convict_with_no_prison_in_reach_is_fined_and_told_as_fined(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    town = await settlement(session, "Openfield", world, world.regions[0])
+    await realm_of(session, world, town)
+    thief = await mortal(session, "Wenlock", world, town.id)
+    await session.flush()
+    assert await sentenced(ctx, thief, CrimeKind.THEFT, PunishmentKind.IMPRISONMENT) is PunishmentKind.FINE

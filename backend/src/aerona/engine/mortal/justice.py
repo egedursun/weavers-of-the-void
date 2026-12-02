@@ -104,11 +104,17 @@ async def softened(ctx: TickContext, culprit: EntityRow, punishment: PunishmentK
 async def sentence(
     ctx: TickContext, culprit: EntityRow, crime: CrimeKind, punishment: PunishmentKind, *, judge: EntityRow | None = None, case_id: int | None = None
 ) -> bool:
+    return await sentenced(ctx, culprit, crime, punishment, judge=judge, case_id=case_id) is not None
+
+
+async def sentenced(
+    ctx: TickContext, culprit: EntityRow, crime: CrimeKind, punishment: PunishmentKind, *, judge: EntityRow | None = None, case_id: int | None = None
+) -> PunishmentKind | None:
     table = ctx.rules.punishment
     reason = f"punished for {CRIME_TEXT[crime]}"
     softer = await softened(ctx, culprit, punishment)
     if softer is None or await immune(ctx, culprit) or await sheltered(ctx.session, culprit.id):
-        return False
+        return None
     punishment = softer
     await think(ctx.session, ctx.rules, culprit.id, ThoughtKind.WAS_PUNISHED, ctx.epoch, subject_id=judge.id if judge is not None else None)
     await add_infamy(ctx.session, culprit.id, CRIMES[crime].severity * ctx.rules.sentences.severity_infamy_pct / PERCENT, ctx.epoch, rules=ctx.rules)
@@ -179,4 +185,4 @@ async def sentence(
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.ACCUSED: culprit.id, IncidentRole.JUDGE: judge.id if judge is not None else None}
     facts: dict[str, FactInput] = {"crime": crime, "punishment": punishment, "severity": CRIMES[crime].severity}
     await record(ctx, f"justice.{punishment.value}", roles=roles, facts=facts, place=town)
-    return True
+    return punishment
