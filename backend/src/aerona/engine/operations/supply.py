@@ -180,6 +180,8 @@ def need_of(ctx: TickContext, march: March) -> int:
 
 async def feeding_depot(ctx: TickContext, march: March, web: Network, tally: SupplyTally) -> DepotRow | None:
     region = march.profile.region_entity_id
+    await raise_train(ctx, march.owner, tally)
+    await home_depot(ctx, march.owner, web, tally)
     rows = [row for row in await depots_of(ctx, march.owner.id) if row.region_entity_id is not None]
     if not rows or region is None:
         return rows[0] if rows else None

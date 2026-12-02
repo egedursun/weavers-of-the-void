@@ -191,7 +191,8 @@ async def mint(ctx: TickContext, book: EconomyBook, issuer: EntityRow, tally: Mo
         )
         if form is None or not await may_coin(ctx.session, ctx.rules, issuer.id):
             return
-        if riches(issuer) < ctx.rules.trade.coinage_min_wealth or not ctx.rng(f"mint.{issuer.id}.{ctx.epoch}").chance(ctx.rules.trade.coinage_chance):
+        wealthy = form is MoneyForm.COMMODITY or riches(issuer) >= ctx.rules.trade.coinage_min_wealth
+        if not wealthy or not ctx.rng(f"mint.{issuer.id}.{ctx.epoch}").chance(ctx.rules.trade.coinage_chance):
             return
         currency = await found_currency(ctx, issuer, metal if form is MoneyForm.COIN else None, form)
     if not MONEY_FORMS[currency.form].uses_metal or lot is None or metal is None:

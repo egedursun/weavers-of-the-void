@@ -201,6 +201,21 @@ async def test_supply_flows_from_stocks_through_a_depot_and_what_arrives_is_what
     assert flows[1].lost > flows[0].lost
 
 
+async def test_a_march_of_a_war_begun_this_epoch_founds_its_depot_and_train_and_is_fed(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "supply")
+    realm, town = await realm_with_town(session, world)
+    session.add(CommunityStockRow(community_entity_id=town.id, commodity=CommodityKind.GRAIN, quantity=400))
+    army = await host(session, world, realm, 2)
+    profile = await session.get_one(ArmyProfileRow, army.id)
+    profile.supply_line = [world.regions[0].id, world.regions[1].id, world.regions[2].id]
+    march = March(army, realm, profile, world.regions[3].id, True)
+    assert not list(await session.scalars(select(DepotRow).where(DepotRow.owner_entity_id == realm.id)))
+    flow = await supply_season(ctx, march, 0, raided=False, order=EchelonOrder.ATTACK, web=await network(ctx), tally=SupplyTally())
+    assert flow is not None and flow.produced > 0
+    assert list(await session.scalars(select(DepotRow).where(DepotRow.owner_entity_id == realm.id)))
+    assert list(await session.scalars(select(TransportAssetRow).where(TransportAssetRow.owner_entity_id == realm.id)))
+
+
 async def test_an_offensive_that_outruns_its_supply_culminates_and_a_logistician_pauses_it(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await manual_context(session, "culmination", rules=tuned_rules(culmination={"collapse_chance": 100}))
     realm, _ = await realm_with_town(session, world)

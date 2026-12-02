@@ -33,6 +33,8 @@ async def fitting_form(ctx: TickContext, book: EconomyBook, issuer: EntityRow) -
         return MoneyForm.WAREHOUSE_RECEIPT
     if await active_bonds(ctx.session, [BondKind.ENEMY], sources=[issuer.id]) and stat_or(issuer, "population", 0) >= table.scrip_population:
         return MoneyForm.LAND_SCRIP
+    if partners:
+        return MoneyForm.COMMODITY
     return None
 
 
