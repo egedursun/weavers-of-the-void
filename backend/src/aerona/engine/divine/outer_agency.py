@@ -29,6 +29,7 @@ from aerona.engine.cosmos.rifts import tear_toward
 from aerona.engine.cosmos.sanity import shift_sanity
 from aerona.engine.divine.outer import found_outer_cult, outer_profile
 from aerona.engine.primitives.distance import RegionAtlas
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.stats import shift_stat, stat_or
@@ -266,16 +267,18 @@ def stage_for(ctx: TickContext, strength: int) -> IncursionStage:
     return IncursionStage.BREACH if strength >= table.breach_at else IncursionStage.PROBING
 
 
-async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> int:
+async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> tuple[int, list[int]]:
     table = ctx.rules.outer_beings
     pushed = 0
+    wardens: list[int] = []
     sons = select(SonRow).where(SonRow.status == SonStatus.ACTIVE, SonRow.current_world_id == world_id, SonRow.rebel.is_(False)).order_by(SonRow.id)
     for son in list(await ctx.session.scalars(sons)):
         if held(son.id) or son.essence < table.ward_essence:
             continue
         son.essence -= table.ward_essence
         pushed += table.ward_push
-    return pushed
+        wardens.append(son.id)
+    return pushed, wardens
 
 
 async def press_incursions(ctx: TickContext) -> int:
@@ -289,8 +292,8 @@ async def press_incursions(ctx: TickContext) -> int:
         rift = await ctx.session.get(RiftRow, row.rift_id) if row.rift_id is not None else None
         growth = table.incursion_growth if profile.fate is OuterFate.ACTIVE and (rift is None or rift.state in OPEN_RIFT_STATES) else -table.incursion_growth
         growth += table.cult_push * len(await cults_of(ctx, being.id))
-        if row.stage is IncursionStage.MANIFESTATION:
-            growth -= await ward_off(ctx, row, being.world_id)
+        pushed, wardens = await ward_off(ctx, row, being.world_id) if row.stage is IncursionStage.MANIFESTATION else (0, [])
+        growth -= pushed
         if "strength" not in row.locked:
             row.strength = clamp_percent(row.strength + growth)
         if "stage" not in row.locked:
@@ -298,6 +301,15 @@ async def press_incursions(ctx: TickContext) -> int:
         if row.stage is IncursionStage.RECEDING:
             row.ended_epoch = ctx.epoch
             await tell(ctx, being, "outer.incursion_ended")
+            if wardens and (await outer_profile(ctx, being)).fate is OuterFate.ACTIVE:
+                await seal_being(ctx, being, wardens[0], OuterSealKind.SEAL, pushed)
+                await record(
+                    ctx,
+                    "outer.sealed",
+                    roles={IncidentRole.SUBJECT: being.id, IncidentRole.ACTOR: wardens[0]},
+                    kind=ChronicleKind.OUTER_BEING,
+                    world_id=being.world_id,
+                )
             continue
         depth = STAGE_ORDER.index(row.stage) + 1 if row.stage in STAGE_ORDER else len(STAGE_ORDER)
         land = await ctx.session.get(EntityRow, row.region_entity_id) if row.region_entity_id is not None else None
@@ -389,17 +401,30 @@ async def strike_bargain(ctx: TickContext, being: EntityRow, holder: EntityRow, 
     return row
 
 
+async def faithful_of(ctx: TickContext, cult_id: int) -> dict[int, float]:
+    members = select(BondRow.source_node_id).where(BondRow.target_node_id == cult_id, BondRow.kind == BondKind.MEMBER_OF, BondRow.state == BondState.ACTIVE)
+    found = dict.fromkeys(sorted(set(await ctx.session.scalars(members))), 1.0)
+    cult = await ctx.session.get(EntityRow, cult_id)
+    town = await ctx.session.get(EntityRow, cult.location_id) if cult is not None and cult.location_id is not None else None
+    if cult is None or town is None:
+        return found
+    share = min(1.0, stat_or(cult, "followers", 0) / max(1, stat_or(town, "population", 0)))
+    folk = await ctx.session.scalars(select(EntityRow.id).where(EntityRow.entity_type == EntityType.MORTAL, await present_among(ctx.session, [town.id])))
+    for mortal_id in folk:
+        found.setdefault(mortal_id, share)
+    return found
+
+
 async def tempt(ctx: TickContext, being: EntityRow) -> int:
     struck = 0
     for cult in await cults_of(ctx, being.id):
-        members = select(BondRow.source_node_id).where(BondRow.target_node_id == cult, BondRow.kind == BondKind.MEMBER_OF, BondRow.state == BondState.ACTIVE)
-        for member_id in sorted(set(await ctx.session.scalars(members))):
+        for member_id, share in sorted((await faithful_of(ctx, cult)).items()):
             member = await ctx.session.get(EntityRow, member_id)
             if member is None or member.entity_type is not EntityType.MORTAL or member.status is not EntityStatus.CANON or held(member.id):
                 continue
             known = await ctx.session.scalar(select(OuterPactRow.id).where(OuterPactRow.holder_node_id == member.id, OuterPactRow.outer_entity_id == being.id))
             rng = ctx.rng(f"outer.bargain.{being.id}.{member.id}.{ctx.epoch}")
-            if known is not None or not rng.chance(ctx.rules.outer_beings.bargain_pct):
+            if known is not None or not rng.chance(ctx.rules.outer_beings.bargain_pct * share):
                 continue
             await strike_bargain(ctx, being, member, rng.pick(list(OuterPrice)))
             struck += 1

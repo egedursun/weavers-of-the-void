@@ -5,16 +5,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.core.total import total
 from aerona.db.tables.interconnect import IncidentRow
-from aerona.db.tables.outer_agency import OuterHeraldRow, OuterIncursionRow, OuterPactRow, OuterPlanRow, OuterRelationRow
+from aerona.db.tables.outer_agency import OuterHeraldRow, OuterIncursionRow, OuterPactRow, OuterPlanRow, OuterRelationRow, OuterSealRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityType
-from aerona.domain.enums.outer import OuterGoal, OuterPrice
+from aerona.domain.enums.outer import IncursionStage, OuterGoal, OuterPrice
+from aerona.domain.enums.son import SonStatus
 from aerona.domain.models.entity_stats import OuterBeingStats
 from aerona.engine.divine.outer import found_outer_cult, outer_profile
-from aerona.engine.divine.outer_agency import FULFIL, choose_goal, cults_of, fulfil_enter, fulfil_worship, outer_agency, strike_bargain, tempt
+from aerona.engine.divine.outer_agency import FULFIL, choose_goal, cults_of, fulfil_enter, fulfil_worship, outer_agency, press_incursions, strike_bargain, tempt
 from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.stats import set_stats, stat_or
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
+
+CULT_MEMBERS = 10
+TOWNSFOLK = 3
+CULT_FLOOR = 3
 
 
 async def test_an_aim_to_be_worshipped_founds_a_cult_the_being_counts(session: AsyncSession, world: CoreWorld) -> None:
@@ -98,3 +104,42 @@ async def test_a_being_that_enters_again_presses_its_open_incursion_instead_of_o
     await fulfil_enter(ctx, being, plan)
     rows = list(await session.scalars(select(OuterIncursionRow).where(OuterIncursionRow.outer_entity_id == being.id)))
     assert len(rows) == 1 and rows[0].strength == min(100, 2 * ctx.rules.outer_beings.breach_strength)
+
+
+async def test_a_manifestation_driven_back_by_a_warding_son_is_sealed_away_by_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"ward_push": 100})
+    being = await entity(session, "The Pressing Dark", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.son.status, world.son.current_world_id, world.son.essence, world.son.rebel = SonStatus.ACTIVE, world.world.id, 100, False
+    session.add(
+        OuterIncursionRow(outer_entity_id=being.id, stage=IncursionStage.MANIFESTATION, strength=ctx.rules.outer_beings.manifest_at, started_epoch=3, locked=[])
+    )
+    await session.flush()
+    await press_incursions(ctx)
+    seal = await session.scalar(select(OuterSealRow).where(OuterSealRow.outer_entity_id == being.id))
+    assert seal is not None and seal.sealer_node_id == world.son.id
+    assert await session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "outer.sealed")) is not None
+
+
+async def test_most_members_of_an_outer_cult_strike_a_bargain_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4)
+    town = await settlement(session, "Hushmere", world, world.regions[0])
+    being = await entity(session, "The Quiet Want", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    cult = await found_outer_cult(ctx, town)
+    await connect(session, cult.id, being.id, BondKind.WORSHIPS, ctx.epoch, description="serves")
+    for index in range(CULT_MEMBERS):
+        member = await mortal(session, f"Sworn {index}", world, town.id)
+        await connect(session, member.id, cult.id, BondKind.MEMBER_OF, ctx.epoch, description="sworn")
+    assert await tempt(ctx, being) >= CULT_FLOOR
+
+
+async def test_the_townsfolk_of_an_outer_cult_bargain_in_the_measure_of_its_followers(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"bargain_pct": 100})
+    town = await settlement(session, "Murmurford", world, world.regions[0])
+    being = await entity(session, "The Listening Deep", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    cult = await found_outer_cult(ctx, town)
+    set_stats(cult, followers=stat_or(town, "population", 0))
+    await connect(session, cult.id, being.id, BondKind.WORSHIPS, ctx.epoch, description="serves")
+    for index in range(TOWNSFOLK):
+        await mortal(session, f"Townsfolk {index}", world, town.id)
+    await session.flush()
+    assert await tempt(ctx, being) == TOWNSFOLK

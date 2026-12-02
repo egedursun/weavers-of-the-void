@@ -40,7 +40,7 @@ LAW_OUTER_MECHANICS: tuple[Mechanic, ...] = (
         phases=("outer_hunger",),
         surface=Surface(drawer="section-outer-agency"),
         backfill="outer_hunger: every outer being takes up an aim from the first epoch",
-        templates=("outer.sign", "outer.plan_achieved", "outer.incursion", "outer.incursion_ended", "outer.seal_broken", "outer.ended"),
+        templates=("outer.sign", "outer.plan_achieved", "outer.incursion", "outer.incursion_ended", "outer.sealed", "outer.seal_broken", "outer.ended"),
         tables=(
             OuterPlanRow.__tablename__,
             OuterHeraldRow.__tablename__,

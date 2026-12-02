@@ -1308,6 +1308,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.OUTER_BEING,
     ),
     IncidentKindSpec(
+        "outer.sealed",
+        G.GODS,
+        "{actor} drove {subject} back and sealed it away.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ACTOR)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.PHASE,
+        chronicle_kind=K.OUTER_BEING,
+    ),
+    IncidentKindSpec(
         "outer.seal_broken",
         G.GODS,
         "{subject} broke the seal that held it and returned.",

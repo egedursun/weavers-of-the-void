@@ -193,7 +193,7 @@ class OuterBeingRules:
     incursion_leak: int = rule(1, 0, 100, G, "Leakage an incursion tears in its world each epoch per stage")
     ward_essence: int = rule(5, 0, 1000, G, "Essence a son spends each epoch warding off a manifestation on its world")
     ward_push: int = rule(15, 0, 100, G, "Strength a son's ward takes from an incursion each epoch")
-    bargain_pct: int = rule(5, 0, 100, G, "Chance each epoch a member of an outer cult strikes a bargain with its being")
+    bargain_pct: int = rule(40, 0, 100, G, "Chance each epoch a member of an outer cult strikes a bargain with its being")
     bargain_strength: int = rule(4, 1, 20, G, "Strength of the bonded power an outer bargain grants")
     mortal_price_sanity: int = rule(20, 0, 100, G, "Sanity a mortal pays an outer being for a bargain priced in sanity")
     price_years: int = rule(10, 0, 100, G, "Endurance a mortal pays an outer being for a bargain priced in years")
