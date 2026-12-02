@@ -4,7 +4,16 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.civics import OFFICE_GATES, OFFICE_LEVELS
-from aerona.catalog.life.polity import CLAIM_STRENGTHS, COUNCIL, DEFAULT_POWERS, OFFICE_SKILLS, OFFICIAL_ROLES, POWER_SKILLS, SUCCESSION_LINE_SUCCESSION_RULES
+from aerona.catalog.life.polity import (
+    CLAIM_STRENGTHS,
+    COUNCIL,
+    DEFAULT_POWERS,
+    OFFICE_SKILLS,
+    OFFICIAL_ROLES,
+    POWER_SKILLS,
+    SELF_FILLED_SEATS,
+    SUCCESSION_LINE_SUCCESSION_RULES,
+)
 from aerona.catalog.life_traits import OFFICE_KIND_TRAITS, having
 from aerona.catalog.reproduction import kind_of_sex, sex_rule_fit
 from aerona.constants.units import PERCENT
@@ -84,8 +93,6 @@ from aerona.rules.registry import Rules
 
 MANY_SEATS = having(OFFICE_KIND_TRAITS, OfficeKindTrait.MANY_SEATS)
 POWER_VALUES = frozenset(item.value for item in OfficePower)
-
-OFFICIALS_RAISED = 2
 
 
 def powers_of(office: OfficeRow) -> set[OfficePower]:
@@ -242,18 +249,19 @@ async def staff(ctx: TickContext, book: RealmBook, realm: Realm, occupied: set[i
     filled = 0
     raised = 0
     embassies = await embassy_targets(ctx, book, realm)
-    for seat in list(realm.offices):
-        recalled = seat.kind is OfficeKind.AMBASSADOR and seat.target_entity_id not in embassies
-        if recalled and seat.holder_entity_id is not None and "offices" not in realm.profile.locked and "holder" not in seat.locked:
-            await appoint(ctx, realm, seat, None, by_id=realm.ruler_id, reason="the embassy was recalled")
+    await recall_embassies(ctx, realm, embassies)
     opened: dict[OfficeKind, bool] = {}
     levels: dict[int, BranchLevels] | None = None
     matched: set[int] = set()
-    for kind, region, target in wanted_offices(book, realm, embassies, ctx.rules, await towns(ctx.session), subjects=stat_or(realm.entity, "subjects", 0)):
+    standing = [(row.kind, row.region_entity_id, row.target_entity_id) for row in realm.offices if row.kind not in SELF_FILLED_SEATS]
+    wanted = wanted_offices(book, realm, embassies, ctx.rules, await towns(ctx.session), subjects=stat_or(realm.entity, "subjects", 0))
+    for kind, region, target in [*wanted, *standing]:
         office = next(
             (row for row in realm.offices if row.kind is kind and row.region_entity_id == region and row.target_entity_id == target and row.id not in matched),
             None,
         )
+        if office is None and (kind, region, target) in standing:
+            continue
         if office is None and kind not in opened:
             gate = OFFICE_LEVELS.get(kind)
             allowed = await realm_allows(ctx.session, realm, OFFICE_GATES.get(kind))
@@ -283,24 +291,34 @@ async def staff(ctx: TickContext, book: RealmBook, realm: Realm, occupied: set[i
         if "offices" in realm.profile.locked or "holder" in office.locked:
             continue
         candidates = [mortal for mortal in people if mortal.id not in occupied]
-        if not candidates and raised < OFFICIALS_RAISED:
+        if not candidates and raised < ctx.rules.government.officials_raised:
             official = await raise_official(ctx, realm, kind)
             raised += 1
             if official is not None and adult(ctx, official):
                 people.append(official)
                 candidates = [official]
-        if not candidates:
-            continue
-        weights = await appointment_weights(ctx.session, ctx.rules, realm.entity.id, realm.ruler_id, [mortal.id for mortal in candidates])
-        friends = await companions_of(ctx, realm.ruler_id)
-        bonus = ctx.rules.peer_groups.companion_weight
-        scores = {mortal.id: await skill_score(ctx, mortal, kind) + weights[mortal.id] + (bonus if mortal.id in friends else 0) for mortal in candidates}
-        best = max(candidates, key=lambda mortal: (scores[mortal.id], -mortal.id))
-        best = await pressed_candidate(ctx, realm, candidates) or best
-        await appoint(ctx, realm, office, best, by_id=realm.ruler_id, reason="the seat was empty")
-        occupied.add(best.id)
-        filled += 1
+        if candidates:
+            occupied.add(await seat_the_best(ctx, realm, office, candidates))
+            filled += 1
     return filled
+
+
+async def recall_embassies(ctx: TickContext, realm: Realm, embassies: list[int]) -> None:
+    for seat in list(realm.offices):
+        recalled = seat.kind is OfficeKind.AMBASSADOR and seat.target_entity_id not in embassies
+        if recalled and seat.holder_entity_id is not None and "offices" not in realm.profile.locked and "holder" not in seat.locked:
+            await appoint(ctx, realm, seat, None, by_id=realm.ruler_id, reason="the embassy was recalled")
+
+
+async def seat_the_best(ctx: TickContext, realm: Realm, office: OfficeRow, candidates: list[EntityRow]) -> int:
+    weights = await appointment_weights(ctx.session, ctx.rules, realm.entity.id, realm.ruler_id, [mortal.id for mortal in candidates])
+    friends = await companions_of(ctx, realm.ruler_id)
+    bonus = ctx.rules.peer_groups.companion_weight
+    scores = {mortal.id: await skill_score(ctx, mortal, office.kind) + weights[mortal.id] + (bonus if mortal.id in friends else 0) for mortal in candidates}
+    best = max(candidates, key=lambda mortal: (scores[mortal.id], -mortal.id))
+    best = await pressed_candidate(ctx, realm, candidates) or best
+    await appoint(ctx, realm, office, best, by_id=realm.ruler_id, reason="the seat was empty")
+    return best.id
 
 
 async def purge(ctx: TickContext, realm: Realm) -> int:

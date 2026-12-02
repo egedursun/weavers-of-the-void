@@ -137,7 +137,7 @@ async def syncretise(ctx: TickContext) -> int:
                 ctx.session.add(
                     SyncretismRow(foreign_god_id=god.id, son_id=son.id, people_entity_id=people_id, dominant_node_id=dominant, since_epoch=ctx.epoch, locked=[])
                 )
-                await record(ctx, "divine.syncretism", roles={IncidentRole.SUBJECT: [people.id, god.id, people_id], IncidentRole.ACTOR: son.id})
+                await record(ctx, "divine.syncretism", roles={IncidentRole.SUBJECT: [people.id, god.id], IncidentRole.ACTOR: son.id})
                 merged += 1
     return merged
 

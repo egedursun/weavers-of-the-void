@@ -10,6 +10,7 @@ from aerona.domain.enums.faction import MovementCause
 from aerona.domain.enums.intrigue import FavourOrigin, HookDemand, IdentityReason
 from aerona.domain.enums.knowledge import KnowledgeKind
 from aerona.domain.enums.modifier import IncidentRole as R
+from aerona.domain.enums.outer import OuterPrice
 from aerona.domain.enums.physics import ImpactBody
 from aerona.domain.enums.records import FactUnit, FactValue, PlaceRule, StepAction
 from aerona.domain.enums.records import ProcessClock as C
@@ -378,6 +379,22 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         "{actor} paid {target} the price of {price}: {souls:no souls were|# soul was|# souls were} handed over.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.TARGET, frozenset({E.OUTER_BEING}))),
         facts=(FactSpec("price", FactValue.ENUM, enum=BargainPrice), FactSpec("souls", FactValue.NUMBER, FactUnit.COUNT)),
+        clock=C.INSTANT,
+    ),
+    IncidentKindSpec(
+        "outer.pact_struck",
+        G.GODS,
+        "{actor} struck a pact with {target} for a gift of power, at the price of {price}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.TARGET, frozenset({E.OUTER_BEING}))),
+        facts=(FactSpec("price", FactValue.ENUM, enum=OuterPrice),),
+        clock=C.INSTANT,
+    ),
+    IncidentKindSpec(
+        "outer.herald_bound",
+        G.GODS,
+        "{actor} was bound as a herald of {target}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.TARGET, frozenset({E.OUTER_BEING}))),
+        facts=(),
         clock=C.INSTANT,
     ),
     IncidentKindSpec(

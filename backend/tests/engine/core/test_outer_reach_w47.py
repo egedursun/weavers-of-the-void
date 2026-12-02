@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.core.total import total
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.outer_agency import OuterHeraldRow, OuterIncursionRow, OuterPactRow, OuterPlanRow, OuterRelationRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityType
@@ -41,6 +42,8 @@ async def test_a_member_of_an_outer_cult_strikes_a_pact_and_service_binds_a_hera
     await strike_bargain(ctx, being, servant, OuterPrice.SERVICE)
     await session.flush()
     assert await session.scalar(select(OuterHeraldRow.outer_entity_id).where(OuterHeraldRow.herald_node_id == servant.id)) == being.id
+    told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind.in_(["outer.pact_struck", "outer.herald_bound"]))))
+    assert sorted(told) == ["outer.herald_bound", "outer.pact_struck", "outer.pact_struck"]
 
 
 async def test_an_aim_to_enter_opens_an_incursion_and_two_beings_take_a_stance(session: AsyncSession, world: CoreWorld) -> None:

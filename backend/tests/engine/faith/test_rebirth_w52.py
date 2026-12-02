@@ -11,7 +11,7 @@ from aerona.domain.enums.faith import JudgementDoctrine, RebirthPath, Reincarnat
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.models.entity_stats import PeopleStats, SpiritStats
 from aerona.engine.faith.doctrine import rebirth_path_of
-from aerona.engine.faith.souls import kind_to_bear, reborn_as_kind
+from aerona.engine.faith.souls import kind_to_bear, rebirth, reborn_as_kind
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, seed_core_world, settlement
 from tests.engine.core.test_sacred_w25 import at
@@ -39,3 +39,17 @@ async def test_a_people_that_holds_nature_dear_teaches_rebirth_into_other_kinds_
     regard = await session.scalar(select(MemoryRow).where(MemoryRow.holder_node_id == folk.id, MemoryRow.subject_node_id == species.id))
     assert regard is not None and regard.magnitude > 0
     assert await session.scalar(select(IncidentRow).where(IncidentRow.kind == "soul.reborn")) is not None
+
+
+async def test_a_soul_born_again_as_a_mortal_is_told_once_as_a_birth(session: AsyncSession) -> None:
+    world: CoreWorld = await seed_core_world(session)
+    home = await settlement(session, "Againwick", world, world.regions[0])
+    elder = await mortal(session, "Old Tamsin", world, home.id)
+    soul = await entity(session, "Soul of Old Tamsin", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id, location_id=home.id)
+    profile = SpiritProfileRow(spirit_entity_id=soul.id, origin_mortal_id=elder.id, locked=[])
+    session.add(profile)
+    await session.flush()
+    ctx = await at(session, 3)
+    child = await rebirth(ctx, profile, soul, home, ReincarnationGate.TENET)
+    told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind.in_(["soul.reborn", "afterlife.reborn"]))))
+    assert child is not None and told == ["afterlife.reborn"]

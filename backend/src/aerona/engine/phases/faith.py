@@ -450,7 +450,6 @@ async def soul_cycles(ctx: TickContext) -> None:
         child = await reincarnate(ctx, profile, spirit)
         if child is not None:
             ctx.count("reborn")
-            await record(ctx, "afterlife.reborn", roles={IncidentRole.CHILD: child.id, IncidentRole.SUBJECT: spirit.id}, facts={"spirit": str(spirit.name)})
             continue
         host = await possess(ctx, profile, spirit)
         if host is not None:

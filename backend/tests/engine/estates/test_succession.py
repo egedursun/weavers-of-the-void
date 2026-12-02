@@ -244,3 +244,17 @@ async def test_a_realm_with_no_one_of_note_for_an_empty_seat_raises_someone_from
     )
     raised = [row for row in [await realm.session.get(EntityRow, holder) for holder in holders] if row is not None and row.subtype == "official"]
     assert filled >= 1 and raised and all(row.id != ruler.id and row.entity_type is EntityType.MORTAL for row in raised)
+
+
+async def test_a_realm_fills_every_empty_seat_it_can_from_its_people_in_one_epoch(realm: Realm) -> None:
+    town = await settlement(realm, "Fullcourt")
+    ruler = await mortal(realm, "Oda", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, ruler)
+    for kind in (OfficeKind.CHANCELLOR, OfficeKind.MARSHAL, OfficeKind.SPYMASTER):
+        realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=kind, holder_entity_id=None, powers=[], locked=[]))
+    await realm.session.flush()
+    await fill_ended_seats(context(realm.session))
+    empty = await realm.session.scalars(
+        select(OfficeRow.id).where(OfficeRow.polity_entity_id == polity.id, OfficeRow.kind != OfficeKind.RULER, OfficeRow.holder_entity_id.is_(None))
+    )
+    assert list(empty) == []

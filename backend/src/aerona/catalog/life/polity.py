@@ -434,3 +434,5 @@ OFFICIAL_ROLES = {
     OfficeKind.ADMIRAL: MortalRole.CAPTAIN,
     OfficeKind.CHIEF_SCIENTIST: MortalRole.SCIENTIST,
 }
+
+SELF_FILLED_SEATS = frozenset({OfficeKind.RULER, OfficeKind.HEIR_DESIGNATE, OfficeKind.REGENT, OfficeKind.HEAD_OF_STATE})

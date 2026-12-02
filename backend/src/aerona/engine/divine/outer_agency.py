@@ -333,6 +333,7 @@ async def price_name(ctx: TickContext, being: EntityRow, _holder: EntityRow) -> 
 async def price_service(ctx: TickContext, being: EntityRow, holder: EntityRow) -> None:
     if await ctx.session.get(OuterHeraldRow, holder.id) is None:
         ctx.session.add(OuterHeraldRow(herald_node_id=holder.id, outer_entity_id=being.id, bound_epoch=ctx.epoch, locked=[]))
+        await record(ctx, "outer.herald_bound", roles={IncidentRole.ACTOR: holder.id, IncidentRole.TARGET: being.id})
 
 
 async def price_offering(ctx: TickContext, being: EntityRow, _holder: EntityRow) -> None:
@@ -381,6 +382,7 @@ async def strike_bargain(ctx: TickContext, being: EntityRow, holder: EntityRow, 
     await ctx.session.flush()
     row = OuterPactRow(outer_entity_id=being.id, holder_node_id=holder.id, price=price, paid=True, power_id=power.id, struck_epoch=ctx.epoch, locked=[])
     ctx.session.add(row)
+    await record(ctx, "outer.pact_struck", roles={IncidentRole.ACTOR: holder.id, IncidentRole.TARGET: being.id}, facts={"price": price})
     await pay_mortal_price(ctx, being, holder, price)
     await bargain_rift(ctx, being, holder)
     await ctx.session.flush()

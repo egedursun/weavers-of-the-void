@@ -86,8 +86,11 @@ async def keep_taverns(ctx: TickContext, tally: TownLifeTally) -> None:
             row = TavernRow(structure_entity_id=profile.structure_entity_id, locked=[])
             ctx.session.add(row)
         folk = await townsfolk(ctx, town)
-        if row.keeper_node_id is None and folk and "keeper_node_id" not in row.locked:
-            row.keeper_node_id = folk[0].id
+        kept = await ctx.session.get(EntityRow, row.keeper_node_id) if row.keeper_node_id is not None else None
+        if (kept is None or kept.status is not EntityStatus.CANON) and folk and "keeper_node_id" not in row.locked:
+            keepers = set(await ctx.session.scalars(select(TavernRow.keeper_node_id).where(TavernRow.keeper_node_id.is_not(None))))
+            free = [mortal for mortal in folk if mortal.id not in keepers]
+            row.keeper_node_id = ctx.rng(seed_of("tavern.keeper", profile.structure_entity_id, ctx.epoch)).pick(free or folk).id
         if "patrons" not in row.locked:
             row.patrons = round_half_up(stat_or(town, "population", 0) * table.patrons_pct / PERCENT)
         if profile.kind is StructureKind.INN and "lodging" not in row.locked:

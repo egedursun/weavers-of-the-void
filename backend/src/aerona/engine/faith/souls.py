@@ -312,9 +312,10 @@ async def rebirth(ctx: TickContext, profile: SpiritProfileRow, spirit: EntityRow
     )
     await record(
         ctx,
-        "soul.reborn",
-        roles={IncidentRole.PREDECESSOR: old.id if old is not None else spirit.id, IncidentRole.PRODUCT: child.id, IncidentRole.PLACE: place.community.id},
-        facts={"path": place.path},
+        "afterlife.reborn",
+        roles={IncidentRole.CHILD: child.id, IncidentRole.SUBJECT: old.id if old is not None else spirit.id},
+        facts={"spirit": str(spirit.name)},
+        place=place.community.id,
     )
     await leave_realm(ctx, profile, AfterlifeState.REBORN)
     await retire_in(ctx, spirit, f"born again as {child.name}", close_bonds=False)

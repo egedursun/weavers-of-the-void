@@ -33,6 +33,7 @@ class GovernmentRules(Spanned):
     temple_piety: int = rule(40, -100, 100, P, "Piety at which a ruler funds temples")
     temple_cost: int = rule(200, 0, 1000000, P, "Treasury a funded temple costs")
     purge_paranoia: int = rule(60, 0, 100, P, "Paranoia at which a ruler purges disloyal officers")
+    officials_raised: int = rule(8, 0, 100, P, "Officials a realm raises from among its people in an epoch for seats no named subject can fill")
     office_upkeep: int = rule(5, 0, 100000, P, "Treasury each office costs per epoch")
     polity_tax_pct: int = rule(30, 0, 100, P, "Share of members' taxes the realm takes (%)")
     min_founding_population: int = rule(300, 0, 10000000, P, "People a community needs to found a realm of its own")

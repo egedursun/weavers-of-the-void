@@ -23,6 +23,7 @@ from aerona.db.tables.customs import (
     NamingCustomRow,
     PoorReliefRow,
     RevivalRow,
+    TavernRow,
     TimeBudgetRow,
     WelfareRow,
 )
@@ -501,3 +502,18 @@ async def test_a_ruler_is_a_citizen_of_the_realm_and_a_foreigner_waits_on_a_real
     foreign = await session.get(MembershipRow, stranger.id)
     assert crowned is not None and crowned.category is Membership.CITIZEN
     assert foreign is not None and foreign.category is Membership.BOUND and foreign.path is not Naturalisation.BIRTHPLACE
+
+
+async def test_two_taverns_of_one_town_are_kept_by_two_of_its_folk(session: AsyncSession, world: CoreWorld) -> None:
+    town, _ = await home(session, world, "Twotap")
+    taverns = []
+    for name in ("The First Tap", "The Second Tap"):
+        hall = await entity(session, name, EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=town.id)
+        session.add(StructureProfileRow(structure_entity_id=hall.id, kind=StructureKind.TAVERN, host_entity_id=town.id))
+        taverns.append(hall)
+    for name in ("Ale Ona", "Ale Brin", "Ale Cass"):
+        await mortal(session, name, world, town.id)
+    await session.flush()
+    await keep_town_life(await at(session, 3), TownLifeTally())
+    keepers = [(await session.get(TavernRow, hall.id)).keeper_node_id for hall in taverns]
+    assert None not in keepers and len(set(keepers)) == 2
