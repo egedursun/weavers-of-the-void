@@ -35,7 +35,7 @@ from aerona.engine.ecology.foodweb import derive_links
 from aerona.engine.ecology.hosts import acquire_immunity
 from aerona.engine.ecology.profiles import SpeciesSpec, assign_traits, profile_of, traits_from_nature, typed_nature_backfill
 from aerona.engine.ecology.ranges import load_wilds, overall
-from aerona.engine.ecology.totems import found_totem, hunt_gods
+from aerona.engine.ecology.totems import found_totem, totem_gods
 from aerona.engine.economy.stocks import GoodsLedger
 from aerona.engine.phases.creatures import speciation
 from aerona.rules.registry import Rules
@@ -235,18 +235,18 @@ async def test_a_carrier_grows_immune_where_its_sickness_rages(session: AsyncSes
     assert host is not None and host.immune
 
 
-async def test_a_hunt_god_wears_the_head_of_its_peoples_totem(ctx: TickContext, cosmos: Cosmos) -> None:
+async def test_the_god_a_people_worships_takes_its_totem_whatever_its_domains(ctx: TickContext, cosmos: Cosmos) -> None:
     region = await make_region(ctx.session, "Antler Wood", cosmos.home.id)
     stag = await kind(ctx, cosmos, "White Stag", region.id, SpeciesSpec(BodyPlan.QUADRUPED, SizeClass.LARGE, Diet.HERBIVORE))
     people = await make_entity(ctx.session, "Stagfolk", EntityType.PEOPLE, PeopleStats(population=100), world_id=cosmos.home.id, location_id=region.id)
-    son = await make_son(ctx.session, "Orvik", cosmos.home.id, domains=(Domain.HUNT, Domain.SKY))
+    son = await make_son(ctx.session, "Orvik", cosmos.home.id, domains=(Domain.SKY, Domain.STORM))
     await BondRepository(ctx.session).connect(BondDraft(people.id, son.id, BondKind.WORSHIPS, ctx.epoch, "worship"))
     await found_totem(ctx, people, stag)
-    assert await hunt_gods(ctx) == 1
+    assert await totem_gods(ctx) == 1
     profile = await ctx.session.get(SpeciesProfileRow, stag.id)
     assert profile is not None and profile.sacred_to_node_id == son.id
     assert CreatureTrait.SACRED_ANIMAL in await EntityRepository(ctx.session).traits(stag.id)
-    assert await hunt_gods(ctx) == 0
+    assert await totem_gods(ctx) == 0
 
 
 async def test_a_species_stage_follows_the_herds_kept_of_it(ctx: TickContext, cosmos: Cosmos) -> None:

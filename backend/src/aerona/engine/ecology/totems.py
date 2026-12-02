@@ -9,8 +9,6 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import TraditionFunction
-from aerona.domain.enums.domain import Domain
-from aerona.domain.enums.ecology import SIZE_ORDER, SizeClass
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import CreatureTrait
@@ -21,8 +19,6 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.queries import canon, close, connect
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.recording.record import record
-
-GRAND = SIZE_ORDER.index(SizeClass.LARGE)
 
 
 async def totem_of(ctx: TickContext, people_id: int) -> int | None:
@@ -76,10 +72,10 @@ async def drop_totem(ctx: TickContext, people_id: int) -> int:
     return dropped
 
 
-async def hunt_gods(ctx: TickContext) -> int:
+async def totem_gods(ctx: TickContext) -> int:
     linked = 0
     for son in list(await ctx.session.scalars(select(SonRow).order_by(SonRow.id))):
-        if not son.alive or Domain.HUNT not in son.domains:
+        if not son.alive:
             continue
         keepers = await ctx.session.scalars(
             select(BondRow.source_node_id).where(BondRow.target_node_id == son.id, BondRow.kind == BondKind.WORSHIPS, BondRow.state == BondState.ACTIVE)
@@ -116,7 +112,7 @@ async def adopt_totems(ctx: TickContext) -> int:
             .where(SpeciesRangeRow.region_entity_id == region, SpeciesRangeRow.abundance >= ctx.rules.totems.abundance)
             .order_by(SpeciesRangeRow.abundance.desc())
         )
-        choice = next((species_id for species_id, size in rows if SIZE_ORDER.index(size) >= GRAND), None)
+        choice = next((species_id for species_id, _size in rows), None)
         species = await ctx.session.get(EntityRow, choice) if choice is not None else None
         if species is None or species.status is not EntityStatus.CANON:
             continue

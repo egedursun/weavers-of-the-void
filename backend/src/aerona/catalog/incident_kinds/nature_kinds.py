@@ -460,7 +460,7 @@ LIVING: tuple[IncidentKindSpec, ...] = (
     happening(
         "ecology.animal_god",
         N,
-        "{subject}, the totem of {member}, became holy to {patron}, a god of the hunt they worship.",
+        "{subject}, the totem of {member}, became holy to {patron}, the god they worship.",
         roles=(one(R.PATRON), one(R.SUBJECT), one(R.MEMBER)),
         clock=C.INSTANT,
     ),

@@ -11,7 +11,7 @@ from aerona.engine.ecology.monsters import emerge_from_deep, roam_void
 from aerona.engine.ecology.necromancy import necromancy
 from aerona.engine.ecology.pets import adopt_pets, tend_pets
 from aerona.engine.ecology.profiles import typed_nature_backfill
-from aerona.engine.ecology.totems import adopt_totems, hunt_gods
+from aerona.engine.ecology.totems import adopt_totems, totem_gods
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.distance import RegionAtlas
@@ -70,7 +70,7 @@ async def husbandry_cycles(ctx: TickContext) -> None:
     for key, value in (await husbandry(ctx)).items():
         ctx.count(key, value)
     ctx.count("totems", await adopt_totems(ctx))
-    ctx.count("animal_gods", await hunt_gods(ctx))
+    ctx.count("animal_gods", await totem_gods(ctx))
 
 
 @reads(

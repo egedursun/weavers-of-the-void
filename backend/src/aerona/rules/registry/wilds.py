@@ -114,8 +114,8 @@ class DomesticationRules(Spanned):
 
 @dataclass(frozen=True)
 class TotemsRules:
-    abundance: int = rule(60, 0, 100, G, "Abundance a great kind needs in a people's land before it becomes their totem")
-    chance: int = rule(5, 0, 100, G, "A people takes the great kind of its land as its totem in an epoch (%)")
+    abundance: int = rule(60, 0, 100, G, "Abundance a kind needs in a people's land before it becomes their totem")
+    chance: int = rule(40, 0, 100, G, "A people takes the most abundant kind of its land as its totem in an epoch (%)")
 
 
 @dataclass(frozen=True)

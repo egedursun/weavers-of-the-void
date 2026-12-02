@@ -1270,7 +1270,7 @@ TYPED: tuple[Raw, ...] = (
     (
         "animal_gods",
         "S3.2",
-        "A son of the hunt makes the totem of those who worship it holy to itself",
+        "A son makes the totem of those who worship it holy to itself",
         ("husbandry", "ecology"),
         ECOLOGY,
         (SP, "son", "people"),
