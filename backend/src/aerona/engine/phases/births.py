@@ -118,7 +118,7 @@ from aerona.engine.primitives.records import RecordSpec, open_record, sentence_c
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import headcount, headcount_bounds, set_stats, stat, stat_or
 from aerona.engine.recording.births import date_born
-from aerona.engine.recording.moments import incident_moment, moment_for
+from aerona.engine.recording.moments import epoch_span, incident_moment, moment_for
 from aerona.engine.recording.record import FactInput, RoleValue, StepDraft, kind_of, record
 from aerona.engine.settlement.modes import choose_mode
 from aerona.engine.storyteller.pace import recovered
@@ -1036,6 +1036,12 @@ async def hunger_of(ctx: TickContext, mortal: EntityRow) -> int:
     return (await pressures_of(ctx.session, community.id)).get(PressureKind.HUNGER, 0) if community is not None else 0
 
 
+def pushed_past_its_slot(ctx: TickContext, when: Moment, progress: float) -> bool:
+    start, span = epoch_span(ctx, whole=True)
+    slotted = start + min(span - 1, int(min(max(progress, 0.0), 1.0) * span))
+    return when.year - slotted >= ctx.rules.fertility.birth_spacing_years
+
+
 async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: Namer, progress: float | None = None) -> list[EntityRow]:
     if first.status is not EntityStatus.CANON or second.status is not EntityStatus.CANON:
         return []
@@ -1048,6 +1054,8 @@ async def deliver(ctx: TickContext, first: EntityRow, second: EntityRow, namer: 
     attendant = care.healer.mortal.id if care.healer is not None and care.healer.mortal.id not in (first.id, second.id) else None
     lost = rng.chance(risk)
     when = await couple_moment(ctx, first, second, progress, bearer.world_id) if progress is not None else None
+    if when is not None and progress is not None and pushed_past_its_slot(ctx, when, progress):
+        return []
     hunger = await hunger_of(ctx, bearer)
     facts: dict[str, FactInput] = {
         "stillbirth_chance": round_half_up(stillborn),

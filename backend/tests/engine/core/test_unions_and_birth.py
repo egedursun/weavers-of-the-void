@@ -36,6 +36,7 @@ from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.polity import OathKind, OathStatus
 from aerona.domain.enums.relations import RelationType
 from aerona.domain.models.entity_stats import CultStats, HouseStats, revised
+from aerona.domain.models.moment import Moment
 from aerona.engine.collective.roles import career_open
 from aerona.engine.context import AgingState, TickContext
 from aerona.engine.intimacy.course import birth_course
@@ -46,10 +47,11 @@ from aerona.engine.intimacy.restraint import RestraintTally, break_vows, vow_cus
 from aerona.engine.intimacy.seed import seed_intimacy
 from aerona.engine.lifecycle.aging import effective_lifespan
 from aerona.engine.mortal.kin import partners_of
-from aerona.engine.phases.births import couple_chance, deliver, fertile_after, spouse_from_the_folk, wed_within_the_community
+from aerona.engine.phases.births import couple_chance, deliver, fertile_after, pushed_past_its_slot, spouse_from_the_folk, wed_within_the_community
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer
 from aerona.engine.primitives.stats import set_stats, stat
+from aerona.engine.recording.moments import epoch_span
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
@@ -361,3 +363,11 @@ async def test_a_couple_one_of_whom_has_died_bears_no_child(session: AsyncSessio
     gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
     await session.flush()
     assert await deliver(ctx, living_one, gone, Namer(session, ctx.rules), 0.5) == []
+
+
+async def test_a_birth_pushed_years_past_its_slot_by_an_earlier_one_waits_for_another_epoch(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "births")
+    start, span = epoch_span(ctx, whole=True)
+    spacing = ctx.rules.fertility.birth_spacing_years
+    assert not pushed_past_its_slot(ctx, Moment(start + span // 2), 0.5)
+    assert pushed_past_its_slot(ctx, Moment(start + span // 2 + spacing), 0.5)
