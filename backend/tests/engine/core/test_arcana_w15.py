@@ -361,3 +361,11 @@ async def test_a_mage_who_devises_a_rite_knows_it_as_well_as_the_art_and_sets_it
     )
     text = await session.scalar(select(LabTextRow).where(LabTextRow.rite_entity_id == rite.id))
     assert known == 45 and text is not None and text.author_entity_id == mage.id
+
+
+async def test_a_rite_of_the_life_school_can_lengthen_a_life(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    mage = await mortal(session, "Lessa", world, world.regions[0].id)
+    rite, _ = await devise(ctx, MagicSchool.LIFE, mage)
+    await session.flush()
+    kinds = {row.effect for row in await effects_of(ctx, rite.id)}
+    assert RiteEffectKind.LONGEVITY in kinds

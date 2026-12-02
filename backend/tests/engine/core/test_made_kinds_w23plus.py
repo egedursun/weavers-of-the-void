@@ -45,7 +45,7 @@ from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.renames import rename_everywhere
 from aerona.engine.primitives.stats import stat
 from aerona.engine.structures.integrity import overall, strike_rows
-from aerona.engine.vehicles.fleet import borne_baggage
+from aerona.engine.vehicles.fleet import borne_baggage, parks_of
 from aerona.engine.vehicles.groups import add_vehicles, groups_of, read
 from aerona.engine.vehicles.production import buildable, vehicle_works
 from aerona.engine.vehicles.sections import strike_group
@@ -351,3 +351,14 @@ async def test_a_standing_army_takes_the_ships_its_town_builds_after_it_was_rais
     tally = await vehicle_works(ctx)
     held_by_army = sum(group.count for group in await groups_of(session, host.id))
     assert tally.outfitted > 0 and held_by_army > 0
+
+
+async def test_an_army_of_a_town_draws_vehicles_from_its_realm_park(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "vehicles")
+    town = await settlement(session, "Wheelmoot", world, world.regions[0])
+    realm = await entity(session, "Crown of Wheelmoot", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=town.id))
+    design = await draw_design(ctx, realm, VehicleFrame.WAGON)
+    park = await add_vehicles(session, realm.id, design, 4, epoch=0, crewed=4, region_id=None)
+    await session.flush()
+    assert park is not None and park.id in {row.id for row in await parks_of(ctx, town)}

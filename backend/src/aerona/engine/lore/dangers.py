@@ -113,7 +113,7 @@ async def strike(
     if site is not None:
         await loose(ctx, site.id, disease_id=None, severity=severity, son_id=None)
     if kind is ResearchIncident.BACKLASH and region is not None:
-        await phenomenon(ctx, region)
+        await phenomenon(ctx, region, holder.id)
     await record_incident(
         ctx,
         f"discovery.incident_{kind.value}",

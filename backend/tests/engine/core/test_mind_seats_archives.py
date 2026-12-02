@@ -9,10 +9,11 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.made import MadeMindStance
 from aerona.domain.enums.minds import MindOrigin, MindSeat
 from aerona.domain.enums.structure import ConstructionState, StructureKind
-from aerona.domain.models.entity_stats import CultStats, StructureStats
+from aerona.domain.models.entity_stats import CultStats, SettlementStats, StructureStats
+from aerona.engine.minds.law import nearest_archive
 from aerona.engine.minds.phase import found_archives, seat_hives
 from aerona.engine.minds.profiles import profile_of
-from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
+from tests.engine.core.factories import CoreWorld, add_empty_world, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
 from tests.engine.society.factories import link
 
@@ -50,3 +51,18 @@ async def test_a_finished_library_whose_faith_keeps_made_minds_becomes_their_arc
     archive = await session.get(MindArchiveRow, library.id)
     assert archive is not None and archive.holder_node_id == town.id
     assert await found_archives(ctx) == 0
+
+
+async def test_a_dead_made_mind_is_kept_in_the_nearest_archive_of_its_own_world(session: AsyncSession, world: CoreWorld) -> None:
+    other, other_regions = await add_empty_world(session)
+    far_town = await entity(session, "Farshelf", EntityType.SETTLEMENT, SettlementStats(), world_id=other.id, location_id=other_regions[0].id)
+    home = await settlement(session, "Nearshelf", world, world.regions[0])
+    archives = []
+    for name, town, world_id in (("The Far Shelf", far_town, other.id), ("The Near Shelf", home, world.world.id)):
+        hall = await entity(session, name, EntityType.STRUCTURE, StructureStats(), world_id=world_id, location_id=town.id)
+        session.add(MindArchiveRow(structure_entity_id=hall.id, holder_node_id=town.id, locked=[]))
+        archives.append(hall)
+    made = await mortal(session, "Echo Two", world, home.id)
+    await session.flush()
+    chosen = await nearest_archive(await at(session, 2), made)
+    assert chosen is not None and chosen.structure_entity_id == archives[1].id

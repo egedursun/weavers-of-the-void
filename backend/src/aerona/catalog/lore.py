@@ -360,7 +360,7 @@ RITE_TEMPLATES = MappingProxyType(
         S.ELEMENTAL_WATER: RiteTemplate(S.ELEMENTAL_WATER, "Rite of Rain", MagicSource.LEY, ((E.WEATHER_CHANGE, 4), (E.HARVEST_BLESSING, 2)), 4),
         S.EARTH: RiteTemplate(S.EARTH, "Rite of the Harvest", MagicSource.REAGENT, ((E.HARVEST_BLESSING, 3),), 2),
         S.STORM: RiteTemplate(S.STORM, "Rite of the Storm", MagicSource.LEY, ((E.WEATHER_CHANGE, 5), (E.DAMAGE, 2)), 5),
-        S.LIFE: RiteTemplate(S.LIFE, "Rite of Healing", MagicSource.DIVINE, ((E.HEAL, 4), (E.FERTILITY, 2)), 3),
+        S.LIFE: RiteTemplate(S.LIFE, "Rite of Healing", MagicSource.DIVINE, ((E.HEAL, 4), (E.FERTILITY, 2), (E.LONGEVITY, 2)), 3),
         S.DEATH: RiteTemplate(S.DEATH, "Rite of Raising the Dead", MagicSource.SOUL, ((E.RAISE_DEAD, 4), (E.UNSEAL_SOUL, 3)), 6),
         S.MIND: RiteTemplate(S.MIND, "Rite of the Will", MagicSource.LEY, ((E.CURSE, 3),), 3),
         S.ILLUSION: RiteTemplate(S.ILLUSION, "Rite of Illusion", MagicSource.LEY, ((E.WEATHER_CHANGE, 4),), 4),

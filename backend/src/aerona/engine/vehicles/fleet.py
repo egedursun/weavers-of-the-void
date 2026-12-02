@@ -19,6 +19,7 @@ from aerona.domain.enums.life_traits import VehicleFamilyTrait
 from aerona.domain.enums.military import UnitKind
 from aerona.domain.enums.vehicles import VehicleDomain, VehicleFamily, VehicleFrame, VehicleSize, VehicleStatus
 from aerona.engine.collective.designs import draw_design, succeed_design
+from aerona.engine.collective.makers import makers_of
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.tiers import tier_of
 from aerona.engine.primitives.knowledge import KnowledgeMap
@@ -195,6 +196,10 @@ def serving(reading: GroupReading, role: UnitKind) -> bool:
     return reading.design.frame is not None and fits(role, FRAMES[reading.design.frame])
 
 
+async def parks_of(ctx: TickContext, owner: EntityRow) -> list[VehicleGroupRow]:
+    return [park for holder in await makers_of(ctx.session, owner) if not held(holder) for park in await groups_of(ctx.session, holder)]
+
+
 async def outfit_army(ctx: TickContext, army: EntityRow, owner: EntityRow, rows: list[ArmyUnitRow], knowledge: KnowledgeMap) -> int:
     if held(army.id) or held(owner.id):
         return 0
@@ -208,7 +213,7 @@ async def outfit_army(ctx: TickContext, army: EntityRow, owner: EntityRow, rows:
         crew = max(1, design.crew)
         need = -(-stack.count // crew)
         have = sum(reading.group.count for reading in await readings(ctx.session, army.id) if serving(reading, stack.kind))
-        for park in await groups_of(ctx.session, owner.id):
+        for park in await parks_of(ctx, owner):
             if have >= need:
                 break
             park_design = await ctx.session.get(DesignRow, park.design_id)

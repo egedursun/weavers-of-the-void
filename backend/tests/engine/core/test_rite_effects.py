@@ -2,12 +2,14 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.cosmography import PhenomenonProfileRow
 from aerona.db.tables.culture import RiteEffectRow, RiteProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import ForcedWeatherRow
 from aerona.db.tables.faith import PossessionRow, SpiritProfileRow
 from aerona.db.tables.military import CaptiveCohortRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.cosmography import PhenomenonKind
 from aerona.domain.enums.culture import CalendarSlot, MagicSchool, MagicSource, RiteEffectKind, SummonForm
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import WeatherKind
@@ -153,7 +155,9 @@ async def test_scrying_needs_a_target_and_a_harvest_blesses_the_fields(session: 
 
 
 async def test_a_rite_gone_wrong_leaves_an_undying_storm(session: AsyncSession, world: CoreWorld) -> None:
-    ctx, _, _ = await scene(session, world)
-    await phenomenon(ctx, world.regions[0])
+    ctx, _, caster = await scene(session, world)
+    await phenomenon(ctx, world.regions[0], caster.id)
     storm = await session.scalar(select(ForcedWeatherRow).where(ForcedWeatherRow.region_entity_id == world.regions[0].id))
     assert storm is not None and storm.kind is WeatherKind.MAGIC_STORM
+    lasting = await session.scalar(select(PhenomenonProfileRow).where(PhenomenonProfileRow.kind == PhenomenonKind.LASTING_STORM))
+    assert lasting is not None and lasting.cause_node_id == caster.id

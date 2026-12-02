@@ -1003,7 +1003,7 @@ async def shaped_working(ctx: TickContext, caster: EntityRow, target: EntityRow 
     return replace(Working(caster, target, shaped_effect, effect.magnitude, row), magnitude=round_half_up(effect.magnitude * params.magnitude_pct / PERCENT))
 
 
-async def phenomenon(ctx: TickContext, region: EntityRow) -> None:
+async def phenomenon(ctx: TickContext, region: EntityRow, cause_id: int | None) -> None:
     table = ctx.rules.backlash
     await force_weather(ctx.session, region, WeatherKind.MAGIC_STORM, from_epoch=ctx.epoch, epochs=table.phenomenon_epochs, season_position=None)
     await add_modifier(
@@ -1018,10 +1018,11 @@ async def phenomenon(ctx: TickContext, region: EntityRow) -> None:
             start_epoch=ctx.epoch,
             end_epoch=ctx.epoch + table.phenomenon_epochs,
             stacking_group="eternal_storm",
+            source_node_id=cause_id,
         ),
     )
     await record(ctx, "magic.lasting_storm", roles={IncidentRole.PLACE: region.id}, place=region.id)
-    await form_phenomenon(ctx, PhenomenonKind.LASTING_STORM, region, PhenomenonCause.RITE_BACKLASH)
+    await form_phenomenon(ctx, PhenomenonKind.LASTING_STORM, region, PhenomenonCause.RITE_BACKLASH, cause_node_id=cause_id)
 
 
 async def backlash(ctx: TickContext, caster: EntityRow, row: RiteProfileRow) -> BacklashKind:
@@ -1057,7 +1058,7 @@ async def backlash(ctx: TickContext, caster: EntityRow, row: RiteProfileRow) -> 
         atlas = await RegionAtlas.load(ctx.session)
         region = await ctx.session.get(EntityRow, atlas.top_region(caster.id) or 0)
         if region is not None and region.entity_type is EntityType.REGION:
-            await phenomenon(ctx, region)
+            await phenomenon(ctx, region, row.rite_entity_id)
     return kind
 
 

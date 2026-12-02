@@ -24,6 +24,7 @@ from aerona.engine.minds.continuity import law_for
 from aerona.engine.minds.profiles import is_made, profile_of
 from aerona.engine.minds.souls import default_law, soul_law
 from aerona.engine.minds.values import liberty_of
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation
@@ -95,6 +96,31 @@ async def tend_status(ctx: TickContext, row: MindProfileRow, entity: EntityRow) 
     ctx.count("mind_movements")
 
 
+FAR_HOPS = 10_000
+
+
+async def nearest_archive(ctx: TickContext, entity: EntityRow) -> MindArchiveRow | None:
+    archives = list(
+        await ctx.session.execute(
+            select(MindArchiveRow, EntityRow)
+            .join(EntityRow, EntityRow.id == MindArchiveRow.structure_entity_id)
+            .where(EntityRow.status == EntityStatus.CANON)
+            .order_by(MindArchiveRow.structure_entity_id)
+        )
+    )
+    if not archives:
+        return None
+    atlas = await RegionAtlas.load(ctx.session)
+    home = atlas.top_region(entity.id)
+
+    def distance(pair: tuple[MindArchiveRow, EntityRow]) -> tuple[int, int, int]:
+        archive, site = pair
+        hops = atlas.region_hops(home, atlas.top_region(site.id)) if home is not None else None
+        return (0 if site.world_id == entity.world_id else 1, FAR_HOPS if hops is None else hops, archive.structure_entity_id)
+
+    return min(archives, key=distance)[0]
+
+
 async def keep_the_dead(ctx: TickContext) -> int:
     kept = 0
     dead = (
@@ -107,7 +133,7 @@ async def keep_the_dead(ctx: TickContext) -> int:
         doctrine = await doctrine_here(ctx.session, entity)
         if row is None or not is_made(row) or doctrine is None or doctrine.made_afterlife_stance not in KEEPING_STANCES or held(entity.id):
             continue
-        archive = await ctx.session.scalar(select(MindArchiveRow).order_by(MindArchiveRow.structure_entity_id).limit(1))
+        archive = await nearest_archive(ctx, entity)
         if archive is None:
             continue
         state = MindStateRow(mind_node_id=entity.id, taken_epoch=ctx.epoch, fidelity_pct=row.fidelity_pct, holder_node_id=archive.structure_entity_id)
