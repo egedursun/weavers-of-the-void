@@ -318,3 +318,17 @@ async def test_a_realm_leaning_to_hierarchy_over_mercy_allows_bondage_without_be
     leaning = {ValueAxis.HIERARCHY: 20, ValueAxis.MERCY: -10}
     wanted = dict(await governance.wanted_laws(ctx, state, await LawBook.load(realm.session), leaning, lost=False, fighting=False))
     assert wanted[LawKind.SLAVERY] == {"status": "allowed"}
+
+
+async def test_a_strongly_hierarchical_realm_wishes_for_censorship_even_when_its_ruler_is_approved(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    ctx = context(realm.session)
+
+    async def approved(*_args: object) -> float:
+        return 10.0
+
+    monkeypatch.setattr(governance, "mean_approval", approved)
+    town = await town_with_purse(realm, "Stillford")
+    state = await found_polity(ctx, await RealmBook.load(realm.session), town)
+    laws = await LawBook.load(realm.session)
+    assert await governance.wants_censorship(ctx, state, laws, {ValueAxis.HIERARCHY: 60})
+    assert not await governance.wants_censorship(ctx, state, laws, {ValueAxis.HIERARCHY: 30})

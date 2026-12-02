@@ -202,9 +202,10 @@ async def outraged_laws(ctx: TickContext, realm: Realm, laws: LawBook, values: d
 
 
 async def wants_censorship(ctx: TickContext, realm: Realm, laws: LawBook, values: dict[ValueAxis, int]) -> bool:
-    if laws.in_force(realm.entity.id, LawKind.CENSORSHIP) is not None or values.get(ValueAxis.HIERARCHY, 0) < LEAN:
+    hierarchy = values.get(ValueAxis.HIERARCHY, 0)
+    if laws.in_force(realm.entity.id, LawKind.CENSORSHIP) is not None or hierarchy < LEAN:
         return False
-    return await mean_approval(ctx, list(realm.members), realm.ruler_id) <= ctx.rules.communication.censor_wish_at
+    return hierarchy >= LEAN * 2 or await mean_approval(ctx, list(realm.members), realm.ruler_id) <= ctx.rules.communication.censor_wish_at
 
 
 def humane_code() -> dict[str, int | str | bool]:
