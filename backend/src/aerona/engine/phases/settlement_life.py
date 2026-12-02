@@ -292,7 +292,7 @@ async def settlement_life(ctx: TickContext) -> None:
                 else None
             )
         town.profile.updated_epoch = ctx.epoch
-        remember(ctx, town, told.incident_id if told is not None else None)
+        await remember(ctx, town, told.incident_id if told is not None else None)
     ctx.count("bound_spirits_kept", await keep_bound_spirits(ctx))
     await ctx.session.flush()
 

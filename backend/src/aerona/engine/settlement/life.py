@@ -1091,9 +1091,9 @@ async def retier(ctx: TickContext, town: Town) -> SizeTier | None:
     return tier
 
 
-def remember(ctx: TickContext, town: Town, incident_id: int | None = None) -> None:
+async def remember(ctx: TickContext, town: Town, incident_id: int | None = None) -> None:
     profile = town.profile
-    ctx.session.add(
+    await ctx.session.merge(
         SettlementHistoryRow(
             settlement_entity_id=town.entity.id,
             epoch=ctx.epoch,

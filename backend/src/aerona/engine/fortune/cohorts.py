@@ -33,7 +33,7 @@ async def keep_cohort_mishaps(ctx: TickContext) -> int:
         if dead and people > dead:
             with flowing(FlowCategory.DEATH):
                 set_stats(town, population=people - dead)
-        ctx.session.add(
+        await ctx.session.merge(
             CohortMishapRateRow(
                 community_entity_id=town.id,
                 epoch=ctx.epoch,
