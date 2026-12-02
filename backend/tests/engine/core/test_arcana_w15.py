@@ -19,7 +19,7 @@ from aerona.domain.enums.discovery import TheoryDomain
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.dominion import MagicSiteKind
 from aerona.domain.enums.economy import CommodityKind, ExtractionKind, GoodsFlow
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.foreign_god import ForeignGodStatus
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import NaturalLaw
@@ -39,11 +39,12 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.extraction import ARTISAN_KINDS
 from aerona.engine.economy.stocks import goods_of, holding
 from aerona.engine.lore.items import profile_of
-from aerona.engine.lore.rites import devise, effects_of, enchant, pay_reagents
+from aerona.engine.lore.rites import devise, effects_of, enchant, enchantments, pay_reagents
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.queries import add_flag
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement
+from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
 
 async def rite_of(
@@ -369,3 +370,16 @@ async def test_a_rite_of_the_life_school_can_lengthen_a_life(ctx: TickContext, s
     await session.flush()
     kinds = {row.effect for row in await effects_of(ctx, rite.id)}
     assert RiteEffectKind.LONGEVITY in kinds
+
+
+async def test_a_wizard_who_devised_no_rite_enchants_with_a_rite_of_its_school(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "enchant", tuned_rules(rites={"enchant_chance": 100}))
+    _inventor, rite, _profile = await rite_of(ctx, session, world, MagicSchool.EARTH)
+    if not await effects_of(ctx, rite.id):
+        session.add(RiteEffectRow(rite_entity_id=rite.id, effect=RiteEffectKind.WARD, magnitude=5))
+    wizard = await mortal(session, "Tamsin", world, world.regions[0].id)
+    await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+    item = await entity(session, "Plain Ring", EntityType.ITEM, ItemStats(damage=0, protection=0, might=5, curse=0), world_id=world.world.id)
+    await bond(session, wizard.id, item.id, BondKind.OWNS)
+    await session.flush()
+    assert await enchantments(ctx) == 1

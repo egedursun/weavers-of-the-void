@@ -1520,6 +1520,9 @@ async def enchantments(ctx: TickContext) -> int:
         )
         rite = await living_entity(ctx.session, owned)
         row = await ctx.session.get(RiteProfileRow, owned) if owned is not None else None
+        if rite is None or row is None:
+            practised = [found for school in await schools_for(ctx, caster) if (found := await rite_of(ctx, school)) is not None]
+            rite, row = practised[0] if practised else (None, None)
         laid = await enchant(ctx, caster, rite, row) if rite is not None and row is not None else None
         if laid is None or rite is None:
             continue
