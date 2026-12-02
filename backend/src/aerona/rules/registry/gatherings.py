@@ -14,6 +14,7 @@ class GatheringRules(Spanned):
     commemoration_feeling: int = rule(15, 0, 100, S, "Grief or fervour a commemoration stirs in the crowd of the town that holds it")
     per_world_max: int = rule(40, 0, 100000, M, "Gatherings the engine holds on one world each epoch (base)")
     per_world_communities: int = rule(1, 0, 100000, M, "Gatherings held on one world each epoch grow by 1 for every this many communities there (0: fixed)")
+    mourning_years: int = span(2, 0, 100, M, "Years after a death within which its wake may still be held in the next epoch")
     funeral_renown: int = rule(30, 0, 100, M, "Renown of the dead above which a funeral is held rather than a wake")
     anniversary_pct: int = rule(10, 0, 100, M, "Chance each epoch a married couple keeps an anniversary with their kin (%)")
     birth_pct: int = rule(25, 0, 100, M, "Chance each named birth is marked by a gathering of the family (%)")

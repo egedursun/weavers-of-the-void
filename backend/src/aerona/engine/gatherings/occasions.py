@@ -29,6 +29,7 @@ from aerona.domain.enums.mortal import LifeStage, PunishmentKind
 from aerona.domain.enums.polity import DecisionRule, LawKind, OfficeKind
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.structure import StructureKind
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.engine.context import TickContext
 from aerona.engine.mortal.kin import children_of, close_kin_of, parents_of, spouses_of
 from aerona.engine.polity.laws import law_param
@@ -114,7 +115,10 @@ async def deaths(ctx: TickContext) -> list[Occasion]:
         )
         .order_by(EntityRow.id)
     )
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
     for dead, renown in rows:
+        if dead.end_epoch != ctx.epoch and stat_or(dead, "death_year", start) < start - ctx.rules.gatherings.mourning_years:
+            continue
         mourners = [mourner for mourner in [await living(ctx, kin) for kin in await close_kin_of(ctx.session, dead.id)] if mourner is not None]
         young = await under_age(ctx.session, [mourner.id for mourner in mourners])
         grown = [mourner for mourner in mourners if mourner.id not in young]

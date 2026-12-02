@@ -85,7 +85,7 @@ from aerona.engine.primitives.folk import folk_among, present_among
 from aerona.engine.primitives.levies import demobilise
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
-from aerona.engine.recording.births import birth_moments, born_floor
+from aerona.engine.recording.births import born_floor
 from aerona.engine.recording.moments import incident_moment, moment_for
 from aerona.engine.recording.record import FactInput, StepDraft, kind_of, record
 from aerona.engine.recording.rites import near_the_dead
@@ -824,8 +824,7 @@ async def chronicle(ctx: TickContext, holding: Holding) -> None:
     moment = await moment_for(ctx, kind_of(key).clock, key=key, participants=[row.host_node_id, *holding.attendees], cause_moment=floor, world_id=row.world_id)
     if row.honoured_node_id is not None:
         moment = await near_the_dead(ctx, key, [row.honoured_node_id], moment, await rite_floor(ctx, row))
-    born = await birth_moments(ctx.session, holding.attendees)
-    holding.attendees = [node for node in holding.attendees if (birth := born.get(node)) is None or not moment.before(birth)]
+    holding.attendees = [node for node in holding.attendees if (birth := await born_floor(ctx.session, [node])) is None or not moment.before(birth)]
     members = {node: collection_role(holding, node) for node in holding.attendees}
     places = [row.place_entity_id] if row.place_entity_id is not None else []
     collection = await rites_already_kept(ctx, row) or await war_of(ctx, row)
