@@ -16,7 +16,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.divine.avatars import avatars_of, manifest
 from aerona.engine.divine.gods import domains_of
-from aerona.engine.dominion.creatures import raise_creature
+from aerona.engine.dominion.creatures import first_deed, raise_creature
 from aerona.engine.dominion.miracles import MIRACLE_DOMAINS, impress, witness_count
 from aerona.engine.gods.interventions import apply_miracle
 from aerona.engine.primitives.distance import RegionAtlas
@@ -80,6 +80,7 @@ async def raise_for(ctx: TickContext, god: ForeignGodRow, flock: EntityRow) -> b
         return False
     row = await raise_creature(ctx, god.id, name=f"The Creature of {god.name}", description=f"Raised by {god.name} among {flock.name}.", home_id=home)
     await record(ctx, "divine.old_god_creature", roles={IncidentRole.ACTOR: god.id, IncidentRole.SUBJECT: row.creature_entity_id, IncidentRole.PLACE: home})
+    await first_deed(ctx, row)
     return True
 
 

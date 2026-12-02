@@ -83,3 +83,13 @@ async def test_awake_old_gods_with_flocks_most_often_walk_among_mortals_or_raise
         await bond(session, flock.id, god.id, BondKind.WORSHIPS)
     tally = await old_gods_act(await manual_context(session, "old_gods", rules=tuned_rules()))
     assert tally.avatars + tally.creatures >= OLD_GODS
+
+
+async def test_a_creature_an_old_god_raises_does_its_first_deed_at_once(session: AsyncSession, world: CoreWorld) -> None:
+    god = await old_god(session, world, "The Elder of the Reeds")
+    flock = await settlement(session, "Reedmoor", world, world.regions[0])
+    await bond(session, flock.id, god.id, BondKind.WORSHIPS)
+    ctx = await manual_context(session, "old_gods", rules=tuned_rules(foreign_gods={"creature_pct": 100}))
+    await old_gods_act(ctx)
+    row = await session.scalar(select(DivineCreatureRow).where(DivineCreatureRow.god_node_id == god.id))
+    assert row is not None and row.deeds == 1 and row.last_deed is not None

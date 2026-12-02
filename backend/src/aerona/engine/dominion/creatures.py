@@ -281,35 +281,46 @@ async def tended_by_old_god(ctx: TickContext, row: DivineCreatureRow, beast: Ent
     await record(ctx, "divine.creature_taught", roles={IncidentRole.PATRON: god.id, IncidentRole.ACTOR: beast.id}, facts={"deed": deed})
 
 
+async def first_deed(ctx: TickContext, row: DivineCreatureRow) -> None:
+    beast = await ctx.session.get(EntityRow, row.creature_entity_id)
+    if beast is None or held(beast.id, row.god_node_id):
+        return
+    await act_one(ctx, await RegionAtlas.load(ctx.session), beast, row, faithful=await patrons(ctx), tally=CreatureTally())
+
+
 async def act_creatures(ctx: TickContext, tally: CreatureTally) -> None:
-    table = ctx.rules.divine_creatures
     atlas = await RegionAtlas.load(ctx.session)
     faithful = await patrons(ctx)
     for row in list(await ctx.session.scalars(select(DivineCreatureRow).order_by(DivineCreatureRow.creature_entity_id))):
         beast = await ctx.session.get(EntityRow, row.creature_entity_id)
         if beast is None or beast.status is not EntityStatus.CANON or held(beast.id, row.god_node_id):
             continue
-        deed: CreatureDeed = choose(ctx, row)
-        if row.neglect_epochs >= table.neglect_epochs:
-            tally.drifted += 1
-        if "last_deed" not in row.locked:
-            row.last_deed = deed
-        acted = await perform(ctx, atlas, beast, row, faithful)
-        if "hunger" not in row.locked:
-            row.hunger = 0 if deed in FEEDING_DEEDS else clamp_int(row.hunger + table.hunger_gain, 0, PERCENT)
-        if "neglect_epochs" not in row.locked:
-            row.neglect_epochs += 1
-        row.deeds += 1
-        tally.acted += 1
-        tally.helped += deed in HELPFUL_DEEDS
-        tally.harmed += deed in HARMFUL_DEEDS
-        await presence(ctx, row.god_node_id, atlas.top_region(beast.id))
-        if acted is not None:
-            await record(
-                ctx,
-                f"dominion.creature_{deed.value}",
-                roles={IncidentRole.ACTOR: beast.id, IncidentRole.PATRON: row.god_node_id, IncidentRole.TARGET: acted.target},
-                facts={"deed": deed},
-            )
-            await tended_by_old_god(ctx, row, beast, deed)
+        await act_one(ctx, atlas, beast, row, faithful=faithful, tally=tally)
     await ctx.session.flush()
+
+
+async def act_one(ctx: TickContext, atlas: RegionAtlas, beast: EntityRow, row: DivineCreatureRow, *, faithful: dict[int, int], tally: CreatureTally) -> None:
+    table = ctx.rules.divine_creatures
+    deed: CreatureDeed = choose(ctx, row)
+    if row.neglect_epochs >= table.neglect_epochs:
+        tally.drifted += 1
+    if "last_deed" not in row.locked:
+        row.last_deed = deed
+    acted = await perform(ctx, atlas, beast, row, faithful)
+    if "hunger" not in row.locked:
+        row.hunger = 0 if deed in FEEDING_DEEDS else clamp_int(row.hunger + table.hunger_gain, 0, PERCENT)
+    if "neglect_epochs" not in row.locked:
+        row.neglect_epochs += 1
+    row.deeds += 1
+    tally.acted += 1
+    tally.helped += deed in HELPFUL_DEEDS
+    tally.harmed += deed in HARMFUL_DEEDS
+    await presence(ctx, row.god_node_id, atlas.top_region(beast.id))
+    if acted is not None:
+        await record(
+            ctx,
+            f"dominion.creature_{deed.value}",
+            roles={IncidentRole.ACTOR: beast.id, IncidentRole.PATRON: row.god_node_id, IncidentRole.TARGET: acted.target},
+            facts={"deed": deed},
+        )
+        await tended_by_old_god(ctx, row, beast, deed)
