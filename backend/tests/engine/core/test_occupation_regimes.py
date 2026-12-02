@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.military import CaptiveCohortRow, OccupationRow
@@ -143,3 +144,16 @@ async def test_a_peace_that_cedes_the_occupied_land_to_the_occupier_ends_the_reg
     tally = await tend_regimes(ctx)
     assert regime.ending is OccupationEnding.ANNEXED and tally.annexed == 1 and tally.liberated == 0
     assert await session.scalar(select(ReckoningRow)) is None
+
+
+async def test_an_occupier_facing_full_resistance_imposes_a_measure_every_epoch_by_default(session: AsyncSession, world: CoreWorld) -> None:
+    row, _town, _owner, _occupier = await occupied(session, world)
+    row.resistance = 100
+    await session.flush()
+    cosmos = await CosmosRepository(session).require_cosmos()
+    imposed = 0
+    for epoch in range(2, 6):
+        cosmos.epoch = epoch
+        await session.flush()
+        imposed += (await tend_regimes(await manual_context(session, f"occupation.{epoch}"))).measures
+    assert imposed == 4

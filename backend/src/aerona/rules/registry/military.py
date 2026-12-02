@@ -260,7 +260,7 @@ class OccupationRules:
     deport_pct: int = rule(5, 0, 100, W, "Share of an occupied town a deportation at full strength carries off (%)")
     requisition_pct: int = rule(20, 0, 100, W, "Share of an occupied town's treasury a requisition at full strength takes (%)")
     recruit_chance_pct: int = rule(30, 0, 100, W, "Chance in an epoch that an occupier at full control wins a local collaborator (%)")
-    measure_chance_pct: int = rule(30, 0, 100, W, "Chance in an epoch that an occupier facing full resistance imposes a measure (%)")
+    measure_chance_pct: int = rule(100, 0, 100, W, "Chance in an epoch that an occupier facing full resistance imposes a measure (%)")
     labour_prosperity: int = rule(10, 0, 100, W, "Prosperity an occupied town loses in an epoch to forced labour at full rate")
     rule_shift_chance_pct: int = rule(20, 0, 100, W, "Chance in an epoch that an occupier with enough control moves from military to civil rule (%)")
 
