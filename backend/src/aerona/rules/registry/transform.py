@@ -41,7 +41,7 @@ class TransformRules:
     world_soul_mood: int = rule(70, 0, 100, T, "Mood toward those who live on it that a living world needs before its soul can ascend")
     world_soul_worshippers: int = rule(3, 1, 1000, T, "Communities worshipping the world it needs before its soul can ascend")
     world_soul_harm_pct: int = rule(50, 0, 100, T, "Share of the harm done to a world that its soul god takes as wounds")
-    star_god_epochs: int = rule(10, 1, 100, T, "Epochs of full pressure for a star worshipped long and widely to gain a god")
+    star_god_epochs: int = rule(4, 1, 100, T, "Epochs of full pressure for a star worshipped long and widely to gain a god")
     star_god_worshippers: int = rule(5, 1, 1000, T, "Communities worshipping a star it needs before a god can rise from it")
     star_god_dim_pct: int = rule(30, 0, 90, T, "How much dimmer a star burns when its god dies, as a share of its luminosity")
     star_god_dim_decay: int = rule(0, 0, 100, T, "Points of a dead star god's dimming that fade each epoch; 0 leaves it for ever")

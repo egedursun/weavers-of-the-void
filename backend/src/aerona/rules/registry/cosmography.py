@@ -289,7 +289,7 @@ class StarLifeRules:
     claim_essence: int = rule(40, 0, 10000, S, "Essence a son spends to become a star's patron")
     patron_essence: int = rule(1, 0, 100, S, "Essence a star's patron gains each epoch for each community that worships the star")
     dying_galaxy_life_pct: int = rule(60, 1, 100, S, "Share of the usual length of each stage a star lives in a dying or dead galaxy (%)")
-    cult_chance: int = rule(2, 0, 100, S, "Chance a community whose star flares, darkens or burns bright comes to worship it in an epoch (%)")
+    cult_chance: int = rule(10, 0, 100, S, "Chance a community whose star flares, darkens or burns bright comes to worship it in an epoch (%)")
     rekindle_dark_pct: int = rule(150, 0, 1000, S, "Cost of rekindling a dark star against an ordinary dead one (%)")
     rekindle_remnant_pct: int = rule(200, 0, 1000, S, "Cost of rekindling a black hole or remnant against an ordinary dead one (%)")
 
