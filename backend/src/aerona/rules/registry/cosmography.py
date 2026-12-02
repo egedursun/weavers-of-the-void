@@ -106,7 +106,10 @@ class DimensionRules:
     ruler_shift: int = rule(2, 0, 50, D, "Veil or stability the ruler of a dimension shifts each epoch by domain")
     rift_chance: int = rule(4, 0, 100, D, "Chance a dimension with no veil tears a rift into a world in an epoch (%)")
     worship_piety: int = rule(2, 0, 50, D, "Piety a community that worships a dimension gains while it is steady")
-    leak_world_per: int = rule(20, 1, 100, D, "Leak of a dimension or galaxy that gives each world in it one point of leak each epoch")
+    leak_world_per: int = rule(20, 1, 100, D, "Leak of a galaxy that gives each world in it one point of leak each epoch")
+    veil_crossing_pct: int = rule(
+        100, 0, 300, D, "Share of a dimension's leak that crosses into each of its worlds each epoch where its veil is gone, less as the veil holds (%)"
+    )
     hostility_danger_per: int = rule(5, 1, 100, D, "Hostility of a dimension that adds one point of danger to its worlds and routes")
     soul_draw_chance: int = rule(50, 0, 100, D, "Chance a soul is drawn to the strata of a dimension ruled by a god of Death or Sleep (%)")
     cult_chance: int = rule(5, 0, 100, D, "Chance a community on a world touched by a dimension comes to worship it in an epoch (%)")

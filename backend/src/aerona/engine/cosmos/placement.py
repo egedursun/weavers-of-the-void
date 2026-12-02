@@ -276,7 +276,7 @@ class PullTally:
         self.time = (dimension.time_factor + partner.time_factor) / 2 if partner is not None else dimension.time_factor
         self.capacity *= nature.capacity(rules) / PERCENT
         self.magic += dimension.magic
-        self.leak += dimension.leak // rules.dimensions.leak_world_per
+        self.leak += round(dimension.leak * (PERCENT - dimension.veil) / PERCENT * rules.dimensions.veil_crossing_pct / PERCENT)
         self.sanity += dimension.sanity_drain
         self.hostility = dimension.hostility
         self.danger += dimension.hostility // rules.dimensions.hostility_danger_per

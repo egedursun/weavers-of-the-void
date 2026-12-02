@@ -8,7 +8,7 @@ from aerona.rules.model import rule
 class CosmicHorrorRules:
     alignment_route_danger: int = rule(15, 0, 100, RuleGroup.COSMIC_HORROR, "Route danger increase when the stars align")
     apocalypse_leak: int = rule(4, 0, 50, RuleGroup.COSMIC_HORROR, "Contribution to leak when the apocalypse reaches its threshold (per epoch)")
-    horror_event_divisor: int = rule(250, 10, 10000, RuleGroup.COSMIC_HORROR, "Horror event chance: leak / this number")
+    horror_event_divisor: int = rule(100, 10, 10000, RuleGroup.COSMIC_HORROR, "Horror event chance in an epoch: leak / this number")
     young_cap: int = rule(25, 0, 100, RuleGroup.COSMIC_HORROR, "Initial leak cap on a young world")
     young_cap_growth: int = rule(8, 0, 100, RuleGroup.COSMIC_HORROR, "Per-epoch increase of the leak cap on a young world")
     repair_threshold: int = rule(20, 0, 100, RuleGroup.COSMIC_HORROR, "Leak at which the fabric starts repairing itself")

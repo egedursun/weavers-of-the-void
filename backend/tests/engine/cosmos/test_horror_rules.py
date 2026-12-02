@@ -12,6 +12,9 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.rules.registry import Rules
 from tests.engine.cosmos.factories import Cosmos, make_entity, make_region, make_son, make_world, teach, tick, tuned
 
+LEAKING = 70
+LEAKING_EPOCHS = 10
+
 
 async def keys(session: AsyncSession) -> set[str]:
     return set(await session.scalars(select(ChronicleRow.template_key)))
@@ -97,3 +100,13 @@ async def test_a_held_people_neither_loses_its_mind_nor_breeds_an_outer_cult(ses
     assert people.sanity == 5
     assert people.stats.population == 5000
     assert not {"horror.madness_epidemic", "horror.whisperers"} & await keys(session)
+
+
+async def test_a_world_leaking_near_the_outer_threshold_meets_horrors_in_most_epochs(session: AsyncSession, cosmos: Cosmos, rules: Rules) -> None:
+    region = await make_region(session, "Thin Shore", cosmos.home.id)
+    await make_entity(session, "Open Hollow", EntityType.PLACE, PlaceStats(), world_id=cosmos.home.id, location_id=region.id)
+    met = 0
+    for epoch in range(2, 2 + LEAKING_EPOCHS):
+        cosmos.home.leakage = LEAKING
+        met += await spontaneous_horror(tick(session, rules, epoch=epoch)) is not None
+    assert met * 2 > LEAKING_EPOCHS
