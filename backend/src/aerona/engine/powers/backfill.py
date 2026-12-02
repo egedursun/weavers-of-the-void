@@ -276,7 +276,7 @@ async def gifted(ctx: TickContext) -> int:
                 control=0,
                 origin=PowerOrigin.BORN,
                 state=await state_lived(ctx, mortal),
-                visibility=PowerVisibility.SUBTLE,
+                visibility=PowerVisibility.OVERT if best[1] // 20 >= ctx.rules.powers.overt_strength else PowerVisibility.SUBTLE,
                 strain=0,
                 strain_cap=30,
                 uses=0,

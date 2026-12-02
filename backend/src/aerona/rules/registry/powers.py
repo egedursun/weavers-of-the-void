@@ -83,7 +83,8 @@ class PowerRules:
     pace_per_strength: int = rule(20, 0, 100, H, "Speed of mind a quickening or slowing moves for each point of strength")
     years_per_strength: int = rule(100, 0, 1000, H, "Years, in hundredths, an ageing or renewing adds or takes for each point of strength")
     span_epochs: int = rule(1, 1, 20, H, "Epochs an effect that lasts a span holds")
-    use_chance: int = rule(30, 0, 100, H, "Chance each epoch an active power is used in its holder's life")
+    use_chance: int = rule(80, 0, 100, H, "Chance each epoch an active power is used in its holder's life")
+    overt_strength: int = rule(4, 1, 100, H, "Strength from which a gift shows itself openly from birth instead of in quiet ways")
     fade_age_pct: int = rule(85, 0, 100, H, "Share of a lifespan past which powers fade with age (%)")
     gifted_latent_at: int = rule(60, 0, 100, H, "Gift aptitude at which a mortal carries a latent power")
     link_pct: int = rule(60, 0, 100, H, "Share of a linked partner's strength added to a joined use (%)")
@@ -122,7 +123,7 @@ class PoweredSocietyRules:
     testing_finds: int = rule(30, 0, 100, H, "Chance a testing gathering finds each latent gift among its people")
     band_members: int = rule(3, 2, 100, H, "Users of powers in one realm at which they may form a band")
     band_chance: int = rule(10, 0, 100, H, "Chance each epoch such users form a band")
-    law_adopt_chance: int = rule(10, 0, 100, H, "Chance each epoch a realm moved by a wild manifestation or fear changes its law of powers")
+    law_adopt_chance: int = rule(60, 0, 100, H, "Chance each epoch a realm whose people fear, hunt, regulate or use its gifted changes its law of powers")
     hidden_fear: int = rule(5, 0, 100, H, "Weight each gifted one living under a false name adds to a people's fear of the gifted")
     registry_pull: int = rule(60, 0, 100, H, "Share of a realm's gifted on its registry at which a registering realm moves to conscript them")
 
