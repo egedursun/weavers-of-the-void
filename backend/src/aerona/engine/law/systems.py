@@ -24,6 +24,7 @@ from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.relations.book import relation
+from aerona.rules.registry import Rules
 
 SYSTEM = "system"
 ADVOCATE = "advocate"
@@ -82,20 +83,42 @@ async def court_above(session: AsyncSession, case: CrimeCaseRow) -> CourtLevel |
     return chain[index + 1] if index + 1 < len(chain) else None
 
 
-async def favoured(session: AsyncSession, polity: EntityRow) -> LegalSystem:
+async def realm_values(session: AsyncSession, profile: PolityProfileRow | None) -> dict[ValueAxis, int]:
+    seat = None if profile is None else profile.core_entity_id or profile.capital_entity_id
+    return dict(await values_for(session, seat)) if seat is not None else {}
+
+
+def leading_axis(rules: Rules, values: dict[ValueAxis, int]) -> ValueAxis | None:
+    table = rules.legal_systems
+    leans = {
+        ValueAxis.PIETY: table.religious_piety,
+        ValueAxis.SUPERSTITION: table.oracle_superstition,
+        ValueAxis.TRADITION: table.precedent_tradition,
+        ValueAxis.LAW: table.codified_law,
+    }
+    standing = [(values.get(axis, 0) - lean, axis.value, axis) for axis, lean in leans.items() if values.get(axis, 0) >= lean]
+    return max(standing)[2] if standing else None
+
+
+async def favoured(session: AsyncSession, rules: Rules, polity: EntityRow) -> LegalSystem:
     profile = await session.get(PolityProfileRow, polity.id)
     members = [polity.id, *([profile.capital_entity_id] if profile is not None and profile.capital_entity_id is not None else [])]
     written = await written_code(session, members)
     churched = profile is not None and profile.state_religion_id is not None
-    if written and churched:
-        return LegalSystem.MIXED
-    if churched:
-        return LegalSystem.RELIGIOUS
+    leading = leading_axis(rules, await realm_values(session, profile))
+    return system_for(written=written, churched=churched, leading=leading, high_court=CourtLevel.HIGH in await courts_of(session, polity.id))
+
+
+def system_for(*, written: bool, churched: bool, leading: ValueAxis | None, high_court: bool) -> LegalSystem:
+    if churched or leading is ValueAxis.PIETY:
+        return LegalSystem.MIXED if written and (churched or leading is not ValueAxis.PIETY) else LegalSystem.RELIGIOUS
+    if leading is ValueAxis.SUPERSTITION:
+        return LegalSystem.ORACLE
+    if leading is ValueAxis.TRADITION:
+        return LegalSystem.PRECEDENT if written or high_court else LegalSystem.CUSTOMARY
     if written:
         return LegalSystem.CODIFIED
-    if CourtLevel.HIGH in await courts_of(session, polity.id):
-        return LegalSystem.PRECEDENT
-    return LegalSystem.CUSTOMARY
+    return LegalSystem.PRECEDENT if high_court else LegalSystem.CUSTOMARY
 
 
 async def adopt_church_systems(ctx: TickContext, tally: SystemTally) -> None:
@@ -117,7 +140,7 @@ async def adopt_systems(ctx: TickContext, tally: SystemTally) -> None:
         if held(realm.id):
             continue
         row = await ctx.session.get(LegalSystemRow, realm.id)
-        wanted = await favoured(ctx.session, realm)
+        wanted = await favoured(ctx.session, ctx.rules, realm)
         if row is None:
             ctx.session.add(LegalSystemRow(holder_entity_id=realm.id, system=wanted, since_epoch=ctx.epoch, locked=[]))
             tally.adopted += 1

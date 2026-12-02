@@ -17,6 +17,10 @@ class LegalSystemRules:
     clergy_bonus: int = rule(20, 0, 100, P, "Evidence a religious court adds against blasphemy")
     piety_pct: int = rule(20, 0, 200, P, "Share of the accused's piety a religious court takes off the evidence (%)")
     follow_pct: int = rule(80, 0, 100, P, "Chance a court follows a precedent at full authority (%)")
+    precedent_tradition: int = rule(20, -100, 100, P, "Tradition from which a realm led by it binds its judges to past rulings")
+    oracle_superstition: int = rule(20, -100, 100, P, "Superstition from which a realm led by it asks oracles for its verdicts")
+    religious_piety: int = rule(20, -100, 100, P, "Piety from which a realm led by it judges by its faith")
+    codified_law: int = rule(20, -100, 100, P, "Regard for law from which a realm led by it judges by its written code")
     oracle_truth_pct: int = rule(60, 0, 100, P, "Chance an oracle left unanswered by its god names the truth (%)")
 
 

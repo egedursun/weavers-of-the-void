@@ -20,7 +20,7 @@ from aerona.db.tables.law_depth import (
     SpyCellRow,
 )
 from aerona.db.tables.military import SpyAgentRow, SpyNetworkRow
-from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.mind import CultureValueRow, MemoryRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.mythic import ServitorRow
 from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
@@ -31,12 +31,12 @@ from aerona.domain.enums.intrigue import IntrigueSecret
 from aerona.domain.enums.justice import CaseStage, TrialKind, Verdict
 from aerona.domain.enums.law_depth import CourtLevel, JurisdictionClaim, KillMethod, LegalSystem, MoleHuntOutcome, RecruitMotive, RegistryKind
 from aerona.domain.enums.military import AgentStatus, SpyCover, SpyOwnerKind
-from aerona.domain.enums.mind import MemoryKind, SkillKind, SkillSource, TraitKind, TraitSource
+from aerona.domain.enums.mind import MemoryKind, SkillKind, SkillSource, TraitKind, TraitSource, ValueAxis
 from aerona.domain.enums.mortal import CrimeKind, PunishmentKind
 from aerona.domain.enums.mythic import ServitorRole
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.enums.structure import ConstructionState, StructureKind
-from aerona.domain.models.entity_stats import CultStats, PolityStats, SpiritStats, StructureStats
+from aerona.domain.models.entity_stats import CultStats, PeopleStats, PolityStats, SpiritStats, StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.demography.mobility import debtors_prison
 from aerona.engine.law.appeals import AppealTally, file_appeal, hear_appeals
@@ -45,7 +45,7 @@ from aerona.engine.law.outlawry import OutlawTally, hunt_outlaws
 from aerona.engine.law.pardons import PardonTally, declare_amnesty, grant_pardon
 from aerona.engine.law.prisons import PrisonTally, keep_prisons
 from aerona.engine.law.registries import RegistryTally, enforce
-from aerona.engine.law.systems import SystemTally, adopt_systems, by_system, system_for_case
+from aerona.engine.law.systems import SystemTally, adopt_systems, by_system, system_for, system_for_case
 from aerona.engine.military.forensics import examine
 from aerona.engine.military.mole_hunts import MoleTally, hunt
 from aerona.engine.military.spy_depth import CellTally, compromise, defect, loyalty_for, motive_for, organise
@@ -110,8 +110,24 @@ async def test_realms_take_the_system_their_faith_favours(session: AsyncSession,
     other = await settlement(session, "Brook", world, world.regions[0])
     sacred = await realm_of(session, world, other, religion=church.id)
     await adopt_systems(ctx, SystemTally())
-    assert (await session.get(LegalSystemRow, plain.id)).system is LegalSystem.CUSTOMARY
-    assert (await session.get(LegalSystemRow, sacred.id)).system is LegalSystem.RELIGIOUS
+    assert (await session.get_one(LegalSystemRow, plain.id)).system is LegalSystem.CUSTOMARY
+    assert (await session.get_one(LegalSystemRow, sacred.id)).system is LegalSystem.RELIGIOUS
+
+
+async def test_a_realm_judges_by_the_value_that_leads_its_culture(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    leanings = {ValueAxis.PIETY: LegalSystem.RELIGIOUS, ValueAxis.SUPERSTITION: LegalSystem.ORACLE, ValueAxis.TRADITION: LegalSystem.CUSTOMARY}
+    realms = {}
+    for index, axis in enumerate(leanings):
+        town = await settlement(session, f"Seat {index}", world, world.regions[0])
+        folk = await entity(session, f"Folk {index}", EntityType.PEOPLE, PeopleStats(), world_id=world.world.id)
+        session.add(CultureValueRow(entity_id=folk.id, axis=axis, value=60))
+        session.add(CultureValueRow(entity_id=folk.id, axis=ValueAxis.LAW, value=30))
+        realms[axis] = await realm_of(session, world, town)
+        (await session.get_one(PolityProfileRow, realms[axis].id)).core_entity_id = folk.id
+    await session.flush()
+    await adopt_systems(ctx, SystemTally())
+    assert {axis: (await session.get_one(LegalSystemRow, realm.id)).system for axis, realm in realms.items()} == leanings
 
 
 async def test_a_realm_with_a_high_court_and_no_written_code_rules_by_precedent(session: AsyncSession, world: CoreWorld) -> None:
@@ -122,7 +138,7 @@ async def test_a_realm_with_a_high_court_and_no_written_code_rules_by_precedent(
     session.add(OfficeRow(polity_entity_id=judged.id, kind=OfficeKind.HIGH_JUDGE, holder_entity_id=justice.id))
     await session.flush()
     await adopt_systems(ctx, SystemTally())
-    assert (await session.get(LegalSystemRow, judged.id)).system is LegalSystem.PRECEDENT
+    assert (await session.get_one(LegalSystemRow, judged.id)).system is LegalSystem.PRECEDENT
 
 
 async def test_friends_who_swear_acquit_under_custom_but_not_under_a_code(session: AsyncSession, world: CoreWorld) -> None:
@@ -136,7 +152,7 @@ async def test_friends_who_swear_acquit_under_custom_but_not_under_a_code(sessio
     session.add_all([case, LegalSystemRow(holder_entity_id=polity.id, system=LegalSystem.CUSTOMARY, since_epoch=0, locked=[])])
     await session.flush()
     assert not await by_system(ctx, case, accused, True)
-    (await session.get(LegalSystemRow, polity.id)).system = LegalSystem.CODIFIED
+    (await session.get_one(LegalSystemRow, polity.id)).system = LegalSystem.CODIFIED
     assert await by_system(ctx, case, accused, False)
 
 
@@ -187,7 +203,7 @@ async def test_an_appeal_climbs_a_court_for_its_fee_and_frees_the_reversed(sessi
     session.add(PrisonerRow(mortal_entity_id=accused.id, prison_entity_id=town.id, case_id=case.id, term=3, gang_rank=0, since_epoch=0, locked=[]))
     appeal = await file_appeal(ctx, case, accused)
     assert appeal is not None and appeal.to_court is CourtLevel.PROVINCIAL
-    assert (await session.get(MortalProfileRow, accused.id)).wealth < 100
+    assert (await session.get_one(MortalProfileRow, accused.id)).wealth < 100
     appeal.filed_epoch = ctx.epoch - 1
     tally = AppealTally()
     await hear_appeals(ctx, tally)
@@ -230,7 +246,7 @@ async def test_a_registered_debt_is_paid_through_the_courts_until_settled(sessio
     tally = RegistryTally()
     await enforce(ctx, tally)
     assert tally.settled == 1
-    assert (await session.get(MortalProfileRow, lender.id)).wealth > 0
+    assert (await session.get_one(MortalProfileRow, lender.id)).wealth > 0
 
 
 async def test_a_claimant_court_spares_its_own_and_takes_faith_cases(session: AsyncSession, world: CoreWorld) -> None:
@@ -266,7 +282,7 @@ async def test_a_ruler_who_pardons_a_friend_is_read_as_corrupt_and_an_amnesty_fr
     )
     await session.flush()
     pardon = await grant_pardon(ctx, ruler, friend, polity_id=polity.id, case_id=None)
-    assert pardon.corrupt and (await session.get(PolityProfileRow, polity.id)).corruption > 0
+    assert pardon.corrupt and (await session.get_one(PolityProfileRow, polity.id)).corruption > 0
     assert await session.get(OutlawRow, friend.id) is None
     assert await declare_amnesty(ctx, polity.id, ruler) == 1
     assert await session.get(OutlawRow, other.id) is None
@@ -279,7 +295,7 @@ async def test_who_flees_the_court_is_outlawed_and_hunted_for_the_bounty(session
     town = await settlement(session, "Ashby", world, world.regions[0])
     elsewhere = await settlement(session, "Brook", world, world.regions[0])
     polity = await realm_of(session, world, town)
-    polity_row = await session.get(PolityProfileRow, polity.id)
+    polity_row = await session.get_one(PolityProfileRow, polity.id)
     polity_row.treasury = 500
     fled = await mortal(session, "Ilse", world, elsewhere.id)
     hunter = await mortal(session, "Oren", world, town.id)
@@ -333,7 +349,7 @@ async def test_a_prison_sentence_is_served_learning_intrigue_and_leaves_a_stigma
     await keep_prisons(ctx, tally)
     assert tally.released == 1 and await session.get(PrisonerRow, convict.id) is None
     assert await skill_level(session, convict.id, SkillKind.INTRIGUE) == 10
-    assert (await session.get(MortalProfileRow, convict.id)).infamy > 0
+    assert (await session.get_one(MortalProfileRow, convict.id)).infamy > 0
 
 
 async def test_with_no_prison_a_prison_sentence_becomes_a_fine(session: AsyncSession, world: CoreWorld) -> None:
@@ -495,7 +511,7 @@ async def test_a_town_judges_by_its_own_system_and_faith_courts_by_the_church(se
     case.court = CourtLevel.RELIGIOUS
     assert await system_for_case(session, case) is LegalSystem.RELIGIOUS
     await adopt_systems(ctx, SystemTally())
-    assert (await session.get(LegalSystemRow, church.id)).system is LegalSystem.RELIGIOUS
+    assert (await session.get_one(LegalSystemRow, church.id)).system is LegalSystem.RELIGIOUS
 
 
 async def test_a_prisoner_who_leaves_the_town_of_the_prison_has_escaped(session: AsyncSession, world: CoreWorld) -> None:
@@ -581,3 +597,14 @@ async def test_a_damaged_prison_that_still_stands_takes_the_convicted(session: A
     assert await sentence(ctx, convict, CrimeKind.THEFT, PunishmentKind.IMPRISONMENT)
     row = await session.get(PrisonerRow, convict.id)
     assert row is not None and row.prison_entity_id == jail.id
+
+
+def test_the_engine_can_come_to_every_legal_system() -> None:
+    reached = {
+        system_for(written=written, churched=churched, leading=leading, high_court=high_court)
+        for written in (False, True)
+        for churched in (False, True)
+        for high_court in (False, True)
+        for leading in (None, *ValueAxis)
+    }
+    assert reached == set(LegalSystem)
