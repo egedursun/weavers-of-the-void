@@ -13,6 +13,7 @@ from aerona.db.repositories.sons import SonRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.culture import HolderLevelRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import GriefRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
@@ -125,6 +126,18 @@ async def test_after_death_soul_items_and_death_gods(session: AsyncSession, worl
     texts = list(await session.scalars(select(ChronicleRow.template_key).where(ChronicleRow.epoch == ctx.epoch)))
     assert {"mortal.spirit", "mortal.spirit_restless"} & set(texts)
     assert "mortal.mourning" in texts
+
+
+async def test_what_follows_a_death_is_told_as_its_outcome_and_never_before_it(session: AsyncSession, world: CoreWorld) -> None:
+    rules = tuned_rules(world_engine={"famous_spirit_chance": 100, "mourning_tradition_chance": 100})
+    ctx = await manual_context(session, "after_death", rules)
+    town = await settlement(session, "Fernhold", world, world.regions[1])
+    hero = await mortal(session, "Orla", world, town.id, charisma=90)
+    await die(ctx, hero, natural=True)
+    death = await session.scalar(select(IncidentRow).where(IncidentRow.kind.like("mortal.death%")))
+    mourning = await session.scalar(select(IncidentRow).where(IncidentRow.kind == "mortal.mourning"))
+    assert death is not None and mourning is not None and mourning.cause_incident_id == death.id
+    assert (mourning.year, mourning.season or 0, mourning.day or 0) >= (death.year, death.season or 0, death.day or 0)
 
 
 async def test_wounds_respect_immortality(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:

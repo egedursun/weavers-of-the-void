@@ -10,7 +10,7 @@ from aerona.constants.schema import SINGLETON_ID
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import several
-from aerona.db.repositories.chronicle import CAUSE_SCOPE
+from aerona.db.repositories.chronicle import CAUSE_SCOPE, caused_by
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.nodes import NodeRepository
 from aerona.db.tables.celestial import WorldRow
@@ -283,7 +283,8 @@ async def die(
     )
     written = await record_happening(ctx, key, roles=roles, facts=facts, steps=steps, son_id=son_id, cause=cause_id, place=mortal.location_id, at_moment=moment)
     text = written.text
-    await after_death(ctx, mortal)
+    with caused_by(written.incident_id):
+        await after_death(ctx, mortal)
     await leave_the_living(ctx, mortal)
     await fallen_body_died(ctx, mortal)
     await sweep_dead_bonds(session, ctx.epoch, mortal.id)

@@ -83,7 +83,7 @@ async def test_the_survey_gives_every_holder_a_mind(realm: Realm) -> None:
     await link(realm.session, smith.id, folk.id, BondKind.LIVES_IN)
     rival = await people(realm, "Ash Folk", population=4000)
     await link(realm.session, folk.id, rival.id, BondKind.ENEMY)
-    await mind_survey(context(realm.session))
+    await mind_survey(context(realm.session, tuned(culture_drift={"seed_jitter": 0})))
     culture = await stored_values(realm.session, ValueHolder.CULTURE, folk.id)
     assert culture[ValueAxis.XENOPHILIA] > 0 and culture[ValueAxis.PURITY] > 0
     assert await stored_values(realm.session, ValueHolder.PERSONAL, smith.id)

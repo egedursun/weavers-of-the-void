@@ -23,6 +23,7 @@ from aerona.catalog.life_traits import FACTION_ACTION_KIND_TRAITS, having
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
 from aerona.db.record_context import Term
+from aerona.db.repositories.chronicle import caused_by
 from aerona.db.tables.communication import APPROVAL_MAX, APPROVAL_MIN, PublicOpinionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.estates import EstateProfileRow
@@ -271,14 +272,14 @@ async def pursue(ctx: TickContext, factions: FactionBook, realms: RealmBook, law
         action = choose(profile, goal, faction)
         if action in DEFIANT and not ctx.rng(f"faction_dare.{faction_id}.{ctx.epoch}").chance(PERCENT * suppress):
             continue
-        success = await act(Move(ctx, factions, realms, laws, profile, goal), action)
-        if success:
-            await record_incident(
-                ctx,
-                "faction.acted",
-                roles={IncidentRole.ACTOR: faction_id, IncidentRole.TARGET: goal.target_node_id},
-                facts={"action": action, "goal": goal.kind},
-            )
+        set_out = await record_incident(
+            ctx,
+            "faction.acted",
+            roles={IncidentRole.ACTOR: faction_id, IncidentRole.TARGET: goal.target_node_id},
+            facts={"action": action, "goal": goal.kind},
+        )
+        with caused_by(set_out.incident_id):
+            success = await act(Move(ctx, factions, realms, laws, profile, goal), action)
         if success and "progress" not in goal.locked:
             goal.progress = clamp_int(goal.progress + table.progress_step, 0, PERCENT)
             if goal.progress >= PERCENT and goal.achieved_epoch is None:
