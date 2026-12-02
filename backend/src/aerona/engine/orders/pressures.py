@@ -8,6 +8,7 @@ from aerona.db.tables.culture import IdeologyAdherentRow, IdeologyTenetRow
 from aerona.db.tables.estates import MovementProfileRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.orders import EconomicOrderRow
+from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.culture import IdeologyTenet
@@ -16,7 +17,7 @@ from aerona.domain.enums.life_traits import AllocationModeTrait
 from aerona.domain.enums.orders import Compensation, OrderLabour, OwnershipRegime, TransitionKind
 from aerona.domain.enums.society import SocialClass
 from aerona.engine.context import TickContext
-from aerona.engine.orders.economy import OrderTally, begin_transition, open_transition, towns_of_realm
+from aerona.engine.orders.economy import OrderTally, axes_of, begin_transition, freed, open_transition, read_order, towns_of_realm
 from aerona.engine.primitives.queries import living_entity
 
 BOUND_LABOUR = frozenset({OrderLabour.SERF, OrderLabour.ENSLAVED, OrderLabour.BOUND, OrderLabour.CORVEE})
@@ -90,8 +91,19 @@ async def class_demand(ctx: TickContext, realm_id: int, order: EconomicOrderRow)
     return TransitionKind.EMANCIPATION if angry * 2 > len(societies) else None
 
 
+async def outgrown_demand(ctx: TickContext, realm_id: int, order: EconomicOrderRow) -> TransitionKind | None:
+    realm = await ctx.session.get(PolityProfileRow, realm_id)
+    if realm is None:
+        return None
+    current = axes_of(order)
+    wanted = await read_order(ctx, realm)
+    if any(freed(axis, current[axis], value) for axis, value in wanted.items() if axis in current and current[axis] != value):
+        return freeing(order)
+    return None
+
+
 async def demand_of(ctx: TickContext, realm_id: int, order: EconomicOrderRow) -> TransitionKind | None:
-    for reader in (movement_demand, creed_demand, failure_demand, class_demand):
+    for reader in (movement_demand, creed_demand, failure_demand, class_demand, outgrown_demand):
         found = await reader(ctx, realm_id, order)
         if found is not None:
             return found

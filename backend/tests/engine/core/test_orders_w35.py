@@ -47,6 +47,7 @@ from aerona.domain.models.entity_stats import FactionStats, PolityStats, Resourc
 from aerona.engine.context import TickContext
 from aerona.engine.orders.economy import OrderTally, begin_transition, keep_economy
 from aerona.engine.orders.exchange import ExchangeTally, exchange_cost, keep_exchange, shock_debtors, worth_of
+from aerona.engine.orders.pressures import outgrown_demand
 from aerona.engine.orders.putting_out import PuttingOutTally, keep_putting_out
 from aerona.engine.orders.savings import SavingTally, keep_savings, unearth_hoards
 from aerona.engine.primitives.manual import manual_context
@@ -195,6 +196,7 @@ async def test_a_realm_founded_before_its_stores_comes_to_follow_them_but_is_nev
     await session.flush()
     await keep_economy(await at(session, 4), OrderTally())
     assert now(order.allocation) is AllocationMode.MARKET and now(order.labour) is OrderLabour.CORVEE
+    assert await outgrown_demand(await at(session, 4), realm.id, order) is TransitionKind.EMANCIPATION
 
 
 async def test_a_change_of_order_moves_holdings_in_stages_against_unpaid_losers(session: AsyncSession, world: CoreWorld) -> None:
