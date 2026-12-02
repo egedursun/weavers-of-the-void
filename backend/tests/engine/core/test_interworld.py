@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interworld import InterworldCampaignRow, InterworldMigrationRow, OrbitalControlRow
 from aerona.db.tables.military import ArmyProfileRow
@@ -8,6 +9,7 @@ from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.routes import JourneyRow, RouteRow
 from aerona.db.tables.urban import FleetRow
 from aerona.db.tables.warfare import ArmyRow, WarRow, WarSideRow
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.interworld import CampaignStage, MigrationCause, MigrationReception
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
@@ -20,11 +22,14 @@ from aerona.engine.interworld.book import InterworldTally
 from aerona.engine.interworld.campaigns import launch, tend_campaign, wages_realm_war
 from aerona.engine.interworld.migrations import begin, count_arrivals, move
 from aerona.engine.interworld.orbit import blockade, bombard
+from aerona.engine.interworld.piracy import piracy_grievances
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat
 from tests.engine.core.factories import CoreWorld, add_empty_world, entity, settlement, tuned_rules
 
 GROWN = 3
+PIRATED_EPOCHS = 4
+MARKET_PEOPLE = 900000
 
 
 def stage_of(campaign: InterworldCampaignRow) -> CampaignStage:
@@ -172,3 +177,22 @@ async def test_a_town_of_a_realm_fights_for_its_realm_across_the_worlds_and_a_lo
     await crown(session, world, "The Far Crown", member)
     lone = await settlement(session, "Freehold", world, world.regions[0])
     assert await wages_realm_war(ctx, member) and not await wages_realm_war(ctx, lone)
+
+
+async def test_deep_piracy_on_a_route_between_worlds_sours_its_two_realms_into_a_war_across_the_worlds(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "interworld", rules=tuned_rules(statecraft={"crisis_pct": 0}))
+    route, other_id, regions = await two_worlds(session, world)
+    route.piracy = 80
+    home = await settlement(session, "Hithermarket", world, world.regions[0], population=MARKET_PEOPLE)
+    near = await crown(session, world, "The Hither Crown", home)
+    far_town = await entity(
+        session, "Yondermarket", EntityType.SETTLEMENT, SettlementStats(population=MARKET_PEOPLE), world_id=other_id, location_id=regions[0].id
+    )
+    far = await crown(session, world, "The Yonder Crown", far_town)
+    tally = InterworldTally()
+    for _ in range(PIRATED_EPOCHS):
+        await piracy_grievances(ctx, tally)
+    hostility = await session.scalar(select(BondRow).where(BondRow.kind == BondKind.ENEMY, BondRow.war_cause == WarCause.TRADE_ROUTE))
+    assert tally.piracy_wars == 1 and hostility is not None
+    ends = [await session.get(EntityRow, node) for node in (hostility.source_node_id, hostility.target_node_id)]
+    assert {end.world_id for end in ends if end is not None} == {near.world_id, far.world_id} and near.world_id != far.world_id

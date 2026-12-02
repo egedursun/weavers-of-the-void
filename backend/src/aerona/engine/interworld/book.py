@@ -26,6 +26,8 @@ class InterworldTally:
     migrants: int = 0
     arrived: int = 0
     refused: int = 0
+    piracy_grudges: int = 0
+    piracy_wars: int = 0
 
 
 async def route_open(ctx: TickContext, route: RouteRow) -> bool:
