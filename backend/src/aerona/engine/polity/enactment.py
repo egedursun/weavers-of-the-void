@@ -446,9 +446,12 @@ async def advance(ctx: TickContext, realm: Realm, row: LawProposalRow, tally: En
     table = ctx.rules.enactment
     champion = await ctx.session.get(EntityRow, row.champion_node_id) if row.champion_node_id is not None else None
     if champion is not None and champion.status is not EntityStatus.CANON and STATE not in row.locked:
-        row.state, row.resolved_epoch = ProposalState.WITHDRAWN, ctx.epoch
-        tally.withdrawn += 1
-        return
+        heir = await ctx.session.get(EntityRow, realm.ruler_id) if realm.ruler_id is not None else None
+        if heir is None or heir.status is not EntityStatus.CANON or "champion_node_id" in row.locked:
+            row.state, row.resolved_epoch = ProposalState.WITHDRAWN, ctx.epoch
+            tally.withdrawn += 1
+            return
+        row.champion_node_id = heir.id
     hearing = await hear(ctx, realm, row, tally)
     bonus = table.compromise_support if row.amended else 0
     if SUPPORT not in row.locked:
@@ -456,7 +459,7 @@ async def advance(ctx: TickContext, realm: Realm, row: LawProposalRow, tally: En
     if OPPOSITION not in row.locked:
         row.opposition = clamp_int(sum(stand.weight for stand in hearing.stands.values() if stand.stance in AGAINST), 0, PERCENT)
     pace = ctx.rules.affairs.constitution_pct if row.kind is LawKind.CONSTITUTION else PERCENT
-    gain = round_half_up((row.support - row.opposition) * table.progress_pct / PERCENT * pace / PERCENT)
+    gain = round_half_up(table.per_epoch((row.support - row.opposition) * table.progress_pct / PERCENT * pace / PERCENT))
     if PROGRESS not in row.locked:
         row.progress = clamp_int(row.progress + max(0, gain), 0, PERCENT)
     row.stalled_epochs = 0 if gain > 0 else row.stalled_epochs + 1

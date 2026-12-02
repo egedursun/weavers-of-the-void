@@ -8,7 +8,7 @@ P = RuleGroup.POLITY
 
 @dataclass(frozen=True)
 class EnactmentRules(Spanned):
-    progress_pct: int = rule(60, 0, 300, P, "How far a proposal moves toward passage per point of support over opposition (%)")
+    progress_pct: int = rule(20, 0, 300, P, "How far a proposal moves toward passage in a year for each point of support over opposition (%)")
     ruler_weight: int = rule(60, 0, 100, P, "Weight of the ruler's stance in an autocracy")
     council_weight: int = rule(30, 0, 100, P, "Weight of each council member's stance under a council")
     assembly_weight: int = rule(50, 0, 100, P, "Weight of the people's approval under an assembly")
