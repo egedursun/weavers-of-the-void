@@ -31,6 +31,7 @@ from aerona.engine.military.units import retire_stacks, stacks_of, sync, take
 from aerona.engine.mind.book import traits_of
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.levies import stand_down
+from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.records import retire_in
@@ -38,6 +39,7 @@ from aerona.engine.primitives.stats import shift_stat, stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.recording.repeats import told_this_epoch
 from aerona.engine.records import death_path
+from aerona.engine.services.community_relations import start_blood_feud
 
 
 class Marching(Protocol):
@@ -315,7 +317,20 @@ async def after_battle(ctx: TickContext, battle: BattleRow, result: BattleResult
     record_stacks(ctx, battle, result)
     slain = await pursue(ctx, result, winner_army_id)
     await tell_casualties(ctx, battle, result, slain)
+    await blood_of_the_field(ctx, battle, result, slain)
     return slain
+
+
+async def blood_of_the_field(ctx: TickContext, battle: BattleRow, result: BattleResult, slain: int) -> None:
+    table = ctx.rules.vendetta
+    lost = sum(stack.killed for stack in result.loser.stacks) + slain if result.loser is not None else 0
+    loser, winner = battle.loser_entity_id, battle.winner_entity_id
+    if lost < table.field_feud_dead or loser == winner or held(loser, winner):
+        return
+    if not ctx.rng(seed_of("field_feud", battle.id)).chance(table.battle_feud_pct):
+        return
+    field = await living_entity(ctx.session, battle.place_entity_id) if battle.place_entity_id is not None else None
+    await start_blood_feud(ctx, loser, winner, f"the dead of the battle at {field.name}" if field is not None else "the dead of a battle")
 
 
 async def scatter_named(ctx: TickContext, battle_id: int, mortal: EntityRow, side_id: int, *, rout_pct: int) -> CasualtyFate | None:
