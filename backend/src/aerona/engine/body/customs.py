@@ -15,7 +15,7 @@ from aerona.db.tables.mind import CultureValueRow
 from aerona.domain.enums.body import BodyReading, ConditionKind, HarmCause, InjuryKind
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.domain import Domain
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.mind import ValueAxis
 from aerona.engine.body.hits import TOTAL_LOSS_KINDS
@@ -100,14 +100,25 @@ async def unhoused_people(session: AsyncSession, mortal: EntityRow) -> EntityRow
 async def people_of_community(session: AsyncSession, community: EntityRow) -> EntityRow | None:
     if community.entity_type is EntityType.PEOPLE:
         return community
-    for bond in await active_bonds(session, [BondKind.LIVES_IN], targets=[community.id]):
-        source = await living_entity(session, bond.source_node_id)
-        if bond.role is BondRole.HOMELAND and source is not None and source.entity_type is EntityType.PEOPLE:
-            return source
-    for bond in await active_bonds(session, [BondKind.DESCENDS_FROM], sources=[community.id]):
-        ancestor = await living_entity(session, bond.target_node_id)
-        if ancestor is not None and ancestor.entity_type is EntityType.PEOPLE:
-            return ancestor
+    seen = {community.id}
+    frontier = [community]
+    for _ in range(KIN_DEPTH):
+        founders: list[EntityRow] = []
+        for place in frontier:
+            for bond in await active_bonds(session, [BondKind.LIVES_IN], targets=[place.id]):
+                source = await living_entity(session, bond.source_node_id)
+                if bond.role is BondRole.HOMELAND and source is not None and source.entity_type is EntityType.PEOPLE:
+                    return source
+            for bond in await active_bonds(session, [BondKind.DESCENDS_FROM], sources=[place.id]):
+                ancestor = await session.get(EntityRow, bond.target_node_id)
+                if ancestor is not None and ancestor.entity_type is EntityType.PEOPLE and ancestor.status is EntityStatus.CANON:
+                    return ancestor
+                if ancestor is not None and ancestor.entity_type is EntityType.SETTLEMENT and ancestor.id not in seen:
+                    seen.add(ancestor.id)
+                    founders.append(ancestor)
+        frontier = founders
+        if not frontier:
+            break
     return None
 
 

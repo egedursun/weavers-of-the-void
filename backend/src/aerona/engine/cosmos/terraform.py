@@ -1,13 +1,17 @@
+from dataclasses import dataclass, field
+
 from sqlalchemy import select
 
 from aerona.catalog.flora import world_life
 from aerona.catalog.kinds.terraform import TERRAFORM_AIMS
 from aerona.catalog.life.cosmos import AIR_GAS
+from aerona.catalog.structures import BRANCH_LEVELS, STRUCTURES
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.demography import PeopleBiologyRow
 from aerona.db.tables.ecology import SpeciesProfileRow
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.flora import WorldBiochemistryRow
 from aerona.db.tables.physics import TerraformingRow, WorldPhysicsRow
 from aerona.db.write_guard import held
@@ -17,12 +21,13 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.physics import AirNeed, TerraformAim
 from aerona.domain.enums.records import StepAction, StepLocus
 from aerona.domain.enums.society import KnowledgeBranch
+from aerona.domain.enums.structure import StructureKind
+from aerona.engine.body.customs import people_id_of
 from aerona.engine.context import TickContext
-from aerona.engine.cosmos.lifeforms import habitability
 from aerona.engine.cosmos.orbits import air_band
 from aerona.engine.ecology.biochemistry import bearable
 from aerona.engine.mind.hooks import judged
-from aerona.engine.primitives.knowledge import knows
+from aerona.engine.primitives.knowledge import branch_level, knows
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import scale_stat
@@ -173,30 +178,58 @@ def wanted_aim(biology: PeopleBiologyRow, physics: WorldPhysicsRow, rules: Rules
         return TerraformAim.BREATHABLE_AIR
     if physics.pressure < rules.orbits.thin_air_hundredths / PERCENT:
         return TerraformAim.THICKEN_AIR
+    if physics.pressure > rules.orbits.dense_air_hundredths / PERCENT:
+        return TerraformAim.THIN_AIR
     if physics.hydrosphere < rules.planetary_climate.drought_hydrosphere:
         return TerraformAim.WATER
     return None
+
+
+@dataclass
+class Folk:
+    worlds: set[int] = field(default_factory=set)
+    tier: int = 0
+
+
+async def folk_of_peoples(ctx: TickContext) -> dict[int, Folk]:
+    folk: dict[int, Folk] = {}
+    for people in await canon(ctx.session, [EntityType.PEOPLE]):
+        folk[people.id] = Folk({people.world_id}, people.civ_tier or 0)
+    for town in await canon(ctx.session, [EntityType.SETTLEMENT]):
+        people_id = await people_id_of(ctx.session, town)
+        if people_id is not None and people_id in folk:
+            folk[people_id].worlds.add(town.world_id)
+            folk[people_id].tier = max(folk[people_id].tier, town.civ_tier or 0)
+    return folk
+
+
+async def can_reshape(ctx: TickContext, people: EntityRow, world_id: int) -> bool:
+    works = STRUCTURES[StructureKind.TERRAFORMER]
+    if works.branch is None or await branch_level(ctx.session, people.id, works.branch) < BRANCH_LEVELS.get(StructureKind.TERRAFORMER, 0):
+        return False
+    return world_id == people.world_id or await knows(ctx.session, people.id, KnowledgeBranch.SKY_NAVIGATION)
 
 
 async def powers_reshape(ctx: TickContext) -> int:
     table = ctx.rules.terraforming
     begun = 0
     working = set(await ctx.session.scalars(select(TerraformingRow.world_id)))
-    for people in sorted(await canon(ctx.session, [EntityType.PEOPLE]), key=lambda row: row.id):
-        if held(people.id) or (people.civ_tier or 0) < table.polity_tier or people.world_id in working:
-            continue
-        if not await knows(ctx.session, people.id, KnowledgeBranch.SKY_NAVIGATION):
+    peoples = {people.id: people for people in await canon(ctx.session, [EntityType.PEOPLE])}
+    for people_id, folk in sorted((await folk_of_peoples(ctx)).items()):
+        people = peoples[people_id]
+        if held(people.id) or folk.tier < table.polity_tier:
             continue
         biology = await ctx.session.get(PeopleBiologyRow, people.id)
-        physics = await ctx.session.get(WorldPhysicsRow, people.world_id) if people.world_id is not None else None
-        if biology is None or physics is None or held(physics.world_id):
-            continue
-        if await habitability(ctx.session, ctx.rules, biology, people.world_id) >= ctx.rules.life_classes.settle_floor:
-            continue
-        aim = wanted_aim(biology, physics, ctx.rules)
-        if aim is None or not ctx.rng(f"terraform.{people.id}.{ctx.epoch}").chance(table.polity_chance):
-            continue
-        await begin(ctx, physics.world_id, aim, people.id)
-        working.add(physics.world_id)
-        begun += 1
+        for world_id in sorted(folk.worlds - working):
+            physics = await ctx.session.get(WorldPhysicsRow, world_id)
+            if biology is None or physics is None or held(world_id):
+                continue
+            aim = wanted_aim(biology, physics, ctx.rules)
+            if aim is None or not await can_reshape(ctx, people, world_id):
+                continue
+            if not ctx.rng(f"terraform.{people.id}.{world_id}.{ctx.epoch}").chance(table.polity_chance):
+                continue
+            await begin(ctx, world_id, aim, people.id)
+            working.add(world_id)
+            begun += 1
     return begun

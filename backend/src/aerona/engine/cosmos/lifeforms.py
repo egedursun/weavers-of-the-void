@@ -111,25 +111,27 @@ def bears_gravity(biology: PeopleBiologyRow, physics: WorldPhysicsRow) -> bool:
     return biology.gravity_low <= physics.gravity_g <= biology.gravity_high
 
 
-def world_fit(rules: Rules, biology: PeopleBiologyRow | None, physics: WorldPhysicsRow | None, allowed: tuple[Biochemistry, ...]) -> int:
+def world_fit(
+    rules: Rules, biology: PeopleBiologyRow | None, physics: WorldPhysicsRow | None, allowed: tuple[Biochemistry, ...], *, sealed: bool = False
+) -> int:
     if biology is None or physics is None:
         return PERCENT
     table = rules.life_classes
     fit = float(PERCENT)
     if allowed and not bearable(biology.biochemistry, allowed):
         fit *= table.mismatch_pct / PERCENT
-    if not breathes(rules, biology, physics):
+    if not sealed and not breathes(rules, biology, physics):
         fit *= table.air_pct / PERCENT
     if not bears_gravity(biology, physics):
         fit *= table.gravity_pct / PERCENT
     return round(fit)
 
 
-async def habitability(session: AsyncSession, rules: Rules, biology: PeopleBiologyRow | None, world_id: int | None) -> int:
+async def habitability(session: AsyncSession, rules: Rules, biology: PeopleBiologyRow | None, world_id: int | None, *, sealed: bool = False) -> int:
     if biology is None or world_id is None:
         return PERCENT
     physics = await session.get(WorldPhysicsRow, world_id)
-    return world_fit(rules, biology, physics, await tolerated(session, world_id))
+    return world_fit(rules, biology, physics, await tolerated(session, world_id), sealed=sealed)
 
 
 def habitable_growth(rules: Rules, fit: int) -> float:

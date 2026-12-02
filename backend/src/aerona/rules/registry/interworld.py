@@ -27,6 +27,9 @@ class InterworldRules(Spanned):
         "Regard between the realms at the two ends of a pirated route between worlds at or below which the one that suffers the piracy goes to war",
     )
     orbit_hold_supply: int = rule(80, 0, 100, S, "Supply a landed force keeps while its side holds the orbit")
+    orbit_overtake_pct: int = rule(
+        200, 100, 1000, S, "Size of a power's ships beside those of the holder of a world's orbit at which the orbit passes to it in peace (%)"
+    )
     blockade_toll_pct: int = rule(30, 0, 100, S, "Toll the holder of a world's orbit takes from the routes that reach it (%)")
     migration_share_pct: int = rule(5, 0, 100, S, "Share of a moving community that leaves in an epoch at full push (%)")
     migration_chance_pct: int = rule(10, 0, 100, S, "Chance in an epoch that a community under enough push begins to move (%)")

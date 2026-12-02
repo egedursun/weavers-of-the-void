@@ -11,6 +11,7 @@ from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import PeopleBiologyRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
+from aerona.db.tables.physics import WorldPhysicsRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.body import BodyPlan
@@ -21,6 +22,7 @@ from aerona.domain.enums.world_view import SettleMode
 from aerona.engine.body.customs import people_of
 from aerona.engine.body.variants import body_modes
 from aerona.engine.context import TickContext
+from aerona.engine.cosmos.lifeforms import breathes
 from aerona.engine.cosmos.world_views import view_of
 from aerona.engine.environment.book import EnvironmentBook
 from aerona.engine.interconnect.flows import FlowCategory, flowing
@@ -43,6 +45,7 @@ class SettleScene:
     terrain: TerrainKind | None
     cover: int
     default: SettleMode
+    sealed: bool = False
 
 
 def fits(rules: Rules, mode: SettleMode, scene: SettleScene) -> bool:
@@ -50,7 +53,7 @@ def fits(rules: Rules, mode: SettleMode, scene: SettleScene) -> bool:
     traits = TERRAIN[scene.terrain].traits if scene.terrain is not None else frozenset()
     if spec.grounded and TerrainTrait.WATERY in traits and not spec.terrains & traits:
         return False
-    if mode is scene.default:
+    if mode is scene.default or (scene.sealed and mode is SettleMode.HABITAT):
         return True
     if spec.needs is not None and spec.needs not in scene.modes:
         return False
@@ -62,6 +65,8 @@ def fits(rules: Rules, mode: SettleMode, scene: SettleScene) -> bool:
 
 
 def chosen(rules: Rules, scene: SettleScene) -> SettleMode:
+    if scene.sealed:
+        return SettleMode.HABITAT
     for mode in PREFERRED:
         if scene.plan in SETTLE_MODES[mode].natural and fits(rules, mode, scene):
             return mode
@@ -70,6 +75,11 @@ def chosen(rules: Rules, scene: SettleScene) -> SettleMode:
     traits = TERRAIN[scene.terrain].traits if scene.terrain is not None else frozenset()
     suited = [mode for mode in SETTLE_MODES if SETTLE_MODES[mode].terrains & traits]
     return next((mode for mode in [*suited, *SETTLE_MODES] if fits(rules, mode, scene)), scene.default)
+
+
+async def airless(session: AsyncSession, rules: Rules, biology: PeopleBiologyRow | None, world_id: int | None) -> bool:
+    physics = await session.get(WorldPhysicsRow, world_id) if biology is not None and world_id is not None else None
+    return biology is not None and physics is not None and not breathes(rules, biology, physics)
 
 
 async def ground_of(session: AsyncSession, settlement: EntityRow) -> RegionEnvironmentRow | None:
@@ -88,6 +98,7 @@ async def scene_of(session: AsyncSession, rules: Rules, settlement: EntityRow, b
         ground.dominant_terrain if ground is not None else None,
         ground.forest_cover if ground is not None else 0,
         view.settle,
+        await airless(session, rules, biology, settlement.world_id),
     )
 
 
@@ -102,6 +113,7 @@ async def founding_scene(session: AsyncSession, rules: Rules, founder: EntityRow
         ground.dominant_terrain if ground is not None else None,
         ground.forest_cover if ground is not None else 0,
         view.settle,
+        await airless(session, rules, biology, region.world_id),
     )
 
 
@@ -123,6 +135,8 @@ class ModeTally:
     weathered: int = 0
     fell: int = 0
     unfit: int = 0
+    sealed: int = 0
+    unsealed: int = 0
 
 
 async def backfill_modes(ctx: TickContext, tally: ModeTally) -> None:
@@ -180,6 +194,22 @@ async def unfit_town(ctx: TickContext, town: EntityRow, profile: SettlementProfi
     await record(ctx, "settle_modes.unfit", roles={IncidentRole.SUBJECT: town.id}, facts={"mode": profile.settle_mode}, place=town.id)
 
 
+async def reseal(ctx: TickContext, town: EntityRow, profile: SettlementProfileRow, scene: SettleScene, tally: ModeTally) -> None:
+    if MODE_KEY in profile.locked:
+        return
+    before = profile.settle_mode
+    if scene.sealed and before is not SettleMode.HABITAT:
+        profile.settle_mode = SettleMode.HABITAT
+        tally.sealed += 1
+        await record(ctx, "settle_modes.sealed", roles={IncidentRole.SUBJECT: town.id}, facts={"mode": before}, place=town.id)
+        return
+    after = chosen(ctx.rules, scene)
+    if not scene.sealed and before is SettleMode.HABITAT and scene.default is not SettleMode.HABITAT and after is not SettleMode.HABITAT:
+        profile.settle_mode = after
+        tally.unsealed += 1
+        await record(ctx, "settle_modes.unsealed", roles={IncidentRole.SUBJECT: town.id}, facts={"mode": after}, place=town.id)
+
+
 async def keep_modes(ctx: TickContext, tally: ModeTally) -> None:
     await backfill_modes(ctx, tally)
     book = await EnvironmentBook.load(ctx.session, ctx.rules, ctx.epoch)
@@ -188,6 +218,7 @@ async def keep_modes(ctx: TickContext, tally: ModeTally) -> None:
         if profile is None or held(town.id):
             continue
         scene = await scene_of(ctx.session, ctx.rules, town, book)
+        await reseal(ctx, town, profile, scene, tally)
         await weather_town(ctx, book, town, profile, tally)
         await canopy_falls(ctx, town, profile, scene, tally)
         await unfit_town(ctx, town, profile, scene, tally)

@@ -53,7 +53,9 @@ class OrbitRules:
     livable_low_kelvin: int = rule(260, 1, 2000, C, "Coldest mean surface temperature, in kelvin, at which a world with air counts as habitable")
     livable_high_kelvin: int = rule(330, 1, 2000, C, "Hottest mean surface temperature, in kelvin, at which a world with air counts as habitable")
     warming_vapour_most: int = rule(10, 0, 100, C, "Most water vapour a peopled world's air gains when even its darkest ground leaves it too cold to live on")
-    settled_home_kelvin: int = rule(288, 1, 2000, C, "Mean surface temperature, in kelvin, a peopled world is brought to when its own ground and air leave it unlivable")
+    settled_home_kelvin: int = rule(
+        288, 1, 2000, C, "Mean surface temperature, in kelvin, a peopled world is brought to when its own ground and air leave it unlivable"
+    )
     low_gravity_g_hundredths: int = rule(60, 1, 1000, C, "Gravity below which a world counts as light, in hundredths of the reference")
     high_gravity_g_hundredths: int = rule(140, 1, 10000, C, "Gravity above which a world counts as heavy, in hundredths of the reference")
     thin_air_hundredths: int = rule(50, 0, 10000, C, "Air pressure below which the air counts as thin, in hundredths")
@@ -96,7 +98,7 @@ class PlanetaryClimateRules:
     flood_loss_pct: int = rule(10, 0, 100, E, "Share of its people a flooded coastal settlement loses or moves inland (%)")
     ice_age_cryosphere: int = rule(45, 0, 100, E, "Ice from which a world lies in an ice age")
     scorching_heat: int = rule(25, 0, 100, E, "Sky heat from which a world lies in a scorching age")
-    drought_hydrosphere: int = rule(15, 0, 100, E, "Water below which a power that spans worlds sets out to give a dry world water")
+    drought_hydrosphere: int = rule(15, 0, 100, E, "Water below which a people sets out to give a dry world its folk live on water")
     tectonics_reference: int = rule(50, 1, 100, E, "Moving ground at which a world quakes as often as the disaster rules say; more shakes it more")
     volcanism_reference: int = rule(20, 1, 100, E, "Volcanism at which a world erupts as often as the disaster rules say; more wakes its volcanoes more")
 
@@ -147,8 +149,8 @@ class TerraformingRules:
     step: int = rule(5, 1, 100, E, "Points a terraforming moves its world each epoch")
     epochs: int = rule(8, 1, 1000, E, "Epochs a terraforming runs")
     essence: int = rule(80, 0, 10000, E, "Essence a son spends to begin terraforming a world")
-    polity_chance: int = rule(5, 0, 100, E, "Chance a power that spans worlds begins to reshape a world it holds but cannot breathe on, in an epoch (%)")
-    polity_tier: int = rule(4, 0, 5, E, "Civilization tier from which a power reshapes worlds")
+    polity_chance: int = rule(25, 0, 100, E, "Chance a people begins to reshape a world its folk live on but cannot breathe, in an epoch (%)")
+    polity_tier: int = rule(1, 0, 5, E, "Civilization tier from which a people, or the greatest town of its folk, reshapes worlds")
     native_harm_pct: int = rule(10, 0, 100, E, "Share of their numbers native kinds of another life lose to each epoch of terraforming (%)")
     biosphere_harm: int = rule(3, 0, 100, E, "Biosphere health a world of another life loses to each epoch of terraforming")
     pressure_hundredths: int = rule(10, 0, 1000, E, "Pressure, in hundredths, each point of thickening or thinning the air moves")
@@ -202,4 +204,7 @@ class LifeClassRules:
     growth_pct: int = rule(100, 0, 300, E, "How strongly a people's habitability sets its growth (%)")
     disease_per_point: int = rule(3, 0, 50, E, "Disease load an unfit world adds per ten points of habitability lost")
     settle_floor: int = rule(40, 0, 100, E, "Habitability below which a people will not plant a colony")
+    sealed_level: int = rule(
+        3, 0, 10, E, "Level of living in the void at which a people plants a colony in sealed habitats on a world whose air it cannot breathe"
+    )
     breathable_oxygen: int = rule(15, 0, 100, E, "Oxygen share from which air-breathing peoples can breathe")

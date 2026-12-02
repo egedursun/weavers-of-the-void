@@ -1,3 +1,5 @@
+from dataclasses import dataclass, field
+
 from sqlalchemy import select
 
 from aerona.constants.units import PERCENT
@@ -5,22 +7,25 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interworld import OrbitalControlRow
 from aerona.db.tables.networks import NetworkProfileRow
 from aerona.db.tables.routes import RouteRow
+from aerona.db.tables.urban import FleetRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.networks import OutageCause
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.routes import touches
-from aerona.engine.interworld.book import InterworldTally, orbit_of
+from aerona.engine.interworld.book import CARRYING, InterworldTally, orbit_of
 from aerona.engine.made.control import cut_network
 from aerona.engine.means.building import burn_structures
 from aerona.engine.military.vessels import batter_fleet, fleet_bonus
+from aerona.engine.polity.signatories import realm_of_party
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.recording.record import record
 from aerona.engine.services.war import current_war
 
+SKY_HOLDERS = (EntityType.POLITY, EntityType.PEOPLE, EntityType.SETTLEMENT, EntityType.FACTION)
 TENTHS = 1000
 SOLDIERS_PER_POINT = 100
 LOSER_DAMAGE = 0.3
@@ -118,3 +123,93 @@ async def tend_orbits(ctx: TickContext, tally: InterworldTally) -> None:
         await bombard(ctx, row, tally)
         await blockade(ctx, row)
         await cut_signals(ctx, row)
+
+
+@dataclass
+class Skies:
+    ships: dict[int, int] = field(default_factory=dict)
+    present: dict[int, set[int]] = field(default_factory=dict)
+
+    def share(self, power: int, world_id: int) -> int:
+        total = sum(self.ships[other] for other in self.present.get(world_id, set()))
+        return clamp_int(round_half_up(PERCENT * self.ships.get(power, 0) / max(1, total)), 0, PERCENT)
+
+    def leader(self, world_id: int) -> int | None:
+        powers = sorted(self.present.get(world_id, set()), key=lambda power: (-self.ships[power], power))
+        return powers[0] if powers else None
+
+
+async def skies_of(ctx: TickContext) -> Skies:
+    skies = Skies()
+    query = (
+        select(FleetRow.owner_entity_id, EntityRow.world_id, FleetRow.count)
+        .join(EntityRow, EntityRow.id == FleetRow.owner_entity_id)
+        .where(FleetRow.kind.in_(sorted(CARRYING)), FleetRow.count > 0, EntityRow.status == EntityStatus.CANON, EntityRow.entity_type.in_(SKY_HOLDERS))
+        .order_by(FleetRow.owner_entity_id, FleetRow.kind)
+    )
+    for owner, world_id, count in (await ctx.session.execute(query)).all():
+        power = await realm_of_party(ctx.session, owner) or owner
+        skies.ships[power] = skies.ships.get(power, 0) + count
+        skies.present.setdefault(world_id, set()).add(power)
+    return skies
+
+
+async def claim(ctx: TickContext, world_id: int, power: int, skies: Skies, tally: InterworldTally) -> None:
+    row = OrbitalControlRow(world_id=world_id, holder_entity_id=power, strength=skies.share(power, world_id), since_epoch=ctx.epoch, locked=[])
+    ctx.session.add(row)
+    await ctx.session.flush()
+    tally.orbits_claimed += 1
+    await record(
+        ctx, "interworld.orbit_claimed", roles={IncidentRole.ACTOR: power}, facts={"strength": row.strength, "ships": skies.ships[power]}, world_id=world_id
+    )
+
+
+async def pass_orbit(ctx: TickContext, row: OrbitalControlRow, power: int, skies: Skies, tally: InterworldTally) -> None:
+    loser = row.holder_entity_id
+    await lift_blockade(ctx, row.world_id, loser)
+    row.holder_entity_id, row.strength, row.contested_by_entity_id, row.since_epoch = power, skies.share(power, row.world_id), None, ctx.epoch
+    tally.orbits_passed += 1
+    await record(
+        ctx,
+        "interworld.orbit_passed",
+        roles={IncidentRole.SUBJECT: loser, IncidentRole.ACTOR: power},
+        facts={"strength": row.strength, "ships": skies.ships[power]},
+        world_id=row.world_id,
+    )
+
+
+async def fight_for_sky(ctx: TickContext, row: OrbitalControlRow, power: int, skies: Skies, tally: InterworldTally) -> None:
+    attack, defence = skies.ships.get(power, 0), skies.ships.get(row.holder_entity_id, 0)
+    if not ctx.rng(f"sky.{row.world_id}.{power}.{ctx.epoch}").chance(PERCENT * attack / max(1, attack + defence)):
+        row.contested_by_entity_id = power
+        return
+    loser = row.holder_entity_id
+    await lift_blockade(ctx, row.world_id, loser)
+    row.holder_entity_id, row.strength, row.contested_by_entity_id, row.since_epoch = power, skies.share(power, row.world_id), None, ctx.epoch
+    tally.orbits_won += 1
+    tally.orbits_lost += 1
+    await record(ctx, "war.orbit_won", roles={IncidentRole.ACTOR: power, IncidentRole.VICTIM: loser}, facts={"strength": row.strength}, world_id=row.world_id)
+    await record(ctx, "war.orbit_lost", roles={IncidentRole.SUBJECT: loser, IncidentRole.ACTOR: power}, facts={"strength": row.strength}, world_id=row.world_id)
+
+
+async def hold_skies(ctx: TickContext, tally: InterworldTally) -> None:
+    skies = await skies_of(ctx)
+    for world_id in sorted(skies.present):
+        power = skies.leader(world_id)
+        if power is None or held(world_id) or held(power):
+            continue
+        row = await orbit_of(ctx.session, world_id)
+        if row is None:
+            await claim(ctx, world_id, power, skies, tally)
+            continue
+        if held(row.holder_entity_id) or "holder_entity_id" in (row.locked or []):
+            continue
+        if row.holder_entity_id == power:
+            if "strength" not in (row.locked or []):
+                row.strength = skies.share(power, world_id)
+            continue
+        if await current_war(ctx.session, power, row.holder_entity_id) is not None:
+            await fight_for_sky(ctx, row, power, skies, tally)
+        elif skies.ships[power] * PERCENT >= skies.ships.get(row.holder_entity_id, 0) * ctx.rules.interworld.orbit_overtake_pct:
+            await pass_orbit(ctx, row, power, skies, tally)
+    await ctx.session.flush()

@@ -91,6 +91,8 @@ async def settle_modes(ctx: TickContext) -> None:
     ctx.count("settle_modes_weathered", tally.weathered)
     ctx.count("settle_modes_fell", tally.fell)
     ctx.count("settle_modes_unfit", tally.unfit)
+    ctx.count("settle_modes_sealed", tally.sealed)
+    ctx.count("settle_modes_unsealed", tally.unsealed)
 
 
 PHASES = (Phase("world_views", world_views), Phase("settle_modes", settle_modes))

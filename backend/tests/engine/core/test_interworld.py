@@ -21,7 +21,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.interworld.book import InterworldTally
 from aerona.engine.interworld.campaigns import launch, tend_campaign, wages_realm_war
 from aerona.engine.interworld.migrations import begin, count_arrivals, move
-from aerona.engine.interworld.orbit import blockade, bombard
+from aerona.engine.interworld.orbit import blockade, bombard, hold_skies
 from aerona.engine.interworld.piracy import piracy_grievances
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import stat
@@ -196,3 +196,34 @@ async def test_deep_piracy_on_a_route_between_worlds_sours_its_two_realms_into_a
     assert tally.piracy_wars == 1 and hostility is not None
     ends = [await session.get(EntityRow, node) for node in (hostility.source_node_id, hostility.target_node_id)]
     assert {end.world_id for end in ends if end is not None} == {near.world_id, far.world_id} and near.world_id != far.world_id
+
+
+async def test_the_greatest_fleet_over_a_world_holds_its_space_and_a_far_greater_one_takes_it_in_peace(
+    ctx: TickContext, session: AsyncSession, world: CoreWorld
+) -> None:
+    first = await crown(session, world, "The Elder Crown", await settlement(session, "Elderport", world, world.regions[0]))
+    second = await crown(session, world, "The Younger Crown", await settlement(session, "Youngport", world, world.regions[0]))
+    session.add(FleetRow(owner_entity_id=first.id, kind=TransportKind.SPACE, count=30, locked=[]))
+    younger = FleetRow(owner_entity_id=second.id, kind=TransportKind.SPACE, count=10, locked=[])
+    session.add(younger)
+    await session.flush()
+    tally = InterworldTally()
+    await hold_skies(ctx, tally)
+    orbit = await session.scalar(select(OrbitalControlRow).where(OrbitalControlRow.world_id == world.world.id))
+    assert orbit is not None and orbit.holder_entity_id == first.id and orbit.strength == 75 and tally.orbits_claimed == 1
+    younger.count = 50
+    await hold_skies(ctx, tally)
+    assert orbit.holder_entity_id == first.id and tally.orbits_passed == 0
+    younger.count = 60
+    await hold_skies(ctx, tally)
+    assert orbit.holder_entity_id == second.id and tally.orbits_passed == 1
+
+
+async def test_the_ships_of_a_town_hold_the_space_around_its_world_for_its_realm(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Skyharbour", world, world.regions[0])
+    realm = await crown(session, world, "The Sky Crown", town)
+    session.add(FleetRow(owner_entity_id=town.id, kind=TransportKind.SPACE, count=5, locked=[]))
+    await session.flush()
+    await hold_skies(ctx, InterworldTally())
+    orbit = await session.scalar(select(OrbitalControlRow).where(OrbitalControlRow.world_id == world.world.id))
+    assert orbit is not None and orbit.holder_entity_id == realm.id and orbit.strength == 100

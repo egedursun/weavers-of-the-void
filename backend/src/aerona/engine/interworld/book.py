@@ -18,6 +18,8 @@ class InterworldTally:
     launched: int = 0
     lost_in_transit: int = 0
     orbits_won: int = 0
+    orbits_claimed: int = 0
+    orbits_passed: int = 0
     orbits_lost: int = 0
     landings: int = 0
     bombardments: int = 0

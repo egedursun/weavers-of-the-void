@@ -92,7 +92,7 @@ from aerona.engine.polity.accords import Clause, sign
 from aerona.engine.primitives.augment_bonus import kind_strength
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.first_bonds import bind_language_and_faith
-from aerona.engine.primitives.knowledge import KnowledgeMap, knows
+from aerona.engine.primitives.knowledge import KnowledgeMap, branch_level, knows
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import scaled_cap
@@ -375,6 +375,19 @@ async def spontaneous_expeditions(ctx: TickContext) -> int:
     return sent
 
 
+async def seals(ctx: TickContext, community: EntityRow) -> bool:
+    if await kind_strength(ctx.session, community.id, AugmentKind.LIFE_SUPPORT) > 0:
+        return True
+    return await branch_level(ctx.session, community.id, KnowledgeBranch.VOID_LIVING) >= ctx.rules.life_classes.sealed_level
+
+
+async def colony_fit(ctx: TickContext, community: EntityRow, biology: PeopleBiologyRow | None, target: int) -> int:
+    fit = await habitability(ctx.session, ctx.rules, biology, target)
+    if fit >= ctx.rules.life_classes.settle_floor or not await seals(ctx, community):
+        return fit
+    return await habitability(ctx.session, ctx.rules, biology, target, sealed=True)
+
+
 async def planned(ctx: TickContext, community: EntityRow, target: int, intent: JourneyIntent) -> JourneyIntent:
     survey = ctx.rules.survey
     if intent is JourneyIntent.CONQUEST and not await knows_enough(ctx.session, community, target, survey.conquest_level):
@@ -382,7 +395,7 @@ async def planned(ctx: TickContext, community: EntityRow, target: int, intent: J
     if intent is JourneyIntent.COLONY:
         people = await people_of(ctx.session, community)
         biology = await ctx.session.get(PeopleBiologyRow, people.id) if people is not None else None
-        fit = await habitability(ctx.session, ctx.rules, biology, target)
+        fit = await colony_fit(ctx, community, biology, target)
         if fit < ctx.rules.life_classes.settle_floor or not await knows_enough(ctx.session, community, target, survey.colony_level):
             return JourneyIntent.EXPLORATION
     return intent
@@ -835,7 +848,7 @@ async def _found_colony(ctx: TickContext, arrival: Arrival) -> EntityRow | None:
     people = await people_of(ctx.session, traveller)
     biology = await ctx.session.get(PeopleBiologyRow, people.id) if people is not None else None
     with explaining():
-        fit = await habitability(ctx.session, ctx.rules, biology, arrival.target.id)
+        fit = await colony_fit(ctx, traveller, biology, arrival.target.id)
         strain = await world_excess(ctx.session, ctx.rules, people.id, arrival.target, bearer_id=traveller.id) if people is not None else 0
         unfit = fit < ctx.rules.life_classes.settle_floor or strain >= ctx.rules.body_systems.system_loss_capacity_pct
         if unfit:
