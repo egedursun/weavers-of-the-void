@@ -324,8 +324,10 @@ async def after_battle(ctx: TickContext, battle: BattleRow, result: BattleResult
 async def blood_of_the_field(ctx: TickContext, battle: BattleRow, result: BattleResult, slain: int) -> None:
     table = ctx.rules.vendetta
     lost = sum(stack.killed for stack in result.loser.stacks) + slain if result.loser is not None else 0
+    fielded = sum(stack.start for stack in result.loser.stacks) if result.loser is not None else 0
     loser, winner = battle.loser_entity_id, battle.winner_entity_id
-    if lost < table.field_feud_dead or loser == winner or held(loser, winner):
+    heavy = lost >= table.field_feud_dead or (fielded > 0 and lost * PERCENT >= fielded * table.field_feud_share_pct)
+    if not heavy or loser == winner or held(loser, winner):
         return
     if not ctx.rng(seed_of("field_feud", battle.id)).chance(table.battle_feud_pct):
         return

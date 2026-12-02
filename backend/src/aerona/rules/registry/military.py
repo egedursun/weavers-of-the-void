@@ -326,6 +326,9 @@ class VendettaRules(Spanned):
     fade_floor: int = rule(10, 0, 100, W, "Intensity at which a feud fades away")
     peace_tenet_mediation: int = rule(30, 0, 100, W, "A faith of peace mediates a burning feud (%)")
     battle_feud_pct: int = rule(20, 0, 100, W, "A side swears a blood feud against the side whose fighters slew one of its named members in battle (%)")
+    field_feud_share_pct: int = rule(
+        20, 1, 100, W, "Share of the fighters it brought to one battle a side loses from which it may swear a blood feud against the victor (%)"
+    )
     field_feud_dead: int = rule(
         300, 1, 1000000, W, "Fighters a side loses in one battle from which it may swear a blood feud against the victor, at the chance of a named fall"
     )
