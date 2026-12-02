@@ -253,3 +253,20 @@ async def test_a_town_of_the_starting_era_knows_a_kept_record_of_each_floor_bran
     )
     branches = {record.knowledge_branch for record in known}
     assert set(ERA_FLOORS[TechnologyEra.IRON]) <= branches and lost.id not in {record.id for record in known}
+
+
+async def test_a_realm_begins_a_programme_at_its_most_learned_seat_short_of_the_technique(session: AsyncSession, world: CoreWorld) -> None:
+    capital = await settlement(session, "Lowcourt", world, world.regions[0])
+    seat = await settlement(session, "Highschool", world, world.regions[0])
+    polity = await realm(session, world, capital)
+    session.add(PolityMemberRow(polity_entity_id=polity.id, member_entity_id=seat.id))
+    for branch, level in ((KnowledgeBranch.METALLURGY, 9), (KnowledgeBranch.ASTRONOMY, 8), (KnowledgeBranch.TRADE, 2)):
+        session.add(HolderLevelRow(holder_entity_id=seat.id, branch=branch, level=level, practitioners=0, progress=0, secret=False, updated_epoch=1))
+    session.add(HolderTechniqueRow(holder_entity_id=seat.id, technique=Technique.ELECTRICITY))
+    await session.flush()
+    ctx = await at(session, 4, programmes={"start_chance": 100})
+    await keep_programmes(ctx, EraTally())
+    row = await session.scalar(
+        select(TechProgrammeRow).where(TechProgrammeRow.polity_entity_id == polity.id, TechProgrammeRow.technique == Technique.NUCLEAR_POWER)
+    )
+    assert row is not None

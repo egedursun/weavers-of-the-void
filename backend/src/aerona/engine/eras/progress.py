@@ -15,7 +15,7 @@ from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.eras import TechProgrammeRow
 from aerona.db.tables.military import SpyNetworkRow
 from aerona.db.tables.mind import SkillRow
-from aerona.db.tables.polity import PolityProfileRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.db.tables.routes import RouteRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
@@ -219,9 +219,17 @@ async def within_reach(ctx: TickContext, capital: int, technique: Technique) -> 
         for branch, level in await ctx.session.execute(select(HolderLevelRow.branch, HolderLevelRow.level).where(HolderLevelRow.holder_entity_id == capital))
     }
     known = await held_by(ctx.session, capital)
-    if technique in known or levels.get(spec.branch, 0) < spec.level or not gate_open(spec.gate, levels):
+    if technique in known or levels.get(spec.branch, 0) < spec.level - ctx.rules.programmes.reach_levels or not gate_open(spec.gate, levels):
         return False
     return gate_open(BRANCH_GRAPH[spec.branch], levels) and requirements_met(spec, known)
+
+
+async def reach_in_realm(ctx: TickContext, realm: PolityProfileRow, technique: Technique) -> bool:
+    seats = select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == realm.polity_entity_id)
+    for seat in [realm.capital_entity_id, *await ctx.session.scalars(seats.order_by(PolityMemberRow.member_entity_id))]:
+        if seat is not None and await within_reach(ctx, seat, technique):
+            return True
+    return False
 
 
 async def begin(ctx: TickContext, tally: EraTally) -> None:
@@ -230,7 +238,7 @@ async def begin(ctx: TickContext, tally: EraTally) -> None:
         if held(realm.polity_entity_id) or realm.capital_entity_id is None:
             continue
         for technique in sorted(PROGRAMMES):
-            if (realm.polity_entity_id, technique) in running or not await within_reach(ctx, realm.capital_entity_id, technique):
+            if (realm.polity_entity_id, technique) in running or not await reach_in_realm(ctx, realm, technique):
                 continue
             if not ctx.rng(seed_of("programme.begin", realm.polity_entity_id, technique.value, ctx.epoch)).chance(ctx.rules.programmes.start_chance):
                 continue

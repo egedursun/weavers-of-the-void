@@ -82,6 +82,7 @@ class EraRules:
 @dataclass(frozen=True)
 class ProgrammeRules(Spanned):
     start_chance: int = rule(20, 0, 100, C, "Chance a realm able to begin a dangerous programme begins it in an epoch (%)")
+    reach_levels: int = rule(2, 0, 10, C, "Levels of its branch a realm may still lack when it begins a programme toward a technique")
     treasury_cost: int = rule(50, 0, 100000, C, "Treasury a programme spends each epoch")
     base_years: int = span(15, 1, 5000, C, "Years a programme takes without skilled specialists")
     specialist_progress: int = rule(4, 0, 100, C, "Progress each skilled specialist of the realm adds each epoch")
