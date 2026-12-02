@@ -93,3 +93,11 @@ async def test_beasts_wounded_in_the_record_gain_their_grudges_once(session: Asy
     assert grudge is not None and grudge.target_node_id == hunter.id
     assert await session.get(AppliedFixupRow, GRUDGES_FIXUP) is not None
     assert await backfill_grudges(ctx) == 0
+
+
+async def test_a_proud_or_protective_beast_also_remembers_who_harmed_it(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    for index, temperament in enumerate((Temperament.PROUD, Temperament.PROTECTIVE)):
+        beast, _row, anatomy = await beast_of(session, world, temperament, name=f"Old Coil {index}")
+        hunter = await mortal(session, f"Hunter {index}", world, world.regions[0].id)
+        await remember(session, ctx.rules, holder_id=beast.id, subject_id=hunter.id, kind=MemoryKind.HARMED_ME, magnitude=-40, epoch=ctx.epoch)
+        assert [grudge.target_node_id for grudge in await keep_grudges(ctx, beast, anatomy)] == [hunter.id]

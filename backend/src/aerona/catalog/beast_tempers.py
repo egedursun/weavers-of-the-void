@@ -61,9 +61,9 @@ TEMPERAMENTS: Mapping[Temperament, TemperamentSpec] = total(
         Temperament.SEIZES_PREY: TemperamentSpec(avenges=False, gathers=False, guards=False, drawn=False),
         Temperament.VENGEFUL: TemperamentSpec(avenges=True, gathers=False, guards=False, remembers=True),
         Temperament.ACQUISITIVE: TemperamentSpec(avenges=False, gathers=True, guards=False),
-        Temperament.PROTECTIVE: TemperamentSpec(avenges=False, gathers=False, guards=True),
+        Temperament.PROTECTIVE: TemperamentSpec(avenges=False, gathers=False, guards=True, remembers=True),
         Temperament.PLAYFUL: TemperamentSpec(avenges=False, gathers=False, guards=False, befriends=True),
-        Temperament.PROUD: TemperamentSpec(avenges=True, gathers=False, guards=False, honoured=True),
+        Temperament.PROUD: TemperamentSpec(avenges=True, gathers=False, guards=False, remembers=True, honoured=True),
     },
 )
 AVENGING = frozenset(kind for kind, spec in TEMPERAMENTS.items() if spec.avenges)
