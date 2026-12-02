@@ -851,6 +851,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the founding community and its partners on other worlds swear into the federation",
     ),
     InvariantSpec(
+        "realm_capital_lives",
+        "polity_profiles",
+        "a standing realm keeps its capital in a living town",
+        Remedy.REPAIR,
+        "the realm's heartland, or else its most populous living town, becomes its capital",
+    ),
+    InvariantSpec(
         "army_commander_holds_a_seat",
         "army_officers",
         "a standing army led by a living commander has that commander in an open seat among its officers",

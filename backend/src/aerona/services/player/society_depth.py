@@ -3,7 +3,7 @@ from pydantic import Field
 from aerona.catalog.mobility import MOBILITY_EVENTS
 from aerona.catalog.needs import SHORTFALLS
 from aerona.core.errors import ValidationFailedError
-from aerona.core.grammar import several, spoken
+from aerona.core.grammar import plural, several, spoken
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.demography import Job
@@ -101,7 +101,7 @@ class Manumit(Command):
 @player_action("needs:hold", ActionKind.EDIT_RECORD)
 async def hold_need(scope: PlayerScope, command: HoldNeed) -> Effect:
     row = await control.hold_need(await scope.context("needs_hold"), command.community_id, command.social_class, command.commodity, command.held_pct)
-    label = f"{spoken(command.social_class)}s' {spoken(command.commodity)}"
+    label = f"{plural(spoken(command.social_class))}' {spoken(command.commodity)}"
     if row.held_pct is None:
         return Effect(f"The {label} is met as the stores allow again.", command.community_id)
     return Effect(f"The {label} is held at {row.held_pct}% met.", command.community_id, values={"held_pct": row.held_pct})
@@ -122,7 +122,7 @@ async def edit_standing(scope: PlayerScope, command: EditStanding) -> Effect:
         await scope.context("class_standing"), command.community_id, command.social_class, command.values, release=command.release
     )
     return Effect(
-        f"The {spoken(command.social_class)}s hold {row.wealth} wealth, are fed {row.fed_pct}% and have {row.needs_met_pct}% of their needs.",
+        f"The {plural(spoken(command.social_class))} hold {row.wealth} wealth, are fed {row.fed_pct}% and have {row.needs_met_pct}% of their needs.",
         command.community_id,
         values={"wealth": row.wealth},
     )
@@ -193,7 +193,7 @@ async def ruin(scope: PlayerScope, command: Ruin) -> Effect:
 @player_action("mobility:enslave", ActionKind.EDIT_RECORD)
 async def enslave(scope: PlayerScope, command: Enslave) -> Effect:
     moved = await control.enslave(await scope.context("mobility_enslave"), command.community_id, command.count, command.source)
-    return Effect(f"{moved} {spoken(command.source)}s were put in chains.", command.community_id, values={"moved": moved})
+    return Effect(f"{moved} {plural(spoken(command.source))} were put in chains.", command.community_id, values={"moved": moved})
 
 
 @player_action("mobility:manumit", ActionKind.EDIT_RECORD)

@@ -298,7 +298,7 @@ async def refresh_people(ctx: TickContext, atlas: RegionAtlas, tally: BattleTall
     refresh_biology(ctx.rules, biology, fresh, ground)
     victor = await record_battles(ctx.session, tally, culture, ctx.epoch)
     style = culture.martial_style
-    refresh_culture(ctx.rules, culture, await culture_for(ctx.session, ctx.rules, people, ground), victor)
+    refresh_culture(ctx.rules, culture, await culture_for(ctx.session, ctx.rules, people, ground, culture.funeral_rite), victor)
     await drift_union(ctx.session, people)
     if culture.martial_style is not style:
         await record_incident(

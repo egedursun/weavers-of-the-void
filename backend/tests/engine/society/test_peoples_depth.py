@@ -516,3 +516,12 @@ def test_literacy_rises_to_what_a_peoples_writing_now_allows_and_keeps_what_scho
     assert row.literacy == 40
     refresh_culture(RULES, row, culture(literacy=30))
     assert row.literacy == 40
+
+
+def test_a_people_keeps_its_funeral_rite_while_its_land_and_values_still_support_it() -> None:
+    coast = ground(coast_kind=next(item for item in CoastKind if item is not CoastKind.NONE))
+    people = EntityRow(id=7, name="Folk 7", birth_epoch=1)
+    seafaring = {KnowledgeBranch.SEAFARING: 1}
+    assert funeral_of(people, coast, seafaring, {}, FuneralCustom.BURIAL) is FuneralCustom.BURIAL
+    assert funeral_of(people, coast, seafaring, {ValueAxis.NATURE: 30}, FuneralCustom.SEA_BURIAL) is FuneralCustom.SEA_BURIAL
+    assert funeral_of(people, None, {}, {}, FuneralCustom.SEA_BURIAL) is FuneralCustom.BURIAL

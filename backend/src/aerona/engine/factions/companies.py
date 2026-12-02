@@ -23,7 +23,7 @@ from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, refresh_realms
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import active_bonds, add_flag, close
+from aerona.engine.primitives.queries import active_bonds, add_flag, close, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.primitives.renames import rename_everywhere
 from aerona.engine.primitives.stats import set_stats, stat
@@ -57,6 +57,8 @@ async def foreign_route(ctx: TickContext, home_id: int) -> TradeRouteProfileRow 
         .order_by(TradeRouteProfileRow.route_entity_id)
     )
     for route in routes:
+        if await living_entity(ctx.session, route.route_entity_id) is None:
+            continue
         far = route.second_market_id if route.first_market_id == home_id else route.first_market_id
         taken = await ctx.session.scalar(select(CompanyProfileRow.faction_entity_id).where(CompanyProfileRow.route_entity_id == route.route_entity_id).limit(1))
         if taken is None and await realm_of(ctx, far) != home_realm:
@@ -218,6 +220,8 @@ async def tend_companies(ctx: TickContext, tally: CompanyTally) -> None:
         company = await ctx.session.get(EntityRow, row.faction_entity_id)
         if company is None or company.status is not EntityStatus.CANON or held(company.id):
             continue
+        if row.route_entity_id is not None and await living_entity(ctx.session, row.route_entity_id) is None and "route_entity_id" not in (row.locked or []):
+            row.route_entity_id = None
         if row.route_entity_id is not None and WEALTH not in (row.locked or []):
             set_stats(company, wealth=clamp_int((stat(company, WEALTH) or 0) + table.route_profit, 0, PERCENT))
         row.value = stat(company, WEALTH) or 0

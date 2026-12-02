@@ -6,7 +6,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.made import FabricationRow, MarketScarcityRow, PatternRightRow, ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.made import ReplicatorStage
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.society import Commodity
@@ -86,6 +86,16 @@ async def fabricate(ctx: TickContext, atlas: RegionAtlas, town: EntityRow) -> No
     await pay_patterns(ctx, row)
 
 
+async def fabricating_towns(ctx: TickContext) -> list[EntityRow]:
+    towns = await ctx.session.scalars(
+        select(EntityRow)
+        .join(CommunitySocietyRow, CommunitySocietyRow.entity_id == EntityRow.id)
+        .where(EntityRow.status == EntityStatus.CANON, EntityRow.entity_type == EntityType.SETTLEMENT)
+        .order_by(EntityRow.id)
+    )
+    return list(towns)
+
+
 @reads(
     "table.community_societies",
     "table.entities",
@@ -101,13 +111,7 @@ async def fabricate(ctx: TickContext, atlas: RegionAtlas, town: EntityRow) -> No
 @writes("table.community_societies", "table.entities", "table.fabrications", "table.market_scarcities", "table.mortal_profiles")
 async def keep_abundance(ctx: TickContext) -> None:
     atlas = await RegionAtlas.load(ctx.session)
-    towns = await ctx.session.scalars(
-        select(EntityRow)
-        .join(CommunitySocietyRow, CommunitySocietyRow.entity_id == EntityRow.id)
-        .where(EntityRow.status == EntityStatus.CANON)
-        .order_by(EntityRow.id)
-    )
-    for town in list(towns):
+    for town in await fabricating_towns(ctx):
         if held(town.id):
             continue
         await fabricate(ctx, atlas, town)

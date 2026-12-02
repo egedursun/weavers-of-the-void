@@ -9,7 +9,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.collective import AccountRow, DiasporaRow, FoundingMythRow, RoleNormRow
 from aerona.db.tables.cosmos import CosmosRow
-from aerona.db.tables.culture import HolderTechniqueRow
+from aerona.db.tables.culture import HolderTechniqueRow, IdeologyAdherentRow
 from aerona.db.tables.cycles import (
     AsabiyyaRow,
     CampRow,
@@ -80,7 +80,7 @@ from aerona.domain.enums.society_depth import LabourReason
 from aerona.domain.enums.structure import ConstructionStatus, StructureKind
 from aerona.domain.enums.unions import UnionExchange, UnionPurpose
 from aerona.domain.enums.war import TributeStatus
-from aerona.domain.models.entity_stats import ArtFormStats, HouseStats, MortalStats, PeopleStats, PolityStats, StructureStats
+from aerona.domain.models.entity_stats import ArtFormStats, HouseStats, IdeologyStats, MortalStats, PeopleStats, PolityStats, StructureStats
 from aerona.engine.collective.roles import career_open, combat_sexes, role_rank
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.asabiyya import AsabiyyaTally, homeland_psi, keep_asabiyya
@@ -1037,3 +1037,17 @@ async def test_an_indenture_to_a_town_that_has_ended_ends_with_it(session: Async
     await serve_terms(ctx, BondageTally())
     await session.flush()
     assert await session.get(IndentureRow, bond_id) is None
+
+
+async def test_integrity_lets_the_camp_of_a_gone_town_and_the_creed_of_the_dead_go(session: AsyncSession, world: CoreWorld) -> None:
+    town = await town_of(session, world, "Lastcamp")
+    creed = await entity(session, "Plain Creed", EntityType.IDEOLOGY, IdeologyStats(), world_id=world.world.id)
+    believer = await mortal(session, "Ondra", world, town.id)
+    session.add(CampRow(settlement_entity_id=town.id, mode=MobilityMode.NOMADIC, circuit=[world.regions[1].id], locked=[]))
+    session.add(IdeologyAdherentRow(ideology_entity_id=creed.id, adherent_entity_id=believer.id))
+    town.status, town.end_epoch = EntityStatus.DESTROYED, 1
+    believer.status, believer.end_epoch = EntityStatus.DEAD, 1
+    await session.flush()
+    await mend_cycle_links(session, 6)
+    assert await session.get(CampRow, town.id) is None
+    assert await session.get(IdeologyAdherentRow, (creed.id, believer.id)) is None

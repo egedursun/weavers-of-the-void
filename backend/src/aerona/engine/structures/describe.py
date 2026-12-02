@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.domain import GONE_STATES, STANDING_STATES, UNFINISHED_STATES
-from aerona.core.grammar import agree, several, spoken
+from aerona.core.grammar import agree, plural, several, spoken
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow, StructureStaffRow
@@ -59,7 +59,7 @@ async def structure_detail(session: AsyncSession, work: EntityRow) -> list[str]:
         )
     staff = await session.scalar(select(StructureStaffRow).where(StructureStaffRow.structure_entity_id == work.id).limit(1))
     if staff is not None:
-        lines.append(f"it needs {staff.required} {spoken(staff.social_class)}s and has {staff.allocated}")
+        lines.append(f"it needs {staff.required} {plural(spoken(staff.social_class))} and has {staff.allocated}")
     if profile.upkeep_coin or profile.upkeep_goods:
         lines.append(f"its upkeep is {profile.upkeep_coin} coin and {profile.upkeep_goods} {spoken(resolved.upkeep_commodity)} each age")
     son = await session.get(SonRow, profile.dedicated_son_id) if profile.dedicated_son_id is not None else None

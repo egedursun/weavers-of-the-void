@@ -222,6 +222,7 @@ from aerona.services.integrity.order_links import bad_axes, clean_axes, doubled_
 from aerona.services.integrity.package_links import aimless_charms, end_aimless_charm, formless_changes, mend_formless_change, sign_fortune, unsigned_fortunes
 from aerona.services.integrity.polity_mirror import mirror_polity_stats, polity_stats_astray
 from aerona.services.integrity.realm_groups import dissolve_with_its_realm, groups_of_ended_realms
+from aerona.services.integrity.realm_seats import capitals_gone, seat_a_living_capital
 from aerona.services.integrity.reckoning_links import align_measure, keep_recorded, mend_fall, reckonings_before_the_fall, stray_measures, unrecorded_acts
 from aerona.services.integrity.record_links import (
     absent_witnesses,
@@ -790,6 +791,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "power_ends_with_its_holder": (powers_of_the_ended, end_their_powers),
     "federation_has_members": (federations_without_members, seat_federation_members),
     "army_commander_holds_a_seat": (commanders_without_a_seat, seat_the_commander),
+    "realm_capital_lives": (capitals_gone, seat_a_living_capital),
     "settlement_has_a_folk": (settlements_without_folk, give_settlement_its_folk),
     "mortal_lives_in_a_town_of_its_people": (folk_left_in_the_field, settle_in_folk_town),
     "war_named_by_its_parties": (wars_named_after_strangers, name_war_by_its_parties),

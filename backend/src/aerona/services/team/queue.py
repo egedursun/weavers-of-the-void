@@ -154,7 +154,7 @@ async def apply_rules(services: Services, payload: Mapping[str, Any]) -> str:
         namespace, _separator, key = str(path).partition(KEY_SEPARATOR)
         parsed.append((namespace, key, None if value is None else float(value)))
     await services.rules.apply_batch(parsed, reset_all=bool(payload.get("reset_all")))
-    await rule_desk(services).settle({})
+    await rule_desk(services).settle({}, [(namespace, key) for namespace, key, _value in parsed], reset_all=bool(payload.get("reset_all")))
     return APPLIED_TEXT
 
 

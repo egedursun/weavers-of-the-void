@@ -300,8 +300,13 @@ def funeral_rites(region: RegionEnvironmentRow | None, levels: dict[KnowledgeBra
     return [*(rite for matched, rite in ladder if matched), FuneralCustom.BURIAL]
 
 
-def funeral_of(people: EntityRow, region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch, int], values: dict[ValueAxis, int]) -> FuneralCustom:
-    return SeededRandom.for_epoch(people.id, people.birth_epoch, f"funeral.{people.name}").pick(funeral_rites(region, levels, values))
+def funeral_of(
+    people: EntityRow, region: RegionEnvironmentRow | None, levels: dict[KnowledgeBranch, int], values: dict[ValueAxis, int], keep: FuneralCustom | None = None
+) -> FuneralCustom:
+    rites = funeral_rites(region, levels, values)
+    if keep in rites:
+        return keep
+    return SeededRandom.for_epoch(people.id, people.birth_epoch, f"funeral.{people.name}").pick(rites)
 
 
 async def faith_tongue(session: AsyncSession, people: EntityRow) -> int | None:
@@ -366,7 +371,9 @@ async def trade_language_of(session: AsyncSession, people: EntityRow) -> int | N
     return max(tally, key=lambda tongue: (tongue in francas, tally[tongue], tongue == own_id, -tongue))
 
 
-async def culture_for(session: AsyncSession, rules: Rules, people: EntityRow, region: RegionEnvironmentRow | None) -> PeopleCultureRow:
+async def culture_for(
+    session: AsyncSession, rules: Rules, people: EntityRow, region: RegionEnvironmentRow | None, keep_rite: FuneralCustom | None = None
+) -> PeopleCultureRow:
     table = rules.peoples
     values = await culture_of(session, people.id)
     tongues = len(await active_bonds(session, [BondKind.SPEAKS], sources=[people.id]))
@@ -390,7 +397,7 @@ async def culture_for(session: AsyncSession, rules: Rules, people: EntityRow, re
         **style_columns(values),
         motif_sources=[source.value for source in await canon_motifs(session, people)],
         martial_style=martial_of(region, levels, values),
-        funeral_rite=funeral_of(people, region, levels, values),
+        funeral_rite=funeral_of(people, region, levels, values, keep_rite),
         inheritance=inheritance,
         slavery_lawful=slavery,
         martial_record={},

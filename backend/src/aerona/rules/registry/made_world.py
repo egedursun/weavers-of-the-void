@@ -113,7 +113,7 @@ class AbundanceRules:
     scarcity_drop: int = rule(10, 0, 100, E, "Scarcity a good loses each epoch at full fabrication")
     pattern_fee_share: int = rule(50, 0, 100, E, "Share of the dividend the holder of a closed pattern takes (%)")
     pattern_fee: int = rule(2, 0, 100, E, "Licence fee of the first pattern the owner of a new line of making machines holds")
-    maker_level: int = rule(10, 0, 20, E, "Level a town's computation and materials must both reach before it sets going a line of self-making machines")
+    maker_level: int = rule(10, 0, 10, E, "Level a town's computation and materials must both reach before it sets going a line of self-making machines")
     maker_mass: int = rule(20, 1, 1000, E, "Mass a new line of making machines starts with in its region")
     maker_growth_pct: int = rule(10, 0, 100, E, "Growth of a new line of making machines each epoch (%)")
     maker_error_pct: int = rule(2, 0, 100, E, "Copying errors of a new line of making machines (%)")

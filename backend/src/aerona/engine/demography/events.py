@@ -14,6 +14,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.cycles.indenture import bought_freedom
 from aerona.engine.mind.memories import remember
+from aerona.engine.mortal.course import heritage_class
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.houses import HouseBook, found_house
 from aerona.engine.recording.record import record as record_incident
@@ -179,7 +180,10 @@ async def moved_class(ctx: TickContext, mortal: EntityRow, event: MobilityEvent,
     target = spec.lands_in
     if target is None or mortal.social_class is target:
         return False
-    before = mortal.social_class
+    before = mortal.social_class or await heritage_class(ctx, mortal)
+    if before is target:
+        mortal.social_class = target
+        return False
     mortal.social_class = target
     community = await ctx.session.get(EntityRow, mortal.location_id) if mortal.location_id is not None else None
     await log_event(ctx, event, community=community, count=1, mortal=mortal, by_hand=by_hand)

@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from httpx import AsyncClient
 from sqlalchemy import func, select
 
@@ -117,3 +119,18 @@ async def test_batch_accepts_values_above_the_maximum_and_reset_all_clears_every
     assert after["value"] == target["default"]
     async with empty_api.services.database.read() as session:
         assert await session.scalar(select(func.count()).select_from(RuleOverrideRow)) == 0
+
+
+async def test_changing_one_rule_keeps_every_value_the_world_kept_in_its_own_rule_book(api: ApiWorld) -> None:
+    async with api.services.database.write() as session:
+        repository = CosmosRepository(session)
+        kept = await repository.rules()
+        await repository.store_rules(replace(kept, balance=replace(kept.balance, apocalypse_speed=kept.balance.apocalypse_speed + 7)))
+    rules = (await api.http.get("/api/rules")).json()
+    target = next(item for item in rules if item["namespace"] == "costs" and item["key"] == "summon_son")
+    response = await api.http.patch("/api/rules", json={"changes": {"costs.summon_son": target["default"] + 1}})
+    assert response.status_code == 200
+    async with api.services.database.read() as session:
+        cosmos = await CosmosRepository(session).require_cosmos()
+    assert cosmos.rules_snapshot["costs"]["summon_son"] == target["default"] + 1
+    assert cosmos.rules_snapshot["balance"]["apocalypse_speed"] == kept.balance.apocalypse_speed + 7

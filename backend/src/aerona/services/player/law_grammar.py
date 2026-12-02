@@ -75,7 +75,7 @@ async def grammar_set(scope: PlayerScope, command: GrammarSet) -> Effect:
         raise NotFoundError("No such living natural law.")
     grammar = Grammar(command.target, command.operator, command.key.strip(), command.value)
     await set_grammar(ctx, law, grammar, command.condition, command.until_epoch, hold=True)
-    return Effect(f"{law.name} now {spoken(command.operator)}s {command.key.strip()}.", law.id)
+    return Effect(f"{law.name} now applies {spoken(command.operator)} to {command.key.strip()}.", law.id)
 
 
 @player_action("law_exception:create", ActionKind.EDIT_RECORD)

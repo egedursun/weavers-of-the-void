@@ -1,11 +1,13 @@
 from sqlalchemy import select
 
 from aerona.db.tables.made import FabricationRow, PatternRightRow, ReplicatorLineRow, ReplicatorPresenceRow
+from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.technology import TechnologyProfileRow
 from aerona.domain.enums.eras import TechFamily
 from aerona.domain.enums.made import ReplicatorOutput
+from aerona.domain.enums.society import SocialClass
 from aerona.engine.context import TickContext
-from aerona.engine.made.abundance import fabricate
+from aerona.engine.made.abundance import fabricate, fabricating_towns
 from aerona.engine.made.makers import maker_lines
 from aerona.engine.primitives.distance import RegionAtlas
 from tests.engine.core.factories import CoreWorld, settlement
@@ -29,3 +31,23 @@ async def test_a_town_that_masters_computing_and_materials_sets_going_making_mac
     await fabricate(ctx, await RegionAtlas.load(ctx.session), town)
     fabrication = await ctx.session.get(FabricationRow, town.id)
     assert fabrication is not None and fabrication.share_pct > 0
+
+
+async def test_only_towns_fabricate_and_a_people_is_never_counted_as_one(ctx: TickContext, world: CoreWorld) -> None:
+    town = await settlement(ctx.session, "Loommoot", world, world.regions[0])
+    for holder in (town.id, world.people.id):
+        ctx.session.add(
+            CommunitySocietyRow(
+                entity_id=holder,
+                **{f"share_{item.value}": 10.0 for item in SocialClass},
+                **{f"satisfaction_{item.value}": 50 for item in SocialClass},
+                stock_food=100,
+                stock_ore=100,
+                stock_goods=100,
+                price_food=100,
+                price_ore=100,
+                price_goods=100,
+            )
+        )
+    await ctx.session.flush()
+    assert [row.id for row in await fabricating_towns(ctx)] == [town.id]

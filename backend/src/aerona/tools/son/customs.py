@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from aerona.catalog.revivals import REVIVAL_WAYS
 from aerona.constants.tool_inputs import REASON_MAX, REASON_MIN
-from aerona.core.grammar import spoken
+from aerona.core.grammar import plural, spoken
 from aerona.db.tables.customs import RevivalRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.action import ActionKind
@@ -74,7 +74,7 @@ async def proclaim_right(call: SonCall, args: ProclaimRightInput) -> str:
         fail(SonResult.RIGHT_REFUSED, why="it is held")
     await control.grant_right(call.tick, realm.id, args.category, args.right, granted=args.granted)
     call.target(realm.id)
-    told = f"{spoken(args.right)} for {spoken(args.category)}s"
+    told = f"{spoken(args.right)} for {plural(spoken(args.category))}"
     await call.record(
         "tools.son.proclaim_right",
         roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: realm.id},

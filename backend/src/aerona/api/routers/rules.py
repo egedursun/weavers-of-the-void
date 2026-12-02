@@ -81,7 +81,7 @@ async def reset_all_rules(services: ServicesDep) -> JSONResponse | None:
     if waiting is not None:
         return waiting
     await services.rules.reset_all()
-    await rule_desk(services).settle({})
+    await rule_desk(services).settle({}, reset_all=True)
     return None
 
 
@@ -97,5 +97,5 @@ async def update_rules(request: RuleBatchRequest, services: ServicesDep) -> list
     if waiting is not None:
         return waiting
     await services.rules.apply_batch(parsed, reset_all=request.reset_all)
-    await rule_desk(services).settle({})
+    await rule_desk(services).settle({}, [(namespace, key) for namespace, key, _value in parsed], reset_all=request.reset_all)
     return [to_response(item) for item in services.rules.catalog()]

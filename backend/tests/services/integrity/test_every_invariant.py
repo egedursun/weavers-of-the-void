@@ -865,6 +865,22 @@ async def host_led_by_the_dead(session: AsyncSession, world: CoreWorld) -> None:
     fallen.status, fallen.end_epoch = EntityStatus.DEAD, 1
 
 
+async def capital_in_a_dead_town(session: AsyncSession, world: CoreWorld) -> None:
+    heart = await settlement(session, "Heartmoot", world, world.regions[0])
+    seat = await settlement(session, "Ashen Seat", world, world.regions[0])
+    crown = await entity(session, "Crown of Embers Past", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(
+        PolityProfileRow(
+            polity_entity_id=crown.id,
+            government=next(iter(GovernmentKind)),
+            decision_rule=next(iter(DecisionRule)),
+            core_entity_id=heart.id,
+            capital_entity_id=seat.id,
+        )
+    )
+    seat.status, seat.end_epoch = EntityStatus.DESTROYED, 1
+
+
 async def commander_without_a_seat(session: AsyncSession, world: CoreWorld) -> None:
     marshal = await mortal(session, "Unseated Marshal", world, world.regions[0].id)
     host = await entity(session, "Unseated Host", EntityType.ARMY, ArmyStats(size=100), world_id=world.world.id)
@@ -2637,6 +2653,7 @@ BREAKERS: dict[str, Breaker] = {
     "power_ends_with_its_holder": power_outliving_its_holder,
     "federation_has_members": federation_sworn_by_no_one,
     "army_commander_holds_a_seat": commander_without_a_seat,
+    "realm_capital_lives": capital_in_a_dead_town,
     "settlement_has_a_folk": settlement_of_no_folk,
     "mortal_lives_in_a_town_of_its_people": mortal_left_in_the_field,
     "war_named_by_its_parties": war_titled_after_strangers,

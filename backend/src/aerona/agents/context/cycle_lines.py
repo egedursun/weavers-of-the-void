@@ -2,7 +2,7 @@ from sqlalchemy import or_, select
 
 from aerona.agents.context.scope import Scope
 from aerona.catalog.gift_occasions import GIFT_STATES, OCCASIONS, REMEMBERED
-from aerona.core.grammar import an, several, spoken
+from aerona.core.grammar import an, plural, several, spoken
 from aerona.db.tables.cycles import (
     AsabiyyaRow,
     CampRow,
@@ -86,7 +86,7 @@ def union_line(people: str, union: UnionCustomRow) -> str:
     if union.exogamy.value != "none":
         parts.append(f"partners from another {spoken(union.exogamy)}")
     if union.kin_match.value != "none":
-        parts.append(f"matches sought among {spoken(union.kin_match)}s")
+        parts.append(f"matches sought among {plural(spoken(union.kin_match))}")
     return f"the customs of union of {people}: {', '.join(parts)}"
 
 

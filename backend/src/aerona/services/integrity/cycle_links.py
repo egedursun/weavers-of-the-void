@@ -2,6 +2,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.services import MEND_CYCLE_LINKS_GIFT_STATES
+from aerona.db.tables.culture import IdeologyAdherentRow
 from aerona.db.tables.cycles import (
     CampRow,
     CircuitRow,
@@ -59,6 +60,8 @@ async def mend_cycle_links(session: AsyncSession, epoch: int) -> int:
         update(SlaveMarketRow).where(SlaveMarketRow.open.is_(True), SlaveMarketRow.settlement_entity_id.in_(vanished)).values(open=False),
         delete(KinshipSystemRow).where(KinshipSystemRow.people_entity_id.in_(vanished)),
         delete(PeopleReproductionRow).where(PeopleReproductionRow.people_entity_id.in_(vanished)),
+        delete(CampRow).where(CampRow.settlement_entity_id.in_(vanished)),
+        delete(IdeologyAdherentRow).where(IdeologyAdherentRow.adherent_entity_id.in_(vanished)),
     ]
     mended = 0
     for statement in statements:

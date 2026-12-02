@@ -1,7 +1,7 @@
 from pydantic import Field
 
 from aerona.constants.schema import NAME_MAX_LENGTH
-from aerona.core.grammar import spoken
+from aerona.core.grammar import plural, spoken
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.demography import AgeBand, CohortCondition, SexKind
 from aerona.domain.enums.society import SocialClass
@@ -89,7 +89,7 @@ async def move_cohort(scope: PlayerScope, command: MoveCohort) -> Effect:
         condition=command.condition,
         from_condition=command.from_condition,
     )
-    return Effect(f"{moved} {spoken(command.source)}s became {spoken(command.target)}s.", command.community_id, values={"moved": moved})
+    return Effect(f"{moved} {plural(spoken(command.source))} became {plural(spoken(command.target))}.", command.community_id, values={"moved": moved})
 
 
 @player_action("cohort:set", ActionKind.EDIT_RECORD)

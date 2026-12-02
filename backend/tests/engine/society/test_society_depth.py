@@ -39,7 +39,7 @@ from aerona.engine.demography.basket import (
     staples_of,
 )
 from aerona.engine.demography.cohorts import seed
-from aerona.engine.demography.events import ennobled, enslaved, freed, ruined
+from aerona.engine.demography.events import ennobled, enslaved, freed, moved_class, ruined
 from aerona.engine.demography.labour import Grounds, Plan, allocate, corvee, draw, gate, hold, job_pull, price_pull
 from aerona.engine.demography.recruitment import recruit, recruitment_factor, recruits
 from aerona.engine.demography.society_control import edit_standing, hold_need, impose_drift, set_corvee, set_labour
@@ -467,3 +467,13 @@ async def test_a_good_no_one_in_the_world_has_is_not_missed_while_one_held_nearb
     await realm.session.flush()
     seen = await effect_shortfalls(realm.session, town.id, within=await goods_in_world(realm.session, town.world_id))
     assert seen.get(ShortfallEffect.INSECURITY, 0) == 100
+
+
+async def test_a_mortal_made_without_a_class_moves_from_the_class_it_was_born_to(realm: Realm) -> None:
+    town = await stocked_town(realm)
+    newcomer = await mortal(realm, "Ysolde", location_id=town.id)
+    newcomer.social_class = None
+    ctx = context(realm.session)
+    assert await moved_class(ctx, newcomer, MobilityEvent.OUTCAST, cause="declared an outlaw")
+    told = await realm.session.scalar(select(IncidentRow).where(IncidentRow.kind == "life.class_changed"))
+    assert told is not None and newcomer.social_class is SocialClass.OUTCAST
