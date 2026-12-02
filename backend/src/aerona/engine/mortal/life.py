@@ -238,6 +238,16 @@ def years_to_step(environment: TickEnvironment) -> int:
     return (phase_moment(environment).year or start) - (start + years - 1 if aged else start)
 
 
+async def years_ahead(session: AsyncSession, environment: TickEnvironment, mortal: EntityRow) -> int:
+    step = years_to_step(environment)
+    born = await birth_year(session, mortal.id)
+    age = getattr(mortal.stats, "age", None)
+    if born is None or not isinstance(age, int) or (environment.aging is not None and environment.aging.done):
+        return step
+    start = epoch_start_year(environment.epoch, environment.rules.time.years_per_epoch)
+    return max(0, (phase_moment(environment).year or start) - max(start, born + age))
+
+
 async def stage_now(session: AsyncSession, rules: Rules, mortal: EntityRow) -> LifeStage:
     bounds = stage_bounds(rules, await biology_of(session, mortal), stat_or(mortal, "lifespan", rules.world_effects.default_lifespan))
     return stage_for(bounds, stat(mortal, "age") or 0)

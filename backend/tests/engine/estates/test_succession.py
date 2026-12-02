@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
@@ -7,6 +9,7 @@ from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow, 
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
+from aerona.domain.models.calendar import YearWindow
 from aerona.domain.models.entity_stats import HouseStats, PolityStats
 from aerona.engine.mortal.life import biology_of, stage_bounds
 from aerona.engine.phases.realms import polity_cycles
@@ -280,3 +283,19 @@ async def test_an_official_raised_for_a_seat_is_in_the_prime_of_life(realm: Real
     assert official is not None and official.subtype == "official"
     bounds = stage_bounds(RULES_FOR_AGES, await biology_of(realm.session, official), stat_or(official, "lifespan", 70))
     assert bounds.youth <= (stat(official, "age") or 0) <= bounds.mature
+
+
+async def test_an_official_raised_late_in_the_epoch_is_not_counted_past_office_age(realm: Realm) -> None:
+    town = await settlement(realm, "Latecourt")
+    ruler = await mortal(realm, "Orsk", location_id=town.id, age=40)
+    polity = await realm_with(realm, town, ruler)
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.CHANCELLOR, holder_entity_id=None, powers=[], locked=[]))
+    await realm.session.flush()
+    ctx = context(realm.session, epoch=3)
+    ctx.environment = replace(ctx.environment, window=YearWindow(start=40, end=50))
+    await fill_ended_seats(ctx)
+    holder_id = await realm.session.scalar(
+        select(OfficeRow.holder_entity_id).where(OfficeRow.polity_entity_id == polity.id, OfficeRow.kind == OfficeKind.CHANCELLOR)
+    )
+    official = await realm.session.get(EntityRow, holder_id) if holder_id is not None else None
+    assert official is not None and official.subtype == "official"

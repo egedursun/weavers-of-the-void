@@ -18,7 +18,7 @@ from aerona.engine.body.marks import marked
 from aerona.engine.context import TickContext
 from aerona.engine.departures.book import DepartureTally, Seat
 from aerona.engine.departures.leave import leave
-from aerona.engine.mortal.life import years_to_step
+from aerona.engine.mortal.life import years_ahead
 from aerona.engine.primitives.maturity import office_age_share
 from aerona.engine.primitives.numbers import clamp_int
 
@@ -63,7 +63,7 @@ async def devout(ctx: TickContext, holder: EntityRow) -> bool:
 
 async def weigh(ctx: TickContext, seat: Seat) -> tuple[int, DepartureKind, bool]:
     table = ctx.rules.departures
-    share = office_age_share(ctx.rules, seat.holder, years_to_step(ctx.environment))
+    share = office_age_share(ctx.rules, seat.holder, await years_ahead(ctx.session, ctx.environment, seat.holder))
     scandal = await scandalous(ctx, seat.holder.id)
     hurt = await wounded(ctx, seat.holder.id)
     failed = await failing(ctx, seat)

@@ -49,6 +49,7 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.storyteller import SpontaneousKind
 from aerona.domain.enums.war import WarSide
 from aerona.domain.models.entity_stats import FactionStats
+from aerona.domain.models.moment import Moment
 from aerona.engine.belonging.peers import companions_of
 from aerona.engine.body.customs import people_id_of
 from aerona.engine.body.marks import marked
@@ -67,7 +68,7 @@ from aerona.engine.military.causes import press_claim_war
 from aerona.engine.military.support import new_side
 from aerona.engine.mind.book import traits_of
 from aerona.engine.mortal.kin import children_of, siblings_of
-from aerona.engine.mortal.life import years_to_step
+from aerona.engine.mortal.life import years_ahead
 from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.polity.book import Realm, RealmBook, sex_of
 from aerona.engine.polity.divided_loyalty import heads_a_foe
@@ -82,7 +83,9 @@ from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, bond_exists, close, connect, has_flag, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import headcount, shift_stat, stat, stat_or
+from aerona.engine.recording.births import birth_year, date_born
 from aerona.engine.recording.record import StepDraft, record
+from aerona.engine.recording.scope import phase_moment
 from aerona.engine.regime.book import appointment_weights, coup_factor, credential_rank, plotter
 from aerona.engine.services.community_relations import change_relation, relation
 from aerona.engine.services.war import war_event
@@ -155,6 +158,8 @@ async def raise_official(ctx: TickContext, realm: Realm, kind: OfficeKind) -> En
         in_prime=True,
     )
     official = await born_mortal(ctx, home, plan)
+    if await birth_year(ctx.session, official.id) is None:
+        date_born(ctx.session, official.id, Moment(phase_moment(ctx.environment).year - (stat(official, "age") or 0)))
     kept = await reserved_class(ctx.session, realm.entity.id)
     if kept is not None:
         official.social_class = kept
@@ -181,7 +186,7 @@ async def pressed_candidate(ctx: TickContext, realm: Realm, candidates: list[Ent
 async def may_hold(ctx: TickContext, realm: Realm, office: OfficeRow, holder: EntityRow) -> bool:
     if ctx.rules.citizenship.rightless_office and not await has_right(ctx.session, holder.id, MemberRight.OFFICE, realm.entity.id):
         return False
-    if office.kind is not OfficeKind.RULER and past_office_age(ctx.rules, holder, years_to_step(ctx.environment)):
+    if office.kind is not OfficeKind.RULER and past_office_age(ctx.rules, holder, await years_ahead(ctx.session, ctx.environment, holder)):
         return False
     if holder.id in await away_among(ctx.session, [holder.id]) or await heads_a_foe(ctx.session, holder.id, realm.entity.id):
         return False

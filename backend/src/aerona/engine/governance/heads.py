@@ -22,7 +22,7 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import coin_of
 from aerona.engine.governance.seats import members_of, seats_of, shares_of, sync_seats
-from aerona.engine.mortal.life import years_to_step, young_through
+from aerona.engine.mortal.life import years_ahead, young_through
 from aerona.engine.polity.divided_loyalty import serves_a_foe
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.maturity import away_among, of_age, of_age_among, of_age_query, past_office_age
@@ -55,7 +55,11 @@ async def candidates(ctx: TickContext, row: OrgGovernanceRow) -> list[EntityRow]
     )
     pool = [entity for entity in found if not held(entity.id) and entity.id not in away]
     if row.head_selection is not HeadSelection.INHERITED:
-        pool = [entity for entity in await of_age_among(ctx.session, pool) if not past_office_age(ctx.rules, entity, years_to_step(ctx.environment))]
+        pool = [
+            entity
+            for entity in await of_age_among(ctx.session, pool)
+            if not past_office_age(ctx.rules, entity, await years_ahead(ctx.session, ctx.environment, entity))
+        ]
         pool = await grown_through(ctx, pool)
     return pool or await grown_through(ctx, await home_folk(ctx, row.org_node_id))
 
@@ -101,7 +105,7 @@ async def home_folk(ctx: TickContext, org_id: int) -> list[EntityRow]:
             .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, [home]), of_age_query())
             .order_by(EntityRow.id)
         )
-        if not held(mortal.id) and not past_office_age(ctx.rules, mortal, years_to_step(ctx.environment))
+        if not held(mortal.id) and not past_office_age(ctx.rules, mortal, await years_ahead(ctx.session, ctx.environment, mortal))
     ]
     busy = await busy_heads(ctx, org_id, [mortal.id for mortal in folk]) | await away_among(ctx.session, [mortal.id for mortal in folk])
     folk = [mortal for mortal in folk if mortal.id not in busy]

@@ -21,7 +21,7 @@ from aerona.engine.governance.insolvency import InsolvencyTally, case_of, file_c
 from aerona.engine.governance.mergers import open_bid, worth
 from aerona.engine.governance.research import begin_research, open_research, reachable
 from aerona.engine.governance.seats import members_of, shares_of, sync_seats
-from aerona.engine.mortal.life import years_to_step
+from aerona.engine.mortal.life import years_ahead
 from aerona.engine.polity.divided_loyalty import serves_a_foe
 from aerona.engine.primitives.maturity import away_among, of_age_among, past_office_age
 from aerona.engine.primitives.numbers import clamp_int
@@ -82,7 +82,7 @@ async def may_head(call: MortalCall, row: OrgGovernanceRow, org: EntityRow) -> N
         fail(MortalResult.ORG_REFUSED, why=f"you serve a foe of {org.name}")
     if row.head_selection is not HeadSelection.INHERITED and not await of_age_among(ctx.session, [me]):
         fail(MortalResult.ORG_REFUSED, why="you have not yet come of age")
-    if row.head_selection is not HeadSelection.INHERITED and past_office_age(ctx.rules, me, years_to_step(ctx.environment)):
+    if row.head_selection is not HeadSelection.INHERITED and past_office_age(ctx.rules, me, await years_ahead(ctx.session, ctx.environment, me)):
         fail(MortalResult.ORG_REFUSED, why="custom retires those of your age from office")
     if me.id not in {entity.id for entity in await candidates(ctx, row)}:
         fail(MortalResult.ORG_REFUSED, why=f"{org.name} does not count you among those who may head it")
