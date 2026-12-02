@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 from sqlalchemy import select
@@ -19,8 +20,10 @@ from aerona.domain.enums.polity import DecisionRule, HouseEnd, LawKind, OathBrea
 from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats
+from aerona.engine.context import TickContext
 from aerona.engine.phases.warfare import incite_uprising
 from aerona.engine.polity import governance
+from aerona.engine.polity.book import Realm as PolityRealm
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
 from aerona.engine.polity.governance import collect
@@ -32,8 +35,12 @@ from aerona.engine.polity.standing import legitimacy, secede
 from aerona.engine.primitives.queries import connect, has_flag
 from aerona.engine.primitives.stats import stat
 from aerona.engine.services.war import WarBlock, can_open_war
+from aerona.engine.settlement.book import Town
+from aerona.engine.settlement.life import punish
 from tests.engine.core.factories import tuned_rules
 from tests.engine.society.factories import Realm, context, make, mortal, settlement
+
+LAWLESS_TOWNS = 5
 
 
 async def town_with_purse(realm: Realm, name: str, treasury: int = 200) -> EntityRow:
@@ -231,5 +238,23 @@ async def test_a_ruler_argues_with_the_council_once_a_sitting_whatever_the_agend
         monkeypatch.setattr(governance, after, plain_list)
     realm = SimpleNamespace(entity=SimpleNamespace(id=7), ruler_id=3, profile=SimpleNamespace(decision_rule=DecisionRule.COUNCIL))
     ctx = SimpleNamespace(rules=tuned_rules(legislation={"enact_chance": 0}), epoch=2, rng=lambda key: SeededRandom.for_epoch(1, 2, key))
-    await governance.agenda(ctx, None, realm, SimpleNamespace(in_force=lambda *_args: None))
+    await governance.agenda(
+        cast(TickContext, ctx), cast(RealmBook, None), cast(PolityRealm, realm), cast(LawBook, SimpleNamespace(in_force=lambda *_args: None))
+    )
     assert calls == [7]
+
+
+async def test_a_known_thief_of_a_lawless_town_is_brought_to_court_within_the_epoch(realm: Realm) -> None:
+    ctx = context(realm.session)
+    laws = await LawBook.load(realm.session)
+    brought = 0
+    for index in range(LAWLESS_TOWNS):
+        town = await town_with_purse(realm, f"Lawless {index}")
+        profile = await realm.session.get(SettlementProfileRow, town.id)
+        assert profile is not None
+        profile.crime = 100
+        thief = await mortal(realm, f"Thief {index}", location_id=town.id)
+        thief.social_class = SocialClass.OUTCAST
+        await realm.session.flush()
+        brought += await punish(ctx, cast(Town, SimpleNamespace(entity=town, profile=profile)), laws)
+    assert brought == LAWLESS_TOWNS

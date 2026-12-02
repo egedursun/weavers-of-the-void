@@ -225,9 +225,15 @@ async def give_witness_mode(session: AsyncSession, key: int) -> None:
     incident = await session.get(IncidentRow, incident_id)
     place = incident.place_entity_id if incident is not None else None
     places = {int(entity_id): location_id for entity_id, location_id in await session.execute(select(EntityRow.id, EntityRow.location_id))}
-    present = place is None or node_id not in places or held_by(places, place, node_id)
+    present = (place is None or node_id not in places or held_by(places, place, node_id)) and not await born_after(session, node_id, incident)
     row.witness_mode = WitnessMode.SAW if present else WitnessMode.HEARD
     row.fidelity = rules.records.fidelity_saw if present else rules.records.fidelity_heard
+
+
+async def born_after(session: AsyncSession, node_id: int, incident: IncidentRow | None) -> bool:
+    birth = await session.get(NodeBirthRow, node_id)
+    seen = moment_key(incident) if incident is not None else None
+    return birth is not None and seen is not None and (birth.year, birth.season or 0, birth.day or 0, birth.hour or 0) > seen
 
 
 async def drop_witness(session: AsyncSession, key: int) -> None:

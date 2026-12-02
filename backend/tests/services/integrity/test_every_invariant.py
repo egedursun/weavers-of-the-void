@@ -256,7 +256,7 @@ from aerona.engine.recording.checkpoints import take_checkpoint
 from aerona.rules.registry import Rules
 from aerona.services.integrity.adult_births import AGING_PHASE, adults_born_at_first_sight, date_adult_birth
 from aerona.services.integrity.invariants import CHECKS, findings, resolve, sweep
-from aerona.services.integrity.record_links import absent_witnesses
+from aerona.services.integrity.record_links import absent_witnesses, give_witness_mode, witness_key
 from tests.conftest import OpenDatabase
 from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, mortal, seed_core_world, settlement, son_draft
 from tests.engine.core.test_arcana_w15 import foreign_caster
@@ -2825,3 +2825,15 @@ async def test_a_newcomer_aged_this_epoch_keeps_the_birth_its_age_gives_at_the_e
     await date_adult_birth(session, newcomer.id)
     birth = await session.get(NodeBirthRow, newcomer.id)
     assert birth is not None and birth.year == born
+
+
+async def test_a_witness_founded_after_the_happening_is_given_hearsay_not_sight(session: AsyncSession) -> None:
+    world = await seed_core_world(session)
+    incident = await happening(session, kind=PHASE_KIND, year=33, place=world.regions[0].id)
+    late = await mortal(session, "Later Founder", world, world.regions[0].id)
+    session.add(NodeBirthRow(node_id=late.id, year=37, locked=[]))
+    session.add(IncidentParticipantRow(incident_id=incident.id, node_id=late.id, role=IncidentRole.WITNESS, position=0))
+    await session.flush()
+    await give_witness_mode(session, witness_key(incident.id, late.id))
+    row = await session.get(IncidentParticipantRow, (incident.id, late.id, IncidentRole.WITNESS))
+    assert row is not None and row.witness_mode is WitnessMode.HEARD

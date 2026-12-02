@@ -97,7 +97,7 @@ class CrimeRules:
     order_per_mille: int = rule(4, 0, 100, G, "Order for each militia or garrison soldier per thousand people of the settlement")
     prosperity_loss: int = rule(5, 0, 100, G, "Prosperity lost per epoch at the worst crime")
     bandit_feed_pct: int = rule(20, 0, 300, G, "Strength a bandit band nearby gains from the worst crime (%)")
-    punishment_chance: int = rule(20, 0, 100, G, "A criminal of the settlement is punished in an epoch at the worst crime (%)")
+    punishment_chance: int = rule(100, 0, 100, G, "A criminal of the settlement is brought to court in an epoch, scaled by its crime level (%)")
     punishment_hp: int = rule(25, 0, 1000, G, "Harm a punishment deals")
     hunger_unrest: int = rule(30, 0, 100, G, "Unrest at the worst hunger")
     crime_unrest_pct: int = rule(40, 0, 300, G, "Unrest from crime (%)")
