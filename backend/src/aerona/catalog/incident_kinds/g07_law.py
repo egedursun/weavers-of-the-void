@@ -566,6 +566,16 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.WORLD,
     ),
     IncidentKindSpec(
+        "polity.enserfed",
+        G.LAW,
+        "Under {instrument}, {bound:farmer was|farmers were} bound to the land of {subject}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.INSTRUMENT)),
+        facts=(FactSpec("bound", FactValue.NUMBER, unit=FactUnit.PEOPLE),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
         "polity.law_enacted",
         G.LAW,
         "{authority} passed {product} by its {rule} rule.",

@@ -1,4 +1,5 @@
 from collections import defaultdict
+from collections.abc import Mapping
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,7 +43,7 @@ from aerona.domain.enums.life_traits import OfficeKindTrait
 from aerona.domain.enums.mind import EthicalStance, MemoryKind, TraitKind, ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import PunishmentKind
-from aerona.domain.enums.polity import DecisionRule, LawKind, LegitimacyBasis, OfficePower, SuccessionRule
+from aerona.domain.enums.polity import DebtRemedy, DecisionRule, LawKind, LegitimacyBasis, OfficePower, SuccessionRule
 from aerona.domain.enums.settlement import BuildMaterial, DistrictKind, TreasuryEntry
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
 from aerona.domain.enums.unions import PluralSide, UnionForm
@@ -208,6 +209,28 @@ async def wants_censorship(ctx: TickContext, realm: Realm, laws: LawBook, values
     return hierarchy >= LEAN * 2 or await mean_approval(ctx, list(realm.members), realm.ruler_id) <= ctx.rules.communication.censor_wish_at
 
 
+async def slavery_custom(ctx: TickContext, realm: Realm) -> bool:
+    heart = await ctx.session.get(EntityRow, realm.profile.core_entity_id) if realm.profile.core_entity_id is not None else None
+    folk = await people_of(ctx.session, heart) if heart is not None else None
+    core = await ctx.session.get(PeopleCultureRow, folk.id) if folk is not None else None
+    return core is not None and core.slavery_lawful
+
+
+def slavery_wanted(values: Mapping[ValueAxis, int], custom: bool) -> bool:
+    lean = values.get(ValueAxis.HIERARCHY, 0) - values.get(ValueAxis.MERCY, 0)
+    return lean >= LEAN or (custom and lean > -LEAN)
+
+
+def serfdom_wanted(values: Mapping[ValueAxis, int]) -> bool:
+    return values.get(ValueAxis.HIERARCHY, 0) - values.get(ValueAxis.MERCY, 0) >= LEAN
+
+
+def debt_remedy(values: Mapping[ValueAxis, int], custom: bool) -> DebtRemedy:
+    if values.get(ValueAxis.MERCY, 0) >= LEAN:
+        return DebtRemedy.JUBILEE
+    return DebtRemedy.BONDAGE if slavery_wanted(values, custom) else DebtRemedy.PRISON
+
+
 def humane_code() -> dict[str, int | str | bool]:
     gaol = PUNISHMENTS[PunishmentKind.IMPRISONMENT]
     return {crime.value: PUNISHMENTS[spec.punishment].word if PUNISHMENTS[spec.punishment].harm <= gaol.harm else gaol.word for crime, spec in CRIMES.items()}
@@ -243,8 +266,9 @@ async def wanted_laws(
         wants.append((LawKind.PENAL_CODE, humane_code() if humane else {"theft": "hand" if harsh else "fine", "murder": "death" if harsh else "wergild"}))
     wants.extend(await outraged_laws(ctx, realm, laws, values))
     if laws.in_force(polity.id, LawKind.SLAVERY) is None:
-        lawful = values.get(ValueAxis.HIERARCHY, 0) - values.get(ValueAxis.MERCY, 0) >= LEAN
-        wants.append((LawKind.SLAVERY, {"status": "allowed" if lawful else "banned"}))
+        wants.append((LawKind.SLAVERY, {"status": "allowed" if slavery_wanted(values, await slavery_custom(ctx, realm)) else "banned"}))
+    if laws.in_force(polity.id, LawKind.SERFDOM) is None and realm.profile.tier >= 1 and serfdom_wanted(values):
+        wants.append((LawKind.SERFDOM, {"allowed": True}))
     if laws.in_force(polity.id, LawKind.RELIGIOUS_TOLERANCE) is None:
         level = "free" if values.get(ValueAxis.XENOPHILIA, 0) >= LEAN else "persecution" if values.get(ValueAxis.PIETY, 0) >= LEAN * 2 else "tolerated"
         wants.append((LawKind.RELIGIOUS_TOLERANCE, {"level": level}))
@@ -432,7 +456,7 @@ async def crises(ctx: TickContext, realm: Realm, laws: LawBook) -> list[tuple[La
     if crime and sum(crime) / len(crime) >= table.crisis_crime:
         found.append((LawKind.PENAL_CODE, {"theft": "hand", "murder": "death", "desertion": "death"}))
     if realm.profile.debt >= table.crisis_debt * max(1, stat_or(realm.entity, "subjects", 0)) / PER_MILLE and laws.in_force(polity, LawKind.DEBT_LAW) is None:
-        found.append((LawKind.DEBT_LAW, {"remedy": "jubilee"}))
+        found.append((LawKind.DEBT_LAW, {"remedy": debt_remedy(await will(ctx, realm), await slavery_custom(ctx, realm)).value}))
     if await plagued(ctx, realm) and laws.in_force(polity, LawKind.BURIAL_LAW) is None:
         found.append((LawKind.BURIAL_LAW, {"rite": "burning"}))
     return found
@@ -532,6 +556,8 @@ async def repeal_discord(ctx: TickContext, realm: Realm, laws: LawBook) -> int:
         if profile is None or law is None or "repeal" in profile.locked:
             continue
         gap = discord(profile.kind, profile.params, values)
+        if profile.kind is LawKind.SLAVERY and (profile.params.get("status") == "allowed") != slavery_wanted(values, await slavery_custom(ctx, realm)):
+            gap = max(gap, table.discord_distance)
         if gap < table.discord_distance and profile.conflict < table.discord_distance:
             continue
         resist = (stat(law, "rigidity") or 0) / PERCENT * table.rigidity_resist_pct / PERCENT if profile.legitimacy_basis is LegitimacyBasis.CUSTOM else 0.0

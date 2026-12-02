@@ -5,10 +5,12 @@ from aerona.catalog.finance import OWED_LOANS
 from aerona.constants.units import PERCENT
 from aerona.db.tables.economy import LoanRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow, VassalageRow
+from aerona.db.tables.polity import LawProfileRow, PolityMemberRow, PolityProfileRow, VassalageRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import ArmyRow, WarRow
+from aerona.db.write_guard import held
+from aerona.domain.enums.cycles import ManumissionPath
 from aerona.domain.enums.economy import LoanStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
@@ -16,8 +18,11 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.war import WarStatus
 from aerona.engine.collective.roles import allowed_heirs
 from aerona.engine.context import TickContext
+from aerona.engine.cycles.indenture import record_manumission
 from aerona.engine.cycles.lineage import descent_heirs, kinship_of
 from aerona.engine.cycles.sides import second_sex
+from aerona.engine.demography.bound import BOUND, move_people, sync_bound_share
+from aerona.engine.demography.cohorts import cohorts_of
 from aerona.engine.demography.kinship import heirs_by_custom, inheritance_of
 from aerona.engine.polity.book import Realm
 from aerona.engine.polity.laws import LawBook, law_param
@@ -60,8 +65,11 @@ async def tenure_and_serfdom(ctx: TickContext, member_id: int, laws: LawBook) ->
     serfdom = laws.in_force(member_id, LawKind.SERFDOM)
     if serfdom is None:
         return
-    bound = society.share(SocialClass.SERF_OR_SLAVE)
+    place = await living_entity(ctx.session, member_id)
     if bool(serfdom.params.get("allowed")):
+        if place is not None:
+            await enserf(ctx, place, society, serfdom)
+        bound = society.share(SocialClass.SERF_OR_SLAVE)
         days = int(serfdom.params.get("labour_days", LABOUR_STEP))
         nudge(society, SocialClass.SERF_OR_SLAVE, -table.serf_resentment * days // LABOUR_STEP)
         town = await ctx.session.get(SettlementProfileRow, member_id)
@@ -70,10 +78,31 @@ async def tenure_and_serfdom(ctx: TickContext, member_id: int, laws: LawBook) ->
             town.treasury += income
         return
     slavery = laws.param(member_id, LawKind.SLAVERY, "status")
-    if bound > 0 and slavery in {None, "banned"}:
-        freed = round(bound * table.serf_free_pct / PERCENT * serfdom.enforcement / PERCENT, 2)
-        society.share_serf_or_slave = round(bound - freed, 2)
-        society.share_farmer = round(society.share_farmer + freed, 2)
+    if place is not None and slavery in {None, "banned"} and not held(place.id):
+        rows = await cohorts_of(ctx.session, place.id)
+        freed = await move_people(
+            ctx, place, rows, source=BOUND, target=SocialClass.FARMER, share=table.serf_free_pct / PERCENT * serfdom.enforcement / PERCENT
+        )
+        sync_bound_share(society, rows)
+        await record_manumission(ctx, place, freed, ManumissionPath.LAW)
+
+
+async def enserf(ctx: TickContext, place: EntityRow, society: CommunitySocietyRow, serfdom: LawProfileRow) -> int:
+    if held(place.id):
+        return 0
+    rows = await cohorts_of(ctx.session, place.id)
+    share = ctx.rules.legislation.enserf_pct / PERCENT * serfdom.enforcement / PERCENT
+    bound = await move_people(ctx, place, rows, source=SocialClass.FARMER, target=BOUND, share=share)
+    sync_bound_share(society, rows)
+    if bound > 0:
+        await record(
+            ctx,
+            "polity.enserfed",
+            roles={IncidentRole.SUBJECT: place.id, IncidentRole.INSTRUMENT: serfdom.law_entity_id},
+            facts={"bound": bound},
+            place=place.id,
+        )
+    return bound
 
 
 def feudal_levy(laws: LawBook, node_id: int, rules: Rules) -> float:

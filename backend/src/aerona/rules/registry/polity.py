@@ -190,6 +190,7 @@ class LegislationRules(Spanned):
     serf_labour_pct: int = rule(20, 0, 500, P, "Share of the serfs' owed labour days that reaches the city treasury (%)")
     serf_resentment: int = rule(3, 0, 100, P, "Satisfaction the bound lose per thirty owed labour days")
     serf_free_pct: int = rule(10, 0, 100, P, "Share of the bound freed each epoch where serfdom and slavery are banned (%)")
+    enserf_pct: int = rule(20, 0, 100, P, "Share of a city's free farmers bound to the land in an epoch where serfdom is allowed, at full enforcement (%)")
     jubilee_relief: int = rule(10, 0, 100, P, "Satisfaction farmers and the bound gain at a debt jubilee")
     levy_return_pct: int = rule(50, 0, 100, P, "Share of levies kept past their term that go home each epoch (%)")
     standing_upkeep_per_100: int = rule(2, 0, 1000, P, "Treasury a hundred standing soldiers cost each epoch")
