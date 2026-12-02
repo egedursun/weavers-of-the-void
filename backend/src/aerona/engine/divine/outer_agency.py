@@ -29,7 +29,7 @@ from aerona.engine.cosmos.rifts import tear_toward
 from aerona.engine.cosmos.sanity import shift_sanity
 from aerona.engine.divine.outer import found_outer_cult, outer_profile
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.numbers import clamp_percent
+from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.primitives.transfers import move_amount
@@ -233,6 +233,16 @@ async def advance_plan(ctx: TickContext, being: EntityRow, profile: OuterBeingPr
 
 
 async def open_incursion(ctx: TickContext, being: EntityRow, rift_id: int | None, region_id: int | None) -> OuterIncursionRow:
+    live = await ctx.session.scalar(
+        select(OuterIncursionRow)
+        .where(OuterIncursionRow.outer_entity_id == being.id, OuterIncursionRow.ended_epoch.is_(None), OuterIncursionRow.region_entity_id == region_id)
+        .order_by(OuterIncursionRow.id)
+        .limit(1)
+    )
+    if live is not None:
+        if "strength" not in (live.locked or []):
+            live.strength = clamp_int(live.strength + ctx.rules.outer_beings.breach_strength, 0, PERCENT)
+        return live
     row = OuterIncursionRow(
         outer_entity_id=being.id,
         rift_id=rift_id,

@@ -188,6 +188,11 @@ async def add_foreign_god(session: AsyncSession, rules: Rules, rng: SeededRandom
     )
     god.image_prompt = spec.image_prompt
     await session.flush()
+    gifts = rng.sample(sorted(ForeignGodPowerEffect), len([domain for domain in spec.domains if domain is not None]))
+    await ForeignGodRepository(session).set_powers(
+        god.id,
+        [ForeignGodPowerDraft(name=f"{name}'s {spoken(effect)}", effect=effect, description=f"{name} holds the {spoken(effect)} power.") for effect in gifts],
+    )
     return god
 
 

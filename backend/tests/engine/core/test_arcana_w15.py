@@ -349,3 +349,15 @@ async def test_a_mage_draws_reagents_from_a_partner_town_when_its_own_holds_none
 
 def test_harvesting_a_source_counts_every_skilled_hand() -> None:
     assert ExtractionKind.SOURCE_HARVEST in ARTISAN_KINDS
+
+
+async def test_a_mage_who_devises_a_rite_knows_it_as_well_as_the_art_and_sets_it_down(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    mage = await mortal(session, "Ardel", world, world.regions[0].id)
+    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=45, peak=45, last_used_epoch=1, source=SkillSource.PRACTICE))
+    await session.flush()
+    rite, _ = await devise(ctx, MagicSchool.ELEMENTAL_FIRE, mage)
+    known = await session.scalar(
+        select(SkillRow.level).where(SkillRow.holder_node_id == mage.id, SkillRow.skill == SkillKind.SPELLCRAFT, SkillRow.subject_node_id == rite.id)
+    )
+    text = await session.scalar(select(LabTextRow).where(LabTextRow.rite_entity_id == rite.id))
+    assert known == 45 and text is not None and text.author_entity_id == mage.id

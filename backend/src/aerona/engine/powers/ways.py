@@ -26,9 +26,12 @@ from aerona.domain.enums.arcana import SpellForm, SpellTechnique
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faith import TenetKind
-from aerona.domain.enums.powers import GiftedStance, SourceLocus, SourceRelation
+from aerona.domain.enums.powers import GiftedStance, PowerState, PowerVisibility, SourceAccess, SourceLocus, SourceRelation, SourceRenewal
 from aerona.engine.context import TickContext
-from aerona.engine.powers.sources import know
+from aerona.engine.powers.control import SourceDraft, create_source
+from aerona.engine.powers.sources import density_row, know
+from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.stats import stat_or
 
 
 async def take_bounds(ctx: TickContext, power: PowerRow) -> int:
@@ -57,6 +60,30 @@ async def keep_tides(ctx: TickContext) -> int:
         ctx.session.add(SourceTideRow(source_id=source.id, cycle=cycle, period=4, amplitude=ctx.rules.power_sources.tide_amplitude, phase=phase, locked=[]))
         made += 1
     return made
+
+
+async def raise_local_sources(ctx: TickContext) -> int:
+    table = ctx.rules.power_sources
+    seated = set(await ctx.session.scalars(select(PowerSourceRow.scope_node_id).where(PowerSourceRow.scope_node_id.is_not(None))))
+    raised = 0
+    for region in await canon(ctx.session, [EntityType.REGION]):
+        if region.id in seated or held(region.id) or stat_or(region, "magic", 0) < table.local_source_magic:
+            continue
+        if not ctx.rng(f"source.local.{region.id}.{ctx.epoch}").chance(table.local_source_chance):
+            continue
+        draft = SourceDraft(
+            name=f"Source of {region.title}",
+            scope_id=region.id,
+            locus=SourceLocus.PLACE,
+            renewal=SourceRenewal.RETURN_TO_PLACE,
+            access=SourceAccess.ANYONE,
+            visibility=PowerVisibility.SUBTLE,
+            stability=stat_or(region, "magic", 0),
+        )
+        source = await create_source(ctx, draft)
+        await density_row(ctx, source, region.id)
+        raised += 1
+    return raised
 
 
 async def keep_interactions(ctx: TickContext) -> int:
@@ -230,11 +257,12 @@ async def keep_system_bounds(ctx: TickContext) -> int:
     for system in list(await ctx.session.scalars(select(MagicSystemRow).order_by(MagicSystemRow.id))):
         if system.id in bounded or held(system.scope_node_id):
             continue
+        used = select(PowerRow.source_id).where(PowerRow.system_id == system.id, PowerRow.state != PowerState.LOST, PowerRow.source_id.is_not(None))
         sources = list(
             await ctx.session.scalars(
                 select(PowerSourceRow)
                 .join(MagicSystemSourceRow, MagicSystemSourceRow.source_id == PowerSourceRow.id)
-                .where(MagicSystemSourceRow.system_id == system.id)
+                .where(MagicSystemSourceRow.system_id == system.id, PowerSourceRow.id.in_(used))
             )
         )
         shared = (
@@ -250,6 +278,7 @@ async def keep_system_bounds(ctx: TickContext) -> int:
 
 async def keep_ways(ctx: TickContext) -> dict[str, int]:
     counts = {
+        "local_sources_raised": await raise_local_sources(ctx),
         "powers_placed_in_their_ways": await place_powers(ctx),
         "source_tides_set": await keep_tides(ctx),
         "source_interactions_found": await keep_interactions(ctx),

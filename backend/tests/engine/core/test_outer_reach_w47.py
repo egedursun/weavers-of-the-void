@@ -85,3 +85,13 @@ async def test_every_aim_that_fills_a_lack_is_not_chosen_again_once_fulfilled(se
         assert (await choose_goal(ctx, being, profile))[0] is not goal
     assert [goal for goal in chosen if FILLS_A_LACK[goal]] == [OuterGoal.FEED, OuterGoal.OPEN_RIFT, OuterGoal.BE_WORSHIPPED]
     assert not FILLS_A_LACK[chosen[-1]]
+
+
+async def test_a_being_that_enters_again_presses_its_open_incursion_instead_of_opening_another(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4)
+    being = await entity(session, "The Patient Weight", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    plan = OuterPlanRow(outer_entity_id=being.id, goal=OuterGoal.ENTER, started_epoch=ctx.epoch, locked=[])
+    await fulfil_enter(ctx, being, plan)
+    await fulfil_enter(ctx, being, plan)
+    rows = list(await session.scalars(select(OuterIncursionRow).where(OuterIncursionRow.outer_entity_id == being.id)))
+    assert len(rows) == 1 and rows[0].strength == min(100, 2 * ctx.rules.outer_beings.breach_strength)

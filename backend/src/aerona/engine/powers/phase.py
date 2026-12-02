@@ -534,9 +534,8 @@ async def keep_powers(ctx: TickContext) -> None:
             continue
         await bind(ctx, power, holder)
         await recover(ctx, power)
-        was = power.state
         await awaken(ctx, power, holder)
-        if was is PowerState.LATENT and power.state is PowerState.EMERGING:
+        if power.state is not PowerState.LATENT:
             ctx.count("power_bounds_taken", await take_bounds(ctx, power))
         await train(ctx, power)
         await fade(ctx, power, holder)

@@ -195,7 +195,9 @@ def checked_requirements(values: dict[str, int | str | bool]) -> dict[str, int |
 
 
 async def spellcraft(session: AsyncSession, mortal_id: int) -> int:
-    level = await session.scalar(select(SkillRow.level).where(SkillRow.holder_node_id == mortal_id, SkillRow.skill == SkillKind.SPELLCRAFT).limit(1))
+    level = await session.scalar(
+        select(SkillRow.level).where(SkillRow.holder_node_id == mortal_id, SkillRow.skill == SkillKind.SPELLCRAFT).order_by(SkillRow.level.desc()).limit(1)
+    )
     return int(level or 0)
 
 
@@ -282,6 +284,21 @@ async def devise(ctx: TickContext, school: MagicSchool, inventor: EntityRow) -> 
     )
     row = profile_for(ctx, rite, school, inventor.id)
     await connect(ctx.session, inventor.id, rite.id, BondKind.OWNS, ctx.epoch, description="devised")
+    if inventor.entity_type is EntityType.MORTAL:
+        level = await spellcraft(ctx.session, inventor.id)
+        ctx.session.add(
+            SkillRow(
+                holder_node_id=inventor.id,
+                skill=SkillKind.SPELLCRAFT,
+                subject_node_id=rite.id,
+                level=level,
+                peak=level,
+                last_used_epoch=ctx.epoch,
+                source=SkillSource.PRACTICE,
+            )
+        )
+        await ctx.session.flush()
+        await write_lab_text(ctx, rite, inventor)
     return rite, row
 
 

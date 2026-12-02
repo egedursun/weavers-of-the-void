@@ -35,6 +35,8 @@ class PowerSourceRules:
     offering_renewal: int = rule(3, 0, 100, P, "Density a source renewed by offerings regains each epoch for each holy place in its land")
     tide_amplitude: int = rule(30, 0, 100, P, "Swing of a source's tide, as a share of its strength, when the source renews by season or sky")
     shared_land_strength: int = rule(30, 0, 100, P, "Strength with which two sources drawn the same way from one land contend there")
+    local_source_magic: int = rule(60, 0, 100, P, "Magic a land needs before a source of its own may rise in it")
+    local_source_chance: int = rule(10, 0, 100, P, "Chance each epoch a land rich enough in magic gives rise to a source of its own (%)")
     wielding_gain: int = rule(
         10, 0, 100, P, "Knowledge of its source a holder of a wakeful power gains each epoch, half of it passed to the town where it is used"
     )

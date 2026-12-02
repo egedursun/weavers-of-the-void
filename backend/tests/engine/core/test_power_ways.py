@@ -36,6 +36,8 @@ from aerona.domain.enums.powers import (
 )
 from aerona.domain.models.entity_stats import CultStats, PolityStats
 from aerona.engine.powers.backfill import built_in_source
+from aerona.engine.powers.phase import keep_powers
+from aerona.engine.powers.sources import density_row
 from aerona.engine.powers.systems import keep_systems
 from aerona.engine.powers.use import restriction_factor, source_refused
 from aerona.engine.powers.ways import keep_ways, take_bounds
@@ -166,15 +168,57 @@ async def test_a_bound_every_source_of_a_way_shares_holds_on_every_power_of_that
     session.add_all([*sources, system])
     await session.flush()
     session.add_all(MagicSystemSourceRow(system_id=system.id, source_id=source.id, locked=[]) for source in sources)
+    town = await settlement(session, "Namewell", world, world.regions[0])
+    user = await mortal(session, "Ilse", world, town.id)
+    stranger = await mortal(session, "Orm", world, town.id)
+    power = power_for(user.id, system_id=system.id, source_id=sources[0].id)
+    power.system_id = system.id
+    session.add(power)
     await session.flush()
     await keep_ways(await at(session, 2))
     bounds = list(await session.scalars(select(SystemRestrictionRow.kind).where(SystemRestrictionRow.system_id == system.id)))
     assert bounds == [RestrictionKind.ONLY_BY_NAME]
-    town = await settlement(session, "Namewell", world, world.regions[0])
-    user = await mortal(session, "Ilse", world, town.id)
-    stranger = await mortal(session, "Orm", world, town.id)
-    power = power_for(user.id, system_id=system.id)
+    assert await restriction_factor(await at(session, 2), power, user, stranger) is None
+
+
+async def test_a_way_holding_every_built_in_source_takes_the_bound_of_the_one_its_powers_draw_on(session: AsyncSession, world: CoreWorld) -> None:
+    built = [await built_in_source(session, source) for source in MagicSource]
+    soul = await built_in_source(session, MagicSource.SOUL)
+    system = MagicSystemRow(name="The open way", scope_node_id=world.world.id, structure=next(iter(PowerStructure)), locked=[])
+    session.add(system)
+    await session.flush()
+    session.add_all(MagicSystemSourceRow(system_id=system.id, source_id=source.id, locked=[]) for source in {row.id: row for row in built}.values())
+    town = await settlement(session, "Openwell", world, world.regions[0])
+    user = await mortal(session, "Tarn", world, town.id)
+    power = power_for(user.id, system_id=system.id, source_id=soul.id)
     power.system_id = system.id
     session.add(power)
     await session.flush()
-    assert await restriction_factor(await at(session, 2), power, user, stranger) is None
+    await keep_ways(await at(session, 2))
+    bounds = list(await session.scalars(select(SystemRestrictionRow.kind).where(SystemRestrictionRow.system_id == system.id)))
+    assert bounds == [RestrictionKind.MUST_TOUCH]
+
+
+async def test_a_power_given_awake_takes_the_bounds_of_its_source_at_the_next_keeping(session: AsyncSession, world: CoreWorld) -> None:
+    soul = await built_in_source(session, MagicSource.SOUL)
+    town = await settlement(session, "Bargainwell", world, world.regions[0])
+    holder = await mortal(session, "Oset", world, town.id)
+    power = power_for(holder.id, state=PowerState.ACTIVE, source_id=soul.id)
+    session.add(power)
+    await session.flush()
+    await keep_powers(await at(session, 2))
+    kinds = set(await session.scalars(select(PowerRestrictionRow.kind).where(PowerRestrictionRow.power_id == power.id)))
+    assert RestrictionKind.MUST_TOUCH in kinds
+
+
+async def test_a_land_rich_in_magic_raises_a_source_of_its_own_that_contends_with_the_way_drawn_there(session: AsyncSession, world: CoreWorld) -> None:
+    region = world.regions[0]
+    region.stats = region.stats.model_copy(update={"magic": 80})
+    ley = await built_in_source(session, MagicSource.LEY)
+    ctx = await at(session, 2, power_sources={"local_source_chance": 100})
+    await density_row(ctx, ley, region.id)
+    await keep_ways(ctx)
+    local = await session.scalar(select(PowerSourceRow).where(PowerSourceRow.scope_node_id == region.id))
+    assert local is not None and local.drawn_from is ley.drawn_from
+    pairs = {frozenset((row.first_source_id, row.second_source_id)) for row in await session.scalars(select(PowerSourceInteractionRow))}
+    assert frozenset((local.id, ley.id)) in pairs

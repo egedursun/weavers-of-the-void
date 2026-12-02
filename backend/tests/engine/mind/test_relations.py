@@ -7,6 +7,7 @@ from aerona.db.tables.factions import FactionMembershipRow
 from aerona.db.tables.mind import GriefRow, MemoryRow, SkillRow, ThoughtRow
 from aerona.db.tables.relations import ContestRow, GroupRankRow, PassionRow, PersuasionRow, RelationshipRow, SocialCircleRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.mind import MemoryKind, PreferenceKind, SkillKind, SkillSource, ThoughtKind, ValueAxis, ValueHolder
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.relations import AppealKind, ContestKind, ContestStake, GroupKind, PassionKind, PassionSource, PersuasionAim, RelationType
@@ -189,3 +190,19 @@ async def test_a_judge_who_loves_the_art_form_weighs_merit_and_a_challenge_is_fo
     await challenge(ctx, upper, lower, tally)
     met = await relation(realm.session, rival.id, poet.id)
     assert tally.challenges == 1 and met is not None and met.familiarity > 0
+
+
+async def test_two_unwed_grown_mortals_who_know_and_are_drawn_to_each_other_fall_in_love(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(social={"interactions_per_epoch": 1, "love_chance_pct": 100, "love_familiarity": 0}))
+    town = await settlement(realm, "Lovewick")
+    first, second = await grown(realm, "Idris", town), await grown(realm, "Wenna", town)
+    for one, other in ((first, second), (second, first)):
+        profile, _ = await ensure_profile(realm.session, one.id, 3)
+        profile.attraction, profile.drawn_to = 80, [sex.value for sex in SexKind]
+        await ensure_relation(realm.session, one.id, other.id, 3)
+    await realm.session.flush()
+    tally = SocialTally()
+    await socialise(ctx, town.id, [first, second], tally)
+    there, back = await relation(realm.session, first.id, second.id), await relation(realm.session, second.id, first.id)
+    assert tally.loves == 1 and there is not None and back is not None
+    assert min(there.romance, back.romance) >= ctx.rules.social.lover_at

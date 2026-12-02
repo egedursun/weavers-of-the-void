@@ -124,6 +124,7 @@ class SocialTally:
     gifts: int = 0
     lessons: int = 0
     breaches: int = 0
+    loves: int = 0
     by_kind: dict[str, int] = field(default_factory=lambda: defaultdict(int))
 
 
@@ -603,6 +604,26 @@ async def interact(scene: Scene, actor: int, target: int, kind: InteractionKind,
     return success
 
 
+async def fall_in_love(scene: Scene, first: int, second: int, rng: SeededRandom) -> bool:
+    table = scene.ctx.rules.social
+    if first not in scene.mortals or second not in scene.mortals or second in scene.kin.get(first, set()) or second in scene.spouses.get(first, set()):
+        return False
+    if not grown(scene, first) or not grown(scene, second):
+        return False
+    one, other = scene.profiles.get(first), scene.profiles.get(second)
+    mutual = min(pull(one, sex_of(scene.mortals[second])), pull(other, sex_of(scene.mortals[first])))
+    rows = (await relation(scene.ctx.session, first, second), await relation(scene.ctx.session, second, first))
+    if mutual <= 0 or any(row is None or row.familiarity < table.love_familiarity for row in rows):
+        return False
+    chance = table.love_chance_pct * mutual * (1 if single(scene, first) and single(scene, second) else table.love_wed_pct / PERCENT)
+    if not rng.chance(chance):
+        return False
+    for row in rows:
+        if row is not None and row.romance < table.lover_at:
+            shift(scene.ctx.rules, row, scene.ctx.epoch, romance=(table.lover_at - row.romance) * PERCENT / max(1, scene.ctx.rules.social.delta_pct))
+    return True
+
+
 async def socialise(ctx: TickContext, place_id: int, mortals: list[EntityRow], tally: SocialTally) -> Scene | None:
     aged = ctx.environment.aging is not None and ctx.environment.aging.done
     young = await young_through(ctx.session, ctx.rules, ctx.epoch, mortals, aged=aged)
@@ -619,6 +640,7 @@ async def socialise(ctx: TickContext, place_id: int, mortals: list[EntityRow], t
             kind = await choose(scene, actor, target, ctx.rng(seed_of("pick", actor, target, ctx.epoch, sample)))
             if kind is not None:
                 await interact(scene, actor, target, kind, rng=rng, tally=tally)
+        tally.loves += await fall_in_love(scene, first, second, ctx.rng(seed_of("love", first, second, ctx.epoch)))
     return scene
 
 
