@@ -244,7 +244,7 @@ class CreatorBondRules:
 @dataclass(frozen=True)
 class PantheonLifeRules:
     tie_pull: int = rule(1, 0, 20, G, "How far each tie within a pantheon pulls a god's stance toward or away from the pantheon each epoch")
-    merge_pct: int = rule(10, 0, 100, G, "Chance a people that worships a son and a foreign god of a shared domain comes to hold them as one")
+    merge_pct: int = rule(40, 0, 100, G, "Chance a people that worships a son and a foreign god of a shared domain comes to hold them as one")
     blend_faith: int = rule(2, 0, 50, G, "Faith that flows each epoch from the lesser to the dominant of two gods held as one")
     fade: int = rule(3, 0, 100, G, "Faith a foreign god loses each epoch when no one worships it")
     revival_faithful: int = rule(2, 1, 50, G, "Peoples that must worship a sleeping foreign god to wake it")
