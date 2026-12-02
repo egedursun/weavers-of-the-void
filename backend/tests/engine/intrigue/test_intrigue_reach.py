@@ -19,7 +19,7 @@ from aerona.engine.intrigue.schemes import begin_scheme, recruit, unmask
 from aerona.engine.intrigue.secrets import grant_hook, keep_secret
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.polity.treaties import answer_call
-from aerona.engine.polity.trials import report_crime, uncover
+from aerona.engine.polity.trials import uncover
 from aerona.engine.relations.book import ensure_relation
 from tests.engine.society.factories import Realm, context, make, mortal, settlement, tuned
 
@@ -70,8 +70,11 @@ async def test_an_investigation_uncovers_the_culprit_s_secrets_and_traces_a_fals
     secret = await keep_secret(ctx, culprit.id, IntrigueSecret.CRIME)
     assert secret is not None
     await assume(ctx, culprit, IdentityReason.EXILE, "Adler", cover_role="tinker", community_id=town.id)
-    case = await report_crime(ctx, town.id, culprit.id, CrimeKind.THEFT)
-    assert case is not None and case.stage is CaseStage.INVESTIGATION and case.culprit_entity_id == culprit.id
+    case = CrimeCaseRow(
+        settlement_entity_id=town.id, crime=CrimeKind.THEFT, culprit_entity_id=culprit.id, stage=CaseStage.INVESTIGATION, evidence=0, opened_epoch=1, locked=[]
+    )
+    realm.session.add(case)
+    await realm.session.flush()
     assert await uncover(ctx, case, culprit.id, sleuth.id) == 1
     assert sleuth.id in secret.known_by
     mask = await realm.session.get(IdentityRow, culprit.id)

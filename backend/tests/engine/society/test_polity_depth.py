@@ -8,12 +8,14 @@ from aerona.catalog.life.domain import REVOLT_CAUSES
 from aerona.core.random import SeededRandom
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
+from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OathRow, PolityMemberRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
+from aerona.domain.enums.justice import CaseStage
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.mortal import CrimeKind
 from aerona.domain.enums.polity import DecisionRule, HouseEnd, LawKind, OathBreach, OathKind, OathStatus, OfficeKind
@@ -32,6 +34,7 @@ from aerona.engine.polity.justice import offenders
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.oaths import break_oath, lapse, swear
 from aerona.engine.polity.standing import legitimacy, secede
+from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.queries import connect, has_flag
 from aerona.engine.primitives.stats import stat
 from aerona.engine.services.war import WarBlock, can_open_war
@@ -258,3 +261,21 @@ async def test_a_known_thief_of_a_lawless_town_is_brought_to_court_within_the_ep
         await realm.session.flush()
         brought += await punish(ctx, cast(Town, SimpleNamespace(entity=town, profile=profile)), laws)
     assert brought == LAWLESS_TOWNS
+
+
+async def test_a_case_opened_after_the_courts_sat_is_judged_in_the_same_epoch(realm: Realm) -> None:
+    ctx = context(realm.session)
+    laws = await LawBook.load(realm.session)
+    town = await town_with_purse(realm, "Latecourt")
+    thief = await mortal(realm, "Late Thief", location_id=town.id)
+    await realm.session.flush()
+    reported = await report_crime(ctx, town.id, thief.id, CrimeKind.THEFT)
+    town_profile = await realm.session.get(SettlementProfileRow, town.id)
+    assert town_profile is not None
+    town_profile.crime = 100
+    outcast = await mortal(realm, "Late Outcast", location_id=town.id)
+    outcast.social_class = SocialClass.OUTCAST
+    await realm.session.flush()
+    await punish(ctx, cast(Town, SimpleNamespace(entity=town, profile=town_profile)), laws)
+    cases = list(await realm.session.scalars(select(CrimeCaseRow).where(CrimeCaseRow.settlement_entity_id == town.id)))
+    assert reported is not None and cases and all(case.stage is CaseStage.CLOSED and case.verdict is not None for case in cases)

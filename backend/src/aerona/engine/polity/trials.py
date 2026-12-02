@@ -302,6 +302,7 @@ async def open_case(ctx: TickContext, town: Town, laws: LawBook, *, judge: Entit
     ctx.session.add(case)
     await ctx.session.flush()
     await investigate(ctx, case, culprit, investigator)
+    await bring_to_court(ctx, case)
     ctx.count(f"case.{crime.value}")
     return case
 
@@ -329,7 +330,21 @@ async def report_crime(ctx: TickContext, town_id: int, culprit_id: int, crime: C
     )
     ctx.session.add(case)
     await ctx.session.flush()
+    await bring_to_court(ctx, case)
     return case
+
+
+async def bring_to_court(ctx: TickContext, case: CrimeCaseRow) -> None:
+    if VERDICT in (case.locked or []) or case_held(case):
+        return
+    if case.stage is CaseStage.INVESTIGATION:
+        culprit = await living_entity(ctx.session, case.culprit_entity_id) if case.culprit_entity_id is not None else None
+        if culprit is None:
+            return
+        investigator = await living_entity(ctx.session, case.investigator_entity_id) if case.investigator_entity_id is not None else None
+        await investigate(ctx, case, culprit, investigator)
+    if case.stage is CaseStage.TRIAL and case.verdict is None and case.opened_epoch + TRIAL_SPECS[case.trial or TrialKind.JUDGE].delay <= ctx.epoch:
+        await try_case(ctx, case, await LawBook.load(ctx.session), TrialTally())
 
 
 async def frame_case(ctx: TickContext, target: EntityRow, framer_id: int, crime: CrimeKind = CrimeKind.THEFT) -> CrimeCaseRow | None:

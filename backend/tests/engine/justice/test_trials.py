@@ -61,12 +61,10 @@ async def test_a_crime_becomes_a_case_that_witnesses_carry_to_a_verdict_and_a_se
         await mortal(realm, name, location_id=town.entity.id)
     ctx = context(realm.session, rules, epoch=3)
     case = await open_case(ctx, town, await LawBook.load(realm.session), judge=judge)
-    assert case is not None and case.stage is CaseStage.TRIAL and case.accused_entity_id == culprit.id
+    assert case is not None and case.stage is CaseStage.CLOSED and case.accused_entity_id == culprit.id
     witnesses = list(await realm.session.scalars(select(CaseWitnessRow).where(CaseWitnessRow.case_id == case.id)))
     assert len(witnesses) == 3 and all(row.testimony is Deposition.ACCUSES for row in witnesses)
-    tally = TrialTally()
-    await tend_cases(context(realm.session, rules, epoch=3), tally)
-    assert case.verdict is Verdict.GUILTY and not case.wrongful and tally.convicted == 1
+    assert case.verdict is Verdict.GUILTY and not case.wrongful
     sentence = await realm.session.scalar(select(SentenceRow).where(SentenceRow.case_id == case.id))
     assert sentence is not None and sentence.mortal_entity_id == culprit.id
 
