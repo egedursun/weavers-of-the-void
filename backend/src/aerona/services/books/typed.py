@@ -18,7 +18,7 @@ from sqlalchemy.sql.elements import ColumnElement, KeyedColumnElement
 from aerona.cartography.biomes import Biome
 from aerona.catalog.season_positions import SEASON_POSITIONS, SEASON_STEPS, SeasonPosition
 from aerona.constants.control import BOOKKEEPING_TABLES
-from aerona.core.grammar import an, ordinal_word, singular, spoken
+from aerona.core.grammar import an, ordinal_word, several, singular, spoken
 from aerona.db.base import Base
 from aerona.db.profile_guard import LOCK_COLUMN, shape_of_table, table_name
 from aerona.db.tables.collective import AccountRow
@@ -98,6 +98,7 @@ SKIPPED_TABLES = frozenset(
     }
 )
 SKIPPED_COLUMNS = frozenset({"id", LOCK_COLUMN, "created_at", "updated_at", "undo"})
+CHRONICLED_NOTES = frozenset({("epoch_runs", "engine_notes")})
 ID_SUFFIXES = ("_entity_id", "_node_id", "_id")
 KIND_WORD = "kind"
 ARTICLE = re.compile(r"^(?:the|an?) ", re.IGNORECASE)
@@ -462,6 +463,7 @@ class TypedIndex:
         self.sections: dict[int, list[TypedSection]] = defaultdict(list)
         self.records: list[RecordTable] = []
         self.references: dict[str, dict[int, str]] = {}
+        self.chronicled: dict[int, set[str]] = defaultdict(set)
 
     async def load_references(self, session: AsyncSession) -> None:
         targets = {
@@ -615,7 +617,22 @@ class TypedIndex:
             known.update({getattr(row, attribute): label(row, self.names) for row in await session.scalars(select(mapper.class_).where(key.in_(sorted(ids))))})
 
     async def load_records(self, session: AsyncSession, mapper: Mapper[Any]) -> None:
+        if any((table_name(mapper), column.key) in CHRONICLED_NOTES for column in mapper.local_table.columns) and not self.chronicled:
+            for epoch, text in await session.execute(select(ChronicleRow.epoch, ChronicleRow.text).order_by(ChronicleRow.id)):
+                self.chronicled[epoch].add(text)
         self.add_records(mapper, list(await session.scalars(_rows(mapper, table_name(mapper)))))
+
+    def record_value(self, table: str, column: KeyedColumnElement[Any], row: Any) -> str:
+        value = attribute_of(row, column)
+        epoch = getattr(row, "epoch", None)
+        if (table, column.key) not in CHRONICLED_NOTES or not isinstance(value, list) or not isinstance(epoch, int):
+            return self.value(column, value, row)
+        told = self.chronicled.get(epoch, set())
+        fresh = [note for note in value if note not in told]
+        retold = len(value) - len(fresh)
+        shown = self.value(column, fresh, row) if fresh else ""
+        reference = f"{several(retold, 'note', 'notes')} told in the chronicle of epoch {epoch}" if retold else ""
+        return "; ".join(part for part in (shown, reference) if part)
 
     def add_records(self, mapper: Mapper[Any], rows: list[Any]) -> None:
         if table_name(mapper) in BOOKKEEPING_TABLES:
@@ -624,7 +641,7 @@ class TypedIndex:
         labels = column_labels(columns)
         table = RecordTable(title_of(table_name(mapper)), [labels[column.key] for column in columns])
         for row in rows:
-            table.rows.append([self.value(column, attribute_of(row, column), row) for column in columns])
+            table.rows.append([self.record_value(table_name(mapper), column, row) for column in columns])
         filled = [index for index in range(len(columns)) if any(row[index] for row in table.rows)]
         if table.rows and filled:
             table.headers = [table.headers[index] for index in filled]

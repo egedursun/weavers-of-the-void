@@ -28,7 +28,7 @@ from aerona.constants.books import (
     PRINT_PORTRAIT_WIDTH,
 )
 from aerona.constants.library import UNIVERSE_QUERY
-from aerona.core.grammar import spoken
+from aerona.core.grammar import several, spoken
 from aerona.domain.enums.chronicle import PartOfSpeech
 from aerona.domain.enums.divine import CouncilMotion
 from aerona.rules.registry import Rules
@@ -279,6 +279,7 @@ def _html_environment() -> Environment:
     environment.filters["speech_part"] = speech_part
     environment.filters["with_descendants"] = with_descendants
     environment.filters["spoken"] = spoken
+    environment.globals["several"] = several
     return environment
 
 
@@ -294,6 +295,7 @@ def _markdown_environment() -> Environment:
     environment.filters["speech_part"] = speech_part
     environment.filters["spoken"] = spoken
     environment.globals["guide_markdown"] = guide_markdown
+    environment.globals["several"] = several
     return environment
 
 

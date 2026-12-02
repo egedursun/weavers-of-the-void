@@ -667,7 +667,7 @@ Contentment **{{ book.creator.mood_contentment }}** · Anger **{{ book.creator.m
 |---|{% for name in world_names %}---|{% endfor %}
 
 {% for epoch in book.cosmic %}
-| {{ epoch.epoch }}{% if epoch.name %} · {{ epoch.name | cell }}{% endif %} | {% for name in world_names %}{% set found = epoch.worlds | selectattr("name", "equalto", name) | list %}{{ (found[0].headlines | join("; ") if found else "") | cell }} | {% endfor %}
+| {{ epoch.epoch }}{% if epoch.name %} · {{ epoch.name | cell }}{% endif %} | {% for name in world_names %}{% set found = epoch.worlds | selectattr("name", "equalto", name) | list %}{% if found %}{{ ((found[0].summary ~ " ") if found[0].summary else "") | cell }}[{{ several(found[0].event_count, "happening", "happenings") }}](#epoch-{{ epoch.epoch }}){% endif %} | {% endfor %}
 
 {% endfor %}
 

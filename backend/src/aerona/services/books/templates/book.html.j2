@@ -177,7 +177,7 @@
 {% set world_names = book.cosmic | map(attribute="worlds") | sum(start=[]) | map(attribute="name") | unique | list %}
 <h3 class="bm2">The cosmic chronicle</h3>
 <table><thead><tr><th>Epoch</th>{% for name in world_names %}<th>{{ name }}</th>{% endfor %}</tr></thead><tbody>
-{% for epoch in book.cosmic %}<tr><td>{{ epoch.epoch }}{% if epoch.name %}<br><span class="meta small">{{ epoch.name }}</span>{% endif %}</td>{% for name in world_names %}{% set found = epoch.worlds | selectattr("name", "equalto", name) | list %}<td class="small">{{ found[0].headlines | join("; ") if found else "" }}</td>{% endfor %}</tr>{% endfor %}
+{% for epoch in book.cosmic %}<tr><td>{{ epoch.epoch }}{% if epoch.name %}<br><span class="meta small">{{ epoch.name }}</span>{% endif %}</td>{% for name in world_names %}{% set found = epoch.worlds | selectattr("name", "equalto", name) | list %}<td class="small">{% if found %}{% if found[0].summary %}{{ found[0].summary }}<br>{% endif %}<a href="#epoch-{{ epoch.epoch }}">{{ several(found[0].event_count, "happening", "happenings") }}</a>{% endif %}</td>{% endfor %}</tr>{% endfor %}
 </tbody></table>
 {% endif %}
 {% for chapter in book.chapters %}

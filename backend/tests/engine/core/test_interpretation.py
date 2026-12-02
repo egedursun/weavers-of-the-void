@@ -117,3 +117,13 @@ async def test_a_skilled_interpreter_with_no_regard_for_either_side_errs_but_nev
     first, second, _reader = await two_peoples(session, world, skill=100)
     row = await interpret(ctx, InterpretedEvent.TRADE, first.id, second.id)
     assert row is not None and row.fault is not InterpretationFault.SLANTED and row.favoured_party_id is None
+
+
+async def test_a_loyal_interpreter_errs_no_more_often_than_its_skill_lets_it(session: AsyncSession, world: CoreWorld) -> None:
+    rules = tuned_rules(interpreters={"fault_base_pct": 50, "fault_per_distance_pct": 0, "slant_loyalty_threshold": 0})
+    first, second, _reader = await two_peoples(session, world, skill=100)
+    ctx = await manual_context(session, "loyal", rules)
+    events = [(await entity(session, f"Accord {number}", EntityType.TREATY, TreatyStats(), world_id=world.world.id)).id for number in range(40)]
+    rows = [await interpret(ctx, InterpretedEvent.PARLEY, first.id, second.id, event_node=event) for event in events]
+    faults = sum(row is not None and row.fault is not InterpretationFault.NONE for row in rows)
+    assert len(events) >= 20 and 0 < faults < len(events) * 9 // 10

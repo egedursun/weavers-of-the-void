@@ -94,7 +94,7 @@ async def interpret(ctx: TickContext, event: InterpretedEvent, first: int, secon
     rng = ctx.rng(f"interpret.{event.value}.{first}.{second}.{event_node or 0}.{ctx.epoch}")
     fault = IF.NONE
     regard = (await opinion(ctx.session, ctx.rules, ctx.epoch, reader.node_id, loyal_to)).value if loyal_to is not None else 0
-    if loyal_to is not None and regard >= table.slant_loyalty_threshold and rng.chance(chance * 2):
+    if loyal_to is not None and regard >= table.slant_loyalty_threshold and rng.chance(chance):
         fault = IF.SLANTED
     elif rng.chance(chance):
         fault = rng.pick(list(HONEST_FAULTS))

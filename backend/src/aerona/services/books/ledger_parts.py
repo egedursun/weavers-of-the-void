@@ -137,14 +137,17 @@ class LedgerBook:
     happenings: list[tuple[int, int, bool, list[str]]] = field(default_factory=list)
     reports: list[tuple[int, int, RecordTable]] = field(default_factory=list)
     loose: list[str] = field(default_factory=list)
-    by_incident: dict[int, list[str]] = field(default_factory=dict)
+    by_incident: dict[int, int] = field(default_factory=dict)
     phase_counts: dict[int, int] = field(default_factory=dict)
 
-    def changes_cell(self, incident_id: int, phase: bool) -> str:
-        if phase:
-            count = self.phase_counts.get(incident_id, 0)
-            return f"{several(count, 'change', 'changes')}, each told under the record it changed" if count else ""
-        return "; ".join(self.by_incident.get(incident_id, []))
+    def changes_cell(self, incident_id: int) -> str:
+        owned = self.phase_counts.get(incident_id, 0)
+        loose = self.by_incident.get(incident_id, 0)
+        parts = (
+            f"{several(owned, 'change', 'changes')}, each told under the record it changed" if owned else "",
+            f"{several(loose, 'change', 'changes')} to records of no single node, told among them" if loose else "",
+        )
+        return "; ".join(part for part in parts if part)
 
 
 class SliceRunner:
@@ -563,16 +566,15 @@ def bound_report(report: RecordTable, bindings: Bindings) -> RecordTable:
     return replace(report, title=bindings.bind(report.title), rows=[[bindings.bind(cell) for cell in row] for row in report.rows])
 
 
-def changes_by_incident(told: list[ChangesTold], bindings: Bindings) -> tuple[dict[int, list[str]], dict[int, int]]:
-    by_incident: dict[int, list[str]] = defaultdict(list)
+def changes_by_incident(told: list[ChangesTold], bindings: Bindings) -> tuple[dict[int, int], dict[int, int]]:
+    by_incident: dict[int, int] = defaultdict(int)
     phase_counts: dict[int, int] = defaultdict(int)
     for part in told:
-        store = RowStore(Path(part.path))
+        loose = set(part.nodes.get(None, ()))
         for incident_id, offsets in part.incidents.items():
-            if incident_id in bindings.phases:
-                phase_counts[incident_id] += len(offsets)
-            else:
-                by_incident[incident_id].extend(ToldChange.unpacked(store.read(offset)).bound(bindings.bind).text() for offset in offsets)
+            unowned = [offset for offset in offsets if offset in loose and incident_id not in bindings.phases]
+            phase_counts[incident_id] += len(offsets) - len(unowned)
+            by_incident[incident_id] += len(unowned)
     return dict(by_incident), dict(phase_counts)
 
 
@@ -658,10 +660,10 @@ async def record_tables(session: AsyncSession, book: LedgerBook) -> list[RecordT
     for position, (title, began, ended) in enumerate(spans_of_ages):
         until = ended if ended is not None else (spans_of_ages[position + 1][1] - 1 if position + 1 < len(spans_of_ages) else None)
         table = RecordTable(title, list(HAPPENING_HEADERS))
-        for epoch, incident_id, phase, cells in book.happenings:
+        for epoch, incident_id, _phase, cells in book.happenings:
             if epoch < began or (until is not None and epoch > until):
                 continue
-            table.rows.append([*cells[:CHANGES_COLUMN], book.changes_cell(incident_id, phase), *cells[CHANGES_COLUMN + 1 :]])
+            table.rows.append([*cells[:CHANGES_COLUMN], book.changes_cell(incident_id), *cells[CHANGES_COLUMN + 1 :]])
         if table.rows:
             tables.append(table)
     tables.extend(report for _epoch, _id, report in book.reports)

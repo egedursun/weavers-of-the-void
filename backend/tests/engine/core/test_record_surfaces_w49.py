@@ -219,7 +219,7 @@ async def test_the_book_tells_every_tier_of_a_happening_in_each_entry(session: A
     tables = await record_tables(session, ledger)
     ages = [table for table in tables if table.title.startswith("Happenings")]
     rows = [row for table in ages for row in table.rows if row[2] == "Arem fought Bessa for honour."]
-    assert len(rows) == 1 and "stake honour" in rows[0][6] and "power level of entities of Bessa: 3 → 2" in rows[0][8]
+    assert len(rows) == 1 and "stake honour" in rows[0][6] and rows[0][8] == "1 change, each told under the record it changed"
     assert incident.id
 
 
