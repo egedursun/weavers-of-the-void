@@ -30,7 +30,7 @@ from aerona.engine.recording.moments import told_no_earlier
 from aerona.engine.recording.search import RecordQuery, search_records
 from aerona.services.books import ledger_parts
 from aerona.services.books.ledger_parts import add_history_sections, record_tables
-from aerona.services.books.records import Ledger
+from aerona.services.books.records import CROWD_NAMED_UP_TO, Ledger
 from aerona.services.books.typed import TypedIndex
 from tests.engine.core.factories import CoreWorld, mortal
 
@@ -362,3 +362,21 @@ async def test_a_rewritten_past_retells_every_kept_change(session: AsyncSession,
     renew_past(url_of(session))
     assert await told_book(session, names) == before
     assert kept and not kept & {path.name for path in folder.glob("changes-*.meta")}
+
+
+async def test_a_happening_with_a_crowd_of_victims_counts_them_in_each_entry_and_names_them_once(session: AsyncSession, world: CoreWorld) -> None:
+    incident, first, second = await duel(session, world)
+    names = {first: "Arem", second: "Bessa", world.regions[0].id: world.regions[0].name}
+    victims = []
+    for number in range(CROWD_NAMED_UP_TO + 3):
+        victim = await mortal(session, f"Fallen {number:02d}", world, world.regions[0].id)
+        names[victim.id] = victim.name
+        victims.append(victim.id)
+        session.add(IncidentParticipantRow(incident_id=incident.id, node_id=victim.id, role=IncidentRole.VICTIM, position=number + 2))
+    await session.flush()
+    index = TypedIndex(names)
+    book = await add_history_sections(session, index)
+    line = next(section for section in index.of(victims[0]) if section.title == "History").lines[0]
+    assert f"{CROWD_NAMED_UP_TO + 2} victims" in line and not any(names[victim] in line for victim in victims[1:])
+    rows = [row for table in await record_tables(session, book) for row in table.rows if len(row) > 2 and row[2] == "Arem fought Bessa for honour."]
+    assert rows and all(names[victim] in " ".join(rows[0]) for victim in victims)

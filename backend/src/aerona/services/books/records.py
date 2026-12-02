@@ -19,7 +19,7 @@ from sqlalchemy import Enum as SqlEnum
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
-from aerona.core.grammar import an, fact_word, several, spoken
+from aerona.core.grammar import an, fact_word, plural, several, spoken
 from aerona.core.total import total
 from aerona.db.base import Base
 from aerona.db.ledger_capture import PRESENT_EPOCH
@@ -48,6 +48,8 @@ CHANGES_TITLE = "Changes"
 THEN_TITLE = "Then and now"
 LEDGER_TITLES = frozenset({HISTORY_TITLE, CHANGES_TITLE})
 UNLISTED_ROLES = KNOWERS | {IncidentRole.PLACE}
+CROWD_NAMED_UP_TO = 12
+TOLD_TRUE = ", told true"
 KNOWER_WORDS = {IncidentRole.WITNESS: ("witness", "witnesses"), IncidentRole.TELLER: ("teller", "tellers")}
 REPORT_GROUPS = {ProcessGroup.BATTLES: "Battle report", ProcessGroup.VESSELS: "Engagement report"}
 NO_UNIT = frozenset({FactUnit.NONE, FactUnit.COUNT})
@@ -400,6 +402,9 @@ def cause_part_text(line: str | None) -> str:
 
 
 def rumours_part_text(told: Sequence[str]) -> str:
+    if len(told) > CROWD_NAMED_UP_TO:
+        true = sum(1 for text in told if text.endswith(TOLD_TRUE))
+        return f" · rumours: {several(len(told), 'place', 'places')} heard it, {true} told it true"
     return f" · rumours: {'; '.join(told)}" if told else ""
 
 
@@ -647,7 +652,7 @@ class Ledger:
     def rumour_text(self, rumour: RumourRow) -> str:
         source = f" from {self.name(rumour.source_entity_id)}" if rumour.source_entity_id is not None else ""
         distortions = [self.distortion_text(row) for row in self.distortions.get(rumour.id, [])]
-        changed = f", changed: {'; '.join(distortions)}" if distortions else ", told true"
+        changed = f", changed: {'; '.join(distortions)}" if distortions else TOLD_TRUE
         hops = several(rumour.hops, "hop", "hops")
         return f"{self.name(rumour.carrier_entity_id)} heard it{source} in epoch {rumour.epoch} after {hops}, fidelity {rumour.fidelity}%{changed}"
 
@@ -756,7 +761,10 @@ class Ledger:
         parts.extend(self.account_place(incident))
         if own and all(role in KNOWERS for role in own):
             return " · ".join(parts)
-        others = [f"{spoken(row.role)} {self.name_at(row.node_id, incident)}" for row in roles if row.node_id != node_id and row.role not in UNLISTED_ROLES]
+        listed = [row for row in roles if row.node_id != node_id and row.role not in UNLISTED_ROLES]
+        crowds = Counter(row.role for row in listed)
+        others = [f"{spoken(row.role)} {self.name_at(row.node_id, incident)}" for row in listed if crowds[row.role] <= CROWD_NAMED_UP_TO]
+        others.extend(several(crowds[role], spoken(role), plural(spoken(role))) for role in sorted(crowds) if crowds[role] > CROWD_NAMED_UP_TO)
         knowing = Counter(row.role for row in roles if row.node_id != node_id and row.role in KNOWERS)
         others.extend(several(knowing[role], *words) for role, words in sorted(KNOWER_WORDS.items()) if knowing[role])
         if others:
