@@ -28,7 +28,7 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.unions import UnionPurpose
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
-from aerona.engine.cycles.lineage import preference_bonus
+from aerona.engine.cycles.lineage import breeds, preference_bonus
 from aerona.engine.daily.service import engage_servant, release_servant
 from aerona.engine.demography.kinship import has_room, may_wed
 from aerona.engine.economy.purse import held_coin
@@ -415,7 +415,7 @@ async def match(ctx: TickContext, household: HouseholdRow, members: list[Member]
     others = await ctx.session.scalars(
         select(HouseholdRow).where(HouseholdRow.settlement_node_id == household.settlement_node_id, HouseholdRow.id != household.id).order_by(HouseholdRow.id)
     )
-    best: tuple[tuple[int, int], HouseholdRow, Member] | None = None
+    best: tuple[tuple[bool, int, int], HouseholdRow, Member] | None = None
     age = stat(single.mortal, "age") or 0
     for other in others:
         if MEMBERS in (other.locked or []) or other.social_class is not household.social_class:
@@ -434,7 +434,7 @@ async def match(ctx: TickContext, household: HouseholdRow, members: list[Member]
             bonus = await preference_bonus(ctx.session, ctx.rules, single.mortal, candidate.mortal) + await shared_taste(
                 ctx.session, ctx.rules, single.mortal.id, candidate.mortal.id
             )
-            standing = (bonus, -abs((stat(candidate.mortal, "age") or 0) - age))
+            standing = (await breeds(ctx.session, single.mortal, candidate.mortal), bonus, -abs((stat(candidate.mortal, "age") or 0) - age))
             if best is None or standing > best[0]:
                 best = (standing, other, candidate)
     if best is None:

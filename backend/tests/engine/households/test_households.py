@@ -16,7 +16,7 @@ from aerona.domain.enums.genetics import HouseholdDecision, HouseholdRole
 from aerona.domain.enums.mind import ActKind, EthicalStance, NeedKind
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.society import SocialClass
-from aerona.domain.models.entity_stats import ItemStats
+from aerona.domain.models.entity_stats import ItemStats, revised
 from aerona.engine.demography.basket import fed_index
 from aerona.engine.households.dwelling_kinds import built_in_dwelling
 from aerona.engine.households.formation import found_household, house_everyone
@@ -35,6 +35,7 @@ from aerona.engine.households.life import (
 )
 from aerona.engine.mind.needs import home_needs
 from aerona.engine.mortal.kinship import add_parent
+from aerona.engine.pipeline import all_phases
 from aerona.engine.polity.laws import LawBook
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, context, link, make, mortal, people, settlement
@@ -219,7 +220,8 @@ async def test_a_household_matches_its_single_with_the_candidate_nearest_in_age(
     seeker_mortal = await mortal(realm, "Kel", location_id=town.id, age=24)
     elder = await mortal(realm, "Lorn", location_id=town.id, age=66)
     youth = await mortal(realm, "Mira", location_id=town.id, age=26)
-    for one in (seeker_mortal, elder, youth):
+    for one, sex in ((seeker_mortal, SexKind.BEARER), (elder, SexKind.BEGETTER), (youth, SexKind.BEGETTER)):
+        one.stats = revised(one.stats, {"sex": sex.value})
         await profile(realm, one.id, LifeStage.ADULT, wealth=10)
     seeker = await found_household(ctx, seeker_mortal)
     for one in (elder, youth):
@@ -275,3 +277,30 @@ async def test_a_household_sets_the_belongings_of_its_members_in_its_home_but_no
     assert placed == {chest.id: dwelling.id} and tally.furnished == 1
     await furnish(ctx, home, await members_of(ctx, home), dwelling, tally)
     assert tally.furnished == 1
+
+
+async def test_a_household_matching_for_kinship_prefers_a_partner_its_single_can_have_children_with(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Kinford")
+    seeker_mortal = await mortal(realm, "Orla", location_id=town.id, age=24)
+    alike = await mortal(realm, "Pell", location_id=town.id, age=24)
+    other = await mortal(realm, "Quin", location_id=town.id, age=30)
+    for one, sex in ((seeker_mortal, SexKind.BEARER), (alike, SexKind.BEARER), (other, SexKind.BEGETTER)):
+        one.stats = revised(one.stats, {"sex": sex.value})
+    for one in (seeker_mortal, alike, other):
+        await profile(realm, one.id, LifeStage.ADULT, wealth=10)
+    seeker = await found_household(ctx, seeker_mortal)
+    for one in (alike, other):
+        home = await found_household(ctx, one)
+        home.social_class = seeker.social_class
+    seeker.wealth = 100
+    await realm.session.flush()
+    assert await match(ctx, seeker, await members_of(ctx, seeker), HouseholdTally())
+    joined = await realm.session.get(HouseholdMemberRow, other.id)
+    assert joined is not None and joined.household_id == seeker.id
+
+
+def test_couples_bear_children_after_the_epoch_s_weddings_and_before_its_ageing() -> None:
+    order = [phase.name for phase in all_phases()]
+    assert order.index("households") < order.index("couple_births")
+    assert order.index("mortal_life_course") < order.index("couple_births") < order.index("mortal_aging")
