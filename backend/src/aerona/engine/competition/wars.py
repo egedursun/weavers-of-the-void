@@ -16,7 +16,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import take_coin
 from aerona.engine.governance.insolvency import InsolvencyTally, file_case
 from aerona.engine.primitives.numbers import round_half_up
-from aerona.engine.recording.record import record
+from aerona.engine.recording.record import RoleValue, record
 
 OUTCOME_LOCK = "outcome"
 AGGRESSIVE = frozenset({OrgStrategy.GROW, OrgStrategy.EXPAND_ABROAD, OrgStrategy.INTEGRATE_DOWN})
@@ -46,13 +46,12 @@ async def start_war(ctx: TickContext, aggressor: int, market_id: int, commodity:
     )
     ctx.session.add(war)
     await ctx.session.flush()
-    await record(
-        ctx,
-        "market.price_war_begun",
-        roles={IncidentRole.ACTOR: aggressor, IncidentRole.TARGET: war.targets, IncidentRole.PLACE: market_id},
-        facts={"commodity": commodity, "cut": cut},
-        place=market_id,
-    )
+    if war.targets:
+        roles: dict[IncidentRole, RoleValue] = {IncidentRole.ACTOR: aggressor, IncidentRole.TARGET: war.targets, IncidentRole.PLACE: market_id}
+        await record(ctx, "market.price_war_begun", roles=roles, facts={"commodity": commodity, "cut": cut}, place=market_id)
+    else:
+        roles = {IncidentRole.ACTOR: aggressor, IncidentRole.PLACE: market_id}
+        await record(ctx, "market.price_war_on_small_sellers", roles=roles, facts={"commodity": commodity, "cut": cut}, place=market_id)
     return war
 
 
@@ -60,11 +59,11 @@ async def maybe_start(ctx: TickContext, structure: MarketStructureRow) -> PriceW
     if structure.form is not MarketForm.FEW_SELLERS or await war_over(ctx, structure.market_entity_id, structure.commodity) is not None:
         return None
     ranked = sorted(((int(node), share) for node, share in (structure.sellers or {}).items()), key=lambda item: (-item[1], item[0]))
-    if len(ranked) < 2:
+    if not ranked or (len(ranked) < 2 and not structure.small_sellers_pct):
         return None
     leader = ranked[0][0]
     body = await ctx.session.get(OrgGovernanceRow, leader)
-    if body is None or body.strategy not in AGGRESSIVE or held(leader):
+    if (body is not None and body.strategy not in AGGRESSIVE) or held(leader):
         return None
     if not ctx.rng(f"competition.war.{structure.id}.{ctx.epoch}").chance(ctx.rules.competition.price_war_chance_pct):
         return None
@@ -99,6 +98,8 @@ async def tend_war(ctx: TickContext, war: PriceWarRow, tally: InsolvencyTally) -
         await close_war(ctx, war, PriceWarOutcome.LOST)
         return "lost"
     war.losses += cost
+    if not war.targets:
+        return await press_small_sellers(ctx, war, aggressor)
     beaten: list[int] = []
     for node in war.targets or []:
         target = await ctx.session.get(EntityRow, node)
@@ -122,6 +123,29 @@ async def tend_war(ctx: TickContext, war: PriceWarRow, tally: InsolvencyTally) -
         )
         return "won"
     if ctx.epoch - war.started_epoch >= table.war_max_epochs:
+        await close_war(ctx, war, PriceWarOutcome.CALLED_OFF)
+        return "called_off"
+    return None
+
+
+async def press_small_sellers(ctx: TickContext, war: PriceWarRow, aggressor: EntityRow) -> str | None:
+    structure = await ctx.session.scalar(
+        select(MarketStructureRow).where(MarketStructureRow.market_entity_id == war.market_entity_id, MarketStructureRow.commodity == war.commodity).limit(1)
+    )
+    if structure is not None and "small_sellers_pct" not in (structure.locked or []):
+        structure.small_sellers_pct = max(0, structure.small_sellers_pct - war.cut_pct)
+    if structure is None or structure.small_sellers_pct <= 0:
+        await take_shares(ctx, war, [war.market_entity_id])
+        await close_war(ctx, war, PriceWarOutcome.WON)
+        await record(
+            ctx,
+            "market.price_war_won",
+            roles={IncidentRole.ACTOR: aggressor.id, IncidentRole.PLACE: war.market_entity_id},
+            facts={"commodity": war.commodity, "losses": war.losses},
+            place=war.market_entity_id,
+        )
+        return "won"
+    if ctx.epoch - war.started_epoch >= ctx.rules.competition.war_max_epochs:
         await close_war(ctx, war, PriceWarOutcome.CALLED_OFF)
         return "called_off"
     return None

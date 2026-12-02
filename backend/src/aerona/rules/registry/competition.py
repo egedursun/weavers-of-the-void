@@ -16,10 +16,16 @@ class CompetitionRules(Spanned):
     cheat_gain_threshold: int = rule(20, 0, 100, S, "Discipline under which a member's gain from cheating breaks its cartel")
     cartel_fine_pct: int = rule(20, 0, 100, S, "Share of its worth each member of an exposed cartel is fined (%)")
     cartel_trust_loss: int = rule(15, 0, 100, S, "Reputation each member of an exposed cartel loses")
-    cartel_form_chance_pct: int = rule(10, 0, 100, S, "Chance in an epoch that the largest sellers of a market with few sellers form a cartel (%)")
+    cartel_form_chance_pct: int = rule(
+        50, 0, 100, S, "Chance in an epoch that the largest sellers of a good in one market, or across the markets of a world, form a cartel (%)"
+    )
     price_war_floor_pct: int = rule(50, 0, 100, S, "Lowest share of its price a price war drives a market to (%)")
     price_war_chance_pct: int = rule(
-        5, 0, 100, S, "Chance in an epoch that the largest seller of a market with few sellers, set on growth, starts a price war (%)"
+        40,
+        0,
+        100,
+        S,
+        "Chance in an epoch that the largest seller of a market with few sellers starts a price war on its rivals or its small sellers, unless its course holds it back (%)",
     )
     default_cut_pct: int = rule(20, 0, 100, S, "Cut below the usual price a price war started by an organisation's course makes (%)")
     war_cost_per_cut: int = rule(5, 0, 1000, S, "Treasury the aggressor of a price war spends in an epoch for each point of its cut")

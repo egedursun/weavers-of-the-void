@@ -23,7 +23,7 @@ from aerona.engine.competition.cartels import tend_cartel, tend_cartels
 from aerona.engine.competition.law import break_monopoly, merger_barred
 from aerona.engine.competition.pricing import market_factors
 from aerona.engine.competition.structure import survey_market, survey_markets
-from aerona.engine.competition.wars import start_war, tend_war
+from aerona.engine.competition.wars import maybe_start, start_war, tend_war
 from aerona.engine.context import TickContext
 from aerona.engine.governance.insolvency import InsolvencyTally
 from aerona.engine.governance.mergers import open_bid
@@ -194,3 +194,31 @@ async def test_a_town_that_makes_the_good_itself_keeps_a_share_beside_its_one_na
     assert shared.small_sellers_pct == ctx.rules.competition.small_sellers_pct
     assert shared.sellers == {str(house.id): 100 - ctx.rules.competition.small_sellers_pct}
     assert shared.form is not MarketForm.ONE_SELLER
+
+
+async def test_the_leading_sellers_of_one_good_in_two_markets_form_a_compact_across_them(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "cartel_across", tuned_rules(competition={"cartel_form_chance_pct": 100}))
+    rows = []
+    for name in ("Northcross", "Southcross"):
+        market = await settlement(session, name, world, world.regions[0], population=4000)
+        await tier(session, market, await seller(session, world, f"House of {name}", market), 100)
+        rows.append(await survey_market(ctx, market, GRAIN))
+    assert all(row.form is MarketForm.ONE_SELLER for row in rows)
+    counts = await tend_cartels(ctx, rows)
+    cartel = await session.scalar(select(CartelRow))
+    assert counts["formed"] == 1 and cartel is not None and sorted(cartel.markets) == sorted(row.market_entity_id for row in rows)
+
+
+async def test_a_leading_seller_without_a_named_rival_wages_a_price_war_on_the_small_sellers(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "war_on_small", tuned_rules(competition={"price_war_chance_pct": 100}))
+    market = await settlement(session, "Smallcross", world, world.regions[0], population=4000)
+    leader = await seller(session, world, "House Lead", market, wealth=100)
+    await tier(session, market, leader, 60)
+    await tier(session, market, market, 40)
+    row = await survey_market(ctx, market, GRAIN)
+    assert row.form is MarketForm.FEW_SELLERS and row.small_sellers_pct > 0
+    war = await maybe_start(ctx, row)
+    assert war is not None and war.aggressor_node_id == leader.id and war.targets == []
+    before = row.small_sellers_pct
+    await tend_war(ctx, war, InsolvencyTally())
+    assert row.small_sellers_pct < before

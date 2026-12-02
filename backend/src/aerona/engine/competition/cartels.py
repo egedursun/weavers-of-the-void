@@ -75,6 +75,34 @@ async def maybe_form(ctx: TickContext, structure: MarketStructureRow) -> CartelR
     return await form_cartel(ctx, members, structure.commodity, markets=[structure.market_entity_id], aim=CartelAim.PRICE, terms=0, leader=None)
 
 
+CONCENTRATED = frozenset({MarketForm.FEW_SELLERS, MarketForm.ONE_SELLER})
+
+
+async def maybe_form_across(ctx: TickContext, structures: list[MarketStructureRow]) -> int:
+    grouped: dict[tuple[CommodityKind, str], list[tuple[int, int]]] = {}
+    for structure in structures:
+        if structure.form not in CONCENTRATED or not structure.sellers:
+            continue
+        if await cartel_over(ctx, structure.market_entity_id, structure.commodity) is not None:
+            continue
+        top = max(structure.sellers, key=lambda node: (structure.sellers[node], node))
+        market = await ctx.session.get(EntityRow, structure.market_entity_id)
+        if market is None or held(int(top)):
+            continue
+        grouped.setdefault((structure.commodity, f"world.{market.world_id}"), []).append((structure.market_entity_id, int(top)))
+    formed = 0
+    for (commodity, region), held_markets in sorted(grouped.items(), key=lambda item: (item[0][0].value, item[0][1])):
+        members = sorted({seller for _, seller in held_markets})
+        if len(members) < 2 or not ctx.rng(f"competition.cartel.across.{commodity.value}.{region}.{ctx.epoch}").chance(
+            ctx.rules.competition.cartel_form_chance_pct
+        ):
+            continue
+        markets = sorted({market for market, _ in held_markets})
+        await form_cartel(ctx, members, commodity, markets=markets, aim=CartelAim.PRICE, terms=0, leader=None)
+        formed += 1
+    return formed
+
+
 async def break_cartel(ctx: TickContext, cartel: CartelRow, why: str) -> None:
     cartel.broken_epoch = ctx.epoch
     standing = [node for node in cartel.members or [] if await ctx.session.get(NodeRow, node) is not None]
@@ -130,6 +158,7 @@ async def tend_cartels(ctx: TickContext, structures: list[MarketStructureRow]) -
     counts = {"formed": 0, "broken": 0, "exposed": 0}
     for structure in structures:
         counts["formed"] += 1 if await maybe_form(ctx, structure) is not None else 0
+    counts["formed"] += await maybe_form_across(ctx, structures)
     for cartel in await active_cartels(ctx):
         outcome = await tend_cartel(ctx, cartel)
         if outcome is not None:

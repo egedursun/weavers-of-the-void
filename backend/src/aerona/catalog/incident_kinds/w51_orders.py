@@ -200,6 +200,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
     ),
     IncidentKindSpec(
+        "market.price_war_on_small_sellers",
+        G.EXCHANGE,
+        "{actor} cut the price of {commodity} by {cut} percent at {place} to drive out its small sellers.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.PLACE)),
+        facts=(FactSpec("commodity", FactValue.ENUM, enum=CommodityKind), FactSpec("cut", FactValue.NUMBER, FactUnit.PERCENT)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=C.SEASON,
+    ),
+    IncidentKindSpec(
         "market.price_war_won",
         G.EXCHANGE,
         "{actor} outlasted the sellers it fought in the {commodity} market of {place}, having spent {losses} coin.",
