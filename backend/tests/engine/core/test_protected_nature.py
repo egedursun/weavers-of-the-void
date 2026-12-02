@@ -10,7 +10,7 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.estates import MovementProfileRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.interconnect import IncidentRow
-from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow, PolityTerritoryRow
 from aerona.db.tables.protected_nature import ConservationMovementRow, ProtectedAreaRow, SpeciesProtectionRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.entity import EntityFlag, EntityType
@@ -167,3 +167,25 @@ async def test_a_farming_town_on_stripped_land_presses_for_the_wild_though_farme
     pressure = await PRESSURES[MovementCause.CONSERVATION](ctx, ground)
     assert pressure < await loss_of_wild(ctx, town)
     assert pressure >= ctx.rules.movements.found_at
+
+
+async def test_a_risen_movement_guards_endangered_kinds_across_its_realms_lands(
+    ctx: TickContext, session: AsyncSession, world: CoreWorld
+) -> None:
+    town = await settlement(session, "Fernholm", world, world.regions[0], population=3000)
+    movement = await entity(session, "The Fern Movement", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=movement.id, kind=FactionKind.MOVEMENT, home_entity_id=town.id, influence_over={}, locked=[]))
+    realm = await entity(session, "The Fern Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    session.add(
+        PolityProfileRow(polity_entity_id=realm.id, government=next(iter(GovernmentKind)), decision_rule=next(iter(DecisionRule)), core_entity_id=town.id)
+    )
+    session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=town.id))
+    session.add(PolityTerritoryRow(polity_entity_id=realm.id, region_entity_id=world.regions[1].id, control=60, locked=[]))
+    row = MovementProfileRow(faction_entity_id=movement.id, cause=MovementCause.CONSERVATION, polity_entity_id=realm.id, support=40, locked=[])
+    session.add(row)
+    session.add(SpeciesRangeRow(species_entity_id=world.species.id, region_entity_id=world.regions[1].id, abundance=10, fit=60, locked=[]))
+    await add_flag(session, world.species.id, EntityFlag.ENDANGERED, 0)
+    await session.flush()
+    await protect_for_movement(ctx, (await RealmBook.load(session)).realms[realm.id], row)
+    guarded = await session.scalar(select(SpeciesProtectionRow).where(SpeciesProtectionRow.species_entity_id == world.species.id))
+    assert guarded is not None and guarded.holder_node_id == realm.id

@@ -61,7 +61,8 @@ async def protect_for_movement(ctx: TickContext, realm: Realm, row: MovementProf
     uses = [known[aim] for aim in await aims_of(ctx, row.faction_entity_id) if aim in known]
     tally = NatureTally()
     await protect_area(ctx, region, ProtectionBasis.LAW, uses, tally, protector=realm.entity.id)
-    ranged = select(SpeciesRangeRow.species_entity_id).where(SpeciesRangeRow.region_entity_id == region.id).distinct()
+    lands = sorted({region.id, *realm.territory})
+    ranged = select(SpeciesRangeRow.species_entity_id).where(SpeciesRangeRow.region_entity_id.in_(lands), SpeciesRangeRow.abundance > 0).distinct()
     for species_id in sorted(set(await ctx.session.scalars(ranged))):
         species = await living_entity(ctx.session, species_id)
         if species is None or held(species.id) or not await has_flag(ctx.session, species.id, EntityFlag.ENDANGERED):
