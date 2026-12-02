@@ -8,6 +8,8 @@ from aerona.db.repositories.cosmos import CosmosRepository
 RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("demography", "endemic_baseline"): (45.0, 30.0),
     ("culture_drift", "seed_jitter"): (6.0, 30.0),
+    ("districts", "spymaster_tier"): (3.0, 2.0),
+    ("espionage", "polity_spy_chance"): (15.0, 60.0),
     ("apocalypse", "restless_cap"): (6.0, 5.0),
     ("survey", "colony_level"): (3.0, 4.0),
     ("survey", "conquest_level"): (4.0, 5.0),

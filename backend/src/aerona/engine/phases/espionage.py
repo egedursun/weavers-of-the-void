@@ -66,6 +66,7 @@ from aerona.engine.phase import Phase
 from aerona.engine.phases.disasters import strike_plague
 from aerona.engine.phases.society_support.knowledge import teach
 from aerona.engine.polity.laws import law_param
+from aerona.engine.polity.signatories import realm_regard, signatories_of
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.queries import canon, living_entity
@@ -74,7 +75,7 @@ from aerona.engine.primitives.stats import move_stat, shift_stat, stat
 from aerona.engine.recording.record import FactInput, record
 from aerona.engine.recording.terms import explaining, term
 from aerona.engine.records import death_path
-from aerona.engine.services.community_relations import change_relation, relation
+from aerona.engine.services.community_relations import change_relation
 from aerona.engine.services.war import declare_war, has_truce, uprising_target
 
 SABOTAGED_STATS = ("defense", "strength", "wealth")
@@ -89,18 +90,45 @@ async def told(ctx: TickContext, key: str, actor: EntityRow, target: EntityRow, 
     return written.text
 
 
-async def _targets(ctx: TickContext, faction: EntityRow) -> list[tuple[bool, int, EntityRow]]:
+async def voices_of(ctx: TickContext, owner: EntityRow) -> list[int]:
+    return await signatories_of(ctx.session, owner.id) if owner.entity_type is EntityType.POLITY else [owner.id]
+
+
+async def own_members(ctx: TickContext, owner: EntityRow) -> set[int]:
+    if owner.entity_type is not EntityType.POLITY:
+        return set()
+    return set(await ctx.session.scalars(select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == owner.id)))
+
+
+async def _targets(ctx: TickContext, owner: EntityRow) -> list[tuple[bool, int, EntityRow]]:
     bonds = BondRepository(ctx.session)
+    voices = await voices_of(ctx, owner)
+    own = await own_members(ctx, owner)
     ranked: list[tuple[bool, int, EntityRow]] = []
-    for community in await canon(ctx.session, COMMUNITY_TYPES, faction.world_id):
-        if community.id == faction.id or held(community.id):
+    for community in await canon(ctx.session, COMMUNITY_TYPES, owner.world_id):
+        if community.id in voices or community.id in own or held(community.id):
             continue
-        hostile = bool(await bonds.active_between(faction.id, community.id, [BondKind.ENEMY, BondKind.PAYS_TRIBUTE]))
-        truce = await has_truce(ctx.session, ctx.rules, faction.id, community.id, ctx.epoch)
-        value = await relation(ctx.session, ctx.rules, faction.id, community.id)
+        hostile = any([bool(await bonds.active_between(voice, community.id, [BondKind.ENEMY, BondKind.PAYS_TRIBUTE])) for voice in voices])
+        truce = any([await has_truce(ctx.session, ctx.rules, voice, community.id, ctx.epoch) for voice in voices])
+        value = await realm_regard(ctx.session, ctx.rules, owner.id, community.id)
         if hostile or truce or value <= -ctx.rules.espionage.spy_target_relation:
             ranked.append((hostile, value, community))
     ranked.sort(key=lambda item: (not item[0], item[1], item[2].id))
+    return ranked
+
+
+async def watched(ctx: TickContext, realm: EntityRow) -> list[tuple[bool, int, EntityRow]]:
+    voices = await voices_of(ctx, realm)
+    own = await own_members(ctx, realm)
+    foreign = set(await ctx.session.scalars(select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id != realm.id))) - own
+    ranked: list[tuple[bool, int, EntityRow]] = []
+    for community in await canon(ctx.session, COMMUNITY_TYPES, realm.world_id):
+        if community.id not in foreign or community.id in voices or held(community.id):
+            continue
+        value = await realm_regard(ctx.session, ctx.rules, realm.id, community.id)
+        if value <= ctx.rules.espionage.watch_relation:
+            ranked.append((False, value, community))
+    ranked.sort(key=lambda item: (item[1], item[2].id))
     return ranked
 
 
@@ -129,10 +157,14 @@ async def found_networks(ctx: TickContext) -> int:
         if chance is None or owner.id in owned or held(owner.id):
             continue
         targets = await _targets(ctx, owner)
+        watching = not targets and owner.entity_type is EntityType.POLITY
+        if watching:
+            targets = await watched(ctx, owner)
         if not targets:
             continue
         hostile, _, target = targets[0]
-        if not rng.chance(chance + (rules.spy_net_enemy_bonus_pct if hostile else 0)):
+        pull = chance * rules.watch_chance_pct / PERCENT if watching else chance + (rules.spy_net_enemy_bonus_pct if hostile else 0)
+        if not rng.chance(pull):
             continue
         network = await network_for(ctx, owner, target, None)
         await ctx.session.flush()

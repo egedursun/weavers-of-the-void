@@ -28,12 +28,12 @@ from aerona.engine.economy.purse import give_coin
 from aerona.engine.faith.book import Church, FaithBook
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.governance import spend
+from aerona.engine.polity.signatories import realm_regard
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.records import sentence_case
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
-from aerona.engine.services.community_relations import relation
 from aerona.engine.services.war import declare_war
 
 HALF = 50
@@ -194,7 +194,7 @@ async def contend(ctx: TickContext, row: KeystoneResourceRow, book: RealmBook, c
         if held(realm.entity.id):
             continue
         await regard(ctx, (realm.entity.id, controller.entity.id), -table.envy, MemoryKind.HARMED_ME, f"holds the source of {row.name}")
-        regards.append((await relation(ctx.session, ctx.rules, realm.entity.id, controller.entity.id), realm.entity.id))
+        regards.append((await realm_regard(ctx.session, ctx.rules, realm.entity.id, controller.entity.id), realm.entity.id))
     envious = [item for item in sorted(regards) if item[0] <= table.envy_at]
     if (
         scarce

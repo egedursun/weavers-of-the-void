@@ -43,7 +43,7 @@ from aerona.domain.enums.polity import ClaimBasis, DecisionRule, GovernmentKind,
 from aerona.domain.enums.settlement import DistrictKind, SizeTier
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.structure import BuilderKind, BuildingForm, StructureKind, StructureSection
-from aerona.domain.models.entity_stats import FactionStats, ItemStats, PolityStats, StructureStats
+from aerona.domain.models.entity_stats import FactionStats, ItemStats, PeopleStats, PolityStats, StructureStats
 from aerona.engine.belonging.fugitives_w52 import flee
 from aerona.engine.communication.dispatches import refused
 from aerona.engine.communication.post import upgraded
@@ -96,11 +96,13 @@ async def test_pilgrim_caravan_and_floating_quarters_act_on_their_town(session: 
     place, profile = await town(session, world)
     for kind in (DistrictKind.PILGRIM_QUARTER, DistrictKind.CARAVAN_QUARTER, DistrictKind.FLOATING):
         session.add(DistrictRow(settlement_entity_id=place.id, kind=kind, built_epoch=1, condition=50, locked=[]))
+    traders = await entity(session, "Vell", EntityType.PEOPLE, PeopleStats(), world_id=world.world.id)
+    await bond(session, place.id, traders.id, BondKind.TRADES_WITH)
     await session.flush()
     await towns_w52.live_quarters(ctx, towns_w52.TownTally())
     assert stat(place, "piety") == 50 + ctx.rules.deepened.pilgrim_piety
     assert stat(place, "prosperity") == 50 + ctx.rules.deepened.caravan_prosperity
-    assert profile.foreigners["traders"] == ctx.rules.deepened.caravan_foreigners
+    assert profile.foreigners[str(traders.id)] == ctx.rules.deepened.caravan_foreigners
 
 
 async def test_hollowed_ground_opens_beneath_a_town_and_it_must_be_rebuilt(session: AsyncSession, world: CoreWorld) -> None:

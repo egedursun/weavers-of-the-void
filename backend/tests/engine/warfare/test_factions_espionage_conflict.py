@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.core.errors import ConflictError
+from aerona.db.faction_kinds import kind_of
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.repositories.foreign_gods import ForeignGodDraft, ForeignGodRepository
 from aerona.db.tables.entities import EntityRow
@@ -13,10 +14,10 @@ from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EngineKind, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.foreign_god import ForeignGodStatus
-from aerona.domain.enums.military import SpyOwnerKind
+from aerona.domain.enums.military import SpyOperation, SpyOwnerKind
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.models.stats import StatBlock
-from aerona.engine.phases.espionage import SpyOperation, espionage, order_spy_operation
+from aerona.engine.phases.espionage import espionage, order_spy_operation
 from aerona.engine.phases.factions import decree_faction, dissolve_faction, factions
 from aerona.engine.services.community_relations import relation, set_relation
 from aerona.engine.services.conflict import foreign_god_war
@@ -26,16 +27,22 @@ from tests.engine.warfare.factories import bond, make, make_ctx, society, tune
 
 
 async def test_warrior_society_founds_a_brotherhood(session: AsyncSession, world_id: int) -> None:
-    rules = tune(Rules(), factions={"faction_chance": 100, "faction_min_population": 100, "revolt_disband_chance": 0})
+    rules = tune(Rules(), factions={"faction_chance": 100, "faction_min_population": 100, "revolt_disband_chance": 0, "academy_min_scribe_pct": 100})
     town = await make(session, "Forgeholm", EntityType.SETTLEMENT, world_id, population=3000, prosperity=10)
     await society(session, town.id, warrior=30.0)
     await factions(make_ctx(session, rules))
     faction = await session.scalar(select(EntityRow).where(EntityRow.entity_type == EntityType.FACTION))
-    assert faction is not None and faction.engine_kind is EngineKind.WARRIOR_BAND and faction.affiliated_entity_id == town.id
+    founded = await kind_of(session, faction.id) if faction is not None else None
+    assert (
+        faction is not None
+        and founded is not None
+        and founded in {FactionKind.WARRIOR_ORDER, FactionKind.VETERANS, FactionKind.MERCENARY_COMPANY}
+        and faction.affiliated_entity_id == town.id
+    )
     assert faction.location_id == town.id
     assert await BondRepository(session).exists_between(faction.id, town.id, BondKind.DESCENDS_FROM)
     with pytest.raises(ConflictError):
-        await decree_faction(make_ctx(session, rules), town.id, FactionKind.WARRIOR_ORDER)
+        await decree_faction(make_ctx(session, rules), town.id, founded)
 
 
 async def test_idle_uprisings_disband_and_factions_can_be_dissolved(session: AsyncSession, world_id: int) -> None:

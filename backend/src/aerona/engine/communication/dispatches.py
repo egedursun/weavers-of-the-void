@@ -37,6 +37,7 @@ from aerona.engine.mind.ethics import culture_of, honour_of
 from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import remember
 from aerona.engine.mind.preferences import fit, prefs_of
+from aerona.engine.polity.signatories import realm_regard
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.queries import bond_exists, living_entity, spoken_language
@@ -45,7 +46,6 @@ from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
 from aerona.engine.relations.book import ensure_relation, relation, shift
 from aerona.engine.services.community_relations import change_relation
-from aerona.engine.services.community_relations import relation as community_relation
 from aerona.engine.services.war import declare_war, take_captive
 from aerona.engine.tongues.grammar import misread_factor
 
@@ -380,7 +380,7 @@ async def courtesies(ctx: TickContext, atlas: RegionAtlas, tally: DispatchTally)
         for other in realms:
             if other == realm or atlas.world_of(other) != atlas.world_of(realm):
                 continue
-            warmth = await community_relation(ctx.session, ctx.rules, realm, other)
+            warmth = await realm_regard(ctx.session, ctx.rules, realm, other)
             rng = ctx.rng(seed_of("dispatch.courtesy", realm, other, ctx.epoch))
             if warmth >= table.warm_at and rng.chance(table.ruler_gift_pct):
                 commodity = await finest_good(ctx, realm)

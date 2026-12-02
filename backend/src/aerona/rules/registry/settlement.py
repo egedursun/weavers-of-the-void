@@ -199,7 +199,7 @@ class DistrictRules(Spanned):
     marshal_tier: int = rule(0, 0, 4, G, "Size tier the capital needs before a realm seats a marshal")
     treasurer_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a treasurer")
     high_judge_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a high judge")
-    spymaster_tier: int = rule(3, 0, 4, G, "Size tier the capital needs before a realm seats a spymaster")
+    spymaster_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a spymaster")
     herald_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a herald")
     chaplain_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a court chaplain")
     court_scholar_tier: int = rule(2, 0, 4, G, "Size tier the capital needs before a realm seats a court scholar")

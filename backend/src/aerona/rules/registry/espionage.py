@@ -46,6 +46,14 @@ class EspionageRules(Spanned):
     exposure_decay: int = rule(5, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Exposure that fades in a quiet epoch")
     agent_service_years: int = span(20, 1, 25000, RuleGroup.WAR_AND_DIPLOMACY, "Years a spy serves before retiring from the network")
     counter_intel_pct: int = rule(100, 0, 300, RuleGroup.WAR_AND_DIPLOMACY, "Weight of the target's spymaster in catching spies (%)")
+    watch_chance_pct: int = rule(
+        75,
+        0,
+        100,
+        RuleGroup.WAR_AND_DIPLOMACY,
+        "Chance a realm with a spymaster and no foe sets spies on a foreign community, as a share of its spying chance (%)",
+    )
+    watch_relation: int = rule(10, -100, 100, RuleGroup.WAR_AND_DIPLOMACY, "Goodwill up to which a realm at peace keeps spies on a foreign community")
     assassinate_depth: int = rule(60, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Depth a network needs to reach a ruler")
     incite_unrest: int = rule(15, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Unrest agents stir up in a city")
     incite_uprising_unrest: int = rule(70, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Unrest at which incited townsfolk rise against their rulers")
@@ -58,7 +66,7 @@ class EspionageRules(Spanned):
     planted_claim: int = rule(30, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Strength of a claim spies plant for a pretender")
     reveal_intel: int = rule(40, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Intelligence at which a network reveals the target's war aims")
     blackmail_relation: int = rule(10, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Goodwill a blackmailed envoy or chancellor buys")
-    polity_spy_chance: int = rule(15, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "A realm with a spymaster sets up a spy network (%)")
+    polity_spy_chance: int = rule(60, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "A realm with a spymaster sets up a spy network (%)")
     cult_spy_zeal: int = rule(60, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Zeal at which a cult sends spies among its rivals")
     roll_up_exposure: int = rule(80, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Exposure at which a network with no agents left is rolled up")
     poison_severity: int = rule(30, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "Severity of the sickness from poisoned wells")

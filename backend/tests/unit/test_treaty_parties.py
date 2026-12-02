@@ -36,3 +36,27 @@ def test_a_realm_looked_for_among_treaty_parties_is_flagged() -> None:
 def test_the_backend_finds_a_realms_treaties_through_its_signatories() -> None:
     module = checker()
     assert module.raw_parties({path: path.read_text(encoding="utf-8") for path in sorted(module.SOURCE.rglob("*.py"))}) == []
+
+
+REGARDS = """
+async def mine(ctx, realm, town):
+    return await relation(ctx.session, ctx.rules, realm.entity.id, town.id)
+
+
+async def ours(ctx, polity_id, town):
+    return await community_relation(ctx.session, ctx.rules, polity_id, town.id)
+
+
+async def kept(ctx, core, town):
+    return await relation(ctx.session, ctx.rules, core, town.id)
+"""
+
+
+def test_a_realms_goodwill_read_by_its_own_node_is_flagged() -> None:
+    found = checker().raw_regards({Path("module.py"): REGARDS})
+    assert [item.line for item in found] == [3, 7]
+
+
+def test_the_backend_reads_a_realms_goodwill_through_realm_regard() -> None:
+    module = checker()
+    assert module.raw_regards({path: path.read_text(encoding="utf-8") for path in sorted(module.SOURCE.rglob("*.py"))}) == []

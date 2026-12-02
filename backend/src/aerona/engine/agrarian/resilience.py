@@ -52,6 +52,7 @@ from aerona.engine.mind.ethics import honour_of
 from aerona.engine.mortal.standing import add_honour
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.governance import spend
+from aerona.engine.polity.signatories import realm_regard
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import patron_node
 from aerona.engine.primitives.knowledge import KnowledgeMap
@@ -469,7 +470,7 @@ async def relieve(ctx: TickContext, atlas: RegionAtlas, tally: ResilienceTally) 
         for realm in book.realms.values():
             if realm.entity.id == own_id or realm.entity.world_id != town.world_id or held(realm.entity.id) or realm.profile.treasury <= 0:
                 continue
-            regard_of = await relation(ctx.session, ctx.rules, realm.entity.id, town.id)
+            regard_of = await realm_regard(ctx.session, ctx.rules, realm.entity.id, town.id)
             if regard_of >= table.regard_at:
                 givers.append((-regard_of, realm.entity.id, realm.entity, realm))
         region = atlas.top_region(town.id)
