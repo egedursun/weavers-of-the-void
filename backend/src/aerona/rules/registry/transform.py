@@ -59,7 +59,7 @@ class TransformRules:
     theory_correctness: int = rule(80, 0, 100, T, "Correctness an account needs before it can settle into knowledge")
     theory_orthodox: int = rule(3, 1, 1000, T, "Communities that must hold an account as orthodox before it can settle into knowledge")
     remembered_quality: int = rule(70, 0, 100, T, "Quality at or above which a lost work is remembered as a legend, as a canon work always is")
-    local_god_epochs: int = rule(6, 1, 100, T, "Epochs of full pressure for a spirit worshipped by many communities to stand as a local god")
+    local_god_epochs: int = rule(3, 1, 100, T, "Epochs of full pressure for a spirit worshipped by many communities to stand as a local god")
     local_god_worshippers: int = rule(3, 1, 1000, T, "Communities worshipping a spirit it needs before it can stand as a local god")
     realm_title_epochs: int = rule(4, 1, 100, T, "Epochs a title held by a community outside any realm takes to make it a realm of its own")
     codified_epochs: int = rule(6, 1, 100, T, "Epochs a custom kept across a realm that writes its laws takes to be written down as law")

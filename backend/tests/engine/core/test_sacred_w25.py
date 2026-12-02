@@ -5,6 +5,7 @@ from aerona.agents.context.sacred_lines import mortal_sacred_lines, son_sacred_l
 from aerona.agents.context.scope import load_scope
 from aerona.catalog.sacred import DOMAIN_FEEDINGS
 from aerona.catalog.tenets import STRATUM_NAMES
+from aerona.constants.units import PERCENT
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.celestial import SkyEventRow
 from aerona.db.tables.culture import HolderLevelRow, HolderTechniqueRow
@@ -122,6 +123,7 @@ from aerona.engine.sacred.omens import battle_omen, war_forbidden
 from aerona.engine.sacred.rites import RiteTally, keep_afterlife_belief, keep_climates, keep_sacraments, weigh_town
 from aerona.engine.sacred.spirits import SpiritTally, bind_spirit, bring_offerings, keep_place_spirits
 from aerona.engine.services.war import declare_war
+from aerona.engine.transform.beings import local_god_pressures, worshipping
 from aerona.services.integrity.sacred_links import mend_sacred_links
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
@@ -149,6 +151,7 @@ def society(town_id: int, food: int) -> CommunitySocietyRow:
 
 
 UNKEPT_DEBT = 40
+RIVER_TOWNS = 3
 
 
 async def at(session: AsyncSession, epoch: int, **rules: dict[str, int]) -> TickContext:
@@ -711,3 +714,20 @@ async def test_a_spirit_no_people_keeps_is_owed_no_offerings_and_takes_no_offenc
     for epoch in (3, 4):
         await keep_place_spirits(await at(session, epoch), SpiritTally())
     assert row.owed == 0 and row.offended is None
+
+
+async def test_the_pious_towns_of_a_land_worship_its_great_river_spirit_until_it_presses_toward_godhood(session: AsyncSession, world: CoreWorld) -> None:
+    towns = [await settlement(session, f"Riverside {index}", world, world.regions[0], population=2000, piety=80) for index in range(RIVER_TOWNS)]
+    for town in towns:
+        session.add(society(town.id, 5000))
+    river = await entity(session, "Broadwater", EntityType.PLACE, PlaceStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(PlaceProfileRow(entity_id=river.id, kind=PlaceKind.RIVER, locked=[]))
+    await session.flush()
+    ctx = await at(session, 3, genius_loci={"bind_chance": 100})
+    tally = SpiritTally()
+    await keep_place_spirits(ctx, tally)
+    row = await session.scalar(select(GeniusLocusRow).where(GeniusLocusRow.place_entity_id == river.id))
+    assert row is not None
+    worshippers = await worshipping(ctx, row.spirit_entity_id)
+    assert {town.id for town in towns} <= set(worshippers) and tally.worshippers >= RIVER_TOWNS
+    assert (await local_god_pressures(ctx)).get(row.spirit_entity_id) == PERCENT

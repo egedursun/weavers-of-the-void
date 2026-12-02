@@ -16,8 +16,9 @@ from aerona.db.tables.sacred import GeniusLocusRow, SpiritOfficeRow
 from aerona.db.tables.sites import ExcavationRow
 from aerona.db.tables.warfare import BattleRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.economy import GoodsFlow
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.environment import TerrainKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.place import PlaceKind
@@ -29,7 +30,7 @@ from aerona.domain.models.entity_stats import SpiritStats
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import bond_exists, connect, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -44,11 +45,14 @@ TWENTY = 20
 THOUSAND = 1000
 HALF = 50
 
+WIDE_RANKS = frozenset({BureauRank.PROVINCE, BureauRank.MINISTRY})
+
 
 @dataclass
 class SpiritTally:
     bound: int = 0
     offerings: int = 0
+    worshippers: int = 0
     offended: int = 0
     favoured: int = 0
     misfortunes: int = 0
@@ -424,6 +428,7 @@ async def tend_spirit(ctx: TickContext, row: GeniusLocusRow, tally: SpiritTally)
         row.offerings += given
         row.last_offering_epoch = ctx.epoch
         tally.offerings += given
+    tally.worshippers += await revere(ctx, row, place, community if given else None)
     if "owed" not in row.locked:
         row.owed = row.owed + expected(ctx, row) if community is not None else 0
     paid = min(row.offerings, row.owed)
@@ -452,6 +457,30 @@ async def tend_spirit(ctx: TickContext, row: GeniusLocusRow, tally: SpiritTally)
     elif row.favour > 0:
         await bless(ctx, row, community)
         tally.favoured += 1
+
+
+async def devotees(ctx: TickContext, row: GeniusLocusRow, place: EntityRow | None, offering: EntityRow | None) -> list[EntityRow]:
+    found = [offering] if offering is not None else []
+    region = await region_of(ctx.session, place) if place is not None and SPIRIT_RANKS[row.kind] in WIDE_RANKS else None
+    if region is None:
+        return found
+    near = await ctx.session.scalars(
+        select(EntityRow)
+        .where(EntityRow.entity_type.in_(sorted(COMMUNITY_TYPES)), EntityRow.status == EntityStatus.CANON, EntityRow.location_id == region.id)
+        .order_by(EntityRow.id)
+    )
+    pious = ctx.rules.genius_loci.offering_piety
+    return found + [town for town in near if town not in found and stat_or(town, "piety", 0) >= pious]
+
+
+async def revere(ctx: TickContext, row: GeniusLocusRow, place: EntityRow | None, offering: EntityRow | None) -> int:
+    made = 0
+    for devotee in await devotees(ctx, row, place, offering):
+        if held(devotee.id) or await bond_exists(ctx.session, devotee.id, row.spirit_entity_id, BondKind.WORSHIPS):
+            continue
+        if await connect(ctx.session, devotee.id, row.spirit_entity_id, BondKind.WORSHIPS, ctx.epoch, description="brings it offerings") is not None:
+            made += 1
+    return made
 
 
 async def keep_place_spirits(ctx: TickContext, tally: SpiritTally) -> None:
