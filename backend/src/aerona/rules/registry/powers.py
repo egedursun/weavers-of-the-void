@@ -90,7 +90,10 @@ class PowerRules:
     gestalt_members: int = rule(5, 2, 100, H, "Linked users at which a standing link becomes a gestalt")
     break_stress: int = rule(10, 0, 100, H, "Stress a broken link gives each member for each point of strength")
     foresight_blind: int = rule(10, 0, 100, H, "Certainty a foresight loses for each other seer with powers near")
-    exposure_chance: int = rule(5, 0, 100, H, "Chance each epoch a mortal living in a land with a phenomenon or a dense source gains a power by exposure")
+    exposure_chance: int = rule(
+        5, 0, 100, H, "Chance each epoch a mortal living in a land with a phenomenon, a dense source or great magic gains a power by exposure"
+    )
+    exposure_magic: int = rule(75, 0, 101, H, "Magic of a land from which those who live in it may gain a power by exposure")
     grant_cost: int = rule(10, 0, 1000, H, "Essence a god spends to grant a power")
     device_pct: int = rule(30, 0, 100, H, "Share of strength a device of power adds or takes (%)")
     unit_strength_pct: int = rule(5, 0, 100, H, "Battle strength a unit of the gifted adds for each point of its users' strength (%)")

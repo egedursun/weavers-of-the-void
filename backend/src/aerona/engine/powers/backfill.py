@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.arcana import SCHOOL_GRAMMAR
 from aerona.constants.units import PERCENT
+from aerona.core.grammar import spoken
 from aerona.core.total import total
 from aerona.db.fixups import fixup_due
 from aerona.db.tables.celestial import WorldRow
@@ -60,7 +61,6 @@ SEEKER_ROLES = frozenset({MortalRole.JOURNALIST, MortalRole.SAGE, MortalRole.SPY
 
 @dataclass(frozen=True)
 class BuiltIn:
-    name: str
     locus: SourceLocus
     renewal: SourceRenewal
     access: SourceAccess
@@ -74,7 +74,6 @@ BUILT_IN = total(
     MagicSource,
     {
         MagicSource.LEY: BuiltIn(
-            "Ley",
             SourceLocus.PLACE,
             SourceRenewal.TIME,
             SourceAccess.TRAINED,
@@ -84,7 +83,6 @@ BUILT_IN = total(
             PowerVisibility.SUBTLE,
         ),
         MagicSource.DIVINE: BuiltIn(
-            "Divine",
             SourceLocus.PATRON,
             SourceRenewal.WORSHIP,
             SourceAccess.GRANTED,
@@ -94,7 +92,6 @@ BUILT_IN = total(
             PowerVisibility.OVERT,
         ),
         MagicSource.BLOOD: BuiltIn(
-            "Blood",
             SourceLocus.SELF,
             SourceRenewal.REST,
             SourceAccess.ANYONE,
@@ -104,7 +101,6 @@ BUILT_IN = total(
             PowerVisibility.OVERT,
         ),
         MagicSource.SOUL: BuiltIn(
-            "Soul",
             SourceLocus.OTHERS,
             SourceRenewal.TAKING,
             SourceAccess.TRAINED,
@@ -114,7 +110,6 @@ BUILT_IN = total(
             PowerVisibility.SUBTLE,
         ),
         MagicSource.REAGENT: BuiltIn(
-            "Reagent",
             SourceLocus.SUBSTANCE,
             SourceRenewal.TIME,
             SourceAccess.TRAINED,
@@ -124,7 +119,6 @@ BUILT_IN = total(
             PowerVisibility.SUBTLE,
         ),
         MagicSource.VOID: BuiltIn(
-            "Void",
             SourceLocus.VOID,
             SourceRenewal.NONE,
             SourceAccess.ANYONE,
@@ -137,13 +131,27 @@ BUILT_IN = total(
 )
 
 
+def plain_name(locus: SourceLocus) -> str:
+    return f"power drawn from {spoken(locus)}"
+
+
+async def plain_source_names(ctx: TickContext) -> int:
+    renamed = 0
+    for row in list(await ctx.session.scalars(select(PowerSourceRow).where(PowerSourceRow.built_in.is_not(None)).order_by(PowerSourceRow.id))):
+        wanted = plain_name(row.drawn_from)
+        if row.name != wanted and "name" not in (row.locked or []) and (row.scope_node_id is None or not held(row.scope_node_id)):
+            row.name = wanted
+            renamed += 1
+    return renamed
+
+
 async def built_in_source(session: AsyncSession, source: MagicSource) -> PowerSourceRow:
     found = await session.scalar(select(PowerSourceRow).where(PowerSourceRow.built_in == source).limit(1))
     if found is not None:
         return found
     spec = BUILT_IN[source]
     row = PowerSourceRow(
-        name=spec.name,
+        name=plain_name(spec.locus),
         description="",
         scope_node_id=None,
         drawn_from=spec.locus,
@@ -324,7 +332,7 @@ async def born_triggers(ctx: TickContext) -> int:
 
 
 async def keep_power_kinds(ctx: TickContext) -> int:
-    kinds = await ley_density(ctx) + await systems(ctx) + await gifted(ctx) + await buried_histories(ctx)
+    kinds = await ley_density(ctx) + await systems(ctx) + await gifted(ctx) + await buried_histories(ctx) + await plain_source_names(ctx)
     await ctx.session.flush()
     return kinds + await born_triggers(ctx)
 

@@ -39,6 +39,7 @@ from aerona.engine.powers.ways import grammar_of, keep_ways, take_bounds
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
+from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.recording.terms import explaining, term
@@ -274,6 +275,7 @@ async def exposed(ctx: TickContext) -> int:
     atlas = await RegionAtlas.load(ctx.session)
     marked = set(await ctx.session.scalars(select(PhenomenonFootprintRow.region_entity_id)))
     marked |= set(await ctx.session.scalars(select(SourceDensityRow.region_entity_id).where(SourceDensityRow.density >= PERCENT * 9 // 10)))
+    marked |= {region.id for region in await canon(ctx.session, [EntityType.REGION]) if stat_or(region, "magic", 0) >= table.exposure_magic}
     if not marked:
         return 0
     gained = 0
