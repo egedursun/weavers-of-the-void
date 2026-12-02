@@ -262,15 +262,16 @@ async def old_age_fates(ctx: TickContext) -> int:
     state.judged |= await judged_early(ctx)
     world = await aging_world(ctx)
     died = 0
-    for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])):
-        if mortal.status is not EntityStatus.CANON or mortal.birth_epoch == ctx.epoch or mortal.id in state.judged:
-            continue
-        state.judged.add(mortal.id)
-        fate = await fate_of(ctx, mortal, world, roll=True)
-        if fate is None or fate.fatal is None:
-            continue
-        await pass_away(ctx, mortal, world, fate, fate.fatal)
-        died += 1
+    while waiting := [mortal for mortal in unheld(await canon(ctx.session, [EntityType.MORTAL])) if mortal.id not in state.judged]:
+        for mortal in waiting:
+            state.judged.add(mortal.id)
+            if mortal.status is not EntityStatus.CANON:
+                continue
+            fate = await fate_of(ctx, mortal, world, roll=True)
+            if fate is None or fate.fatal is None:
+                continue
+            await pass_away(ctx, mortal, world, fate, fate.fatal)
+            died += 1
     return died
 
 

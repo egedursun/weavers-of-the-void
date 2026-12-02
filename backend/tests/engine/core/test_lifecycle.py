@@ -16,6 +16,7 @@ from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import GriefRow
+from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
@@ -51,6 +52,9 @@ ANCIENT_RULER_AGE = 140
 YOUNG_RULER_AGE = 45
 HEIR_WANTED = 20
 RULER_LIFESPAN = 80
+
+
+SHORT_SPAN = 12
 
 
 async def test_single_death_path_records_fate_killer_and_heir(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
@@ -404,3 +408,16 @@ async def test_a_grown_mortal_whose_span_lengthens_stays_grown_and_grows_young_o
     assert await refresh_life(session, ctx.rules, elder, profile) is LifeStage.ADULT
     await age_to(session, ctx.rules, elder, 4)
     assert profile.life_stage is not LifeStage.ADULT
+
+
+async def test_one_born_this_epoch_whose_span_ends_in_it_is_judged_before_the_epoch_acts(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    base = await manual_context(session, "fates")
+    ctx = TickContext(replace(base.environment, aging=AgingState()), session, "fates")
+    start = world.cosmos.epoch_start_year
+    brief = await mortal(session, "Brief", world, world.regions[0].id, age=0, lifespan=SHORT_SPAN)
+    brief.birth_epoch = world.cosmos.epoch
+    session.add(NodeBirthRow(node_id=brief.id, year=start, locked=[]))
+    await session.flush()
+    assert await old_age_fates(ctx) == 1
+    assert brief.status is EntityStatus.DEAD and (stat(brief, "age") or 0) <= SHORT_SPAN * 2
