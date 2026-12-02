@@ -39,7 +39,7 @@ from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import add_flag, canon
 from aerona.engine.primitives.records import append_sentence
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
-from aerona.engine.recording.births import birth_year
+from aerona.engine.recording.births import appeared, birth_year
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.recording.terms import explaining, term
 from aerona.rules.registry import Rules
@@ -94,13 +94,15 @@ async def mortal_wounds(ctx: TickContext) -> None:
         await succumb(ctx, mortal)
 
 
-def years_lived(ctx: TickContext, mortal: EntityRow, born: int | None) -> int:
+def years_lived(ctx: TickContext, mortal: EntityRow, born: int | None, seen: int | None = None) -> int:
     engine = ctx.rules.world_engine
     years = ctx.rules.time.years_per_epoch
     if mortal.birth_epoch != ctx.epoch:
         return years
     if born is not None:
         return min(years, max(1, epoch_end_year(ctx.epoch, years) - (born + (stat(mortal, "age") or 0))))
+    if seen is not None:
+        return min(years, max(1, epoch_end_year(ctx.epoch, years) - seen))
     return engine.first_epoch_years_engine if mortal.origin is EntityOrigin.ENGINE else engine.first_epoch_years_son
 
 
@@ -172,7 +174,9 @@ async def fate_of(ctx: TickContext, mortal: EntityRow, world: AgingWorld, *, rol
     first = mortal.birth_epoch == ctx.epoch
     lifespan = stat_or(mortal, "lifespan", effects.default_lifespan)
     age = stat(mortal, "age") or 0
-    lived = years_lived(ctx, mortal, await birth_year(ctx.session, mortal.id) if first else None)
+    born = await birth_year(ctx.session, mortal.id) if first else None
+    seen = await appeared(ctx.session, mortal.id) if first and born is None else None
+    lived = years_lived(ctx, mortal, born, seen.year if seen is not None else None)
     if mortal.birth_epoch == ctx.epoch - 1 and multiplier == 1:
         age += await years_missed(ctx, mortal.id, age, world.start_year)
     rejuvenated = 0

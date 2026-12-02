@@ -63,10 +63,22 @@ async def appeared(session: AsyncSession, node: int) -> Moment | None:
     row = await session.get(EntityRow, node)
     if row is None or row.entity_type is not EntityType.MORTAL or not getattr(row.stats, "age", None):
         return None
-    found = await made_at(session, node, row.birth_epoch)
+    found = await made_at(session, node, row.birth_epoch) or await first_dated(session, node, row.birth_epoch)
     if found is not None:
         known[node] = found
     return found
+
+
+async def first_dated(session: AsyncSession, node: int, epoch: int) -> Moment | None:
+    found = (
+        await session.execute(
+            select(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour)
+            .where(StateChangeRow.node_id == node, StateChangeRow.epoch == epoch, StateChangeRow.year.is_not(None))
+            .order_by(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour, StateChangeRow.id)
+            .limit(1)
+        )
+    ).first()
+    return Moment(found.year, found.season, found.day, found.hour) if found is not None and found.year is not None else None
 
 
 async def born_floor(session: AsyncSession, nodes: Iterable[int]) -> Moment | None:
