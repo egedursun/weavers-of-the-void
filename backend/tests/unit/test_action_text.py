@@ -1,5 +1,4 @@
 from aerona.catalog.policy import serfdom
-from aerona.constants.schema import LEDGER_SUMMARY_MAX_LENGTH
 from aerona.core.action_text import ELLIPSIS, readable_summary
 from aerona.domain.enums.society import SocialClass
 from aerona.migration.legacy.ledger_history import _summary
@@ -32,8 +31,8 @@ def test_signed_numbers_and_serfdom_shifts() -> None:
     assert serfdom({"allowed": True})[SocialClass.SERF_OR_SLAVE] < 0 < serfdom({})[SocialClass.SERF_OR_SLAVE]
 
 
-def test_old_ledger_summaries_are_squeezed_read_and_cut_to_the_ledger_limit() -> None:
+def test_old_ledger_summaries_are_squeezed_read_and_kept_whole() -> None:
     assert _summary(None) is None and _summary("") is None
     assert _summary("raised   a\n temple") == "raised a temple"
-    long = _summary("x " * LEDGER_SUMMARY_MAX_LENGTH)
-    assert long is not None and len(long) == LEDGER_SUMMARY_MAX_LENGTH and long.endswith(ELLIPSIS)
+    long = _summary("x " * 400)
+    assert long is not None and len(long) == len(("x " * 400).strip()) and not long.endswith(ELLIPSIS)

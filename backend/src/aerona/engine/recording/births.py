@@ -164,7 +164,7 @@ def lived_since(row: NodeRow | None, moment: Moment) -> Moment:
     if not isinstance(row, EntityRow) or row.entity_type is not EntityType.MORTAL:
         return moment
     age = getattr(row.stats, "age", None)
-    return Moment(moment.year - age) if isinstance(age, int) and age > 0 else moment
+    return Moment(max(0, moment.year - age)) if isinstance(age, int) and age > 0 else moment
 
 
 async def birth_year(session: AsyncSession, node: int) -> int | None:

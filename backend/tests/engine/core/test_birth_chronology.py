@@ -31,6 +31,7 @@ from aerona.engine.lifecycle.mortal_death import AgeTrack, age_at_death, death_m
 from aerona.engine.phases.births import bear_child
 from aerona.engine.phases.mortals import mortal_aging, years_lived
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
+from aerona.engine.recording.births import lived_since
 from aerona.engine.recording.record import record
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal
@@ -102,7 +103,7 @@ async def test_the_first_record_of_a_new_thing_dates_its_coming_into_being_a_gro
     )
     birth = await ctx.session.get(NodeBirthRow, newcomer.id)
     assert first is not None and birth is not None and first.year is not None
-    assert birth.year == first.year - (stat(newcomer, "age") or 0)
+    assert birth.year == max(0, first.year - (stat(newcomer, "age") or 0))
 
 
 async def test_a_child_dead_in_its_birth_year_dies_at_no_age(ctx: TickContext, world: CoreWorld) -> None:
@@ -372,3 +373,9 @@ async def test_two_wakes_of_one_host_name_whom_each_mourns(ctx: TickContext, wor
         for mourned in (first, second)
     ]
     assert told[0] != told[1] and "Elder Lost" in told[0] and "Younger Lost" in told[1]
+
+
+def test_one_made_grown_in_the_first_years_of_the_world_is_never_born_before_it() -> None:
+    elder = EntityRow(id=1, entity_type=EntityType.MORTAL, stats=MortalStats(age=41))
+    assert lived_since(elder, Moment(34)).year == 0
+    assert lived_since(elder, Moment(90)).year == 49
