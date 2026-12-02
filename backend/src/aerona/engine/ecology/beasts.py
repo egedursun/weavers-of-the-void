@@ -50,6 +50,7 @@ from aerona.engine.economy.money import inject_hoard
 from aerona.engine.economy.stocks import GoodsLedger
 from aerona.engine.gods.queries import community_of
 from aerona.engine.interconnect.causes import killing_incident
+from aerona.engine.interconnect.ended import closing_the_ended
 from aerona.engine.lore.history import record
 from aerona.engine.mind.hooks import committed
 from aerona.engine.mind.memories import remember
@@ -806,7 +807,9 @@ async def fallen(ctx: TickContext) -> list[str]:
     for row in list(rows):
         beast = await ctx.session.get(EntityRow, row.beast_entity_id)
         if beast is not None and beast.status is not EntityStatus.CANON:
-            told.append(await fall(ctx, beast, row))
+            with closing_the_ended():
+                told.append(await fall(ctx, beast, row))
+                await ctx.session.flush()
     return told
 
 
