@@ -225,7 +225,7 @@ async def schools_for(ctx: TickContext, caster: EntityRow) -> list[MagicSchool]:
     if values.get(ValueAxis.MERCY, 0) <= ctx.rules.rites.desperate_mercy:
         found.extend(sorted(DESPERATE_SCHOOLS))
     allowed = []
-    for school in dict.fromkeys(found or DEFAULT_SCHOOLS):
+    for school in dict.fromkeys([*found, *DEFAULT_SCHOOLS]):
         technique = SCHOOL_TECHNIQUES.get(school)
         if technique is None or await has_technique(ctx.session, caster.location_id, technique):
             allowed.append(school)
