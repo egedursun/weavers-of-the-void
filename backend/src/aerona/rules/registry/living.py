@@ -98,7 +98,8 @@ class SymbiontRules:
     spread_chance: int = rule(5, 0, 100, C, "Chance each epoch a parasite spreads to another in its host's town")
     removal_harm: int = rule(10, 0, 100, C, "Harm removing a symbiont does to its host by placement")
     partner_loss: int = rule(10, 0, 100, C, "Prosperity and craft a people bonded to a symbiont line loses when the partnership ends")
-    partner_chance: int = rule(10, 0, 100, C, "Chance each epoch a people keeping a living line takes it in as a partner living within its folk")
+    partner_chance: int = rule(50, 0, 100, C, "Chance each epoch a people keeping a living line takes it in as a partner living within its folk")
+    engineer_chance: int = rule(30, 0, 100, C, "Chance each epoch a people that knows how to engineer life makes a partner line from a kind of its land")
     gut_digestion: int = rule(
         2, 0, 100, C, "Health a mortal, or prosperity a people, gains each epoch from a symbiont in the gut that widens what it can eat and digest"
     )

@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.domain import REVOLT_CAUSES
+from aerona.catalog.life.phases import PRISONERS_CAPTIVE_STATUSS
 from aerona.catalog.life_traits import CAPTIVE_STATUS_TRAITS, FACTION_KIND_TRAITS, having
 from aerona.constants.units import PERCENT
 from aerona.constants.warfare import ARMY_NAME_TEMPLATE, LOG_FLOOR, WAR_NAME_TEMPLATE
@@ -718,7 +719,7 @@ async def take_captive(ctx: TickContext, captor: EntityRow, captive: EntityRow, 
 
 
 async def release_captive(ctx: TickContext, row: CaptiveRow, status: CaptiveStatus, ransom: int | None = None) -> None:
-    if row.status is not CaptiveStatus.HELD:
+    if row.status not in PRISONERS_CAPTIVE_STATUSS:
         raise ConflictError("That prisoner is no longer held.")
     row.status = status
     row.released_epoch = ctx.epoch

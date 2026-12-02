@@ -16,6 +16,7 @@ from aerona.domain.enums.war import CaptiveStatus
 from aerona.domain.models.entity_stats import CultStats
 from aerona.engine.context import TickContext
 from aerona.engine.military.aims import TERMS
+from aerona.engine.phases.prisoners import prisoners
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
 from aerona.engine.primitives.queries import connect
@@ -97,3 +98,15 @@ async def test_a_beaten_cult_is_broken_and_a_beaten_people_takes_the_victors_god
         select(BondRow).where(BondRow.source_node_id == loser.id, BondRow.kind == BondKind.WORSHIPS, BondRow.state == "active")
     )
     assert worships is not None and worships.target_node_id == god.id
+
+
+async def test_a_ward_whose_keeper_falls_is_freed_without_stopping_the_epoch(realm: World) -> None:
+    ctx = context(realm.session)
+    keeper = await mortal(realm, "Keeper Arl")
+    ward = await mortal(realm, "Ward Isel")
+    row = CaptiveRow(captive_entity_id=ward.id, captor_entity_id=keeper.id, status=CaptiveStatus.WARD, taken_epoch=1)
+    realm.session.add(row)
+    keeper.status, keeper.end_epoch = EntityStatus.DEAD, 1
+    await realm.session.flush()
+    await prisoners(ctx)
+    assert row.status is CaptiveStatus.RELEASED

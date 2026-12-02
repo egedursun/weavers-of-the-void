@@ -6,6 +6,7 @@ from aerona.catalog.bonds import BOND_KINDS
 from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.agrarian import PerennialRow
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.culture import HolderTechniqueRow
 from aerona.db.tables.ecology import SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.genetics import GenomeRow
@@ -16,6 +17,7 @@ from aerona.db.tables.polity import HouseMemberRow, TreatyClauseRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.agrarian import PerennialKind
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.ecology import DomesticationStage
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
@@ -330,3 +332,16 @@ async def test_a_people_keeping_a_living_line_takes_it_in_as_a_partner(session: 
     await keep_symbionts(ctx)
     partner = await session.scalar(select(SymbiontRow).where(SymbiontRow.line_id == line.id))
     assert partner is not None and partner.host_node_id == world.people.id and partner.relation is HostRelation.MUTUAL
+
+
+async def test_a_people_that_engineers_life_makes_a_partner_line_from_a_kind_of_its_land(session: AsyncSession, world: CoreWorld) -> None:
+    kind = await entity(session, "Root fungus", EntityType.SPECIES, SpeciesStats(), world_id=world.world.id, location_id=world.regions[0].id)
+    session.add(SpeciesRangeRow(species_entity_id=kind.id, region_entity_id=world.regions[0].id, abundance=60, fit=60, locked=[]))
+    session.add(HolderTechniqueRow(holder_entity_id=world.people.id, technique=Technique.GENETIC_ENGINEERING))
+    world.people.location_id = world.regions[0].id
+    await session.flush()
+    ctx = await at(session, 2, symbionts={"engineer_chance": 100, "partner_chance": 100, "spread_chance": 0})
+    await keep_symbionts(ctx)
+    line = await session.scalar(select(LivingLineRow).where(LivingLineRow.owner_node_id == world.people.id))
+    assert line is not None and line.species_entity_id == kind.id
+    assert await session.scalar(select(SymbiontRow).where(SymbiontRow.line_id == line.id)) is not None

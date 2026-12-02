@@ -16,8 +16,9 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
-from aerona.domain.enums.living import HostPlacement, HostRelation
+from aerona.domain.enums.living import CultivationMethod, HostPlacement, HostRelation
 from aerona.domain.enums.mind import MemoryKind, SkillSource
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
@@ -25,12 +26,14 @@ from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
 from aerona.engine.living.backfill import bank_holder
+from aerona.engine.living.lines import LineDraft, make_line
+from aerona.engine.lore.research import has_technique
 from aerona.engine.mind.book import set_skill
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
-from aerona.engine.primitives.queries import connect, has_flag, living_entity
+from aerona.engine.primitives.queries import canon, connect, has_flag, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
@@ -155,6 +158,35 @@ async def spread(ctx: TickContext, row: SymbiontRow, host: EntityRow) -> int:
     return 1
 
 
+async def engineer_partners(ctx: TickContext) -> int:
+    atlas = await RegionAtlas.load(ctx.session)
+    owned = set(await ctx.session.scalars(select(LivingLineRow.owner_node_id).where(LivingLineRow.method == CultivationMethod.ENGINEERING)))
+    made = 0
+    for folk in sorted(await canon(ctx.session, [EntityType.PEOPLE]), key=lambda row: row.id):
+        if held(folk.id) or folk.id in owned or not await engineers(ctx, folk.id):
+            continue
+        land = atlas.top_region(folk.id)
+        source = await ctx.session.scalar(
+            select(SpeciesRangeRow.species_entity_id)
+            .where(SpeciesRangeRow.region_entity_id == land, SpeciesRangeRow.abundance > 0)
+            .order_by(SpeciesRangeRow.abundance.desc(), SpeciesRangeRow.species_entity_id)
+            .limit(1)
+        )
+        if source is None or not ctx.rng(f"symbiont.engineer.{folk.id}.{ctx.epoch}").chance(ctx.rules.symbionts.engineer_chance):
+            continue
+        draft = LineDraft(f"the partner line of {folk.name}", CultivationMethod.ENGINEERING, folk.id, folk.id, (source,), ())
+        await make_line(ctx, draft, forced=True)
+        made += 1
+    return made
+
+
+async def engineers(ctx: TickContext, people_id: int) -> bool:
+    for holder in (people_id, *await towns_of_people(ctx.session, people_id)):
+        if await has_technique(ctx.session, holder, Technique.GENETIC_ENGINEERING):
+            return True
+    return False
+
+
 async def take_partners(ctx: TickContext) -> int:
     hosted = select(SymbiontRow.line_id).where(SymbiontRow.line_id.is_not(None))
     lines = await ctx.session.scalars(select(LivingLineRow).where(LivingLineRow.id.not_in(hosted)).order_by(LivingLineRow.id))
@@ -180,7 +212,7 @@ async def take_partners(ctx: TickContext) -> int:
 
 
 async def keep_symbionts(ctx: TickContext) -> int:
-    spread_to = await take_partners(ctx)
+    spread_to = await engineer_partners(ctx) + await take_partners(ctx)
     for row in list(await ctx.session.scalars(select(SymbiontRow).order_by(SymbiontRow.id))):
         host = await ctx.session.get(EntityRow, row.host_node_id)
         if host is None or host.status is not EntityStatus.CANON or held(host.id) or row.locked:
