@@ -162,10 +162,12 @@ async def burn_and_fade(ctx: TickContext, tally: SympathyTally) -> None:
             continue
         if "strength" in row.locked:
             continue
-        row.strength -= table.decay
-        if row.strength <= 0:
+        remaining = row.strength - table.decay
+        if remaining <= 0:
             await ctx.session.execute(delete(SympatheticLinkRow).where(SympatheticLinkRow.id == row.id))
             tally.faded += 1
+            continue
+        row.strength = remaining
 
 
 async def links_as_evidence(ctx: TickContext, tally: SympathyTally) -> None:

@@ -76,7 +76,7 @@ from aerona.engine.crafts.numbers import NumberTally, keep_numbers
 from aerona.engine.crafts.reckoning import notation_boost, reckoned
 from aerona.engine.crafts.rights import RightsTally, keep_rights
 from aerona.engine.crafts.spirits import SpiritTally, keep_spirits
-from aerona.engine.crafts.sympathy import SympathyTally, keep_sympathy
+from aerona.engine.crafts.sympathy import SympathyTally, burn_and_fade, keep_sympathy
 from aerona.engine.crafts.timekeeping import clock_muster, clock_output
 from aerona.engine.crafts.works import blasted, fertilised, soap_relief
 from aerona.engine.environment.long_seasons import SeasonTally, keep_seasons
@@ -412,3 +412,15 @@ async def test_a_wizard_who_practises_the_school_of_a_curse_takes_a_link_without
     tally = SympathyTally()
     await keep_sympathy(ctx, tally)
     assert tally.taken == 1
+
+
+async def test_a_link_weaker_than_its_decay_fades_away_without_going_below_nothing(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 3, sympathy={"decay": 50})
+    holder = await mortal(session, "Faint Hexer", world, world.regions[0].id)
+    target = await mortal(session, "Faint Target", world, world.regions[0].id)
+    session.add(SympatheticLinkRow(holder_node_id=holder.id, target_node_id=target.id, token=next(iter(LinkToken)), strength=10, obtained_epoch=1, locked=[]))
+    await session.flush()
+    tally = SympathyTally()
+    await burn_and_fade(ctx, tally)
+    await session.flush()
+    assert tally.faded == 1
