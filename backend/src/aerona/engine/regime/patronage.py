@@ -92,7 +92,7 @@ async def tie(ctx: TickContext, patron_id: int, client_id: int, *, role: ClientR
         row = PatronageTieRow(patron_node_id=patron_id, client_entity_id=client_id, role=role, strength=0, since_epoch=ctx.epoch, locked=[])
         ctx.session.add(row)
         tally.ties += 1
-        await record(ctx, "patronage.bound", roles={IncidentRole.PATRON: patron_id, IncidentRole.MEMBER: client_id}, facts={"role": role})
+        await record(ctx, "patronage.bound", roles={IncidentRole.PATRON: patron_id, IncidentRole.ACTOR: client_id}, facts={"role": role})
     if "strength" not in row.locked:
         row.strength = clamp_int(max(row.strength, strength), 0, PERCENT)
     return row

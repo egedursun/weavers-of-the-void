@@ -390,11 +390,17 @@ async def test_a_deed_of_one_grown_within_the_epoch_is_dated_after_it_came_of_ag
     client = await mortal(ctx.session, "Old Client", world, world.regions[0].id, age=60)
     ctx.session.add(NodeBirthRow(node_id=patron.id, year=start + 2, locked=[]))
     await ctx.session.flush()
-    for _ in range(12):
-        made = await record(ctx, "patronage.bound", roles={IncidentRole.PATRON: patron.id, IncidentRole.MEMBER: client.id}, facts={"role": ClientRole.OFFICIAL})
-        incident = await ctx.session.get(IncidentRow, made.incident_id)
-        assert incident is not None and incident.year is not None
-        assert incident.year >= start + 2 + ctx.rules.succession.regency_age
+    young = await mortal(ctx.session, "Young Client", world, world.regions[0].id, age=40)
+    ctx.session.add(NodeBirthRow(node_id=young.id, year=start + 2, locked=[]))
+    await ctx.session.flush()
+    for patron_id, client_id in ((patron.id, client.id), (client.id, young.id)):
+        for _ in range(12):
+            made = await record(
+                ctx, "patronage.bound", roles={IncidentRole.PATRON: patron_id, IncidentRole.ACTOR: client_id}, facts={"role": ClientRole.OFFICIAL}
+            )
+            incident = await ctx.session.get(IncidentRow, made.incident_id)
+            assert incident is not None and incident.year is not None
+            assert incident.year >= start + 2 + ctx.rules.succession.regency_age
 
 
 async def test_a_rite_for_one_dead_before_the_epoch_is_kept_in_its_first_years(ctx: TickContext, world: CoreWorld) -> None:

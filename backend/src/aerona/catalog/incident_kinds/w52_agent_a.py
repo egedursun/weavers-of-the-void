@@ -351,8 +351,8 @@ STATECRAFT: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "patronage.bound",
         G.SOCIAL,
-        "{member} became the {role} client of {patron}.",
-        roles=(RoleSpec(R.PATRON), RoleSpec(R.MEMBER, frozenset({E.MORTAL}))),
+        "{actor} became the {role} client of {patron}.",
+        roles=(RoleSpec(R.PATRON), RoleSpec(R.ACTOR, frozenset({E.MORTAL}))),
         facts=(FactSpec("role", FactValue.ENUM, enum=ClientRole),),
         clock=C.INSTANT,
     ),
