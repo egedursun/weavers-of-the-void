@@ -30,7 +30,7 @@ from aerona.db.tables.cycles import (
     SlaveMarketRow,
     StressReadingRow,
 )
-from aerona.db.tables.demography import CohortRow, LabourRow, PeopleCultureRow
+from aerona.db.tables.demography import CohortRow, LabourRow, PeopleBiologyRow, PeopleCultureRow
 from aerona.db.tables.discovery import ArtFormPractitionerRow, ArtFormProfileRow
 from aerona.db.tables.divine import DivineStandingRow
 from aerona.db.tables.entities import EntityRow
@@ -67,7 +67,7 @@ from aerona.domain.enums.cycles import (
     ReproductiveSystem,
     ResidenceRule,
 )
-from aerona.domain.enums.demography import AgeBand, CohortCondition, InheritanceCustom, Job, MartialStyle, SexKind
+from aerona.domain.enums.demography import AgeBand, CohortCondition, InheritanceCustom, Job, MartialStyle, NaturalTrait, SexKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionRank
 from aerona.domain.enums.mind import ActKind, EthicalStance, ValueAxis
@@ -100,6 +100,7 @@ from aerona.engine.cycles.reproduction import ReproductionTally, keep_reproducti
 from aerona.engine.cycles.seeding import SeedTally, seed_peoples
 from aerona.engine.cycles.stress import StressTally, psi, read_stress, realm_capacity
 from aerona.engine.demography.kinship import inheritance_of, may_wed
+from aerona.engine.demography.peoples import biology_for
 from aerona.engine.economy.purse import coin_of
 from aerona.engine.interconnect.flows import FlowCategory
 from aerona.engine.interconnect.guards import HEADCOUNT_KEY
@@ -506,6 +507,8 @@ async def test_reproductive_systems_steer_births_castes_and_sexes(session: Async
 
 async def test_peoples_read_their_ways_of_kin_and_birth_from_their_customs(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await context(session)
+    session.add(biology_for(ctx.rules, world.people, 70, None))
+    await session.flush()
     tally = SeedTally()
     await seed_peoples(ctx, tally)
     assert tally.kinship == 1 and tally.reproduction == 1
@@ -1066,3 +1069,20 @@ async def test_two_roaming_camps_gather_under_their_most_charismatic_figure(sess
     await keep_nomads(await context(session, nomadism={"raid_pct": 0}), NomadTally())
     league = await session.scalar(select(ConfederationRow))
     assert league is not None and league.leader_entity_id == voice.id
+
+
+async def test_a_people_whose_biology_is_written_late_follows_it_into_its_way_of_birth(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await context(session)
+    await seed_peoples(ctx, SeedTally())
+    assert await session.get(PeopleReproductionRow, world.people.id) is None
+    session.add(biology_for(ctx.rules, world.people, 70, None))
+    await session.flush()
+    await seed_peoples(ctx, SeedTally())
+    seeded = await session.get(PeopleReproductionRow, world.people.id)
+    assert seeded is not None and seeded.system is ReproductiveSystem.TWO_SEX
+    biology = await session.get(PeopleBiologyRow, world.people.id)
+    assert biology is not None
+    biology.traits = [NaturalTrait.HIVE_MINDED.value]
+    await session.flush()
+    await seed_peoples(ctx, SeedTally())
+    assert seeded.system is ReproductiveSystem.CASTE

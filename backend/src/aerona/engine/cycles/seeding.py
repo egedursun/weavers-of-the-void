@@ -262,7 +262,14 @@ async def seed_peoples(ctx: TickContext, tally: SeedTally) -> None:
         if await ctx.session.get(KinshipSystemRow, people.id) is None:
             await seed_kinship(ctx, people, spread)
             tally.kinship += 1
-        if await ctx.session.get(PeopleReproductionRow, people.id) is None:
+        biology = await ctx.session.get(PeopleBiologyRow, people.id)
+        if biology is None:
+            continue
+        reproduction = await ctx.session.get(PeopleReproductionRow, people.id)
+        if reproduction is None:
             await seed_reproduction(ctx, people)
+            tally.reproduction += 1
+        elif "system" not in reproduction.locked and reproduction.system is not system_for(biology):
+            reproduction.system = system_for(biology)
             tally.reproduction += 1
     await ctx.session.flush()
