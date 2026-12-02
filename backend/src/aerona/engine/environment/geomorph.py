@@ -11,6 +11,7 @@ from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import PlaceEnvironmentRow, RegionEnvironmentRow
 from aerona.db.tables.happenings import EventFootprintRow, RegionGeomorphRow, RiverShiftRow
+from aerona.db.tables.physics import WorldPhysicsRow
 from aerona.domain.enums.entity import EngineKind, EntityType
 from aerona.domain.enums.environment import RiverClass, ScarKind, SoilKind, TerrainKind, TerrainTrait, WaterSource
 from aerona.domain.enums.happening import RiverShiftCause
@@ -25,6 +26,7 @@ from aerona.engine.recording.record import FactInput, RoleValue, record
 from aerona.rules.registry import Rules
 
 VOLCANIC_WORLDS = having(WORLD_TYPE_TRAITS, WorldTypeTrait.VOLCANIC_WORLDS)
+HIGH_GROUND = terrains(TerrainTrait.HIGH)
 SALT_WORLDS = frozenset({WorldType.HYCEAN})
 RANKED = sorted(RIVER_RANK, key=lambda river: RIVER_RANK[river])
 DRY_LANDS = terrains(TerrainTrait.NON_MINERAL_GROUND, TerrainTrait.UNDERGROUND) | terrains(TerrainTrait.COLD, without=(TerrainTrait.OPEN, TerrainTrait.HIGH))
@@ -44,8 +46,9 @@ def geography_of(env: RegionEnvironmentRow) -> Geography:
     )
 
 
-def is_volcanic(env: RegionEnvironmentRow, world_type: WorldType | None) -> bool:
-    return env.dominant_terrain is TerrainKind.VOLCANIC or env.soil is SoilKind.VOLCANIC or world_type in VOLCANIC_WORLDS
+def is_volcanic(env: RegionEnvironmentRow, world_type: WorldType | None, restless: bool = False) -> bool:
+    lifted = restless and env.dominant_terrain in HIGH_GROUND
+    return env.dominant_terrain is TerrainKind.VOLCANIC or env.soil is SoilKind.VOLCANIC or world_type in VOLCANIC_WORLDS or lifted
 
 
 def course_of(shapes: dict[int, RegionGeomorphRow], region_id: int) -> RiverClass | None:
@@ -161,6 +164,7 @@ async def reshape(ctx: TickContext) -> Counter[str]:
     rules = ctx.rules
     table = rules.geomorphology
     worlds = {world_id: world_type for world_id, world_type in await ctx.session.execute(select(WorldRow.id, WorldRow.world_type))}
+    restless = {world_id: volcanism for world_id, volcanism in await ctx.session.execute(select(WorldPhysicsRow.world_id, WorldPhysicsRow.volcanism))}
     shapes = await shapes_by_region(ctx.session)
     droughts = await droughts_now(ctx)
     for env in list(await ctx.session.scalars(select(RegionEnvironmentRow).order_by(RegionEnvironmentRow.entity_id))):
@@ -170,7 +174,7 @@ async def reshape(ctx: TickContext) -> Counter[str]:
         world_type = worlds.get(env.world_id)
         shape = shapes.get(env.entity_id) or await shape_of(ctx.session, env.entity_id, env.world_id)
         if "volcanic" not in shape.locked:
-            shape.volcanic = is_volcanic(env, world_type)
+            shape.volcanic = is_volcanic(env, world_type, restless.get(env.world_id, 0) >= rules.planetary_climate.volcanism_reference)
         if "volcanic_pressure" not in shape.locked:
             shape.volcanic_pressure = clamp_int(shape.volcanic_pressure + table.volcanic_pressure_gain, 0, PERCENT) if shape.volcanic else 0
         drift = await desertify(ctx, env, shape, droughts)
