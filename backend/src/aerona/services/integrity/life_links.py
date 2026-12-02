@@ -3,7 +3,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.services import VENUE_STRUCTURES
 from aerona.constants.units import PERCENT
-from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.childhood import STANDING_AGES, TECHNIQUE_WEIGHTS, ChildStandingRow, SocializationRow
 from aerona.db.tables.commerce import LeaseRow
 from aerona.db.tables.crafts import NumberSystemRow
@@ -24,7 +23,6 @@ from aerona.db.tables.speech import SpeechRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.tables.works import PublicWorksRow, PublicWorkStageRow
 from aerona.db.tables.youth import YouthGroupMemberRow
-from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.cycles import ReproductiveSystem
 from aerona.domain.enums.endowments import EndowmentState
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -37,6 +35,7 @@ from aerona.domain.enums.population import PopulationInstrument
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.speech import SpeechVenue
 from aerona.engine.body.customs import people_of
+from aerona.engine.commerce.dealings import premises_owners
 from aerona.engine.cycles.lineage import sexes_fixed
 from aerona.engine.death_work.handling import allowed_remains
 from aerona.engine.endowments.trust import CAPTORS
@@ -232,17 +231,11 @@ async def return_instrument(session: AsyncSession, key: int) -> None:
 
 
 async def unowned_leases(session: AsyncSession) -> list[int]:
-    owned = (
-        select(BondRow.id)
-        .where(
-            BondRow.kind == BondKind.OWNS,
-            BondRow.state == BondState.ACTIVE,
-            BondRow.source_node_id == LeaseRow.owner_node_id,
-            BondRow.target_node_id == LeaseRow.thing_node_id,
-        )
-        .exists()
-    )
-    return list(await session.scalars(select(LeaseRow.id).where(~owned).order_by(LeaseRow.id)))
+    found: list[int] = []
+    for lease in await session.scalars(select(LeaseRow).order_by(LeaseRow.id)):
+        if lease.owner_node_id not in await premises_owners(session, lease.thing_node_id):
+            found.append(lease.id)
+    return found
 
 
 async def void_lease(session: AsyncSession, key: int) -> None:

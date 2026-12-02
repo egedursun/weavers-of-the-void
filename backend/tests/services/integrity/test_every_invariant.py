@@ -119,6 +119,7 @@ from aerona.db.tables.sites import BattlefieldFeatureRow
 from aerona.db.tables.sons import SonRelationRow, SonRow
 from aerona.db.tables.speech import SpeechRow
 from aerona.db.tables.statecraft import CrisisRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.tables.technology import TechnologyProfileRow
 from aerona.db.tables.titles import TitleProfileRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, CaptiveRow, SiegeRow, WarRow, WarSideRow
@@ -208,6 +209,7 @@ from aerona.domain.enums.site import BattlefieldFeature
 from aerona.domain.enums.society import NaturalLaw, SocialClass
 from aerona.domain.enums.speech import SpeechVenue
 from aerona.domain.enums.statecraft import CrisisDemand, CrisisState
+from aerona.domain.enums.structure import StructureKind
 from aerona.domain.enums.titles import TitleTier
 from aerona.domain.enums.tongues import LanguageModality, LanguageStage
 from aerona.domain.enums.travel import TravelMethod, VehicleKind
@@ -256,6 +258,7 @@ from aerona.engine.recording.checkpoints import take_checkpoint
 from aerona.rules.registry import Rules
 from aerona.services.integrity.adult_births import AGING_PHASE, adults_born_at_first_sight, date_adult_birth
 from aerona.services.integrity.invariants import CHECKS, findings, resolve, sweep
+from aerona.services.integrity.life_links import unowned_leases
 from aerona.services.integrity.record_links import absent_witnesses, give_witness_mode, witness_key
 from tests.conftest import OpenDatabase
 from tests.engine.core.factories import CoreWorld, add_empty_world, bond, entity, mortal, seed_core_world, settlement, son_draft
@@ -2837,3 +2840,14 @@ async def test_a_witness_founded_after_the_happening_is_given_hearsay_not_sight(
     await give_witness_mode(session, witness_key(incident.id, late.id))
     row = await session.get(IncidentParticipantRow, (incident.id, late.id, IncidentRole.WITNESS))
     assert row is not None and row.witness_mode is WitnessMode.HEARD
+
+
+async def test_a_lease_signed_by_the_builder_of_a_hall_no_one_holds_by_bond_is_kept(session: AsyncSession) -> None:
+    world = await seed_core_world(session)
+    town = await settlement(session, "Hallford", world, world.regions[0])
+    hall = await entity(session, "Hallford Market", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=town.id)
+    session.add(StructureProfileRow(structure_entity_id=hall.id, kind=StructureKind.MARKET, host_entity_id=town.id, builder_entity_id=town.id))
+    keeper = await mortal(session, "Stallkeeper", world, town.id)
+    session.add(LeaseRow(owner_node_id=town.id, lessee_node_id=keeper.id, thing_node_id=hall.id, locked=[]))
+    await session.flush()
+    assert await unowned_leases(session) == []
