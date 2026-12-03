@@ -37,6 +37,7 @@ from aerona.engine.primitives.derivation import Origin, replace_derived, shaped_
 from aerona.engine.primitives.knowledge import footprint
 from aerona.engine.primitives.modifiers import ModifierDraft
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
+from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import base_stat, has_stat, stat_or
 from aerona.engine.recording.record import record
 
@@ -343,9 +344,28 @@ async def adopt(ctx: TickContext, row: NaturalLawProfileRow, worlds: set[int]) -
         )
 
 
+async def spare_caster(ctx: TickContext, row: NaturalLawProfileRow) -> bool:
+    caster = await living_entity(ctx.session, row.author_node_id) if row.author_node_id is not None else None
+    if caster is None or caster.entity_type is not EntityType.MORTAL or held(caster.id, row.law_entity_id):
+        return False
+    known = select(LawExceptionRow.id).where(LawExceptionRow.law_entity_id == row.law_entity_id, LawExceptionRow.node_id == caster.id)
+    if await ctx.session.scalar(known) is not None or not ctx.rng(f"law.spare.{row.law_entity_id}.{ctx.epoch}").chance(ctx.rules.natural_laws.spare_pct):
+        return False
+    ctx.session.add(LawExceptionRow(law_entity_id=row.law_entity_id, kind=LawExceptionKind.PERSON, node_id=caster.id, locked=[]))
+    await record(
+        ctx,
+        "law.caster_spared",
+        roles={IncidentRole.ACTOR: caster.id, IncidentRole.SUBJECT: row.law_entity_id},
+        world_id=row.world_id,
+    )
+    return True
+
+
 async def spare_chosen(ctx: TickContext, row: NaturalLawProfileRow) -> bool:
     author = await ctx.session.get(SonRow, row.author_node_id) if row.author_node_id is not None else None
-    if author is None or author.status is SonStatus.DEAD or held(author.id, row.law_entity_id):
+    if author is None:
+        return await spare_caster(ctx, row)
+    if author.status is SonStatus.DEAD or held(author.id, row.law_entity_id):
         return False
     if not ctx.rng(f"law.spare.{row.law_entity_id}.{ctx.epoch}").chance(ctx.rules.natural_laws.spare_pct):
         return False

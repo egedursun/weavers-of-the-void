@@ -8,7 +8,8 @@ from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.divine import BreachPointRow, CouncilRulingRow, CreatorTabooRow, GodGoalRow, NaturalLawProfileRow, OuterBeingProfileRow, WorldAttentionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import CultTenetRow
-from aerona.db.tables.lore import LexemeRow
+from aerona.db.tables.foreign_gods import GodConflictRow
+from aerona.db.tables.lore import CouncilRow, LexemeRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.domain.enums.creator import CreatorPassion
 from aerona.domain.enums.culture import MagicSchool
@@ -30,6 +31,7 @@ from aerona.domain.enums.mind import ActKind
 from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.society import NaturalLaw
 from aerona.domain.enums.son import SonStatus, Stat
+from aerona.domain.enums.war import GodConflictOutcome
 from aerona.domain.models.entity_stats import CultStats, LanguageStats, OuterBeingStats
 from aerona.domain.models.profiles import GodDepth
 from aerona.engine.cosmos.actions import BargainTerms, bargain_with_outer
@@ -40,8 +42,9 @@ from aerona.engine.divine.decrees import outlawed_schools, truce_in_force
 from aerona.engine.divine.foreign import old_god_doctrine, pact_between, pantheon_leagues, seal_pact
 from aerona.engine.divine.goals import aim_text
 from aerona.engine.divine.laws import binds, tend_laws
+from aerona.engine.divine.motions import Motion
 from aerona.engine.divine.outer import outer_feeding, seed_void_tenets, void_rites
-from aerona.engine.divine.rulings import Motion, enforce_rulings, engine_council, engine_votes
+from aerona.engine.divine.rulings import enforce_rulings, engine_council, engine_votes
 from aerona.engine.divine.taboos import taboo_broken
 from aerona.engine.divine.wounds import open_wounds
 from aerona.engine.primitives.knowledge import LawBook
@@ -180,6 +183,29 @@ async def test_a_council_does_not_chain_a_rebel_twice(realm: Realm) -> None:
     rebel.chained = True
     second = await engine_council(ctx)
     assert second is not None and second.minutes.decision != CouncilMotion.PUNISH_SON.value
+
+
+async def test_a_council_that_punishes_a_rebel_also_weighs_a_truce_after_a_duel(realm: Realm) -> None:
+    first = await god(realm, "Ondra", Domain.SEA, Domain.STORM)
+    rebel = await god(realm, "Varr", Domain.LIES, Domain.SHADOW)
+    rebel.rebel = True
+    await god(realm, "Pell", Domain.LIFE, Domain.LOVE)
+    ctx = context(realm.session)
+    realm.session.add(
+        GodConflictRow(
+            epoch=ctx.epoch,
+            attacker_node_id=first.id,
+            defender_node_id=rebel.id,
+            outcome=next(iter(GodConflictOutcome)),
+            attacker_score=1,
+            defender_score=0,
+            duel=True,
+        )
+    )
+    await realm.session.flush()
+    await engine_council(ctx)
+    topics = list(await realm.session.scalars(select(CouncilRow.minutes)))
+    assert {CouncilMotion.PUNISH_SON.value, CouncilMotion.COSMIC_TRUCE.value} <= {minutes.decision for minutes in topics}
 
 
 async def test_natural_laws_take_scope_upkeep_contest_and_exceptions(realm: Realm) -> None:

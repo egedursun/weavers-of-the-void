@@ -331,6 +331,16 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.COSMIC_LAW,
     ),
     IncidentKindSpec(
+        "law.caster_spared",
+        G.LAW,
+        "{actor} stood outside {subject}, an enchantment of their own laying.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.SUBJECT)),
+        facts=(),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.COSMIC_LAW,
+    ),
+    IncidentKindSpec(
         "law.natural_set",
         G.LAW,
         "{heir} took up {subject}, a natural law no one kept.",

@@ -40,7 +40,7 @@ class CouncilRules(Spanned):
     goal_vote: int = rule(30, 0, 200, RuleGroup.COUNCIL, "Lean toward a motion that names the target of a son's own aim")
     firm_lean: int = rule(60, 1, 500, RuleGroup.COUNCIL, "Lean at which a son's nature decides its vote whatever it says")
     truce_window: int = rule(3, 1, 50, RuleGroup.COUNCIL, "Epochs of duels the council weighs when it considers a truce")
-    truce_duels: int = rule(2, 1, 100, RuleGroup.COUNCIL, "Duels between gods in that window that bring a truce onto the agenda")
+    truce_duels: int = rule(1, 1, 100, RuleGroup.COUNCIL, "Duels between gods in that window that bring a truce onto the agenda")
     invite_stance: int = rule(30, 0, 200, RuleGroup.COUNCIL, "Stance toward the pantheon at which a foreign god is invited to a seat on the council")
     veto_attention: int = rule(20, 0, 300, RuleGroup.COUNCIL, "Essence the Creator spends to veto a ruling of the council")
     sanction_essence: int = rule(10, 0, 300, RuleGroup.COUNCIL, "Essence a god loses when the council sanctions it")

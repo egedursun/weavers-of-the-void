@@ -427,19 +427,8 @@ async def engine_motion(ctx: TickContext, members: list[SonRow]) -> Motion:
     return await order_motion(ctx, members) or Motion(M.PETITION_CREATOR)
 
 
-async def engine_council(ctx: TickContext) -> CouncilRow | None:
+async def hold_motion(ctx: TickContext, members: list[SonRow], motion: Motion) -> CouncilRow:
     council = ctx.rules.council
-    members = list(
-        await ctx.session.scalars(
-            select(SonRow).where(SonRow.status.in_([SonStatus.ACTIVE, SonStatus.ASLEEP])).order_by(*COUNCIL_SEATING).limit(council.max_members)
-        )
-    )
-    if len(members) < council.min_members:
-        return None
-    members = [son for son in members if not await excluded(ctx, son.id)]
-    if len(members) < council.min_members:
-        return None
-    motion = await engine_motion(ctx, members)
     votes = await engine_votes(ctx, members, motion)
     guests = await foreign_members(ctx)
     procedure = await procedure_of(ctx)
@@ -485,3 +474,30 @@ async def engine_council(ctx: TickContext) -> CouncilRow | None:
         ),
     )
     return row
+
+
+async def truce_due(ctx: TickContext) -> bool:
+    council = ctx.rules.council
+    duels = await ctx.session.scalar(
+        select(func.count(GodConflictRow.id)).where(GodConflictRow.duel.is_(True), GodConflictRow.epoch >= ctx.epoch - council.truce_window)
+    )
+    return int(duels or 0) >= council.truce_duels and not await active_rulings(ctx, M.COSMIC_TRUCE)
+
+
+async def engine_council(ctx: TickContext) -> CouncilRow | None:
+    council = ctx.rules.council
+    members = list(
+        await ctx.session.scalars(
+            select(SonRow).where(SonRow.status.in_([SonStatus.ACTIVE, SonStatus.ASLEEP])).order_by(*COUNCIL_SEATING).limit(council.max_members)
+        )
+    )
+    if len(members) < council.min_members:
+        return None
+    members = [son for son in members if not await excluded(ctx, son.id)]
+    if len(members) < council.min_members:
+        return None
+    motion = await engine_motion(ctx, members)
+    held_first = await hold_motion(ctx, members, motion)
+    if motion.motion is not M.COSMIC_TRUCE and await truce_due(ctx):
+        await hold_motion(ctx, members, Motion(M.COSMIC_TRUCE))
+    return held_first

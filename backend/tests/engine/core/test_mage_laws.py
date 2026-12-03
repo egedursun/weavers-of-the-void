@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.arcana import LawUpkeepRow, VisStockRow
 from aerona.db.tables.divine import NaturalLawProfileRow
+from aerona.db.tables.law_grammar import LawExceptionRow
 from aerona.db.tables.mind import SkillRow
 from aerona.domain.enums.arcana import SpellForm
 from aerona.domain.enums.bond import BondKind
@@ -10,6 +11,7 @@ from aerona.domain.enums.entity import EntityFlag
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import Commodity, NaturalLaw
 from aerona.engine.arcana.mage_laws import mages_enchant
+from aerona.engine.divine.law_grammar import spare_chosen
 from aerona.engine.phases.society_economy import default_society, save_society
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
@@ -58,3 +60,21 @@ async def test_a_mage_draws_on_the_vis_its_people_keeps(session: AsyncSession, w
     await session.flush()
     ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}))
     assert await mages_enchant(ctx) == 1
+
+
+async def test_a_mage_stands_outside_the_law_it_laid(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Ashwell", world, world.regions[0])
+    society = default_society(Rules())
+    society.stocks[Commodity.FOOD] = 5
+    await save_society(session, town.id, society)
+    mage = await mortal(session, "Sera", world, town.id)
+    await add_flag(session, mage.id, EntityFlag.WIZARD)
+    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=40, peak=40, last_used_epoch=1, source=SkillSource.PRACTICE))
+    session.add(VisStockRow(holder_node_id=mage.id, form=next(iter(SpellForm)), amount=40, locked=[]))
+    await session.flush()
+    ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}, natural_laws={"spare_pct": 100}))
+    assert await mages_enchant(ctx) == 1
+    law = await session.scalar(select(NaturalLawProfileRow).where(NaturalLawProfileRow.author_node_id == mage.id))
+    assert law is not None and await spare_chosen(ctx, law)
+    spared = await session.scalar(select(LawExceptionRow).where(LawExceptionRow.law_entity_id == law.law_entity_id))
+    assert spared is not None and spared.node_id == mage.id
