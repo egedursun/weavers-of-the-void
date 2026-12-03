@@ -2,11 +2,15 @@ from dataclasses import replace
 
 from sqlalchemy import select
 
+from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.body import ConditionRow
+from aerona.db.tables.ecology import BeastProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import ModifierRow
 from aerona.db.tables.mind import FearRow, InspirationRow, LifeDreamRow, MindRow, PerkRow, SkillRow, ThoughtRow, WantRow
 from aerona.domain.enums.body import ConditionKind, HarmCause
+from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.mind import (
     ActKind,
     DreamState,
@@ -26,6 +30,7 @@ from aerona.domain.enums.mind import (
 )
 from aerona.domain.enums.modifier import ModifierSource
 from aerona.domain.enums.mortal import LifeStage
+from aerona.domain.models.entity_stats import BeastStats
 from aerona.engine.body.conditions import gain_condition
 from aerona.engine.mind.aspirations import (
     AspirationTally,
@@ -34,6 +39,7 @@ from aerona.engine.mind.aspirations import (
     focus_rate,
     gain_conviction,
     grant_perks,
+    name_fear,
     pursue,
     refresh_wants,
     seed_fears,
@@ -47,7 +53,7 @@ from aerona.engine.mind.split import write_facets
 from aerona.engine.mortal.kinship import marry
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.rules.registry import Rules
-from tests.engine.society.factories import Realm, context, mortal, region_record, settlement, store_map
+from tests.engine.society.factories import Realm, context, make, mortal, region_record, settlement, store_map
 
 RULES = Rules()
 
@@ -238,3 +244,14 @@ async def test_a_fear_of_the_dark_comes_near_the_sightless(realm: Realm) -> None
     assert not await fear_near(ctx, hero, FearKind.DARK)
     await gain_condition(ctx, hero, ConditionKind.AGE_BLINDNESS, HarmCause.AGE, severity=2)
     assert await fear_near(ctx, hero, FearKind.DARK)
+
+
+async def test_a_fear_of_beasts_names_the_beast_that_lairs_near_home(realm: Realm) -> None:
+    ctx = context(realm.session)
+    hero = await adult(realm, "Tamsin")
+    beast = await make(realm.session, "The Fen Wyrm", EntityType.BEAST, BeastStats(hp=200), world_id=realm.world.id, location_id=realm.region.id)
+    realm.session.add(BeastProfileRow(beast_entity_id=beast.id, endurance=50, lair_place_id=realm.region.id, locked=[]))
+    realm.session.add(FearRow(holder_node_id=hero.id, kind=FearKind.BEASTS, strength=40, since_epoch=1, locked=[]))
+    await realm.session.flush()
+    assert await name_fear(ctx, hero) == 1
+    assert await BondRepository(realm.session).exists_between(hero.id, beast.id, BondKind.FEARS)

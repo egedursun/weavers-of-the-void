@@ -27,12 +27,14 @@ from aerona.db.tables.faith import CultTenetRow
 from aerona.db.tables.industry import RegionPollutionRow
 from aerona.db.tables.justice import LawProposalRow
 from aerona.db.tables.mind import PersonalityValueRow
+from aerona.db.tables.node import NodeRow
 from aerona.db.tables.polity import LawProfileRow, PolityTreasuryRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.unions import UnionCustomRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.disease import OutbreakStatus
 from aerona.domain.enums.economy import LoanStatus
@@ -70,7 +72,7 @@ from aerona.engine.polity.offices import best_skill, powers_of
 from aerona.engine.polity.standing import war_record
 from aerona.engine.primitives.knowledge import KnowledgeMap, known_levels
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import active_bonds, close, connect, living_entity
 from aerona.engine.primitives.stats import shift_stat, stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.relations.persuasion import council_lift, counsel_lift
@@ -783,9 +785,23 @@ async def church_and_guild(ctx: TickContext, realm: Realm, laws: LawBook) -> Non
             outbreak.severity = clamp_int(outbreak.severity * (0.85 if rite == "burning" else 1.1), 0, PERCENT)
 
 
+async def keep_bans(ctx: TickContext, realm: Realm, laws: LawBook) -> None:
+    polity = realm.entity.id
+    if held(polity):
+        return
+    banned = laws.param(polity, LawKind.WORSHIP_BAN, "son_id")
+    target = int(banned) if banned not in {None, "", 0} else None
+    for bond in await active_bonds(ctx.session, [BondKind.FORBIDS], sources=[polity]):
+        if bond.target_node_id != target:
+            await close(ctx.session, bond, ctx.epoch, "the ban was lifted")
+    if target is not None and await ctx.session.get(NodeRow, target) is not None:
+        await connect(ctx.session, polity, target, BondKind.FORBIDS, ctx.epoch, description="its worship is banned by law")
+
+
 async def law_effects(ctx: TickContext, book: RealmBook, realm: Realm, laws: LawBook) -> None:
     polity = realm.entity.id
     await church_and_guild(ctx, realm, laws)
+    await keep_bans(ctx, realm, laws)
     quarantine = laws.in_force(polity, LawKind.QUARANTINE)
     for member_id in realm.members:
         await member_effects(ctx, member_id, laws, polity)

@@ -6,6 +6,7 @@ from sqlalchemy import select
 
 from aerona.catalog.life.domain import REVOLT_CAUSES
 from aerona.core.random import SeededRandom
+from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.justice import CrimeCaseRow
@@ -29,10 +30,10 @@ from aerona.engine.polity import governance
 from aerona.engine.polity.book import Realm as PolityRealm
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.formation import found_polity, set_ruler, sync_members
-from aerona.engine.polity.governance import collect
+from aerona.engine.polity.governance import collect, keep_bans
 from aerona.engine.polity.houses import HouseBook, close_emptied_houses, extinguish, found_house, join, seed_houses, settle_house_stats
 from aerona.engine.polity.justice import offenders
-from aerona.engine.polity.laws import LawBook
+from aerona.engine.polity.laws import LawBook, enact
 from aerona.engine.polity.oaths import break_oath, lapse, swear
 from aerona.engine.polity.standing import legitimacy, secede
 from aerona.engine.polity.trials import report_crime
@@ -42,7 +43,7 @@ from aerona.engine.services.war import WarBlock, can_open_war
 from aerona.engine.settlement.book import Town
 from aerona.engine.settlement.life import punish
 from tests.engine.core.factories import tuned_rules
-from tests.engine.society.factories import Realm, context, make, mortal, settlement
+from tests.engine.society.factories import Realm, context, make, mortal, settlement, son
 
 LAWLESS_TOWNS = 5
 
@@ -345,3 +346,13 @@ async def test_a_child_of_a_robber_band_is_not_brought_before_the_law(realm: Rea
     await realm.session.flush()
     found = await offenders(ctx, town.id, await LawBook.load(realm.session))
     assert child.id not in {person.id for people in found.values() for person in people}
+
+
+async def test_a_realm_that_bans_a_gods_worship_forbids_that_god_until_the_ban_is_lifted(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await town_with_purse(realm, "Banford")
+    state = await found_polity(ctx, await RealmBook.load(realm.session), town)
+    banned = await son(realm.session, "Vey", realm.world.id)
+    await enact(ctx, state.entity, LawKind.WORSHIP_BAN, {"son_id": banned.id})
+    await keep_bans(ctx, state, await LawBook.load(realm.session))
+    assert await BondRepository(realm.session).exists_between(state.entity.id, banned.id, BondKind.FORBIDS)

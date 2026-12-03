@@ -128,6 +128,7 @@ class CloneRules:
     health_pct: int = rule(85, 0, 100, C, "Share of the source's lifespan a clone lives (%)")
     generation_loss: int = rule(5, 0, 100, C, "Further lifespan a clone of a clone loses (%)")
     born_skill_pct: int = rule(20, 0, 100, C, "Share of each of its source's skills a clone is born with as aptitude (%)")
+    banked_clone_pct: int = rule(20, 0, 100, C, "Chance in an epoch that a bank of life grows again a notable dead whose sample it keeps (%)")
     people_at: int = rule(12, 2, 1000, P, "Clones of one line at which they form a people")
     movement_gap: int = rule(2, 1, 4, P, "Steps of standing below what their people's mercy calls for at which clones and designed peoples rise")
     movement_chance: int = rule(10, 0, 100, P, "Chance each epoch such a rising forms")

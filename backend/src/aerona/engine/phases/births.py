@@ -855,6 +855,20 @@ async def birth_moment(ctx: TickContext, child: EntityRow, first: EntityRow, sec
     return await couple_moment(ctx, first, second, progress, child.world_id)
 
 
+async def sponsor_child(ctx: TickContext, child: EntityRow, parents: tuple[EntityRow, EntityRow]) -> None:
+    if not ctx.rng(seed_of("godparent", child.id)).chance(ctx.rules.world_effects.godparent_pct):
+        return
+    parent_ids = {parent.id for parent in parents}
+    ties = [bond for bond in await active_bonds(ctx.session, [BondKind.COMPANION, BondKind.SWORN_KIN], sources=sorted(parent_ids))]
+    ties += [bond for bond in await active_bonds(ctx.session, [BondKind.COMPANION, BondKind.SWORN_KIN], targets=sorted(parent_ids))]
+    for friend_id in sorted({bond.target_node_id if bond.source_node_id in parent_ids else bond.source_node_id for bond in ties} - parent_ids):
+        friend = await living_entity(ctx.session, friend_id)
+        if friend is None or friend.entity_type is not EntityType.MORTAL or friend.location_id != child.location_id or held(friend.id):
+            continue
+        await connect(ctx.session, friend.id, child.id, BondKind.GODPARENT_OF, ctx.epoch, description="stood for the child at its naming")
+        return
+
+
 async def bear_child(
     ctx: TickContext,
     first: EntityRow,
@@ -931,6 +945,7 @@ async def bear_child(
         await connect(ctx.session, child.id, patron.id, BondKind.WORSHIPS, ctx.epoch)
         await birth_geas(ctx, child, patron.id)
     await inherit_geasa(ctx, child, (first, second))
+    await sponsor_child(ctx, child, (first, second))
     mother = bearer or first
     roles: dict[IncidentRole, RoleValue] = {
         IncidentRole.CHILD: child.id,

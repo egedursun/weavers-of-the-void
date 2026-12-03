@@ -1,17 +1,20 @@
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from aerona.db.tables.cycles import KinshipSystemRow, MarriageAllianceRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mortal import MarriageRow
 from aerona.db.write_guard import held
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.cycles import ResidenceRule
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import MarriageEnd
 from aerona.domain.enums.polity import TreatyKind
 from aerona.domain.enums.records import StepAction
+from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.unions import UnionPurpose
 from aerona.engine.collective.book import realm_of_town
 from aerona.engine.context import TickContext
@@ -19,12 +22,13 @@ from aerona.engine.cycles.lineage import kinship_of, line_of, sex_value, union_o
 from aerona.engine.cycles.sides import first_sex, second_sex
 from aerona.engine.cycles.standing import raise_standing, regard
 from aerona.engine.demography.kinship import may_wed
-from aerona.engine.mortal.kin import parents_of, siblings_of
+from aerona.engine.mortal.kin import parents_of, partners_of, siblings_of
 from aerona.engine.mortal.kinship import marry
 from aerona.engine.polity.treaties import sign_derived
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import connect, living_entity
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import StepDraft, record
+from aerona.engine.unions.axes import spousing_of
 from aerona.engine.unions.customs import sides
 
 
@@ -35,6 +39,7 @@ class KinshipTally:
     sibling_union_second: int = 0
     alliances: int = 0
     pacts: int = 0
+    concubines: int = 0
 
 
 def age_of(mortal: EntityRow) -> int:
@@ -205,6 +210,38 @@ async def ally_lines(ctx: TickContext, marriage: MarriageRow, tally: KinshipTall
     await pact(ctx, row, tally)
 
 
+async def take_concubines(ctx: TickContext, tally: KinshipTally) -> None:
+    table = ctx.rules.marriage_alliance
+    wed = select(MarriageRow.first_id).where(MarriageRow.end_epoch.is_(None)).union(select(MarriageRow.second_id).where(MarriageRow.end_epoch.is_(None)))
+    heads = await ctx.session.scalars(
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.id.in_(wed),
+            or_(EntityRow.mortal_role == MortalRole.RULER, EntityRow.social_class == SocialClass.NOBLE),
+            EntityRow.location_id.is_not(None),
+        )
+        .order_by(EntityRow.id)
+    )
+    for head in list(heads):
+        if held(head.id) or not spousing_of(await union_of(ctx.session, head)).several:
+            continue
+        if not ctx.rng(f"kinship.concubine.{head.id}.{ctx.epoch}").chance(table.concubine_pct):
+            continue
+        partners = set(await partners_of(ctx.session, head.id))
+        alive = select(EntityRow).where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
+        here = alive.where(EntityRow.location_id == head.location_id)
+        nearby = await ctx.session.scalars(here.where(EntityRow.id != head.id).order_by(EntityRow.id))
+        for other in list(nearby):
+            if other.id in partners or held(other.id) or await partners_of(ctx.session, other.id) or not await may_wed(ctx.session, ctx.rules, head, other):
+                continue
+            await connect(ctx.session, head.id, other.id, BondKind.CONCUBINE_OF, ctx.epoch, description="by the custom of their people")
+            await record(ctx, "kinship.concubine_taken", roles={IncidentRole.SPOUSE: [head.id, other.id]}, place=head.location_id)
+            tally.concubines += 1
+            break
+
+
 async def keep_kinship(ctx: TickContext, tally: KinshipTally) -> None:
     started = list(await ctx.session.scalars(select(MarriageRow).where(MarriageRow.start_epoch == ctx.epoch).order_by(MarriageRow.id)))
     for marriage in started:
@@ -215,4 +252,5 @@ async def keep_kinship(ctx: TickContext, tally: KinshipTally) -> None:
     )
     for marriage in list(ended):
         await remarry(ctx, marriage, tally)
+    await take_concubines(ctx, tally)
     await ctx.session.flush()

@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.agents.chronicle import EPOCH_CLOSE, ChroniclePhase, record_line
 from aerona.catalog.incident_kinds.sequence import RITE_YEARS
 from aerona.db.record_context import RecordScope, scoped
+from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.gatherings import CollectionMemberRow, CollectionRow, GatheringRow
@@ -14,6 +15,7 @@ from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import GriefRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.node import NodeBirthRow
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.demography import SexKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -32,13 +34,14 @@ from aerona.engine.gatherings.hold import rite_floor, rites_already_kept
 from aerona.engine.lifecycle.mortal_death import AgeTrack, age_at_death, death_moment, die
 from aerona.engine.phases.births import bear_child
 from aerona.engine.phases.mortals import mortal_aging, years_lived
+from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.births import lived_since
 from aerona.engine.recording.last_days import keep_deeds_before
 from aerona.engine.recording.record import record
 from aerona.engine.recording.rites import near_the_dead
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, entity, mortal
+from tests.engine.core.factories import CoreWorld, entity, mortal, tuned_rules
 from tests.engine.gods.factories import make_son
 
 LIVED_BEFORE_END = 3
@@ -431,3 +434,14 @@ async def test_a_deed_moved_before_a_death_stays_after_the_doer_was_made(ctx: Ti
     incident = await ctx.session.get(IncidentRow, made.incident_id)
     assert incident is not None and incident.year is not None
     assert start + MADE_INTO_EPOCH < incident.year < start + MADE_INTO_EPOCH + LATE_LAG
+
+
+async def test_a_parent_s_close_companion_living_near_stands_as_godparent_at_the_birth(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "births", rules=tuned_rules(world_effects={"godparent_pct": 100}))
+    first = await sexed(session, "Begetter Rook", world, SexKind.BEGETTER)
+    second = await sexed(session, "Bearer Wren", world, SexKind.BEARER)
+    friend = await sexed(session, "Companion Tay", world, SexKind.BEARER)
+    await BondRepository(session).connect(BondDraft(first.id, friend.id, BondKind.COMPANION, 0))
+    await session.flush()
+    child = await bear_child(ctx, first, second)
+    assert await BondRepository(session).exists_between(friend.id, child.id, BondKind.GODPARENT_OF)

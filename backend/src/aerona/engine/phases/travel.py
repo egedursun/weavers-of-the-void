@@ -63,6 +63,7 @@ from aerona.engine.cosmos.routes import (
     add_event,
     can_use_route,
     connect_world,
+    disembark,
     method_label,
     other_end,
     repair_route,
@@ -756,6 +757,7 @@ async def journeys(ctx: TickContext) -> list[int]:
         if held(journey.traveller_entity_id):
             continue
         await advance_journey(ctx, scene, journey)
+    ctx.count("passengers_ashore", await disembark(ctx))
     await ctx.session.flush()
     return scene.arrivals
 

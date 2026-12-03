@@ -4,6 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.bonds import BOND_KINDS
 from aerona.core.errors import ValidationFailedError
+from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.agrarian import PerennialRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.culture import HolderTechniqueRow
@@ -20,7 +21,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.ecology import DomesticationStage
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.industry import MethodKind, ProcessKind
 from aerona.domain.enums.living import CultivationMethod, GrowthStage, HostRelation, LineTrait, LivingCraftStance, Metabolism
 from aerona.domain.enums.mind import ValueAxis
@@ -345,3 +346,21 @@ async def test_a_people_that_engineers_life_makes_a_partner_line_from_a_kind_of_
     line = await session.scalar(select(LivingLineRow).where(LivingLineRow.owner_node_id == world.people.id))
     assert line is not None and line.species_entity_id == kind.id
     assert await session.scalar(select(SymbiontRow).where(SymbiontRow.line_id == line.id)) is not None
+
+
+async def test_a_kept_bank_keeps_its_notables_and_grows_a_notable_dead_again(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Marrowhold", world, world.regions[0])
+    vault = await works(session, world, town.id, "the marrow vault")
+    keeper = await mortal(session, "Keeper Venn", world, town.id)
+    lord = await mortal(session, "Lord Ashe", world, town.id)
+    lord.mortal_role = MortalRole.RULER
+    session.add(GeneBankRow(structure_entity_id=vault.id, holder_node_id=keeper.id, upkeep=2, unpaid_epochs=0, locked=[]))
+    session.add(MortalProfileRow(entity_id=keeper.id, wealth=50, locked=[]))
+    await session.flush()
+    await keep_banks(await at(session, 2))
+    banked = set(await session.scalars(select(GeneBankSampleRow.organism_node_id).where(GeneBankSampleRow.bank_entity_id == vault.id)))
+    assert lord.id in banked
+    lord.status, lord.end_epoch = EntityStatus.DEAD, 2
+    await session.flush()
+    await keep_banks(await at(session, 3, clones={"banked_clone_pct": 100}))
+    assert await BondRepository(session).incoming(lord.id, BondKind.CLONE_OF)

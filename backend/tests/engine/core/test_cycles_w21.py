@@ -46,6 +46,7 @@ from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.society_depth import CorveeRow, LabourReasonRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow
+from aerona.db.tables.unions import UnionCustomRow
 from aerona.db.tables.warfare import TributeRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.collective import AccountKind, RoleEligibility, RoleKind
@@ -68,7 +69,7 @@ from aerona.domain.enums.cycles import (
     ResidenceRule,
 )
 from aerona.domain.enums.demography import AgeBand, CohortCondition, InheritanceCustom, Job, MartialStyle, NaturalTrait, SexKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faction import FactionRank
 from aerona.domain.enums.mind import ActKind, EthicalStance, ValueAxis
 from aerona.domain.enums.mortal import CareerPath, MarriageEnd
@@ -78,7 +79,7 @@ from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.society_depth import LabourReason
 from aerona.domain.enums.structure import ConstructionStatus, StructureKind
-from aerona.domain.enums.unions import UnionExchange, UnionPurpose
+from aerona.domain.enums.unions import UnionExchange, UnionForm, UnionPurpose
 from aerona.domain.enums.war import TributeStatus
 from aerona.domain.models.entity_stats import ArtFormStats, HouseStats, IdeologyStats, MortalStats, PeopleStats, PolityStats, StructureStats
 from aerona.engine.collective.roles import career_open, combat_sexes, role_rank
@@ -91,7 +92,7 @@ from aerona.engine.cycles.control import free_bound, new_plan, set_kinship, set_
 from aerona.engine.cycles.gifts import GiftTally, balance, give, keep_circuits, keep_offerings, return_gift, settle_due
 from aerona.engine.cycles.hospitality import circuit_partners, circuit_stops
 from aerona.engine.cycles.indenture import freed_stigma
-from aerona.engine.cycles.kinship import KinshipTally, keep_kinship
+from aerona.engine.cycles.kinship import KinshipTally, keep_kinship, take_concubines
 from aerona.engine.cycles.legacy import LegacyTally, keep_legacies
 from aerona.engine.cycles.lineage import breeds, descent_heirs, kin_bars
 from aerona.engine.cycles.nomads import NomadTally, charismatic, keep_nomads
@@ -118,6 +119,7 @@ POPULATION = 2000
 
 
 UNEQUAL_IMPORTANCE = 5
+
 
 async def context(session: AsyncSession, **namespaces: dict[str, int]) -> TickContext:
     return await manual_context(session, "cycles", rules=tuned_rules(**namespaces))
@@ -1101,3 +1103,20 @@ async def test_the_most_charismatic_of_a_camp_leads_it_even_where_some_hold_no_i
     await session.flush()
     leader = await charismatic(ctx, camp)
     assert leader is not None and leader.id == second.id
+
+
+async def test_a_wed_ruler_whose_people_allow_several_partners_takes_a_concubine(session: AsyncSession, world: CoreWorld) -> None:
+    town = await town_of(session, world, "Manyhearth")
+    session.add(UnionCustomRow(people_entity_id=world.people.id, form=UnionForm.PLURAL, locked=[]))
+    ruler = await mortal(session, "Ruler Ost", world, town.id, sex=SexKind.BEGETTER.value)
+    ruler.mortal_role = MortalRole.RULER
+    spouse = await mortal(session, "Consort Ila", world, town.id, sex=SexKind.BEARER.value)
+    other = await mortal(session, "Neighbour Rhe", world, town.id, sex=SexKind.BEARER.value)
+    for row in (ruler, spouse, other):
+        await BondRepository(session).connect(BondDraft(row.id, world.people.id, BondKind.MEMBER_OF, 0))
+    ctx = await at_epoch(session, 3, marriage_alliance={"concubine_pct": 100})
+    await marry(session, ruler, spouse, 1)
+    tally = KinshipTally()
+    await take_concubines(ctx, tally)
+    assert tally.concubines == 1
+    assert await BondRepository(session).exists_between(ruler.id, other.id, BondKind.CONCUBINE_OF)

@@ -11,7 +11,7 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.travel import JourneyIntent, JourneyStatus, RouteClosure, TravelMethod
 from aerona.domain.enums.world import Discovery, WorldType
-from aerona.domain.models.entity_stats import PeopleStats
+from aerona.domain.models.entity_stats import MortalStats, PeopleStats, SettlementStats, VesselStats
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.routes import (
     JourneySpec,
@@ -21,6 +21,7 @@ from aerona.engine.cosmos.routes import (
     can_use_route,
     connect_all_worlds,
     connect_world,
+    disembark,
     open_alignment,
     open_route,
     recall_journey,
@@ -180,3 +181,17 @@ async def test_connecting_every_unrouted_world_reads_the_cosmos_once(session: As
     for world in [cosmos.home, *worlds]:
         assert await session.scalar(select(RouteRow.id).where(or_(RouteRow.world_a_id == world.id, RouteRow.world_b_id == world.id)).limit(1)) is not None
     assert len(seen) < 12 * (len(worlds) + 1)
+
+
+async def test_named_folk_of_a_community_board_its_vessel_and_come_ashore_after_the_crossing(ctx: TickContext, cosmos: Cosmos) -> None:
+    other = await make_world(ctx.session, "Farstrand")
+    home = await make_entity(ctx.session, "Quayside", EntityType.SETTLEMENT, SettlementStats(population=5000), world_id=cosmos.home.id)
+    sailor = await make_entity(ctx.session, "Mira Quay", EntityType.MORTAL, MortalStats(age=30, lifespan=70), world_id=cosmos.home.id, location_id=home.id)
+    ship = await make_entity(ctx.session, "The Long Wake", EntityType.VESSEL, VesselStats(speed=10, range=10, crew=10), world_id=cosmos.home.id)
+    lane = await make_route(ctx.session, cosmos.home.id, other.id, TravelMethod.ANCIENT_GATE, duration=1)
+    journey = await start_journey(ctx, JourneySpec(home, lane, JourneyIntent.COLONY, 100, vehicle=ship))
+    assert await BondRepository(ctx.session).exists_between(sailor.id, ship.id, BondKind.PASSENGER_OF)
+    journey.status = JourneyStatus.ARRIVED
+    await ctx.session.flush()
+    assert await disembark(ctx) == 1
+    assert not await BondRepository(ctx.session).exists_between(sailor.id, ship.id, BondKind.PASSENGER_OF)

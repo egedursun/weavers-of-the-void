@@ -35,7 +35,7 @@ from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.cosmography import OPEN_RIFT_STATES, ClusterKind, RouteScope
 from aerona.domain.enums.ecology import BeastTemper, Habitat
 from aerona.domain.enums.economy import GoodsFlow
-from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.life_traits import JourneyIntentTrait
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import FactUnit, StepAction
@@ -60,9 +60,11 @@ from aerona.engine.folkways.fed import KEEPING_FOODS
 from aerona.engine.gods.economy import spend_cosmic_resource
 from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.lore.research import has_technique
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import branch_level, knows
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.physics import launch_delay
+from aerona.engine.primitives.queries import active_bonds, close, connect
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import headcount, headcount_key, put_stat, stat, stat_or
 from aerona.engine.recording.record import FactInput, StepDraft, kind_of, record
@@ -663,9 +665,40 @@ async def start_journey(ctx: TickContext, spec: JourneySpec) -> JourneyRow:
         await journey_step(ctx, journey, JOURNEY_STEPS[event.kind], amount=event.loss)
     await load_voyage(ctx, journey, traveller)
     await provision(ctx, journey, traveller)
+    await board(ctx, journey, traveller)
     await session.flush()
     ctx.count("journeys_started")
     return journey
+
+
+async def board(ctx: TickContext, journey: JourneyRow, traveller: EntityRow) -> int:
+    if journey.vehicle_entity_id is None or traveller.entity_type not in COMMUNITY_TYPES:
+        return 0
+    folk = await ctx.session.scalars(
+        select(EntityRow)
+        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, [traveller.id]))
+        .order_by(EntityRow.id)
+        .limit(ctx.rules.journeys.named_passengers)
+    )
+    boarded = 0
+    for mortal in list(folk):
+        if held(mortal.id):
+            continue
+        await connect(ctx.session, mortal.id, journey.vehicle_entity_id, BondKind.PASSENGER_OF, ctx.epoch, description="aboard for the crossing")
+        boarded += 1
+    return boarded
+
+
+async def disembark(ctx: TickContext) -> int:
+    afloat = select(JourneyRow.vehicle_entity_id).where(JourneyRow.status.in_(list(LIVE_JOURNEYS)), JourneyRow.vehicle_entity_id.is_not(None))
+    sailing = set(await ctx.session.scalars(afloat))
+    ashore = 0
+    for bond in await active_bonds(ctx.session, [BondKind.PASSENGER_OF]):
+        if held(bond.source_node_id) or bond.target_node_id in sailing:
+            continue
+        await close(ctx.session, bond, ctx.epoch, "came ashore")
+        ashore += 1
+    return ashore
 
 
 async def provision(ctx: TickContext, journey: JourneyRow, traveller: EntityRow) -> None:

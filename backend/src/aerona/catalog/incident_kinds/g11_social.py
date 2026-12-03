@@ -736,6 +736,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=C.SEASON,
     ),
     IncidentKindSpec(
+        "kinship.concubine_taken",
+        G.SOCIAL,
+        "By the custom of their people, {spouse} came to share a household as partners outside marriage.",
+        roles=(RoleSpec(R.SPOUSE, frozenset({E.MORTAL}), many=True),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=C.SEASON,
+    ),
+    IncidentKindSpec(
         "kinship.pact",
         G.SOCIAL,
         "Their many marriages bound {giver} and {receiver} in {product}.",

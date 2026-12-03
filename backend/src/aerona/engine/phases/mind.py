@@ -1386,6 +1386,7 @@ async def split_already(ctx: TickContext, people: EntityRow) -> bool:
     "table.worlds",
 )
 @writes(
+    "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
     "table.entities",

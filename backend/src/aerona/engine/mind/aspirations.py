@@ -14,6 +14,7 @@ from aerona.constants.units import PERCENT
 from aerona.db.tables.body import ConditionRow, InjuryRow
 from aerona.db.tables.culture_kinds import AimKindRow, FearKindRow
 from aerona.db.tables.disease import OutbreakRow
+from aerona.db.tables.ecology import BeastProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.interconnect import ModifierRow
@@ -21,7 +22,7 @@ from aerona.db.tables.lore import MessageRow
 from aerona.db.tables.mind import FearRow, LifeDreamRow, MemoryRow, PerkRow, SkillRow, ThoughtRow, WantRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseProfileRow, OathRow, OfficeRow
-from aerona.db.write_guard import write_blocked
+from aerona.db.write_guard import held, write_blocked
 from aerona.domain.enums.agent import MessageIntent
 from aerona.domain.enums.body import ConditionKind
 from aerona.domain.enums.bond import BondKind
@@ -63,7 +64,7 @@ from aerona.engine.primitives.maturity import of_age
 from aerona.engine.primitives.modifiers import ModifierDraft, add_modifier
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.queries import active_bonds, connect, living_entity
 from aerona.engine.recording.record import StepDraft, record
 from aerona.rules.registry import Rules
 
@@ -319,6 +320,7 @@ class AspirationTally:
     wants: int = 0
     wants_met: int = 0
     fears: int = 0
+    fears_named: int = 0
     perks: int = 0
     journeys: int = 0
 
@@ -573,6 +575,30 @@ async def seed_fears(ctx: TickContext, mortal: EntityRow) -> int:
     return len(ranked)
 
 
+async def name_fear(ctx: TickContext, mortal: EntityRow) -> int:
+    fear = await ctx.session.scalar(
+        select(FearRow).where(FearRow.holder_node_id == mortal.id, FearRow.kind == FearKind.BEASTS, FearRow.target_node_id.is_(None)).limit(1)
+    )
+    if fear is None or "target_node_id" in fear.locked:
+        return 0
+    atlas = await RegionAtlas.load(ctx.session)
+    home = atlas.top_region(mortal.id)
+    if home is None:
+        return 0
+    lairs = await ctx.session.execute(
+        select(BeastProfileRow.beast_entity_id, BeastProfileRow.lair_place_id)
+        .join(EntityRow, EntityRow.id == BeastProfileRow.beast_entity_id)
+        .where(EntityRow.status == EntityStatus.CANON, BeastProfileRow.lair_place_id.is_not(None))
+        .order_by(BeastProfileRow.beast_entity_id)
+    )
+    near = next((beast for beast, lair in lairs.all() if lair is not None and atlas.top_region(lair) == home and not held(beast)), None)
+    if near is None:
+        return 0
+    fear.target_node_id = near
+    await connect(ctx.session, mortal.id, near, BondKind.FEARS, ctx.epoch, description="lairs near home")
+    return 1
+
+
 async def wounded(probe: Probe) -> bool:
     found = await probe.session.scalar(
         select(InjuryRow.id).where(InjuryRow.bearer_node_id == probe.mortal.id, InjuryRow.state.in_(tuple(OPEN_INJURY_STATES))).limit(1)
@@ -738,8 +764,8 @@ async def drop_perk(session: AsyncSession, mortal_id: int, perk: PerkKind) -> No
 
 
 async def grant_perks(ctx: TickContext, mortal: EntityRow, focus: FocusKind | None) -> int:
-    held = set(await ctx.session.scalars(select(PerkRow.perk).where(PerkRow.holder_node_id == mortal.id)))
-    for perk in held:
+    owned = set(await ctx.session.scalars(select(PerkRow.perk).where(PerkRow.holder_node_id == mortal.id)))
+    for perk in owned:
         if focus is None or PERKS[perk].focus is not focus:
             await drop_perk(ctx.session, mortal.id, perk)
     if focus is None:
@@ -747,7 +773,7 @@ async def grant_perks(ctx: TickContext, mortal: EntityRow, focus: FocusKind | No
     level = await focus_level(ctx.session, mortal.id, focus)
     granted = 0
     for perk in FOCUSES[focus].perks:
-        if perk in held or PERKS[perk].level > level:
+        if perk in owned or PERKS[perk].level > level:
             continue
         ctx.session.add(PerkRow(holder_node_id=mortal.id, perk=perk, epoch=ctx.epoch))
         await perk_modifier(ctx.session, mortal.id, perk, ctx.epoch)
@@ -799,5 +825,6 @@ async def aspire(ctx: TickContext, mortal: EntityRow, tally: AspirationTally, *,
     await refresh_wants(ctx, mortal, tally)
     tally.journeys += await set_out(ctx, mortal)
     tally.fears += await seed_fears(ctx, mortal)
+    tally.fears_named += await name_fear(ctx, mortal)
     await feel_fears(ctx, mortal, resolved)
     tally.perks += await grant_perks(ctx, mortal, await settle_focus(ctx, mortal))

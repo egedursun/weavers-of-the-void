@@ -77,6 +77,9 @@ class WorldEffectsRules:
     child_hp: int = rule(80, 1, 1000, RuleGroup.HEROES_AND_MORTALS, "HP of a newborn child")
     default_lifespan: int = rule(70, 1, 50000, RuleGroup.HEROES_AND_MORTALS, "Lifespan of a mortal with no recorded lifespan (years)")
     child_min_lifespan: int = rule(20, 1, 50000, RuleGroup.HEROES_AND_MORTALS, "Shortest lifespan of a newborn child (years)")
+    godparent_pct: int = rule(
+        30, 0, 100, RuleGroup.HEROES_AND_MORTALS, "Chance a newborn whose parent has a close companion living near takes that companion as a godparent (%)"
+    )
     dialect_min_settlement_age: int = rule(4, 0, 100, RuleGroup.RELIGION_AND_LANGUAGE, "Minimum settlement age for a dialect split (epochs)")
     dialect_cap: int = rule(1, 0, 1000, RuleGroup.RELIGION_AND_LANGUAGE, "Maximum dialect splits per epoch (base)")
     dialect_cap_settlement_divisor: int = rule(

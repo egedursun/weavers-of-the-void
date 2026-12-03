@@ -369,6 +369,7 @@ class CelestialBodyRules:
 @dataclass(frozen=True)
 class JourneyRules(Spanned):
     sick_spread_chance: int = rule(30, 0, 100, T, "Chance sick passengers bring their sickness to the world they reach (%)")
+    named_passengers: int = rule(3, 0, 50, T, "Named folk of a travelling community who board its vessel for the crossing")
     escort_loss_pct: int = rule(15, 0, 100, T, "Losses each escort spares a convoy (%)")
     escort_cap_pct: int = rule(75, 0, 100, T, "Most losses escorts can spare a convoy (%)")
     convoy_cargo: int = rule(100, 0, 100000, T, "Goods each vessel of a convoy carries")

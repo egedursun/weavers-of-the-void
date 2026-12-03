@@ -25,6 +25,7 @@ from aerona.domain.enums.polity import LawKind
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
+from aerona.engine.lifecycle.aging import NOTABLE_ROLES
 from aerona.engine.living.backfill import bank_holder
 from aerona.engine.living.lines import LineDraft, make_line
 from aerona.engine.lore.research import has_technique
@@ -74,6 +75,55 @@ async def bank_the_wild(ctx: TickContext, bank: GeneBankRow, atlas: RegionAtlas)
     return row
 
 
+async def bank_the_notable(ctx: TickContext, bank: GeneBankRow) -> GeneBankSampleRow | None:
+    structure = await ctx.session.get(EntityRow, bank.structure_entity_id)
+    if structure is None or structure.location_id is None:
+        return None
+    banked = select(GeneBankSampleRow.organism_node_id).where(GeneBankSampleRow.bank_entity_id == bank.structure_entity_id)
+    notable = await ctx.session.scalar(
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.location_id == structure.location_id,
+            EntityRow.mortal_role.in_(sorted(NOTABLE_ROLES)),
+            EntityRow.id.not_in(banked),
+        )
+        .order_by(EntityRow.power_level.desc(), EntityRow.id)
+        .limit(1)
+    )
+    if notable is None or held(notable.id):
+        return None
+    row = await sampled(ctx, bank.structure_entity_id, notable.id, ctx.rules.genome_design.bank_sample_quality)
+    await record(
+        ctx,
+        "living.sample_banked",
+        roles={IncidentRole.SUBJECT: notable.id, IncidentRole.DESTINATION: bank.structure_entity_id},
+        facts={"quality": row.quality},
+    )
+    return row
+
+
+async def clone_the_banked(ctx: TickContext, bank: GeneBankRow) -> int:
+    grown = 0
+    samples = select(GeneBankSampleRow).where(GeneBankSampleRow.bank_entity_id == bank.structure_entity_id).order_by(GeneBankSampleRow.id)
+    for sample in list(await ctx.session.scalars(samples)):
+        source = await ctx.session.get(EntityRow, sample.organism_node_id)
+        if source is None or source.entity_type is not EntityType.MORTAL or source.status is EntityStatus.CANON or held(source.id):
+            continue
+        again = select(BondRow.id).where(BondRow.target_node_id == source.id, BondRow.kind == BondKind.CLONE_OF).limit(1)
+        if await ctx.session.scalar(again) is not None:
+            continue
+        if not ctx.rng(f"bank.clone.{sample.id}.{ctx.epoch}").chance(ctx.rules.clones.banked_clone_pct):
+            continue
+        try:
+            await clone(ctx, source.id, bank.holder_node_id)
+        except ValidationFailedError:
+            continue
+        grown += 1
+    return grown
+
+
 async def keep_banks(ctx: TickContext) -> int:
     table = ctx.rules.genome_design
     atlas = await RegionAtlas.load(ctx.session)
@@ -90,6 +140,8 @@ async def keep_banks(ctx: TickContext) -> int:
         if paid and holder is not None and not held(holder.id):
             await shift_points(ctx.session, holder, -bank.upkeep)
             await bank_the_wild(ctx, bank, atlas)
+            await bank_the_notable(ctx, bank)
+            await clone_the_banked(ctx, bank)
         if "unpaid_epochs" not in bank.locked:
             bank.unpaid_epochs = 0 if paid else bank.unpaid_epochs + 1
         if bank.unpaid_epochs < table.bank_unpaid_limit:

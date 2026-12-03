@@ -233,6 +233,9 @@ class MarriageAllianceRules(Spanned):
     cross_cousin_bonus: int = rule(20, 0, 200, H, "Weight a cross-cousin gets in a match where that marriage is preferred")
     exogamy_bonus: int = rule(10, 0, 200, H, "Weight a spouse of another line gets in a match where exogamy is the rule")
     alliance_regard: int = rule(6, 0, 100, H, "Regard each marriage between two lines builds")
+    concubine_pct: int = rule(
+        15, 0, 100, H, "Chance in an epoch that a wed ruler or noble whose people's custom allows several partners takes one more as a concubine (%)"
+    )
     giver_rank: int = rule(2, -20, 20, H, "Standing the line that gives more spouses than it takes gains for each marriage of the gap")
     pact_at: int = rule(3, 1, 100, H, "Marriages between two lines of different realms from which the realms sign a marriage pact")
     pact_years: int = span(30, 1, 25000, H, "Years a marriage pact between the realms holds")
