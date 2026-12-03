@@ -6,7 +6,9 @@ FEUD_PARTY = total(
     FeudParty,
     {
         FeudParty.HOUSE: Defined(
-            "House", checked_by=("engine.regime.lineages.align",), used_by=("engine.military.feuds.house_feud", "engine.phases.vendettas.assassinate")
+            "House",
+            checked_by=("engine.kin_dynamics.grievances.houses_at_feud", "engine.regime.lineages.align"),
+            used_by=("engine.military.feuds.house_feud", "engine.phases.vendettas.assassinate"),
         ),
         FeudParty.COMMUNITY: Defined(
             "Community", checked_by=("engine.phases.vendettas.feuds",), used_by=("db.tables.military.FeudRow", "engine.services.community_relations.party_of")

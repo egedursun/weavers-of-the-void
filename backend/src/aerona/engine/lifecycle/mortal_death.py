@@ -77,6 +77,7 @@ from aerona.engine.recording.last_days import keep_deeds_before
 from aerona.engine.recording.moments import incident_moment, moment_for
 from aerona.engine.recording.record import FactInput, RoleValue, StepDraft
 from aerona.engine.recording.record import record as record_happening
+from aerona.engine.recording.scope import phase_key
 from aerona.engine.relations.passions import bereaved
 from aerona.engine.sacred.guards import unrest_shift
 from aerona.engine.transform.record import blocked, record_transformation
@@ -233,7 +234,7 @@ def dated_to(ctx: TickContext, moment: Moment) -> Iterator[None]:
     dated = (
         replace(outer, moment=moment, phase_at=outer.phase_at or outer.moment)
         if outer is not None
-        else RecordScope(key="mortal.death", epoch=ctx.epoch, phase=ctx.phase, moment=moment)
+        else RecordScope(key=phase_key(ctx.phase), epoch=ctx.epoch, phase=ctx.phase, moment=moment)
     )
     with scoped(dated):
         yield

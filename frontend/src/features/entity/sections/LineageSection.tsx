@@ -621,7 +621,7 @@ function PoolCard({
       title='Allele pool and the gift'
       icon={POOL_ICON}
       wide
-      hint='How often each allele runs among the people. It drifts toward the blood of its living members; persecution, natural laws and the god move the gift.'
+      hint='How often each allele runs among the people. It drifts toward the genes of its living members; persecution, natural laws and the god move the gift.'
     >
       <div className='grid min-w-0 grid-cols-1 gap-3 @lg/mind:grid-cols-2'>
         <KpiTile

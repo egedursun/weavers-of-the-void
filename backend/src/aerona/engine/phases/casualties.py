@@ -242,7 +242,7 @@ async def _side_losses(ctx: TickContext, clash: Clash, sides: SideIndex, side_id
 
 
 async def sworn_for_the_fallen(ctx: TickContext, clash: Clash, mortal: EntityRow, side_id: int, *, enemy_id: int, killer_id: int | None) -> None:
-    reason = f"the blood of {mortal.name}"
+    reason = f"the killing of {mortal.name}"
     if killer_id is not None:
         await house_feud(ctx, killer_id, mortal.id, reason)
     if (

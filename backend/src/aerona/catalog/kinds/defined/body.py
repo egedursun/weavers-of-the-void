@@ -365,7 +365,7 @@ BODY_PART = total(
                 "catalog.anatomy.HUMANOID_PARTS",
                 "catalog.anatomy.INCORPOREAL_PARTS",
                 "catalog.anatomy.QUADRUPED_PARTS",
-                "engine.mortal.justice.sentence",
+                "engine.mortal.justice.sentenced",
             ),
         ),
         BodyPart.FINGERS: Defined("Fingers", checked_by=(), used_by=("catalog.anatomy.FINGERS", "catalog.conditions.MAIMS")),

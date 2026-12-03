@@ -50,7 +50,7 @@ class GeneticsRules:
     recognisable_rare: int = rule(10, 0, 50, M, "Recognisability each rare visible allele adds")
     recognisable_scar: int = rule(5, 0, 50, M, "Recognisability each scar or missing part adds")
     rare_allele_pct: int = rule(15, 0, 100, M, "Frequency below which an allele counts as rare in a people (%)")
-    pool_drift_pct: int = rule(10, 0, 100, M, "How far a people's allele pool moves each epoch toward the blood of its living members (%)")
+    pool_drift_pct: int = rule(10, 0, 100, M, "How far a people's allele pool moves each epoch toward the genes of its living members (%)")
     presence_beauty_pct: int = rule(30, 0, 100, M, "How much beauty adds to presence beside social awareness (%)")
     resemblance_share: int = rule(60, 0, 100, M, "Share of a house's living blood members who must share a visible look for it to become the house's mark (%)")
     resemblance_members: int = rule(3, 1, 20, M, "Living blood members a house needs before a shared look becomes its mark")

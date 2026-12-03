@@ -8,7 +8,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 |---|---|
 | table | 1018 |
 | enum | 1645 |
-| step | 505 |
+| step | 506 |
 | incident | 5 |
 | tool | 777 |
 | lever | 2298 |
@@ -2978,6 +2978,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | step | monster_contracts | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
 | step | monster_raids | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
 | step | mortal_aging | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
+| step | mortal_fates | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
 | step | mortal_kin | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
 | step | mortal_life_course | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |
 | step | mortal_minds | test_god_control.py; test_eager_epochs.py | each write recorded with its happening: F58.5 |

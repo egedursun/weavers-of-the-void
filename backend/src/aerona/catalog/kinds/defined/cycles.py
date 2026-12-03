@@ -131,7 +131,11 @@ MANUMISSION_PATH = total(
         ManumissionPath.SERVICE: Defined(
             "Freed for service", checked_by=(), used_by=("engine.cycles.indenture.SKILLED_PATHS", "engine.cycles.indenture.manumission_path")
         ),
-        ManumissionPath.LAW: Defined("By law", checked_by=(), used_by=("engine.cycles.indenture.manumission_path", "services.player.cycles.FreeDraft")),
+        ManumissionPath.LAW: Defined(
+            "By law",
+            checked_by=(),
+            used_by=("engine.cycles.indenture.manumission_path", "engine.polity.law_effects.tenure_and_serfdom", "services.player.cycles.FreeDraft"),
+        ),
         ManumissionPath.REVOLT: Defined("By revolt", checked_by=("engine.cycles.indenture.revolts_in",), used_by=("engine.cycles.bondage.slave_risings",)),
     },
 )

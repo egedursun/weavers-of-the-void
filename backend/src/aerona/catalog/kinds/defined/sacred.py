@@ -10,8 +10,8 @@ BUREAU_RANK = total(
             "Local", checked_by=(), used_by=("catalog.sacred.SPIRIT_RANKS", "db.tables.sacred.SpiritOfficeRow", "services.player.sacred.OfficeDraft")
         ),
         BureauRank.CITY: Defined("Town", checked_by=(), used_by=("catalog.sacred.SPIRIT_RANKS",)),
-        BureauRank.PROVINCE: Defined("Province", checked_by=(), used_by=("catalog.sacred.SPIRIT_RANKS",)),
-        BureauRank.MINISTRY: Defined("Ministry", checked_by=(), used_by=()),
+        BureauRank.PROVINCE: Defined("Province", checked_by=(), used_by=("catalog.sacred.SPIRIT_RANKS", "engine.sacred.spirits.WIDE_RANKS")),
+        BureauRank.MINISTRY: Defined("Ministry", checked_by=(), used_by=("engine.sacred.spirits.WIDE_RANKS",)),
     },
 )
 

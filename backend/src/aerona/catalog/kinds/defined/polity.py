@@ -59,6 +59,7 @@ LEGITIMACY_BASIS = total(
             used_by=(
                 "db.tables.justice.LawProposalRow",
                 "engine.factions.estates.lobby",
+                "engine.factions.movements.carry_law",
                 "engine.polity.assembly.ban_void",
                 "engine.polity.governance.agenda",
                 "engine.polity.governance.consider",

@@ -522,3 +522,11 @@ def test_an_age_grade_that_names_a_martial_role_is_caught(tmp_path: Path) -> Non
     calm = tmp_path / "calm.py"
     calm.write_text('from enum import StrEnum\n\n\nclass AgeGrade(StrEnum):\n    YOUNG_ADULTS = "young_adults"\n', encoding="utf-8")
     assert module.martial_ages(calm) == []
+
+
+def test_blood_standing_for_kin_or_a_killing_is_caught() -> None:
+    module = checker()
+    for text in ("a feud over the blood of {loser.name}", "moves toward the blood of its living members", "sworn for the blood of their fallen"):
+        assert "blood standing for kin or a killing" in rules_hit(module, PROMPT, text), text
+    assert "blood standing for kin or a killing" not in rules_hit(module, PROMPT, "lives on the blood of other creatures")
+    assert "blood standing for kin or a killing" not in rules_hit(module, PROMPT, "a feud over the killing of {loser.name}")

@@ -31,7 +31,7 @@ POWER_VISIBILITY = total(
                 "engine.powers.systems.unsettle",
                 "engine.powers.use.use",
             ),
-            used_by=("engine.powers.backfill.BUILT_IN",),
+            used_by=("engine.powers.backfill.BUILT_IN", "engine.powers.backfill.gifted"),
         ),
         PowerVisibility.SUBTLE: Defined(
             "Subtle",
@@ -46,6 +46,7 @@ POWER_VISIBILITY = total(
                 "engine.powers.backfill.systems",
                 "engine.powers.phase.exposed",
                 "engine.powers.society.go_quiet",
+                "engine.powers.ways.raise_local_sources",
                 "services.player.powers.PowerCreate",
                 "services.player.powers.SourceCreate",
                 "tools.son.powers.ShapeSourceInput",

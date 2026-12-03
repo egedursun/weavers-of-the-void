@@ -930,8 +930,8 @@ async def duel(
         shift_stat(winner, "charisma", campaigns.duel_winner_charisma)
         winner_side, loser_side = theatre.sides.side_of(winner), theatre.sides.side_of(loser)
         if winner_side is not None and loser_side is not None and winner_side != loser_side:
-            await start_blood_feud(ctx, winner_side, loser_side, f"the blood of {loser.name}")
-        await house_feud(ctx, winner.id, loser.id, f"the blood of {loser.name}")
+            await start_blood_feud(ctx, winner_side, loser_side, f"the killing of {loser.name}")
+        await house_feud(ctx, winner.id, loser.id, f"the killing of {loser.name}")
         exchanges_counted = several(result.exchanges, "exchange", "exchanges")
         return Duelled(
             bout_id,

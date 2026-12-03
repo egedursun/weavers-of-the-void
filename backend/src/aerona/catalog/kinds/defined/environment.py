@@ -131,6 +131,7 @@ TERRAIN_TRAIT = total(
                 "engine.environment.dangers.SLOPES",
                 "engine.environment.geology.hard_rock",
                 "engine.environment.geomorph.DRY_LANDS",
+                "engine.environment.geomorph.HIGH_GROUND",
                 "engine.industry.fuels.COAL_TERRAINS_BLOCKED",
                 "engine.military.battle.ELEVATED",
                 "engine.military.battle.HIGHLANDS",

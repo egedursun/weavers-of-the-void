@@ -363,7 +363,9 @@ FACTION_KIND_TRAIT = total(
         FactionKindTrait.BODY_KINDS: Defined(
             "Body kinds", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.labour.bodies.BODY_KINDS")
         ),
-        FactionKindTrait.GANGS: Defined("Gangs", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.youth.groups.GANGS")),
+        FactionKindTrait.GANGS: Defined(
+            "Gangs", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.customs.town_life.UNPOOLING", "engine.youth.groups.GANGS")
+        ),
         FactionKindTrait.GUILDS: Defined("Guilds", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.belonging.values.GUILDS")),
         FactionKindTrait.HERALDRY_GUILDS: Defined(
             "Heraldry guilds", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.collective.heraldry.GUILDS")
@@ -371,7 +373,12 @@ FACTION_KIND_TRAIT = total(
         FactionKindTrait.MOVEMENTS: Defined(
             "Movements",
             checked_by=(),
-            used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.services.war.RISING_KIND_TRAITS", "engine.youth.groups.MOVEMENTS"),
+            used_by=(
+                "catalog.life_traits.FACTION_KIND_TRAITS",
+                "engine.customs.town_life.UNPOOLING",
+                "engine.services.war.RISING_KIND_TRAITS",
+                "engine.youth.groups.MOVEMENTS",
+            ),
         ),
         FactionKindTrait.ORDERS: Defined(
             "Orders",
@@ -383,19 +390,35 @@ FACTION_KIND_TRAIT = total(
                 "engine.services.war.ARMED_KIND_TRAITS",
             ),
         ),
-        FactionKindTrait.TRADES: Defined("Trades", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.governance.strategy.TRADERS")),
+        FactionKindTrait.TRADES: Defined(
+            "Trades",
+            checked_by=(),
+            used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.governance.strategy.TRADERS", "engine.orders.putting_out.TRADING"),
+        ),
         FactionKindTrait.TREASON_KINDS: Defined(
             "Treason kinds",
             checked_by=(),
-            used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.polity.justice.TREASON_KINDS", "engine.services.war.RISING_KIND_TRAITS"),
+            used_by=(
+                "catalog.life_traits.FACTION_KIND_TRAITS",
+                "engine.customs.town_life.UNPOOLING",
+                "engine.polity.justice.TREASON_KINDS",
+                "engine.services.war.RISING_KIND_TRAITS",
+            ),
         ),
         FactionKindTrait.UNDERWRITES: Defined(
-            "Underwrites", checked_by=(), used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.crafts.insurance.UNDERWRITERS")
+            "Underwrites",
+            checked_by=(),
+            used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.crafts.insurance.UNDERWRITERS", "engine.orders.putting_out.UNDERWRITING"),
         ),
         FactionKindTrait.WARLIKE: Defined(
             "Warlike",
             checked_by=(),
-            used_by=("catalog.life_traits.FACTION_KIND_TRAITS", "engine.relations.book.WARLIKE", "engine.services.war.ARMED_KIND_TRAITS"),
+            used_by=(
+                "catalog.life_traits.FACTION_KIND_TRAITS",
+                "engine.customs.town_life.UNPOOLING",
+                "engine.relations.book.WARLIKE",
+                "engine.services.war.ARMED_KIND_TRAITS",
+            ),
         ),
     },
 )
