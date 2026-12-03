@@ -251,7 +251,8 @@ async def hear_appeals(ctx: TickContext, tally: RealmTally) -> None:
         )
         if reversed_ and "wrongful" not in case.locked:
             case.wrongful, case.verdict = False, Verdict.ACQUITTED
-            await record(ctx, "deepened.appeal_reversed", roles={IncidentRole.SUBJECT: case.accused_entity_id, IncidentRole.AUTHORITY: case.polity_entity_id})
+            court = case.polity_entity_id or case.settlement_entity_id
+            await record(ctx, "deepened.appeal_reversed", roles={IncidentRole.SUBJECT: case.accused_entity_id, IncidentRole.AUTHORITY: court})
         tally.appeals += 1
     await ctx.session.flush()
 

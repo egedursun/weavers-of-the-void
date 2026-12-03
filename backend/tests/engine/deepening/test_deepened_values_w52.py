@@ -397,3 +397,23 @@ def test_a_side_with_wagons_forms_a_circle_against_riders() -> None:
     riders = side(2, [unit(UnitKind.LIGHT_CAVALRY, 3, 2)])
     assert circle_up(Rules(), wagons, riders) > 0
     assert any(stack.row.formation is Formation.CIRCLE for stack in wagons.stacks)
+
+
+async def test_an_appeal_in_a_town_of_no_realm_is_heard_by_the_town(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, appeal_reverse_pct=100)
+    place, _ = await town(session, world)
+    accused = await mortal(session, "Wend", world, place.id)
+    wrong = CrimeCaseRow(
+        crime="theft",
+        settlement_entity_id=place.id,
+        polity_entity_id=None,
+        accused_entity_id=accused.id,
+        verdict=Verdict.GUILTY,
+        wrongful=True,
+        stage=CaseStage.CLOSED,
+        locked=[],
+    )
+    session.add(wrong)
+    await session.flush()
+    await realms_w52.hear_appeals(ctx, realms_w52.RealmTally())
+    assert wrong.verdict is Verdict.ACQUITTED

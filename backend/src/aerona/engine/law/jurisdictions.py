@@ -201,7 +201,7 @@ async def claimed_court(ctx: TickContext, case: CrimeCaseRow, accused: EntityRow
         await record(
             ctx,
             "court.jurisdiction_disputed",
-            roles={IncidentRole.AUTHORITY: case.polity_entity_id, IncidentRole.ACCUSED: accused.id},
+            roles={IncidentRole.AUTHORITY: case.polity_entity_id or case.settlement_entity_id, IncidentRole.ACCUSED: accused.id},
             facts={"first": claims[0][1], "second": claims[1][1]},
         )
         lean(ctx, case, True)
