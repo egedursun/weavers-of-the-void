@@ -135,6 +135,8 @@ async def clauses_by_treaty(ctx: TickContext, treaty_ids: list[int]) -> dict[int
 async def breach(
     ctx: TickContext, profile: TreatyProfileRow, breaker_id: int, *, clause: TreatyClauseRow | None, reason: TreatyBreach, occasion: int | None = None
 ) -> None:
+    if held(breaker_id) or held(profile.treaty_entity_id):
+        return
     with explaining():
         await broken_treaty(ctx, profile, breaker_id=breaker_id, clause=clause, reason=reason, occasion=occasion)
 

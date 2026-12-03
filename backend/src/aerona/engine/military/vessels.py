@@ -460,7 +460,7 @@ async def seas(ctx: TickContext) -> SeaTally:
     afloat: list[tuple[EntityRow, VesselProfileRow, EntityRow | None]] = []
     for row in list(await ctx.session.scalars(select(VesselProfileRow).where(VesselProfileRow.kind == VehicleKind.SHIP).order_by(VesselProfileRow.entity_id))):
         vessel = await living_entity(ctx.session, row.entity_id)
-        if vessel is None or row.status in {VesselStatus.WRECKED, VesselStatus.GHOST}:
+        if vessel is None or held(vessel.id) or row.status in {VesselStatus.WRECKED, VesselStatus.GHOST}:
             continue
         if "seamanship" not in row.locked:
             row.seamanship = await seamanship_of(ctx, row, knowledge)

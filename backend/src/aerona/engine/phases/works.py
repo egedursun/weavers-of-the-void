@@ -184,6 +184,8 @@ async def advance_all(ctx: TickContext, knowledge: KnowledgeMap) -> int:
         sites[row.site_entity_id] = sites.get(row.site_entity_id, 0) + 1
     advanced = 0
     for row in rows:
+        if any(held(node) for node in (row.site_entity_id, row.structure_entity_id) if node is not None):
+            continue
         advanced += 1 if await advance(ctx, row, active=sites[row.site_entity_id], knowledge=knowledge) else 0
     return advanced
 

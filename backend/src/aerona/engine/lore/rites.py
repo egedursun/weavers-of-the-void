@@ -1349,7 +1349,7 @@ async def enchant(ctx: TickContext, caster: EntityRow, rite: EntityRow, row: Rit
         .limit(1)
     )
     effects = await effects_of(ctx, rite.id)
-    if owned is None or not effects:
+    if owned is None or held(owned.id) or not effects:
         return None
     effect = effects[0]
     found = await ctx.session.get(ItemEnchantmentRow, (owned.id, effect.effect))
@@ -1510,7 +1510,7 @@ async def enchantments(ctx: TickContext) -> int:
     bound = 0
     wizards = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)
     for caster in await ctx.session.scalars(select(EntityRow).where(EntityRow.id.in_(wizards), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)):
-        if not ctx.rng(f"rite.enchant.{caster.id}.{ctx.epoch}").chance(ctx.rules.rites.enchant_chance):
+        if held(caster.id) or not ctx.rng(f"rite.enchant.{caster.id}.{ctx.epoch}").chance(ctx.rules.rites.enchant_chance):
             continue
         owned = await ctx.session.scalar(
             select(BondRow.target_node_id)

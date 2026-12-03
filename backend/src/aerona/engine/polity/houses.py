@@ -972,12 +972,16 @@ async def fabricate_claims(ctx: TickContext, realms: RealmBook) -> int:
         if realm.ruler_id is None or realm.profile.core_entity_id is None:
             continue
         ruler = await living_entity(ctx.session, realm.ruler_id)
-        if ruler is None or TraitKind.AMBITIOUS not in await traits_of(ctx.session, ruler.id):
+        if ruler is None or held(ruler.id) or held(realm.entity.id) or TraitKind.AMBITIOUS not in await traits_of(ctx.session, ruler.id):
             continue
         spy = await best_skill(ctx, realm, OfficePower.SPY)
         if spy <= 0 or not ctx.rng(f"fabricate.{realm.entity.id}.{ctx.epoch}").chance(table.fabricate_chance * spy):
             continue
-        rivals = [other for other in realms.realms.values() if other.entity.id != realm.entity.id and other.entity.world_id == realm.entity.world_id]
+        rivals = [
+            other
+            for other in realms.realms.values()
+            if other.entity.id != realm.entity.id and other.entity.world_id == realm.entity.world_id and not held(other.entity.id)
+        ]
         if not rivals:
             continue
         target = ctx.rng(f"fabricate_target.{realm.entity.id}.{ctx.epoch}").pick(sorted(rivals, key=lambda other: other.entity.id))

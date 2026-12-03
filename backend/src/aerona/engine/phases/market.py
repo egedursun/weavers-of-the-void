@@ -9,6 +9,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.mind import MemoryKind
@@ -161,7 +162,7 @@ async def debt_endings(ctx: TickContext, tally: MarketTally) -> None:
             await jubilee_now(ctx, bond, tally)
             continue
         debtor, creditor = await living_entity(ctx.session, bond.source_node_id), await living_entity(ctx.session, bond.target_node_id)
-        if debtor is None or creditor is None:
+        if debtor is None or creditor is None or held(debtor.id) or held(creditor.id):
             continue
         ending = await end_debt(ctx, bond, debtor, creditor)
         if ending is not None:
@@ -170,7 +171,7 @@ async def debt_endings(ctx: TickContext, tally: MarketTally) -> None:
 
 async def jubilee_now(ctx: TickContext, bond: BondRow, tally: MarketTally) -> bool:
     debtor, creditor = await living_entity(ctx.session, bond.source_node_id), await living_entity(ctx.session, bond.target_node_id)
-    if debtor is None or creditor is None:
+    if debtor is None or creditor is None or held(debtor.id) or held(creditor.id):
         return False
     law = await debt_law_of(ctx, debtor, creditor)
     if law is None or law.remedy is not DebtRemedy.JUBILEE or not jubilee_due(ctx, bond, law):
@@ -285,6 +286,7 @@ async def resource_market(ctx: TickContext) -> None:
     "table.community_societies",
     "table.cosmos",
     "table.culture_ethics",
+    "table.culture_values",
     "table.currencies",
     "table.deed_claims",
     "table.deeds",
@@ -344,6 +346,7 @@ async def resource_market(ctx: TickContext) -> None:
     "table.incidents",
     "table.memories",
     "table.name_registry",
+    "table.professions_of_value",
     "table.reputations",
     "table.settlement_profiles",
     "table.treaty_clauses",

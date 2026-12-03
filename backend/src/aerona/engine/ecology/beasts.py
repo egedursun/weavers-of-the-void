@@ -818,7 +818,7 @@ async def fallen(ctx: TickContext) -> list[str]:
     rows = await ctx.session.scalars(select(BeastProfileRow).where(BeastProfileRow.lair_place_id.is_not(None)))
     for row in list(rows):
         beast = await ctx.session.get(EntityRow, row.beast_entity_id)
-        if beast is not None and beast.status is not EntityStatus.CANON:
+        if beast is not None and beast.status is not EntityStatus.CANON and not held(beast.id):
             with closing_the_ended():
                 told.append(await fall(ctx, beast, row))
                 await ctx.session.flush()

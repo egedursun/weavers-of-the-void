@@ -132,7 +132,7 @@ async def build_hospitals(ctx: TickContext, book: DiseaseBook) -> int:
         if book.hospitals.get(region_id):
             continue
         for community in await region_communities(ctx, book, region_id):
-            if community.entity_type is not EntityType.SETTLEMENT or not knowledge.knows(community.id, KnowledgeBranch.MEDICINE):
+            if community.entity_type is not EntityType.SETTLEMENT or held(community.id) or not knowledge.knows(community.id, KnowledgeBranch.MEDICINE):
                 continue
             if (await values_for(ctx, community)).get(ValueAxis.MERCY, 0) < table.hospital_mercy:
                 continue

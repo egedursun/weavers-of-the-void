@@ -16,7 +16,7 @@ from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.routes import JourneyRow, RouteRow
 from aerona.db.tables.society import AddictionRow
 from aerona.db.tables.sons import SonRow
-from aerona.db.write_guard import unheld
+from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
@@ -98,7 +98,7 @@ async def _immune(ctx: TickContext, owner_id: int, resource_id: int) -> bool:
 ADDICTION_HOLD = "addiction"
 
 
-def held(row: AddictionRow | None) -> bool:
+def addiction_held(row: AddictionRow | None) -> bool:
     return row is not None and ADDICTION_HOLD in row.locked
 
 
@@ -111,7 +111,7 @@ async def _addictive(ctx: TickContext, resource: EntityRow, owners: list[EntityR
             continue
         since = await _oldest_ownership(ctx.session, owner.id, resource.id)
         row = await ctx.session.get(AddictionRow, (owner.id, resource.id))
-        if held(row):
+        if addiction_held(row):
             continue
         if row is None:
             row = AddictionRow(community_entity_id=owner.id, resource_entity_id=resource.id, owned_epochs=0, locked=[])
@@ -270,7 +270,7 @@ async def withdrawal(ctx: TickContext) -> None:
     rng = ctx.rng("withdrawal")
     rows = list(await ctx.session.scalars(select(AddictionRow).where(AddictionRow.addicted_since_epoch.is_not(None))))
     for row in rows:
-        if held(row):
+        if addiction_held(row):
             continue
         entity = await ctx.session.get(EntityRow, row.community_entity_id)
         resource = await ctx.session.get(EntityRow, row.resource_entity_id)
@@ -339,9 +339,9 @@ async def resource_mechanics(ctx: TickContext) -> None:
     )
     for resource in resources:
         mechanics = await mechanics_of(ctx.session, resource)
-        if not mechanics:
+        if not mechanics or held(resource.id):
             continue
-        owners = await owners_of(ctx.session, resource.id)
+        owners = [owner for owner in await owners_of(ctx.session, resource.id) if not held(owner.id)]
         params = await mechanic_params(ctx.session, resource.id)
         if ResourceMechanic.DECAYING in mechanics:
             await shift_reserve(ctx.session, resource, -magnitude_or(params, ResourceMechanic.DECAYING, economy.decay_loss))
@@ -383,7 +383,7 @@ async def spend_cosmic_resource(ctx: TickContext, traveller: EntityRow, amount: 
                 ctx.session.add(
                     AddictionRow(community_entity_id=traveller.id, resource_entity_id=deposit.id, owned_epochs=0, addicted_since_epoch=ctx.epoch, locked=[])
                 )
-            elif row.addicted_since_epoch is None and not held(row):
+            elif row.addicted_since_epoch is None and not addiction_held(row):
                 row.addicted_since_epoch = ctx.epoch
         await ctx.session.flush()
         return deposit
@@ -473,9 +473,9 @@ async def _new_deposits(ctx: TickContext) -> None:
     if cosmos is None or cosmos.travel_resource is None:
         return
     rng = ctx.rng("deposits")
-    held = {deposit.world_id for deposit in await deposits(ctx.session)}
+    supplied = {deposit.world_id for deposit in await deposits(ctx.session)}
     for world in await ctx.session.scalars(select(WorldRow).where(WorldRow.discovery != Discovery.FORGOTTEN).order_by(WorldRow.id)):
-        if world.id in held:
+        if world.id in supplied:
             continue
         settled = select(func.count(EntityRow.id)).where(
             EntityRow.world_id == world.id, EntityRow.status == EntityStatus.CANON, EntityRow.entity_type.in_(list(MARKET_TARGET_TYPES))

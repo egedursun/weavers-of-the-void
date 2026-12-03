@@ -198,8 +198,8 @@ async def soul_descent(ctx: TickContext) -> int:
     count = 0
     for mortal in dead:
         world = await ctx.session.get(WorldRow, mortal.world_id)
-        regions = await realm_regions(ctx.session, world) if world is not None else []
-        if not regions:
+        regions = [region for region in await realm_regions(ctx.session, world) if not held(region.id)] if world is not None else []
+        if not regions or held(mortal.id):
             continue
         if not rng.chance(beyond.soul_descent_chance):
             continue

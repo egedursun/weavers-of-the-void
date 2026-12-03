@@ -640,6 +640,8 @@ async def vengeance(ctx: TickContext) -> int:
         target = await ctx.session.get(EntityRow, row.subject_node_id)
         if avenger is None or target is None or avenger.status is not EntityStatus.CANON or target.status is not EntityStatus.CANON:
             continue
+        if held(avenger.id) or held(target.id):
+            continue
         if avenger.entity_type is not EntityType.MORTAL or target.entity_type is not EntityType.MORTAL or await active_quest(ctx.session, avenger.id):
             continue
         drive = scaled_by(trait_effect(await traits_of(ctx.session, avenger.id), TraitEffect.MEMORY_DECAY, ctx.rules.traits.effect_scale_pct) * -1)
@@ -819,6 +821,7 @@ async def mind_opinion(ctx: TickContext) -> None:
     "table.mind_attributes",
     "table.mind_facets",
     "table.minds",
+    "table.node_births",
     "table.nodes",
     "table.personality_values",
     "table.skills",
@@ -842,6 +845,9 @@ async def mind_opinion(ctx: TickContext) -> None:
     "table.chronicle_entities",
     "table.entities",
     "table.foreign_gods",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
     "table.mind_attributes",
     "table.mind_facets",
     "table.sons",
@@ -980,6 +986,7 @@ async def mind_ideas(ctx: TickContext) -> None:
     "table.augments",
     "table.bonds",
     "table.calendars",
+    "table.charms",
     "table.community_stocks",
     "table.creator_taboos",
     "table.culture_ethics",
@@ -1340,6 +1347,7 @@ async def split_already(ctx: TickContext, people: EntityRow) -> bool:
     "mortal.age",
     "mortal.lifespan",
     "table.aim_kinds",
+    "table.beast_profiles",
     "table.bonds",
     "table.conditions",
     "table.creator",
@@ -1370,6 +1378,7 @@ async def split_already(ctx: TickContext, people: EntityRow) -> bool:
     "table.nodes",
     "table.offices",
     "table.outbreaks",
+    "table.people_biology",
     "table.personality_values",
     "table.preferences",
     "table.region_environment",

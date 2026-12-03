@@ -7,6 +7,7 @@ from aerona.db.tables.culture import TraditionProfileRow
 from aerona.db.tables.ecology import SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import TraditionFunction
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -83,7 +84,14 @@ async def totem_gods(ctx: TickContext) -> int:
         for keeper in sorted(set(keepers)):
             totem = await totem_of(ctx, keeper)
             profile = await ctx.session.get(SpeciesProfileRow, totem) if totem is not None else None
-            if profile is None or profile.sacred_to_node_id is not None or "sacred_to_node_id" in profile.locked:
+            if (
+                profile is None
+                or profile.sacred_to_node_id is not None
+                or "sacred_to_node_id" in profile.locked
+                or held(son.id)
+                or held(keeper)
+                or held(profile.species_entity_id)
+            ):
                 continue
             profile.sacred_to_node_id = son.id
             await EntityRepository(ctx.session).add_trait(profile.species_entity_id, CreatureTrait.SACRED_ANIMAL)

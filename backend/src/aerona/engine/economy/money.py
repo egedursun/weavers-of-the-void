@@ -297,6 +297,8 @@ async def tend_currencies(ctx: TickContext, book: EconomyBook, tally: MoneyTally
         if issuer is None:
             currency.trust = clamp_int(currency.trust - table.debase_trust_loss, 0, PERCENT)
             continue
+        if held(issuer.id) or (currency.item_entity_id is not None and held(currency.item_entity_id)):
+            continue
         if await reform(ctx, book, currency, issuer):
             tally.reformed += 1
         await strain(ctx, currency, issuer)
