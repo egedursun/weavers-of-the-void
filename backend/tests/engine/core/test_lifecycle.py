@@ -16,6 +16,7 @@ from aerona.db.tables.culture import HolderLevelRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import GriefRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.body import HarmCause
@@ -35,7 +36,7 @@ from aerona.engine.lifecycle.aging import JUDGED_MARK, Outlived, effective_lifes
 from aerona.engine.lifecycle.mortal_death import die, force_death
 from aerona.engine.lifecycle.succession import designate_heir, dynasty_root, heir_age
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
-from aerona.engine.mortal.life import age_to, refresh_life, sex_of_stats, window_end_pct
+from aerona.engine.mortal.life import age_to, of_age_only, refresh_life, sex_of_stats, window_end_pct
 from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.mortals import mortal_aging, mortal_fates, mortal_wounds, old_age_fates
 from aerona.engine.primitives.distance import RegionAtlas
@@ -455,3 +456,17 @@ async def test_an_heir_raised_at_a_ruler_s_death_is_made_in_the_year_of_that_dea
         )
     )
     assert years == {death_year}
+
+
+async def test_only_those_of_age_are_held_to_account(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Ward", world, world.regions[0])
+    grown = await mortal(session, "Hale", world, town.id, age=40)
+    child = await mortal(session, "Pip", world, town.id, age=8)
+    session.add_all(
+        [
+            MortalProfileRow(entity_id=grown.id, life_stage=LifeStage.ADULT, locked=[]),
+            MortalProfileRow(entity_id=child.id, life_stage=LifeStage.CHILD, locked=[]),
+        ]
+    )
+    await session.flush()
+    assert [row.id for row in await of_age_only(session, [grown, child])] == [grown.id]

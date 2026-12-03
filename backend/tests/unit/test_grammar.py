@@ -124,3 +124,8 @@ def test_every_incident_template_tells_its_line_whatever_number_type_its_facts_c
         for number in (1.0, 3.0, 7, 2.5):
             facts = {fact.key: told_fact(fact, number) for fact in spec.facts}
             assert render_incident(spec, names, facts), spec.key
+
+
+def test_an_optional_part_with_no_value_is_left_out_and_never_reads_none() -> None:
+    assert fill("{place} was struck{wave:? by a wave of # origin}.", place="Ford", wave=None) == "Ford was struck."
+    assert fill("{place} was struck{wave:? by a wave of # origin}.", place="Ford", wave="storm") == "Ford was struck by a wave of storm origin."

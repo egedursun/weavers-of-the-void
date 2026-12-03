@@ -115,7 +115,7 @@ class ArticleFormatter(Formatter):
         if format_spec.startswith(SHIFT_MARK):
             return shifted(value, format_spec[len(SHIFT_MARK) :])
         if format_spec.startswith(OPTIONAL_MARK):
-            text = format(value, "")
+            text = "" if value is None else format(value, "")
             return format_spec[len(OPTIONAL_MARK) :].replace(COUNT_MARK, text) if text.strip() else ""
         if format_spec in ARTICLE_SPECS or format_spec == PERCENT_SPEC:
             return f"{value}%" if format_spec == PERCENT_SPEC else an(str(value), capital=ARTICLE_SPECS[format_spec])

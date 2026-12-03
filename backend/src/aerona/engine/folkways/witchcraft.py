@@ -39,6 +39,7 @@ from aerona.engine.faith.book import FaithBook
 from aerona.engine.law.outlawry import declare_outlaw
 from aerona.engine.mind.book import pressures_of
 from aerona.engine.mortal.kin import close_kin_of
+from aerona.engine.mortal.life import of_age_only
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.trials import TrialTally, judge_for, pending_case, trial_for, try_case
 from aerona.engine.primitives.folk import present_in
@@ -141,7 +142,7 @@ async def townsfolk(ctx: TickContext, town: EntityRow, besides: set[int]) -> lis
     rows = await ctx.session.scalars(
         select(EntityRow).where(here, EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
     )
-    return [row for row in rows if row.id not in besides and not held(row.id) and row.location_id is not None]
+    return [row for row in await of_age_only(ctx.session, list(rows)) if row.id not in besides and not held(row.id) and row.location_id is not None]
 
 
 async def open_case(ctx: TickContext, town: EntityRow, accused: EntityRow, guilty: bool, true_caster: int | None) -> CrimeCaseRow:

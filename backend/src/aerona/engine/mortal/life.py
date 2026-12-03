@@ -215,6 +215,13 @@ def young(stage: LifeStage) -> bool:
     return bool(LIFE_STAGE_TRAITS[stage] & YOUNG_TRAITS)
 
 
+async def of_age_only(session: AsyncSession, rows: list[EntityRow]) -> list[EntityRow]:
+    stages = sorted(stage for stage in LifeStage if young(stage))
+    ids = [row.id for row in rows]
+    under = set(await session.scalars(select(MortalProfileRow.entity_id).where(MortalProfileRow.entity_id.in_(ids), MortalProfileRow.life_stage.in_(stages))))
+    return [row for row in rows if row.id not in under]
+
+
 async def young_through(session: AsyncSession, rules: Rules, epoch: int, mortals: list[EntityRow], *, aged: bool) -> set[int]:
     years = rules.time.years_per_epoch
     start = epoch_start_year(epoch, years)
