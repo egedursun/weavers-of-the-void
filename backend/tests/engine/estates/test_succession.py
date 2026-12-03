@@ -299,3 +299,14 @@ async def test_an_official_raised_late_in_the_epoch_is_not_counted_past_office_a
     )
     official = await realm.session.get(EntityRow, holder_id) if holder_id is not None else None
     assert official is not None and official.subtype == "official"
+
+
+async def test_a_ruler_is_never_its_own_heir_even_when_it_stands_in_its_own_line(realm: Realm) -> None:
+    town = await settlement(realm, "Mirror Keep")
+    ruler = await mortal(realm, "Ivo", location_id=town.id, age=60)
+    polity = await realm_with(realm, town, ruler)
+    book = await RealmBook.load(realm.session)
+    ctx = context(realm.session)
+    named = await name_heir(ctx, book.realms[polity.id], [ruler])
+    assert named is None or named.id != ruler.id
+    await realm.session.flush()

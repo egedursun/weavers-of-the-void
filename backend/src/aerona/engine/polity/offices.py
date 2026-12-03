@@ -417,7 +417,7 @@ async def succession_line(ctx: TickContext, realm: Realm, laws: LawBook, *, of_r
         SuccessionRule.DESIGNATION: [*children, *housemates, *siblings, *grandchildren, *await subjects(ctx, realm)],
         SuccessionRule.ROTATION: [*[item for item in await subjects(ctx, realm) if item.id not in {mate.id for mate in housemates}], *children, *housemates],
     }
-    seen: set[int] = set()
+    seen: set[int] = {ruler.id}
     pool: list[EntityRow] = []
     for item in pools[rule]:
         if item.id not in seen:
@@ -500,6 +500,7 @@ async def favoured_heir(ctx: TickContext, ruler_id: int, line: list[EntityRow]) 
 async def name_heir(ctx: TickContext, realm: Realm, line: list[EntityRow]) -> EntityRow | None:
     if realm.ruler_id is None or "heir" in realm.profile.locked:
         return None
+    line = [member for member in line if member.id != realm.ruler_id]
     if not line:
         adopted = await court_choice(ctx, realm, besides=realm.ruler_id)
         line = [adopted] if adopted is not None else []
