@@ -593,6 +593,7 @@ SON_CASES: dict[str, Case] = {
     "wake_spirit": Case(plain(region_id=region, emotion="awe", reason=REASON)),
     "lay_affinity": Case(plain(resource_id=resource, school="earth", mode="worn", reason=REASON), material_resource),
     "stir_monsoon": Case(plain(world_id=world, strong=False, reason=REASON)),
+    "decree_climate": Case(plain(world_id=world, era="rain", epochs=2, reason=REASON)),
     "shape_cycle": Case(plain(world_id=world, cycle="oxygen", change=-10, reason=REASON)),
     "turn_wind": Case(plain(region_id=region, wind_from=4, reason=REASON)),
     "shield_world": Case(plain(world_id=world, change=20, epochs=3, reason=REASON)),

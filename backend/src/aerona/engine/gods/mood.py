@@ -4,6 +4,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.constants.units import PERCENT
+from aerona.core.total import total
 from aerona.db.tables.agency import ActionRecordRow
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.celestial import WorldRow
@@ -120,8 +121,10 @@ def passion_matches(rules: Rules, inputs: MoodInputs) -> float:
         CreatorPassion.BEAUTY: inputs.works,
         CreatorPassion.MERCY: max(0, calm - inputs.killings),
         CreatorPassion.SILENCE: max(0, calm - inputs.actions),
+        CreatorPassion.FREEDOM: inputs.rebels + inputs.godless,
+        CreatorPassion.MEMORY: inputs.works,
     }
-    return float(sum(matches[passion] for passion in inputs.passions))
+    return float(sum(total(CreatorPassion, matches)[passion] for passion in inputs.passions))
 
 
 def compute_mood_update(rules: Rules, state: MoodState, inputs: MoodInputs) -> MoodUpdate:
@@ -160,8 +163,10 @@ def compute_mood_update(rules: Rules, state: MoodState, inputs: MoodInputs) -> M
     anger_items.append((MoodItem.CONTENTMENT_SOOTHES, -sorrow * creator.sorrow_wrath_pct / PERCENT))
     anger = clamp_percent(state.anger * creator.wrath_keep_pct / PERCENT + sum(delta for _, delta in anger_items))
     contentment = clamp_percent(state.contentment * creator.content_keep_pct / PERCENT + sum(delta for _, delta in content_items))
+    drawn = saturating(passion_matches(rules, inputs), creator.content_passion_half, creator.attention_passion_max) if inputs.passions else 0.0
+    drawn += saturating(inputs.cult, creator.content_cult_half, creator.attention_cult_max)
     interest = clamp_percent(
-        state.interest * creator.attention_keep_pct / PERCENT + min(creator.attention_action_cap, inputs.actions * creator.attention_per_action)
+        state.interest * creator.attention_keep_pct / PERCENT + min(creator.attention_action_cap, inputs.actions * creator.attention_per_action) + drawn
     )
     loneliness_terms = (
         (creator.loneliness_few_sons if inputs.active_sons < creator.loneliness_son_threshold else 0)

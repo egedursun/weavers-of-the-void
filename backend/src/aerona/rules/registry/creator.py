@@ -83,6 +83,10 @@ class CreatorRules:
     attention_keep_pct: int = rule(80, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Share of attention kept from epoch to epoch (%)")
     attention_per_action: int = rule(6, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Contribution of each of the god's actions to attention")
     attention_action_cap: int = rule(30, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Maximum contribution of actions to attention in one epoch")
+    attention_passion_max: int = rule(
+        10, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Most attention an epoch whose happenings answer the god's passions draws from it"
+    )
+    attention_cult_max: int = rule(6, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Most attention the god's worshippers draw from it in one epoch")
     loneliness_keep_pct: int = rule(85, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Share of loneliness kept from epoch to epoch (%)")
     loneliness_son_threshold: int = rule(3, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "If there are fewer active sons than this, the Creator grows lonely")
     loneliness_few_sons: int = rule(8, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Loneliness contribution per epoch of having few sons")
@@ -144,6 +148,13 @@ class CreatorRules:
     world_attention_per_action: int = rule(5, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Attention a world draws for each act of the Creator in it")
     attention_decay_pct: int = rule(20, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Share of a world's attention that fades each epoch (%)")
     far_eye_below: int = rule(20, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Attention below which a world is far from the Creator's eye")
+    roaming_eye_pct: int = rule(
+        60,
+        0,
+        300,
+        RuleGroup.CREATOR_AND_ESSENCE,
+        "Share of the Creator's interest spread over every world, more where it is held in awe, while no world is watched (%)",
+    )
     far_eye_rebel_pct: int = rule(15, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Further loyalty slack and rebellion chance of a son in a world far from the eye")
     passion_sign_chance: int = rule(20, 0, 100, RuleGroup.CREATOR_AND_ESSENCE, "Chance each epoch the Creator sends a sign of one of its passions (%)")
     sorrow_death_half: int = rule(

@@ -5,6 +5,7 @@ from pydantic import Field
 from aerona.catalog.planetary_cycles import CYCLES
 from aerona.catalog.stats import PERCENT
 from aerona.constants.tool_inputs import REASON_MAX, REASON_MIN
+from aerona.core.grammar import spoken
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.climes import OCTANT_MAX, RegionWindRow
 from aerona.db.tables.evolution import WorldCycleRow
@@ -16,7 +17,9 @@ from aerona.domain.enums.climes import DIRECTIONS, CirculationBand
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.evolution import PlanetaryCycle
 from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.enums.world import ClimateEra
 from aerona.engine.climes import control
+from aerona.engine.phases.climate import impose_climate
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import living_entity
 from aerona.prompts import SonToolId
@@ -25,7 +28,7 @@ from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
 from aerona.tools.framework.spec import ToolMeta, ToolSpec, son_standard_action
 from aerona.tools.framework.validation import fail
-from aerona.tools.son.support import ensure_in_reach
+from aerona.tools.son.support import ensure_in_reach, require_essence
 
 Reason = Annotated[str, Field(min_length=REASON_MIN, max_length=REASON_MAX)]
 STRONG = 160
@@ -45,6 +48,16 @@ class TurnWindInput(ToolInput):
     region_id: int
     wind_from: Annotated[int, Field(ge=0, le=OCTANT_MAX)]
     band: CirculationBand | None = None
+    reason: Reason
+
+
+ERA_EPOCHS_MAX = 10
+
+
+class DecreeClimateInput(ToolInput):
+    world_id: int
+    era: ClimateEra
+    epochs: Annotated[int, Field(ge=1, le=ERA_EPOCHS_MAX)]
     reason: Reason
 
 
@@ -98,6 +111,22 @@ async def turn_wind(call: SonCall, args: TurnWindInput) -> str:
     return result(SonResult.WIND_TURNED, region=region.name, direction=direction)
 
 
+async def decree_climate(call: SonCall, args: DecreeClimateInput) -> str:
+    world = await call.session.get(WorldRow, args.world_id)
+    if world is None:
+        fail(SonResult.CLIMATE_DECREE_REFUSED, why="there is no such world")
+    if args.world_id != call.son.current_world_id:
+        fail(SonResult.CLIMATE_DECREE_REFUSED, why="you can set the climate age only of the world you stand on")
+    if held(args.world_id):
+        fail(SonResult.CLIMATE_DECREE_REFUSED, why="it is held")
+    cost = call.rules.world_life.son_era_essence
+    require_essence(call, cost)
+    await impose_climate(call.tick, world.id, args.era, args.epochs, son_id=call.son.id)
+    call.spend_essence(cost)
+    call.target(world.id)
+    return result(SonResult.CLIMATE_DECREED, world=world.name, era=spoken(args.era), epochs=args.epochs)
+
+
 async def shape_cycle(call: SonCall, args: ShapeCycleInput) -> str:
     world = await call.session.get(WorldRow, args.world_id)
     if world is None:
@@ -128,4 +157,11 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
         ToolSpec(SonToolId.STIR_MONSOON, son, StirMonsoonInput, meta, stir_monsoon),
         ToolSpec(SonToolId.TURN_WIND, son, TurnWindInput, meta, turn_wind),
         ToolSpec(SonToolId.SHAPE_CYCLE, son, ShapeCycleInput, meta, shape_cycle),
+        ToolSpec(
+            SonToolId.DECREE_CLIMATE,
+            son,
+            DecreeClimateInput,
+            ToolMeta(ActionKind.SKY_EVENT, son_standard_action, essence_cost=lambda rules: rules.world_life.son_era_essence),
+            decree_climate,
+        ),
     ]

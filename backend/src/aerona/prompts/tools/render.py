@@ -140,6 +140,7 @@ from aerona.domain.enums.unions import (
     UnionResidence,
 )
 from aerona.domain.enums.vehicles import MountKind
+from aerona.domain.enums.world import ClimateEra
 from aerona.domain.enums.world_view import SettleMode
 from aerona.prompts.contexts.blocks import SummarySection
 from aerona.prompts.environment import normalize, string_template
@@ -387,6 +388,7 @@ def template_variables(rules: Rules, context: ToolTextContext, entity: EntityTyp
         "catch_grounds": [kind.value for kind in CatchGround],
         "catch_gear": [kind.value for kind in Gear],
         "planetary_cycles": [kind.value for kind in PlanetaryCycle],
+        "climate_eras": [kind.value for kind in ClimateEra],
         "fossil_readings": [kind.value for kind in FossilReading if kind is not FossilReading.UNREAD],
         "underground_strata": [kind.value for kind in UndergroundStratum],
         "deep_passage_kinds": [kind.value for kind in DeepPassageKind],

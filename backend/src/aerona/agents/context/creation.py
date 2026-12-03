@@ -12,9 +12,10 @@ from aerona.rules.registry import Rules
 
 def cosmos_label(rules: Rules, size: CosmosSize) -> str:
     worlds = {CosmosSize.SMALL: rules.setup_wizard.small_cosmos_worlds, CosmosSize.LARGE: rules.setup_wizard.large_cosmos_worlds}
-    if size not in worlds:
+    extra = worlds.get(size)
+    if extra is None:
         return "a single world"
-    return f"{an(COSMOS_LABELS[size].lower())} ({several(1 + worlds[size], 'world', 'worlds')})"
+    return f"{an(COSMOS_LABELS[size].lower())} ({several(1 + extra, 'world', 'worlds')})"
 
 
 def shape_line(settings: GenesisSettings) -> str | None:

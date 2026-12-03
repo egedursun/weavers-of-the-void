@@ -93,6 +93,13 @@ class GodPowerRules:
     auto_drain_loyalty: int = rule(
         20, 0, 100, RuleGroup.THE_GODS_POWER, "If there are no rebel sons, the wrathful Creator may drain the most defiant son with loyalty below this"
     )
+    auto_devour_wrath: int = rule(
+        90, 0, 100, RuleGroup.THE_GODS_POWER, "When the Creator's wrath reaches this, it may devour a rebel son or one it has drained to weakness"
+    )
+    auto_devour_chance: int = rule(10, 0, 100, RuleGroup.THE_GODS_POWER, "Chance in one epoch that a Creator in such wrath devours that son (%)")
+    auto_devour_existence: int = rule(
+        30, 0, 100, RuleGroup.THE_GODS_POWER, "Existence at or below which a drained son counts as weakened enough to be devoured"
+    )
     auto_rebel_loyalty: int = rule(15, 0, 100, RuleGroup.THE_GODS_POWER, "A son whose loyalty fell below this may rebel unprompted")
     auto_rebel_wrath: int = rule(60, 0, 100, RuleGroup.THE_GODS_POWER, "Minimum wrath of a son for spontaneous rebellion")
     auto_rebel_chance: int = rule(20, 0, 100, RuleGroup.THE_GODS_POWER, "Chance in one epoch that a son meeting the conditions rebels unprompted (%)")

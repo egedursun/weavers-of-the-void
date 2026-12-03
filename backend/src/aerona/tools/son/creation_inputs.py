@@ -108,7 +108,7 @@ def _extra_fields(entity_type: EntityType) -> dict[str, Any]:
     extras: dict[str, dict[str, Any]] = {
         EntityType.NATURAL_LAW: {"mechanic": (NaturalLaw | None, None)},
         EntityType.KNOWLEDGE: {"branch": (KnowledgeBranch, ...), "learner_ids": (list[int] | None, None)},
-        EntityType.REGION: {"water": (bool | None, None)},
+        EntityType.REGION: {"water": (bool | None, None), "underworld": (bool | None, None)},
         EntityType.PLACE: {"place_kind": (PlaceKind, ...)},
         EntityType.SPECIES: {
             "traits": (list[CreatureTrait] | None, None),

@@ -45,6 +45,7 @@ from aerona.language.generator import NameKind
 
 Sign = Callable[[TickContext, CreatorRow, EntityRow | None], Awaitable[EntityRow | None]]
 SHARES = ("awe", "love", "dread", "gratitude", "resentment", "ignorance")
+DEVOTED = frozenset({CreatorStance.WORSHIP, CreatorStance.REVERENCE})
 
 
 async def living_peoples(ctx: TickContext) -> list[EntityRow]:
@@ -455,6 +456,20 @@ async def depict(ctx: TickContext) -> int:
     return made
 
 
+async def answer_petitions(ctx: TickContext, creator: CreatorRow) -> int:
+    if creator.mood_interest <= ctx.rules.creator.indifferent_threshold:
+        return 0
+    answered = 0
+    for people in await living_peoples(ctx):
+        standing = await ctx.session.get(CreatorStandingRow, people.id)
+        if held(people.id) or standing is None or standing.stance not in DEVOTED or await bound(ctx, people.id):
+            continue
+        if ctx.rng(f"creator.petition.{people.id}").chance(ctx.rules.creator_bonds.petition_pct):
+            await covenant_offer(ctx, creator, people)
+            answered += 1
+    return answered
+
+
 async def keep_creator_bonds(ctx: TickContext) -> None:
     creator = await creator_row(ctx.session)
     if creator is None:
@@ -463,6 +478,7 @@ async def keep_creator_bonds(ctx: TickContext) -> None:
     ctx.count("creator_absent_worlds", absent)
     ctx.count("creator_returned_worlds", returned)
     ctx.count("creator_standing_kept", await keep_standing(ctx, creator))
+    ctx.count("creator_petitions_answered", await answer_petitions(ctx, creator))
     ctx.count("creator_covenants_moved", await keep_covenants(ctx, creator))
     ctx.count("creator_chosen_kept", await keep_chosen(ctx))
     ctx.count("creator_depictions_made", await depict(ctx))

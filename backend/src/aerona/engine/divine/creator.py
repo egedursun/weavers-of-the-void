@@ -1,7 +1,15 @@
 from sqlalchemy import func, select
 
 from aerona.catalog.backfill_words import ACT_WORDS
-from aerona.catalog.life.divine import KEPT_OR_FREED_PASSIONS, MEMORY_WORKS, TARGET_FOR_CREATOR_PASSIONS, TARGET_FOR_CREATOR_PASSIONS_2
+from aerona.catalog.life.divine import (
+    CHOSEN_OF_PASSION,
+    CREATOR_SIGN_KINDS,
+    KEPT_OR_FREED_PASSIONS,
+    MEMORY_WORKS,
+    OFFENCES_OF_PASSION,
+    TARGET_FOR_CREATOR_PASSIONS,
+    TARGET_FOR_CREATOR_PASSIONS_2,
+)
 from aerona.constants.units import PERCENT
 from aerona.db.fixups import marker, settle
 from aerona.db.tables.agency import ActionRecordRow
@@ -10,6 +18,7 @@ from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.creator_bonds import CreatorStandingRow
 from aerona.db.tables.divine import CreatorTabooRow, WorldAttentionRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.warfare import CaptiveRow
 from aerona.db.write_guard import held
@@ -18,13 +27,16 @@ from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityStatus
 from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.world import Discovery
 from aerona.engine.context import TickContext
+from aerona.engine.divine.creator_bonds import mark
 from aerona.engine.gods.queries import creator_row
 from aerona.engine.gods.signs import grace_sign, lonely_dream, silence, wrath_sign
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.words import names_word
 
 P = CreatorPassion
 TABOOS_TYPED = "creator.taboos_typed."
+TABOOS_FROM_PASSIONS = f"{TABOOS_TYPED}passions"
 SCHOLARS = frozenset({MortalRole.SAGE, MortalRole.SCRIBE, MortalRole.SEER, MortalRole.SCIENTIST})
 
 
@@ -53,10 +65,28 @@ async def taboo_wrath(ctx: TickContext, creator: CreatorRow) -> int:
     return struck
 
 
+async def passion_taboos(ctx: TickContext, creator: CreatorRow) -> int:
+    if not creator.passions or await marker(ctx.session, TABOOS_FROM_PASSIONS) is not None:
+        return 0
+    added = 0
+    for passion in sorted(creator.passions):
+        for act in sorted(OFFENCES_OF_PASSION[passion]):
+            if await ctx.session.get(CreatorTabooRow, act) is None:
+                ctx.session.add(
+                    CreatorTabooRow(act=act, creator_node_id=creator.id, severity=ctx.rules.creator.taboo_default_severity, since_epoch=ctx.epoch, broken=0)
+                )
+                await ctx.session.flush()
+                added += 1
+    await settle(ctx.session, TABOOS_FROM_PASSIONS, {"taboos": added})
+    return added
+
+
 async def type_taboos(ctx: TickContext) -> int:
     creator = await creator_row(ctx.session)
-    if creator is None or creator.depth is None or held(creator.id):
+    if creator is None or held(creator.id):
         return 0
+    if creator.depth is None:
+        return await passion_taboos(ctx, creator)
     typed = f"{TABOOS_TYPED}{creator.depth.epoch}"
     if await marker(ctx.session, typed) is not None:
         return 0
@@ -93,6 +123,15 @@ async def acted_on(ctx: TickContext) -> dict[int, int]:
     return counts
 
 
+async def signed_on(ctx: TickContext) -> dict[int, int]:
+    rows = await ctx.session.execute(
+        select(IncidentRow.world_id, func.count())
+        .where(IncidentRow.kind.in_(CREATOR_SIGN_KINDS), IncidentRow.epoch == ctx.epoch, IncidentRow.world_id.is_not(None))
+        .group_by(IncidentRow.world_id)
+    )
+    return {int(world_id): int(count) for world_id, count in rows.all() if world_id is not None}
+
+
 async def awe_by_world(ctx: TickContext) -> dict[int, float]:
     rows = await ctx.session.execute(
         select(EntityRow.world_id, func.avg(CreatorStandingRow.awe))
@@ -100,6 +139,15 @@ async def awe_by_world(ctx: TickContext) -> dict[int, float]:
         .group_by(EntityRow.world_id)
     )
     return {world_id: float(awe) for world_id, awe in rows.all() if world_id is not None and awe is not None}
+
+
+def eye_shares(rows: list[WorldAttentionRow], watched: list[WorldAttentionRow], awe: dict[int, float], budget: float, roaming_pct: int) -> dict[int, float]:
+    if watched:
+        return {row.world_id: budget / len(watched) for row in watched}
+    weights = {row.world_id: 1.0 + awe.get(row.world_id, 0.0) for row in rows}
+    whole = sum(weights.values())
+    roaming = budget * roaming_pct / PERCENT
+    return {world_id: roaming * weight / whole for world_id, weight in weights.items()} if whole else {}
 
 
 async def tend_attention(ctx: TickContext) -> int:
@@ -111,14 +159,16 @@ async def tend_attention(ctx: TickContext) -> int:
     rows = [await attention_row(ctx, world.id) for world in worlds]
     watched = [row for row in rows if row.watched]
     budget = creator.mood_interest * table.attention_budget_pct / PERCENT
-    share = budget / len(watched) if watched else 0.0
     acts = await acted_on(ctx)
+    for world_id, count in (await signed_on(ctx)).items():
+        acts[world_id] = acts.get(world_id, 0) + count
     awe = await awe_by_world(ctx)
+    shares = eye_shares(rows, watched, awe, budget, table.roaming_eye_pct)
     for row in rows:
         if "attention" in row.locked:
             continue
         drawn = awe.get(row.world_id, 0.0) * ctx.rules.creator_bonds.awe_pull / PERCENT
-        pull = (share if row.watched else 0.0) + acts.get(row.world_id, 0) * table.world_attention_per_action + drawn
+        pull = shares.get(row.world_id, 0.0) + acts.get(row.world_id, 0) * table.world_attention_per_action + drawn
         row.attention = clamp_percent(row.attention * (PERCENT - table.attention_decay_pct) / PERCENT + pull)
         row.epoch = ctx.epoch
     await ctx.session.flush()
@@ -172,6 +222,9 @@ async def passion_sign(ctx: TickContext, creator: CreatorRow, *, signed: bool = 
     passion = rng.pick(list(creator.passions))
     if passion is P.SILENCE:
         await silence(ctx, creator, not signed)
+        quiet = await fitting_anywhere(ctx, passion)
+        if quiet is not None and rng.chance(ctx.rules.creator_bonds.mark_pct):
+            await mark(ctx, creator, quiet)
         return None
     target = await (freed_or_kept(ctx, passion) if passion in KEPT_OR_FREED_PASSIONS else target_for(ctx, passion))
     if target is None:
@@ -182,7 +235,43 @@ async def passion_sign(ctx: TickContext, creator: CreatorRow, *, signed: bool = 
         await wrath_sign(ctx, creator, target)
     else:
         await grace_sign(ctx, creator, target)
+    chosen = await fitting_mortal(ctx, passion, target)
+    if chosen is not None and rng.chance(ctx.rules.creator_bonds.mark_pct):
+        await mark(ctx, creator, chosen)
     return passion
+
+
+async def fitting_anywhere(ctx: TickContext, passion: CreatorPassion) -> EntityRow | None:
+    callings = CHOSEN_OF_PASSION[passion]
+    if not callings:
+        return None
+    fitting = (EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, EntityRow.mortal_role.in_(sorted(callings)))
+    count = int(await ctx.session.scalar(select(func.count(EntityRow.id)).where(*fitting)) or 0)
+    if count == 0:
+        return None
+    offset = ctx.rng(f"creator.fitting.{passion.value}").below(count)
+    found = await ctx.session.scalar(select(EntityRow).where(*fitting).order_by(EntityRow.id).offset(offset).limit(1))
+    return found if found is not None and not held(found.id) else None
+
+
+async def fitting_mortal(ctx: TickContext, passion: CreatorPassion, target: EntityRow) -> EntityRow | None:
+    callings = CHOSEN_OF_PASSION[passion]
+    if target.entity_type is EntityType.MORTAL:
+        return target if target.mortal_role in callings and target.status is EntityStatus.CANON else None
+    if not callings:
+        return None
+    found = await ctx.session.scalar(
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.mortal_role.in_(sorted(callings)),
+            await present_among(ctx.session, [target.id]),
+        )
+        .order_by(EntityRow.power_level.desc(), EntityRow.id)
+        .limit(1)
+    )
+    return found
 
 
 async def autonomy(ctx: TickContext, son: SonRow) -> int:

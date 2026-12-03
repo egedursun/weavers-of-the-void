@@ -45,7 +45,6 @@ async def keep_rolls(ctx: TickContext) -> int:
             await ctx.session.flush()
             opened += 1
             await record(ctx, "polity.rolls_kept", roles={IncidentRole.SUBJECT: polity.id}, facts={"security": security})
-        references = {DataContent.IDENTITY: stat_or(polity, "subjects", 0), DataContent.LEDGER: profile.treasury}
-        for content in ROLLED_CONTENTS:
-            await enter(ctx, store, content, polity.id, references[content])
+        for content, reference in zip(ROLLED_CONTENTS, (stat_or(polity, "subjects", 0), profile.treasury), strict=True):
+            await enter(ctx, store, content, polity.id, reference)
     return opened

@@ -357,6 +357,21 @@ COSMOGRAPHY_MECHANICS = (
         targets=("world",),
     ),
     Mechanic(
+        key="climate_ages",
+        spec_item="S10.9",
+        title="A god sets the climate age of a world for some epochs, and its warmth and rain follow that age until it ends",
+        subsystem=S.ENVIRONMENT,
+        phases=("climate",),
+        surface=Surface(drawer="section-world-physics"),
+        backfill="computed: the age takes hold from the next epoch",
+        templates=("climate.",),
+        tables=("climate_orders",),
+        exposure=Exposure.TOOL,
+        tools=("decree_climate",),
+        levers=("climate",),
+        targets=("world",),
+    ),
+    Mechanic(
         key="life_classes",
         spec_item="S10.9",
         title=(

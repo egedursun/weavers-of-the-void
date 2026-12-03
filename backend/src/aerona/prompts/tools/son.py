@@ -75,7 +75,10 @@ CREATION_EXTRA_FIELDS: dict[EntityType, dict[str, str]] = {
         "branch": "The knowledge's branch: {{ knowledge_branches }}",
         "learner_ids": "Communities that first learn this knowledge (at most {{ rules.son_tools.knowledge_first_learners }})",
     },
-    EntityType.REGION: {"water": "True if the region is a sea or ocean (water) rather than land; default false"},
+    EntityType.REGION: {
+        "water": "True if the region is a sea or ocean (water) rather than land; default false",
+        "underworld": "True if the region is a realm of the dead rather than a land of the living; default false",
+    },
     EntityType.PLACE: {
         "place_kind": "What kind of place it is: {{ place_kinds | join(', ') }}; its ground, cover, water, height, sacredness and hidden secrets follow the kind"
     },
@@ -2182,6 +2185,11 @@ SON_TOOL_TEXTS: dict[SonToolId, ToolText] = {
         "You bring a strong monsoon to the coasts of the world you stand on this year, or let it fail; a failed monsoon is a hungry year on "
         "its coasts. 1 action.",
         {"world_id": "The world", "strong": "True for a strong monsoon, false to let it fail", "reason": "Why you stir it"},
+    ),
+    T.DECREE_CLIMATE: ToolText(
+        "You set the climate age of the world you stand on ({{ climate_eras | join(', ') }}) for some epochs; its warmth and rain follow "
+        "that age until the epochs run out. {{ rules.world_life.son_era_essence }} essence, 1 action.",
+        {"world_id": "The world you stand on", "era": "Which climate age", "epochs": "How many epochs it lasts, 1 to 10", "reason": "Why you set it"},
     ),
     T.TURN_WIND: ToolText(
         "You turn the prevailing wind of a land within your reach to blow from another direction (0 from the north, counting round by eighths "

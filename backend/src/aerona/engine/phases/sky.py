@@ -7,6 +7,7 @@ from aerona.catalog.worlds import SKY_EVENT_LABELS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import an
+from aerona.core.total import partial
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.worlds import WorldRepository
@@ -271,14 +272,18 @@ async def lasting_until(ctx: TickContext, kind: SkyEventKind, order: SkyOrder) -
     if kind is SkyEventKind.VOID_STORM:
         span = order.duration if order.duration is not None and order.duration > 0 else sky.god_storm_epochs
         return ctx.epoch + span - 1
-    lasting = {
-        SkyEventKind.ECLIPSE: sky.eclipse_lasting_epochs,
-        SkyEventKind.FLARE: sky.flare_lasting_epochs,
-        SkyEventKind.COMET: sky.comet_lasting_epochs,
-        SkyEventKind.SUPERNOVA: sky.supernova_lasting_epochs,
-        SkyEventKind.AURORA: 0,
-        SkyEventKind.TRANSIT: 0,
-    }
+    lasting = partial(
+        SkyEventKind,
+        {
+            SkyEventKind.ECLIPSE: sky.eclipse_lasting_epochs,
+            SkyEventKind.FLARE: sky.flare_lasting_epochs,
+            SkyEventKind.COMET: sky.comet_lasting_epochs,
+            SkyEventKind.SUPERNOVA: sky.supernova_lasting_epochs,
+            SkyEventKind.AURORA: 0,
+            SkyEventKind.TRANSIT: 0,
+        },
+        without=(SkyEventKind.ALIGNMENT, SkyEventKind.BLACK_SUN, SkyEventKind.VOID_STORM),
+    )
     return ctx.epoch + lasting[kind]
 
 

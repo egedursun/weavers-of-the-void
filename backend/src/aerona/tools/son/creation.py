@@ -339,6 +339,7 @@ async def _insert(call: SonCall, plan: CreationPlan) -> EntityRow:
         legend_category=args.option("legend_category"),
         image_prompt=args.image_prompt,
         is_water=entity_type is EntityType.REGION and bool(args.option("water")),
+        is_underworld=entity_type is EntityType.REGION and bool(args.option("underworld")),
         flags=flags,
         tags=story_tags(args.tags or []),
         traits=_traits(call, args),

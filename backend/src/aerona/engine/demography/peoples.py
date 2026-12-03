@@ -196,7 +196,7 @@ def leading_value(values: dict[ValueAxis, int]) -> ValueAxis:
         ValueAxis.DEATH: values.get(ValueAxis.DEATH, 0),
         ValueAxis.KNOWLEDGE: values.get(ValueAxis.KNOWLEDGE, 0),
     }
-    return max(ranked, key=lambda axis: (ranked[axis], axis.value))
+    return max(ranked.items(), key=lambda item: (item[1], item[0].value))[0]
 
 
 def fields(levels: dict[KnowledgeBranch, int], kind: UnitKind) -> bool:

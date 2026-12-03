@@ -297,6 +297,7 @@ class SonToolId(StrEnum):
     WAKE_SPIRIT = "wake_spirit"
     LAY_AFFINITY = "lay_affinity"
     STIR_MONSOON = "stir_monsoon"
+    DECREE_CLIMATE = "decree_climate"
     TURN_WIND = "turn_wind"
     SHIELD_WORLD = "shield_world"
     MOVE_ICE = "move_ice"

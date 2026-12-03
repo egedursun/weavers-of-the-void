@@ -198,7 +198,9 @@ class OuterBeingRules:
         50, 0, 100, G, "Chance each epoch a wizard, priest, seer, saint, chosen or hero of a world stands against an incursion on it (%)"
     )
     mortal_ward_push: int = rule(10, 0, 100, G, "Strength one mortal who stands against an incursion takes from it each epoch")
-    town_ward_push: int = rule(10, 0, 100, G, "Strength a town of a world takes from an incursion on that world each epoch at the fullest piety, in measure of its piety")
+    town_ward_push: int = rule(
+        10, 0, 100, G, "Strength a town of a world takes from an incursion on that world each epoch at the fullest piety, in measure of its piety"
+    )
     bargain_pct: int = rule(10, 0, 100, G, "Chance each epoch a member of an outer cult strikes a bargain with its being")
     bargain_strength: int = rule(4, 1, 20, G, "Strength of the bonded power an outer bargain grants")
     mortal_price_sanity: int = rule(20, 0, 100, G, "Sanity a mortal pays an outer being for a bargain priced in sanity")
@@ -229,6 +231,10 @@ class CreatorBondRules:
     sign_attention: int = rule(2, 0, 100, G, "Interest the Creator spends on each sign it sends")
     sign_piety: int = rule(5, 0, 100, G, "Piety, prestige or prosperity a visitation, wonder, test or reward moves")
     drift: int = rule(2, 0, 50, G, "Points a people's standing toward the Creator drifts each epoch with attention, worship and heresy")
+    petition_pct: int = rule(
+        10, 0, 100, G, "Chance each epoch a people that worships or reveres the Creator and holds no covenant asks for one, and the Creator offers it (%)"
+    )
+    mark_pct: int = rule(30, 0, 100, G, "Chance a sign of the Creator's passion marks a mortal of fitting calling at its target as chosen (%)")
     heresy_at: int = rule(60, 0, 100, G, "Resentment, ignorance or dread at which a people takes up a heresy about the Creator")
     denial_at: int = rule(85, 0, 100, G, "Ignorance at which a people denies the Creator outright")
     many_gods: int = rule(3, 0, 50, G, "Gods a people worships above which it holds that there are many creators")

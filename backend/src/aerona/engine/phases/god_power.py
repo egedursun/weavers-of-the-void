@@ -7,6 +7,7 @@ from aerona.core.grammar import fill
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
@@ -15,7 +16,7 @@ from aerona.domain.enums.son import SonStatus
 from aerona.engine.context import TickContext
 from aerona.engine.divine.creator import autonomy
 from aerona.engine.gods.lineage import curse, curse_bloodline, make_prophet
-from aerona.engine.gods.power import declare_rebellion, drain_son, drained_recently, end_rebellion
+from aerona.engine.gods.power import declare_rebellion, devour_son, drain_son, drained_recently, end_rebellion
 from aerona.engine.gods.queries import community_of, creator_row, flagged_ids, sons
 from aerona.engine.gods.stats import Trait, trait_or
 from aerona.engine.gods.worship import creator_node_id, creator_worshippers
@@ -51,7 +52,9 @@ async def angry_drain(ctx: TickContext, creator: CreatorRow) -> None:
         return
     rng = ctx.rng("auto_drain")
     active = [
-        son for son in await sons(ctx.session, [SonStatus.ACTIVE]) if son.essence > 0 and not await drained_recently(ctx, son.id, rules.auto_drain_spacing)
+        son
+        for son in await sons(ctx.session, [SonStatus.ACTIVE])
+        if son.essence > 0 and not held(son.id) and not await drained_recently(ctx, son.id, rules.auto_drain_spacing)
     ]
     rebels = [son for son in active if son.rebel]
     target = rng.pick(rebels) if rebels else None
@@ -60,6 +63,19 @@ async def angry_drain(ctx: TickContext, creator: CreatorRow) -> None:
         target = stubborn[0] if stubborn else None
     if target is not None and rng.chance(rules.auto_drain_chance):
         await drain_son(ctx, creator, target, spontaneous=True)
+
+
+async def wrathful_devour(ctx: TickContext, creator: CreatorRow) -> None:
+    rules = ctx.rules.god_power
+    if creator.mood_anger < rules.auto_devour_wrath:
+        return
+    prey = sorted(
+        (son for son in await sons(ctx.session, [SonStatus.ACTIVE]) if not held(son.id) and (son.rebel or son.existence <= rules.auto_devour_existence)),
+        key=lambda son: (not son.rebel, son.loyalty, -son.wrath, son.id),
+    )
+    if prey and ctx.rng("auto_devour").chance(rules.auto_devour_chance):
+        await devour_son(ctx, creator, prey[0])
+        ctx.count("creator_devoured_sons")
 
 
 async def rebels_return(ctx: TickContext, creator: CreatorRow) -> None:
@@ -238,6 +254,7 @@ async def god_power(ctx: TickContext) -> None:
         return
     await spontaneous_rebellion(ctx, creator)
     await angry_drain(ctx, creator)
+    await wrathful_devour(ctx, creator)
     await rebels_return(ctx, creator)
     await spontaneous_curse(ctx, creator)
     await spontaneous_prophet(ctx, creator)

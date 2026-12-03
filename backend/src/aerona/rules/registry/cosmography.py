@@ -341,6 +341,7 @@ class WorldLifeRules:
     volcano_cold: int = rule(3, 0, 50, E, "Temperature a volcanic eruption takes from the regions of its world")
     supernova_cold: int = rule(5, 0, 50, E, "Temperature a supernova takes from the regions of the worlds of its star")
     son_climate_essence: int = rule(25, 0, 10000, E, "Essence a son spends to turn the climate of a region")
+    son_era_essence: int = rule(60, 0, 10000, E, "Essence a son spends to set the climate age of the world it stands on")
     imposed_shift: int = rule(10, 0, 50, E, "Temperature or rainfall shift a god imposes on a region")
     leak_world_pct: int = rule(50, 0, 300, E, "Leak a region takes from its world's leak (%)")
     leak_outer: int = rule(10, 0, 100, E, "Leak an outer being or its cult adds to its region")

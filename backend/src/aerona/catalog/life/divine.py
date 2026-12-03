@@ -5,7 +5,8 @@ from aerona.core.total import total
 from aerona.domain.enums.arcana import SpellTechnique
 from aerona.domain.enums.creator import CreatorPassion
 from aerona.domain.enums.divine import CouncilMotion, DivineWoundKind, OuterHunger, PenanceDeed, SonPunishment, WoundCause
-from aerona.domain.enums.entity import EngineKind
+from aerona.domain.enums.entity import EngineKind, MortalRole
+from aerona.domain.enums.mind import ActKind
 from aerona.domain.enums.mythic import HeroquestBoon, MantlingState, ServitorOrigin
 from aerona.rules.registry import Rules
 
@@ -196,3 +197,35 @@ SERVITOR_ORIGINS: Mapping[ServitorOrigin, OriginSpec] = total(
 )
 KEPT_OR_FREED_PASSIONS = frozenset({CreatorPassion.FREEDOM, CreatorPassion.MEMORY})
 RESTORING_BOONS = frozenset({HeroquestBoon.KNOWLEDGE, HeroquestBoon.HEALING})
+
+CREATOR_SIGN_KINDS = ("gods.mood.grace", "gods.mood.wrath", "gods.mood.loneliness")
+CHOSEN_OF_PASSION = total(
+    CreatorPassion,
+    {
+        CreatorPassion.ORDER: frozenset({MortalRole.RULER, MortalRole.OFFICER}),
+        CreatorPassion.CHAOS: frozenset({MortalRole.HERO, MortalRole.BANDIT}),
+        CreatorPassion.BEAUTY: frozenset({MortalRole.ARTISAN}),
+        CreatorPassion.KNOWLEDGE: frozenset({MortalRole.SAGE, MortalRole.SCRIBE, MortalRole.SEER, MortalRole.SCIENTIST}),
+        CreatorPassion.WAR: frozenset({MortalRole.HERO, MortalRole.WARRIOR, MortalRole.SWORN_WARRIOR, MortalRole.CAPTAIN}),
+        CreatorPassion.MERCY: frozenset({MortalRole.HEALER, MortalRole.PHYSICIAN}),
+        CreatorPassion.CREATION: frozenset({MortalRole.ARTISAN, MortalRole.ENGINEER}),
+        CreatorPassion.SILENCE: frozenset({MortalRole.SEER, MortalRole.SAINT}),
+        CreatorPassion.FREEDOM: frozenset({MortalRole.HERO, MortalRole.EXPLORER}),
+        CreatorPassion.MEMORY: frozenset({MortalRole.SCRIBE, MortalRole.SAGE}),
+    },
+)
+OFFENCES_OF_PASSION = total(
+    CreatorPassion,
+    {
+        CreatorPassion.ORDER: frozenset({ActKind.OATHBREAKING, ActKind.TREASON, ActKind.REGICIDE}),
+        CreatorPassion.CHAOS: frozenset({ActKind.ENCLOSING, ActKind.FORCED_LABOUR}),
+        CreatorPassion.BEAUTY: frozenset({ActKind.DESECRATION, ActKind.ICONOCLASM}),
+        CreatorPassion.KNOWLEDGE: frozenset({ActKind.BURNING_BOOKS}),
+        CreatorPassion.WAR: frozenset({ActKind.COWARDICE}),
+        CreatorPassion.MERCY: frozenset({ActKind.EXECUTION, ActKind.MUTILATION, ActKind.KILLING_CAPTIVE}),
+        CreatorPassion.CREATION: frozenset({ActKind.DESECRATION}),
+        CreatorPassion.SILENCE: frozenset({ActKind.TOMB_ROBBING, ActKind.NECROMANCY}),
+        CreatorPassion.FREEDOM: frozenset({ActKind.TAKING_CAPTIVES, ActKind.RANSOM, ActKind.SLAVERY}),
+        CreatorPassion.MEMORY: frozenset({ActKind.BURNING_BOOKS, ActKind.DESECRATION}),
+    },
+)

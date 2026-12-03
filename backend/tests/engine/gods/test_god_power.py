@@ -7,9 +7,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.sons import SonRepository
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.lore import ChronicleRow
+from aerona.db.tables.society import ResurrectionOrderRow
+from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.rarity import Rarity
 from aerona.domain.enums.son import SonStatus
 from aerona.engine.gods.lineage import bloodline
@@ -21,6 +26,10 @@ from aerona.engine.primitives.faith import worship_creator
 from aerona.rules.registry import Rules
 from aerona.services.gods import god_power as service
 from tests.engine.gods.factories import GodsWorld, bond, chronicle_keys, make_context, make_entity, make_son
+
+
+async def status_of(session: AsyncSession, son_id: int) -> SonStatus | None:
+    return await session.scalar(select(SonRow.status).where(SonRow.id == son_id))
 
 
 def _certain(rules: Rules, **changes: int) -> Rules:
@@ -46,7 +55,7 @@ async def test_drain_son_numbers_and_one_plain_line_that_counts_repeats(session:
 
 
 async def test_spontaneous_rebellion_drain_and_return(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
-    tuned = _certain(rules, auto_rebel_chance=100, auto_drain_chance=100, auto_return_chance=100)
+    tuned = _certain(rules, auto_rebel_chance=100, auto_drain_chance=100, auto_return_chance=100, auto_devour_chance=0)
     angry = await make_son(session, "Velkar", world.world.id, loyalty=5, wrath=90, essence=80)
     loyal = await make_son(session, "Iolen", world.world.id, loyalty=70)
     world.creator.mood_anger = 90
@@ -60,6 +69,25 @@ async def test_spontaneous_rebellion_drain_and_return(session: AsyncSession, wor
     await god_power(make_context(session, tuned, 4, "god_power"))
     assert not angry.rebel
     assert "gods.power.rebellion_ended" in await chronicle_keys(session)
+
+
+async def test_a_creator_in_deep_wrath_devours_a_rebel_son_and_its_loyal_found_an_order_to_raise_it(
+    session: AsyncSession, world: GodsWorld, rules: Rules
+) -> None:
+    tuned = _certain(rules, auto_drain_chance=0, auto_rebel_chance=0, auto_return_chance=0, auto_devour_chance=100)
+    rebel = await make_son(session, "Velkar", world.world.id, loyalty=5, wrath=90, essence=80)
+    rebel.rebel = True
+    world.creator.mood_anger = 95
+    token = HELD_SCOPE.set(HeldScope(None, frozenset({rebel.id})))
+    try:
+        await god_power(make_context(session, tuned, 3, "god_power"))
+    finally:
+        HELD_SCOPE.reset(token)
+    assert await status_of(session, rebel.id) is SonStatus.ACTIVE
+    await god_power(make_context(session, tuned, 4, "god_power"))
+    assert await status_of(session, rebel.id) is SonStatus.DEAD
+    assert "gods.power.devour" in await chronicle_keys(session)
+    assert await session.scalar(select(ResurrectionOrderRow.cult_entity_id).where(ResurrectionOrderRow.son_id == rebel.id)) is not None
 
 
 async def test_bloody_hand_curse_and_newborns(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
@@ -131,7 +159,7 @@ async def test_wrath_destroys_and_world_wrath(session: AsyncSession, world: Gods
     assert city.status is EntityStatus.DESTROYED and citizen.status is EntityStatus.DEAD
     with pytest.raises(ValidationFailedError):
         await service.wrath(session, tuned, world.region.id)
-    events = await service.world_wrath(session, rules, world.world.id, EngineKind.STORM)
+    events = await service.world_wrath(session, rules, world.world.id, Disaster.STORM)
     assert len(events) == 1
 
 
@@ -144,5 +172,5 @@ async def test_devour_and_resurrect_mortal(session: AsyncSession, world: GodsWor
     await service.drain_mortal(session, rules, mortal.id, devour=True)
     assert mortal.status is EntityStatus.DEAD
     await service.resurrect_mortal(session, rules, mortal.id)
-    assert mortal.status is EntityStatus.CANON
+    assert await session.scalar(select(EntityRow.status).where(EntityRow.id == mortal.id)) is EntityStatus.CANON
     assert await EntityRepository(session).has_flag(mortal.id, EntityFlag.RETURNED_FROM_DEATH)

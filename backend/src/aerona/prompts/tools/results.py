@@ -678,6 +678,8 @@ class SonResult(StrEnum):
     AFFINITY_REFUSED = "You cannot lay that affinity: {{ why }}."
     MONSOON_STIRRED = "{% if strong %}A strong monsoon comes{% else %}The monsoon fails{% endif %} over {{ world }} this year."
     MONSOON_REFUSED = "You cannot stir the monsoon: {{ why }}."
+    CLIMATE_DECREED = "{{ world }} takes a new climate age, {{ era }}, for {{ epochs | several('epoch', 'epochs') }}."
+    CLIMATE_DECREE_REFUSED = "You cannot set that climate age: {{ why }}."
     WIND_TURNED = "The wind of {{ region }} now blows from the {{ direction }}."
     WIND_REFUSED = "You cannot turn that wind: {{ why }}."
     WORLD_SHIELDED = "The magnetic field of {{ world }} now stands at {{ field }} of 100 for {{ epochs | several('epoch', 'epochs') }}."

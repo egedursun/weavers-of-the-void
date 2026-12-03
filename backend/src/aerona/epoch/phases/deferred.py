@@ -98,6 +98,20 @@ async def skip_background(ec: EpochContext) -> None:
         await ec.mark(EpochStepKind.BACKGROUND, EpochStepStatus.SKIPPED)
 
 
+async def deepen_missing(ec: EpochContext, gods: list[int], *, shallow: bool, count: int) -> None:
+    spawn, runtime = ec.hooks.spawn, ec.runtime
+    if spawn is None:
+        return
+    for god_id in gods:
+        spawn(f"foreign:{god_id}:depth", partial(deepen_foreign_god, runtime, god_id))
+    if shallow:
+        spawn(CREATOR_DEPTH_KEY, partial(creator_deepen, runtime))
+    ids = await auto_deepen_candidates(ec, count)
+    started = [entity_id for entity_id in ids if spawn(f"entity:{entity_id}:depth", partial(deepen_entity, runtime, entity_id))]
+    if started:
+        runtime.note(f"The epoch's {len(started)} most important records are being deepened in the background.")
+
+
 async def launch_background(ec: EpochContext) -> None:
     spawn = ec.hooks.spawn
     if spawn is None or not ec.runtime.llm_enabled:
@@ -108,6 +122,7 @@ async def launch_background(ec: EpochContext) -> None:
             return
         rules = await ec.runtime.rules(session)
         gods = list(await session.scalars(select(ForeignGodRow.id).where(json_missing(ForeignGodRow.depth)).order_by(ForeignGodRow.id)))
+        shallow = (await CosmosRepository(session).require_creator()).depth is None
         woken = list(
             await session.scalars(select(ForeignGodRow.id).where(ForeignGodRow.id.in_(ec.sleeping_gods), ForeignGodRow.status == ForeignGodStatus.AWAKE))
         )
@@ -115,12 +130,7 @@ async def launch_background(ec: EpochContext) -> None:
     for god_id in woken:
         spawn(f"foreign:{god_id}:awakened", partial(refresh_awakened_god, runtime, god_id))
     if rules.agents.auto_deepen > 0:
-        for god_id in [god for god in gods if god not in woken]:
-            spawn(f"foreign:{god_id}:depth", partial(deepen_foreign_god, runtime, god_id))
-        ids = await auto_deepen_candidates(ec, rules.agents.auto_deepen)
-        started = [entity_id for entity_id in ids if spawn(f"entity:{entity_id}:depth", partial(deepen_entity, runtime, entity_id))]
-        if started:
-            runtime.note(f"The epoch's {len(started)} most important records are being deepened in the background.")
+        await deepen_missing(ec, [god for god in gods if god not in woken], shallow=shallow, count=rules.agents.auto_deepen)
     refreshed = 0
     room = ec.hooks.spare() if ec.hooks.spare is not None else len(await stale_epics(ec))
     for key, _, son_id in (await stale_epics(ec))[: max(0, room)]:
