@@ -11,12 +11,14 @@ from aerona.db.read_memo import memoized
 from aerona.db.tables.economy import WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.node import NodeRow
-from aerona.db.tables.structures import StructureProfileRow
+from aerona.db.tables.structures import StructureDesignRow, StructureProfileRow
+from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.structure import StructureKind
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.stats import stat
+from aerona.engine.structures.spec import resolve
 from aerona.rules.registry import Rules
 
 K = StructureKind
@@ -137,3 +139,26 @@ async def gate_opened(session: AsyncSession, rules: Rules, world_ids: Iterable[i
 async def kind_of(session: AsyncSession, structure_id: int) -> StructureKind | None:
     profile = await session.get(StructureProfileRow, structure_id)
     return profile.kind if profile is not None else None
+
+
+@memoized(StructureProfileRow, StructureDesignRow)
+async def upkeep_claims(session: AsyncSession) -> dict[int, dict[CommodityKind, int]]:
+    designs = {row.id: row for row in await session.scalars(select(StructureDesignRow))}
+    rows = await session.scalars(
+        select(StructureProfileRow)
+        .join(EntityRow, EntityRow.id == StructureProfileRow.structure_entity_id)
+        .where(
+            EntityRow.status == EntityStatus.CANON,
+            StructureProfileRow.host_entity_id.is_not(None),
+            StructureProfileRow.construction_state.in_(list(STANDING_STATES)),
+            StructureProfileRow.upkeep_goods > 0,
+        )
+    )
+    claims: dict[int, dict[CommodityKind, int]] = defaultdict(dict)
+    for profile in rows:
+        if profile.host_entity_id is None:
+            continue
+        commodity = resolve(profile.kind, designs.get(profile.design_id) if profile.design_id is not None else None).upkeep_commodity
+        owed = claims[profile.host_entity_id]
+        owed[commodity] = owed.get(commodity, 0) + profile.upkeep_goods
+    return dict(claims)

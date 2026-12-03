@@ -1180,6 +1180,40 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CONSTRUCTION,
     ),
     IncidentKindSpec(
+        "structures.design_rematerialled",
+        G.MAKING,
+        "The builders of {subject} now raise its {section} in {material}, after that section collapsed in {failed:# kept building|# kept buildings}.",
+        roles=(
+            RoleSpec(R.SUBJECT),
+            RoleSpec(R.ACTOR, required=False),
+        ),
+        facts=(
+            FactSpec("section", FactValue.ENUM, enum=StructureSection),
+            FactSpec("material", FactValue.ENUM, enum=MaterialKind),
+            FactSpec("failed", FactValue.NUMBER, unit=FactUnit.COUNT),
+        ),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.YEAR,
+        chronicle_kind=K.CONSTRUCTION,
+    ),
+    IncidentKindSpec(
+        "structures.design_thickened",
+        G.MAKING,
+        "The builders of {subject} give more of it to its {section}, after that section collapsed in {failed:# kept building|# kept buildings}.",
+        roles=(
+            RoleSpec(R.SUBJECT),
+            RoleSpec(R.ACTOR, required=False),
+        ),
+        facts=(
+            FactSpec("section", FactValue.ENUM, enum=StructureSection),
+            FactSpec("share", FactValue.NUMBER, unit=FactUnit.COUNT),
+            FactSpec("failed", FactValue.NUMBER, unit=FactUnit.COUNT),
+        ),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.YEAR,
+        chronicle_kind=K.CONSTRUCTION,
+    ),
+    IncidentKindSpec(
         "structures.neglected",
         G.MAKING,
         "{subject} is falling into disrepair; its upkeep went unpaid {unpaid_epochs:this epoch|for # epoch|for # epochs}.",

@@ -192,7 +192,8 @@ async def test_unpaid_upkeep_wears_condition_and_paid_upkeep_repairs(ctx: TickCo
     assert profile is not None
     town_profile.treasury = 0
     before = profile.condition
-    await keep(ctx, work, profile)
+    handless = await manual_context(ctx.session, "handless", tuned_rules(upkeep={"patch_hands_per_good": 100000}))
+    await keep(handless, work, profile)
     assert profile.unpaid_epochs == 1 and profile.condition <= before - ctx.rules.upkeep.unpaid_condition_loss
     worn = profile.condition
     town_profile.treasury = 100000

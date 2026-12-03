@@ -3,23 +3,24 @@ from sqlalchemy import select
 from aerona.catalog.life.domain import GONE_STATES, STANDING_STATES, WHOLE_STATES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.integrity import StructureSectionRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import GoodsFlow
-from aerona.domain.enums.entity import EntityFlag, EntityStatus
+from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.settlement import TreasuryEntry
-from aerona.domain.enums.structure import ConstructionState, RuinCause
+from aerona.domain.enums.structure import ConstructionState, RuinCause, StructureSection
 from aerona.engine.context import TickContext
-from aerona.engine.economy.materials import decay_loss
+from aerona.engine.economy.materials import MaterialBook, MaterialProps, decay_loss
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.means.building import can_repair, weathering
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import add_flag
-from aerona.engine.primitives.stats import stat_or
+from aerona.engine.primitives.stats import headcount, stat_or
 from aerona.engine.recording.record import record
-from aerona.engine.structures.integrity import ensure_sections, mend_sections, overall, state_for
+from aerona.engine.structures.integrity import ensure_sections, frozen, mend_row, overall, rebuild_in_design, state_for
 from aerona.engine.structures.profiles import host_for, material_props, refresh, standing_state
 from aerona.engine.structures.spec import Resolved
 from aerona.engine.structures.workshops import unlink
@@ -56,23 +57,44 @@ async def pay_goods(ctx: TickContext, profile: StructureProfileRow, resolved: Re
     return taken >= profile.upkeep_goods
 
 
-async def wear(ctx: TickContext, work: EntityRow, profile: StructureProfileRow, *, paid: bool) -> None:
+async def kept_by_hand(ctx: TickContext, profile: StructureProfileRow) -> bool:
+    host = await ctx.session.get(EntityRow, profile.host_entity_id) if profile.host_entity_id is not None else None
+    if host is None or host.status is not EntityStatus.CANON or host.entity_type not in SOCIETY_TYPES:
+        return False
+    return headcount(host) >= ctx.rules.upkeep.patch_hands_per_good * max(1, profile.upkeep_goods)
+
+
+async def section_decay(
+    ctx: TickContext, work: EntityRow, rows: list[StructureSectionRow], body: MaterialProps | None, weather: float
+) -> dict[StructureSection, int]:
+    table = ctx.rules.upkeep
+    book = await MaterialBook.load(ctx.session)
+
+    def loss(props: MaterialProps | None) -> int:
+        return round_half_up(decay_loss(ctx.rules, props, 0) * table.wear_decay_pct / PERCENT * weather) if props is not None else 0
+
+    return {row.section: loss((book.props(work.world_id, row.material) if row.material is not None else None) or body) for row in rows}
+
+
+async def wear(ctx: TickContext, work: EntityRow, profile: StructureProfileRow, *, paid: bool, patched: bool = False) -> None:
     if "condition" in profile.locked:
         return
     table = ctx.rules.upkeep
-    props = await material_props(ctx.session, work)
-    weather = await weathering(ctx, work, profile)
-    decay = round_half_up(decay_loss(ctx.rules, props, 0) * table.wear_decay_pct / PERCENT * weather) if props is not None else 0
-    ceiling = stat_or(work, "durability", PERCENT)
     rows = await ensure_sections(ctx.session, work, profile)
-    if paid and await can_repair(ctx, work, profile):
-        await mend_sections(ctx.session, ctx.rules, work.id, table.repair_step - decay, rebuild=False)
-        await mend_sections(ctx.session, ctx.rules, work.id, ctx.rules.integrity.rebuild_step, rebuild=True)
-    else:
-        for row in rows:
-            if not set(row.locked or []) & {"condition", "state"}:
-                row.condition = clamp_int(row.condition - table.unpaid_condition_loss - decay, 0, PERCENT)
-                row.state = state_for(ctx.rules, row.condition)
+    decay = await section_decay(ctx, work, rows, await material_props(ctx.session, work), await weathering(ctx, work, profile))
+    ceiling = stat_or(work, "durability", PERCENT)
+    repaired = paid and await can_repair(ctx, work, profile)
+    if repaired:
+        await rebuild_in_design(ctx.session, work, profile, rows)
+    for row in rows:
+        if repaired:
+            mend_row(ctx.rules, row, table.repair_step - decay[row.section], rebuild=False)
+            mend_row(ctx.rules, row, ctx.rules.integrity.rebuild_step, rebuild=True)
+        elif patched:
+            mend_row(ctx.rules, row, table.patch_repair_step - decay[row.section], rebuild=False)
+        elif not frozen(row):
+            row.condition = clamp_int(row.condition - table.unpaid_condition_loss - decay[row.section], 0, PERCENT)
+            row.state = state_for(ctx.rules, row.condition)
     profile.condition = clamp_int(min(ceiling, overall(rows)), 0, PERCENT)
 
 
@@ -99,9 +121,13 @@ async def keep(ctx: TickContext, work: EntityRow, profile: StructureProfileRow) 
         await refresh(ctx.session, ctx.rules, work, profile)
         return
     resolved = await refresh(ctx.session, ctx.rules, work, profile)
-    paid = await pay_coin(ctx, profile, work) and await pay_goods(ctx, profile, resolved)
-    profile.unpaid_epochs = 0 if paid else profile.unpaid_epochs + 1
-    await wear(ctx, work, profile, paid=paid)
+    coined = await pay_coin(ctx, profile, work)
+    paid = coined and await pay_goods(ctx, profile, resolved)
+    patched = not paid and await kept_by_hand(ctx, profile)
+    profile.unpaid_epochs = 0 if paid or patched else profile.unpaid_epochs + 1
+    await wear(ctx, work, profile, paid=paid, patched=patched)
+    if patched:
+        ctx.count("structures_patched")
     before = profile.construction_state
     if "construction_state" not in profile.locked:
         profile.construction_state = standing_state(ctx.rules, profile)

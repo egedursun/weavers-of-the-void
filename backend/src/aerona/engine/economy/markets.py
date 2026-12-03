@@ -37,6 +37,7 @@ from aerona.engine.polity.law_effects import luxury_factor
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.stats import headcount, stat
 from aerona.engine.recording.record import record
+from aerona.engine.structures.readers import upkeep_claims
 
 
 @dataclass(frozen=True)
@@ -181,6 +182,7 @@ async def quote_market(ctx: TickContext, book: EconomyBook, market: EntityRow) -
     goods = await good_book(ctx.session)
     structured = await market_factors(ctx, market.id)
     prosperity, piety = stat(market, "prosperity"), stat(market, "piety")
+    claimed = (await upkeep_claims(ctx.session)).get(market.id, {})
     for commodity in COMMODITIES:
         hold = held.get(commodity)
         supply = await holding(ctx.session, market.id, commodity)
@@ -193,7 +195,7 @@ async def quote_market(ctx: TickContext, book: EconomyBook, market: EntityRow) -
             demand = round_half_up(demand * await luxury_factor(ctx.session, ctx.rules, market.id, book.societies.get(market.id)))
             demand = round_half_up(demand * await noble_demand(ctx, book, market))
         demand = round_half_up(demand * demand_factor(ctx.rules, tastes, commodity.value) * income_of(ctx, market, commodity))
-        demand = round_half_up(demand * goods.demand_scale(ctx.rules, commodity, prosperity=prosperity, piety=piety))
+        demand = round_half_up(demand * goods.demand_scale(ctx.rules, commodity, prosperity=prosperity, piety=piety)) + claimed.get(commodity, 0)
         shaped = structured.get(commodity)
         monopoly = shaped if shaped is not None else await monopoly_factor(ctx.session, market.id, commodity, ctx.rules.factions.monopoly_price_pct)
         markup = await material_premium(ctx, book, market, commodity, tastes)

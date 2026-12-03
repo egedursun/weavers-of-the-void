@@ -10,6 +10,8 @@ G = RuleGroup.MATERIALS
 class ExtractionRules:
     farmer_labour_pct: int = rule(40, 0, 100, G, "Share of a community's farmers who work its fields, pastures, fisheries and forests (%)")
     artisan_labour_pct: int = rule(35, 0, 100, G, "Share of a community's artisans who work its mines and quarries (%)")
+    deposit_hands: int = rule(250, 0, 1000000, G, "People of a town for each deposit near it that it takes up and works")
+    deposit_reach: int = rule(1, 0, 100, G, "Lands away from its own that a town reaches to take up a deposit")
     output_per_1000_workers: int = rule(120, 0, 100000, G, "Units a thousand workers win from a resource of full richness in an epoch")
     skill_pct_per_level: int = rule(6, 0, 100, G, "Extra output per level of the best worker's skill (%)")
     tools_pct: int = rule(40, 0, 200, G, "Extra output when every worker has good tools (%)")

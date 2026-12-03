@@ -1913,6 +1913,18 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.TRADE,
     ),
     IncidentKindSpec(
+        "economy.deposit_taken",
+        G.EXCHANGE,
+        "{actor} took up {subject} and set people to win {commodity} from it.",
+        roles=(
+            RoleSpec(R.ACTOR),
+            RoleSpec(R.SUBJECT),
+        ),
+        facts=(FactSpec("commodity", FactValue.ENUM, enum=CommodityKind),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.YEAR,
+    ),
+    IncidentKindSpec(
         "trade.seize_resource",
         G.EXCHANGE,
         "{actor} went to war against {opponent} to seize {subject}, which it could not do without.",

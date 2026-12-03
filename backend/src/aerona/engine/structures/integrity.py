@@ -263,17 +263,35 @@ async def integrity_share(session: AsyncSession, structure_id: int) -> float:
     return working_share(await sections_of(session, structure_id))
 
 
+def mend_row(rules: Rules, row: StructureSectionRow, amount: int, *, rebuild: bool) -> bool:
+    if frozen(row) or row.condition >= PERCENT:
+        return False
+    if row.state is SectionState.DESTROYED and not rebuild:
+        return False
+    row.condition = clamp_int(row.condition + amount, 0, PERCENT)
+    row.state = state_for(rules, row.condition)
+    return True
+
+
 async def mend_sections(session: AsyncSession, rules: Rules, structure_id: int, amount: int, *, rebuild: bool) -> int:
-    mended = 0
-    for row in await sections_of(session, structure_id):
-        if set(row.locked or []) & {"condition", "state"} or row.condition >= PERCENT:
+    return sum(mend_row(rules, row, amount, rebuild=rebuild) for row in await sections_of(session, structure_id))
+
+
+async def rebuild_in_design(session: AsyncSession, work: EntityRow, profile: StructureProfileRow, rows: list[StructureSectionRow]) -> int:
+    _, overrides, _ = await layout_for(session, profile)
+    changed = 0
+    for row in rows:
+        override = overrides.get(row.section)
+        if row.state is not SectionState.DESTROYED or override is None or "material" in (row.locked or []):
             continue
-        if row.state is SectionState.DESTROYED and not rebuild:
-            continue
-        row.condition = clamp_int(row.condition + amount, 0, PERCENT)
-        row.state = state_for(rules, row.condition)
-        mended += 1
-    return mended
+        if override.material is not None and override.material is not row.material:
+            row.material = override.material
+            row.flammability = await flammability_of(session, work.world_id, override.material)
+            changed += 1
+        if override.share > row.share and "share" not in (row.locked or []):
+            row.share = override.share
+            changed += 1
+    return changed
 
 
 async def match_condition(session: AsyncSession, rules: Rules, structure_id: int, condition: int) -> None:

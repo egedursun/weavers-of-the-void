@@ -129,7 +129,9 @@ async def host_for(session: AsyncSession, structure: EntityRow) -> EntityRow | N
         if current is None:
             break
         if current.entity_type in COMMUNITY_TYPES:
-            return current
+            if current.status is EntityStatus.CANON:
+                return current
+            break
         current = await session.get(EntityRow, current.location_id) if current.location_id is not None else None
     maker = await session.get(EntityRow, structure.maker_entity_id) if structure.maker_entity_id is not None else None
     return maker if maker is not None and maker.entity_type in COMMUNITY_TYPES and maker.status is EntityStatus.CANON else None

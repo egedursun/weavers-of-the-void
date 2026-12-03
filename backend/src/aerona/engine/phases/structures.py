@@ -4,6 +4,7 @@ from aerona.engine.phase import Phase
 from aerona.engine.structures.backfill import backfill_structures, snapshot_styles
 from aerona.engine.structures.functions import run_functions
 from aerona.engine.structures.leftovers import keep_leftovers
+from aerona.engine.structures.lessons import builders_learn
 from aerona.engine.structures.types import type_standing
 from aerona.engine.structures.upkeep import upkeep_all
 
@@ -67,11 +68,13 @@ async def structure_survey(ctx: TickContext) -> None:
     "table.entities",
     "table.entity_flags",
     "table.goods_flows",
+    "table.holder_levels",
     "table.incidents",
     "table.name_registry",
     "table.node_births",
     "table.node_materials",
     "table.nodes",
+    "table.polity_members",
     "table.settlement_profiles",
     "table.state_changes",
     "table.structure_design_sections",
@@ -97,6 +100,7 @@ async def structure_survey(ctx: TickContext) -> None:
     "table.node_births",
     "table.settlement_profiles",
     "table.settlement_treasury",
+    "table.structure_design_sections",
     "table.structure_profiles",
     "table.structure_sections",
     "table.structure_staff",
@@ -104,6 +108,7 @@ async def structure_survey(ctx: TickContext) -> None:
 )
 async def structure_upkeep(ctx: TickContext) -> None:
     ctx.count("kept", await upkeep_all(ctx))
+    ctx.count("designs_revised", await builders_learn(ctx))
     ctx.count("leftovers", await keep_leftovers(ctx))
 
 
@@ -129,17 +134,26 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.augments",
     "table.bonds",
     "table.charms",
+    "table.cosmos",
+    "table.dimensional_events",
+    "table.dimensions",
     "table.entities",
+    "table.galactic_structures",
+    "table.galaxies",
+    "table.galaxy_clusters",
     "table.incubating_ideas",
     "table.mind_attributes",
+    "table.mortal_profiles",
     "table.node_births",
     "table.nodes",
     "table.people_culture",
     "table.polity_members",
     "table.skills",
     "table.sons",
+    "table.stars",
     "table.structure_profiles",
     "table.traits",
+    "table.worlds",
 )
 @writes(
     "knowledge.spread",

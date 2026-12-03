@@ -50,6 +50,7 @@ from aerona.engine.primitives.stats import headcount
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining_alone, term
 from aerona.engine.settlement.storage import capacity_of, storage_room, store_kind
+from aerona.engine.structures.readers import upkeep_claims
 from aerona.rules.registry import Rules
 
 THOUSAND = 1000
@@ -360,6 +361,8 @@ async def wear(ctx: TickContext, community: EntityRow) -> Wear:
     population = headcount(community)
     wanted: dict[CommodityKind, int] = {}
     got: dict[CommodityKind, int] = {}
+    claimed = (await upkeep_claims(ctx.session)).get(community.id, {})
+    stock = await holdings(ctx.session, community.id) if claimed else {}
     for kind in COMMODITIES:
         if kind in FOOD_KINDS:
             continue
@@ -369,7 +372,13 @@ async def wear(ctx: TickContext, community: EntityRow) -> Wear:
         if need <= 0:
             continue
         wanted[kind] = need
-        got[kind] = sum(lot.quantity for lot in await goods_of(ctx.session, ctx.epoch).take(community.id, kind, need, GoodsFlow.CONSUMPTION, best_first=False))
+        spare = need if kind not in claimed else max(0, stock.get(kind, 0) - claimed[kind])
+        taken = min(need, spare)
+        got[kind] = (
+            sum(lot.quantity for lot in await goods_of(ctx.session, ctx.epoch).take(community.id, kind, taken, GoodsFlow.CONSUMPTION, best_first=False))
+            if taken > 0
+            else 0
+        )
     if CommodityKind.FUEL in wanted and got.get(CommodityKind.FUEL, 0) < wanted[CommodityKind.FUEL]:
         got[CommodityKind.FUEL] += await burn_substitutes(ctx, community, wanted[CommodityKind.FUEL] - got[CommodityKind.FUEL])
     return Wear(wanted, got)
@@ -397,13 +406,17 @@ async def burn_substitutes(ctx: TickContext, community: EntityRow, short: int) -
 
     covered = 0
     heat = short * fuel_heat
+    claimed = (await upkeep_claims(ctx.session)).get(community.id, {})
+    stock = await holdings(ctx.session, community.id) if claimed else {}
     for kind in sorted((kind for kind in FUEL_FAMILY if kind not in WOODY), key=lambda item: (cost(item), item.value)):
         per = int(getattr(table, FUEL_HEAT[kind]))
         if heat <= 0 or per <= 0:
             continue
-        burned = sum(
-            lot.quantity for lot in await goods_of(ctx.session, ctx.epoch).take(community.id, kind, -(-heat // per), GoodsFlow.CONSUMPTION, best_first=False)
-        )
+        wanted = -(-heat // per)
+        units = wanted if kind not in claimed else min(wanted, max(0, stock.get(kind, 0) - claimed[kind]))
+        if units <= 0:
+            continue
+        burned = sum(lot.quantity for lot in await goods_of(ctx.session, ctx.epoch).take(community.id, kind, units, GoodsFlow.CONSUMPTION, best_first=False))
         heat -= burned * per
         covered += burned * per // fuel_heat
     return min(short, covered)

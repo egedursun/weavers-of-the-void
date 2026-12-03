@@ -8,6 +8,7 @@ from aerona.engine.crafts.catch import regrowth_scale
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.extraction import ExtractionTally, extract, extraction_kind, keep_methods, reconcile, regrow
 from aerona.engine.economy.stocks import sync_aggregates
+from aerona.engine.economy.workings import take_up_deposits
 from aerona.engine.environment.cells import keep_the_deep
 from aerona.engine.environment.columns import columns_by_region
 from aerona.engine.environment.dangers import weighted_dangers
@@ -172,6 +173,7 @@ def work_seam(rules: Rules, ground: RegionEnvironmentRow | None, owners: int, ma
     "table.union_customs",
 )
 async def resource_economy(ctx: TickContext) -> None:
+    ctx.count("deposits_taken", await take_up_deposits(ctx))
     book = await EconomyBook.load(ctx)
     book.worker_danger = await weighted_dangers(ctx.session, ctx.rules, DangerHarm.WORKERS)
     book.rock_columns = await columns_by_region(ctx.session)
