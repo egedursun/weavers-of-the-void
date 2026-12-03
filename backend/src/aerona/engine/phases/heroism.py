@@ -3,6 +3,7 @@ from enum import StrEnum
 
 from sqlalchemy import select
 
+from aerona.catalog.beast_tempers import HELD_TEMPERS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.db.repositories.entities import EntityRepository
@@ -12,7 +13,6 @@ from aerona.db.tables.sons import SonRow
 from aerona.db.write_guard import held as frozen
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.ecology import BeastTemper
 from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.mind import MemoryKind
@@ -79,7 +79,7 @@ async def monsters_of(ctx: TickContext, *, beasts: bool = True) -> list[EntityRo
 
 
 async def wild_beasts(ctx: TickContext) -> list[EntityRow]:
-    held = select(BeastProfileRow.beast_entity_id).where(BeastProfileRow.temper.in_([BeastTemper.BOUND, BeastTemper.TAMED]))
+    held = select(BeastProfileRow.beast_entity_id).where(BeastProfileRow.temper.in_(sorted(HELD_TEMPERS)))
     rows = await ctx.session.scalars(
         select(EntityRow)
         .where(EntityRow.entity_type == EntityType.BEAST, EntityRow.status == EntityStatus.CANON, EntityRow.id.not_in(held))
@@ -386,6 +386,7 @@ async def sworn_hunts(ctx: TickContext) -> None:
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
+    "mortal.death_year",
     "mortal.hp",
     "mortal.intellect",
     "mortal.lifespan",
@@ -437,6 +438,7 @@ async def sworn_hunts(ctx: TickContext) -> None:
     "table.grave_goods",
     "table.griefs",
     "table.holder_levels",
+    "table.holder_techniques",
     "table.house_members",
     "table.house_profiles",
     "table.incident_facts",
@@ -473,6 +475,7 @@ async def sworn_hunts(ctx: TickContext) -> None:
     "table.people_culture",
     "table.personality_values",
     "table.polity_members",
+    "table.powers",
     "table.professions_of_value",
     "table.prostheses",
     "table.relationships",
@@ -509,6 +512,7 @@ async def sworn_hunts(ctx: TickContext) -> None:
     "mortal.lifespan",
     "species.danger",
     "table.armies",
+    "table.army_officers",
     "table.bodies",
     "table.bonds",
     "table.chronicle",

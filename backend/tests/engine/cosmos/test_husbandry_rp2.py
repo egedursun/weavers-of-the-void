@@ -21,7 +21,7 @@ from aerona.engine.ecology.pet_control import give_pet, set_pet
 from aerona.engine.ecology.pets import adopt_pets, animal_kind_ids, tend_pets
 from aerona.engine.ecology.profiles import SpeciesSpec, profile_of
 from aerona.engine.economy.stocks import GoodsLedger, holding
-from aerona.engine.phases.heroism import hero_power
+from aerona.engine.phases.heroism import hero_power, wild_beasts
 from aerona.rules.registry import Rules
 from tests.engine.cosmos.factories import Cosmos, make_entity, make_region, tick, tuned
 
@@ -157,6 +157,15 @@ async def test_mortals_take_pets_are_comforted_and_mourn_them(ctx: TickContext, 
     assert await ctx.session.scalar(select(GriefRow).where(GriefRow.mourner_node_id == owner.id, GriefRow.deceased_node_id == beast.id)) is not None
 
 
+async def test_a_pet_is_no_wild_beast_for_a_hero_to_hunt(ctx: TickContext, cosmos: Cosmos) -> None:
+    region = await make_region(ctx.session, "Quiet Vale", cosmos.home.id)
+    hold = await town(ctx.session, cosmos, region.id)
+    cat = await kind(ctx, cosmos, region.id, "Hearth Cat", SpeciesSpec(size_class=SizeClass.TINY, diet=Diet.CARNIVORE))
+    owner = await make_entity(ctx.session, "Lio", EntityType.MORTAL, MortalStats(hp=30, age=30, lifespan=70), world_id=cosmos.home.id, location_id=hold)
+    pet = await give_pet(ctx, owner.id, cat)
+    assert pet.id not in {beast.id for beast in await wild_beasts(ctx)}
+
+
 async def test_the_god_gives_and_frees_pets(ctx: TickContext, cosmos: Cosmos) -> None:
     region = await make_region(ctx.session, "Gift Vale", cosmos.home.id)
     hold = await town(ctx.session, cosmos, region.id)
@@ -182,8 +191,8 @@ async def test_master_handlers_choose_what_a_herd_is_trained_for(ctx: TickContex
     wolf = await kind(ctx, cosmos, region.id, "Moor Wolf", SpeciesSpec(size_class=SizeClass.MEDIUM, diet=Diet.CARNIVORE))
     sheep = await kind(ctx, cosmos, region.id, "Moor Sheep", SpeciesSpec(size_class=SizeClass.MEDIUM, diet=Diet.HERBIVORE), AnimalRole.MEAT)
     held_wolf = await kind(ctx, cosmos, region.id, "Held Wolf", SpeciesSpec(size_class=SizeClass.MEDIUM, diet=Diet.CARNIVORE))
-    for row in list(await ctx.session.scalars(select(SpeciesUseRow).where(SpeciesUseRow.species_entity_id.in_([wolf, sheep, held_wolf])))):
-        await ctx.session.delete(row)
+    for use in list(await ctx.session.scalars(select(SpeciesUseRow).where(SpeciesUseRow.species_entity_id.in_([wolf, sheep, held_wolf])))):
+        await ctx.session.delete(use)
     herds = {name: herd(hold, species) for name, species in (("war", warhorse), ("hunt", wolf), ("none", sheep), ("held", held_wolf))}
     herds["held"].locked = ["training"]
     ctx.session.add_all(herds.values())
