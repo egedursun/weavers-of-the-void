@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from aerona.catalog.life.made import MAKERS, MAKING_FAMILIES
+from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.made import PatternRightRow, ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.write_guard import held
@@ -67,7 +68,7 @@ async def maker_lines(ctx: TickContext) -> int:
         )
         ctx.session.add(line)
         await ctx.session.flush()
-        ctx.session.add(ReplicatorPresenceRow(line_id=line.id, place_node_id=region, mass=table.maker_mass, growth=table.maker_growth_pct, locked=[]))
+        ctx.session.add(ReplicatorPresenceRow(line_id=line.id, place_node_id=region, mass=table.maker_mass, growth=PERCENT, locked=[]))
         await grant_first_pattern(ctx, owner, town)
         taken.add(region)
         made += 1

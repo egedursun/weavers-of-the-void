@@ -26,7 +26,7 @@ async def test_a_town_that_masters_computing_and_materials_sets_going_making_mac
     line = await ctx.session.scalar(select(ReplicatorLineRow))
     assert line is not None and line.output is ReplicatorOutput.GOODS and line.maker_node_id == town.id
     presence = await ctx.session.scalar(select(ReplicatorPresenceRow).where(ReplicatorPresenceRow.line_id == line.id))
-    assert presence is not None and presence.place_node_id == world.regions[0].id
+    assert presence is not None and presence.place_node_id == world.regions[0].id and presence.growth == 100
     assert await ctx.session.scalar(select(PatternRightRow).where(PatternRightRow.holder_node_id == line.owner_node_id)) is not None
     await fabricate(ctx, await RegionAtlas.load(ctx.session), town)
     fabrication = await ctx.session.get(FabricationRow, town.id)
