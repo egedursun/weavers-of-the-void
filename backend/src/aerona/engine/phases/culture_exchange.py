@@ -82,6 +82,10 @@ class Shelves:
         return cls({key: frozenset(value) for key, value in books.items()}, {key: frozenset(value) for key, value in hidden.items()})
 
 
+ORDER_TYPES = frozenset({EntityType.FACTION, EntityType.CULT})
+SEAT_TYPES = frozenset({EntityType.SETTLEMENT, EntityType.PEOPLE})
+
+
 async def _diffuse_direction(
     ctx: TickContext, source: EntityRow, target: EntityRow, holdings: KnowledgeHoldings, spread: list[int], *, cap: int, shelves: Shelves, weight: float = 1.0
 ) -> None:
@@ -182,7 +186,17 @@ async def _spread_language(ctx: TickContext, source: EntityRow, target: EntityRo
     "table.incident_participants",
     "table.incident_terms",
     "table.incidents",
+    "table.node_births",
 )
+def seated_orders(entities: Mapping[int, EntityRow]) -> list[tuple[EntityRow, EntityRow]]:
+    found = []
+    for order in entities.values():
+        seat = entities.get(order.location_id) if order.location_id is not None else None
+        if order.entity_type in ORDER_TYPES and seat is not None and seat.entity_type in SEAT_TYPES:
+            found.append((order, seat))
+    return sorted(found, key=lambda pair: pair[0].id)
+
+
 async def knowledge_diffusion(ctx: TickContext) -> None:
     session = ctx.session
     entities = {entity.id: entity for entity in await canon(session)}
@@ -205,6 +219,10 @@ async def knowledge_diffusion(ctx: TickContext) -> None:
         await _diffuse_direction(ctx, first, second, holdings, spread, cap=cap, shelves=shelves, weight=linked)
         await _diffuse_direction(ctx, second, first, holdings, spread, cap=cap, shelves=shelves, weight=linked)
         await _spread_language(ctx, first, second, laws)
+    for order, seat in seated_orders(entities):
+        if not frozen(order.id, seat.id):
+            await _diffuse_direction(ctx, order, seat, holdings, spread, cap=cap, shelves=shelves)
+            await _diffuse_direction(ctx, seat, order, holdings, spread, cap=cap, shelves=shelves)
     ctx.count("knowledge_spread", spread[0])
 
 

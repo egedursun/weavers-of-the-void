@@ -9,7 +9,7 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.society import KnowledgeBranch, NaturalLaw
-from aerona.domain.models.entity_stats import CultStats, LanguageStats, TraditionStats
+from aerona.domain.models.entity_stats import CultStats, FactionStats, LanguageStats, SettlementStats, TraditionStats
 from aerona.engine.phases.culture_exchange import cultural_exchange, knowledge_diffusion, order_cultural_contact
 from aerona.engine.phases.religion_spread import godlessness, religion_spread, schism_root, schisms
 from aerona.engine.primitives.faith import dominance_multiplier
@@ -46,6 +46,18 @@ async def test_knowledge_and_language_diffuse_along_trade(realm: Realm) -> None:
     assert await bonded(realm.session, learner.id, letters.id, BondKind.KNOWS)
     assert await bonded(realm.session, learner.id, tongue.id, BondKind.SPEAKS)
     assert stat(letters, "spread") == 20 + RULES.intervention_effects.knowledge_spread_gain
+
+
+async def test_an_order_teaches_the_people_of_its_seat_and_learns_from_them(realm: Realm) -> None:
+    seat = await make(realm.session, "Hosts", EntityType.SETTLEMENT, SettlementStats(population=500), world_id=realm.world.id, location_id=realm.region.id)
+    order = await make(realm.session, "Circle", EntityType.FACTION, FactionStats(), world_id=realm.world.id, location_id=seat.id)
+    craft = await knowledge(realm, "Craft", KnowledgeBranch.MAGIC)
+    letters = await knowledge(realm, "Letters", KnowledgeBranch.WRITING)
+    await link(realm.session, order.id, craft.id, BondKind.KNOWS)
+    await link(realm.session, seat.id, letters.id, BondKind.KNOWS)
+    await knowledge_diffusion(context(realm.session, tuned(knowledge={"diffusion_chance": 100})))
+    assert await bonded(realm.session, seat.id, craft.id, BondKind.KNOWS)
+    assert await bonded(realm.session, order.id, letters.id, BondKind.KNOWS)
 
 
 async def test_cultural_contact_passes_words_traditions_knowledge_and_gods(realm: Realm) -> None:
