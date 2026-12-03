@@ -223,7 +223,7 @@ ARTS_MECHANICS = (
         targets=("mortal", "settlement", "polity"),
         couplings=(
             Coupling(S.MAGIC, "only peoples deep in magic or biomancy can remake", E.RULE_SWITCH, "punitive_remaking.magic_floor"),
-            Coupling(S.MIND, "only a people whose values hold little mercy remakes the condemned", E.RULE_SWITCH, "punitive_remaking.cruel_mercy"),
+            Coupling(S.MIND, "a people whose values weigh mercy highly refuses to remake the condemned", E.RULE_SWITCH, "punitive_remaking.cruel_mercy"),
             Coupling(S.ECONOMY, "the remade labour for their town", E.FLOW, "punitive_remaking.labour_goods"),
             Coupling(S.SOCIAL, "the grievance of the remade rises in revolt", E.TRIGGER, "punitive_remaking.revolt_grievance"),
         ),

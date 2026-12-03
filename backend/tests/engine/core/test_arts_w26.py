@@ -396,7 +396,7 @@ async def test_a_court_deep_in_magic_remakes_the_condemned_who_labour_and_rise(s
     lore = await knowledge(session, world, "Deep Workings", KnowledgeBranch.BIOMANCY)
     await bond(session, folk.id, lore.id, BondKind.KNOWS)
     session.add(society(town.id, SocialClass.FARMER))
-    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 10})
+    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 60})
     assert not await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)
     await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: -60})
     convict = await mortal(session, "Tobin", world, town.id, charisma=60, agility=60, strength=40)
@@ -600,17 +600,17 @@ async def test_a_court_weighs_the_mercy_of_its_own_town_before_that_of_its_peopl
     folk = await people_of(session, world, town)
     lore = await knowledge(session, world, "Hard Workings", KnowledgeBranch.BIOMANCY)
     await bond(session, folk.id, lore.id, BondKind.KNOWS)
-    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 10})
+    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 60})
     await write_values(session, ValueHolder.CULTURE, town.id, {ValueAxis.MERCY: -60})
     await session.flush()
     assert await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)
 
 
-async def test_a_harsh_court_deep_in_magic_remakes_rather_than_ends_the_condemned(session: AsyncSession, world: CoreWorld) -> None:
+async def test_a_court_deep_in_magic_but_not_merciful_remakes_rather_than_ends_the_condemned(session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Sternmoor", world, world.regions[0])
     folk = await people_of(session, world, town)
     lore = await knowledge(session, world, "Stern Workings", KnowledgeBranch.BIOMANCY)
     await bond(session, folk.id, lore.id, BondKind.KNOWS)
-    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: -15})
+    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 5})
     await session.flush()
     assert await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)
