@@ -47,3 +47,9 @@ async def test_a_loop_without_delay_or_on_a_held_node_reads_the_present_and_keep
         finally:
             HELD_SCOPE.reset(token)
         assert await session.scalar(select(func.count()).select_from(LoopSignalRow)) == 0
+
+
+def test_the_loops_of_slow_nature_lag_by_default() -> None:
+    loops = Rules().loops
+    assert loops.delay_glacial_thaw >= 2
+    assert min(loops.delay_salinisation, loops.delay_comfort_zeal, loops.delay_god_neglect) >= 1

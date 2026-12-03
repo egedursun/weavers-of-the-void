@@ -1,10 +1,12 @@
 from itertools import combinations
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from aerona.catalog.power_ways import LOCUS_BOUNDS, ORIGIN_LOCI, PLACED_BOUNDS, RENEWAL_BOUNDS, RENEWAL_TIDES, SKY_TIDE, STANCE_LAWS, TENET_STANCES, WIELDING
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.environment import WorldSeasonRow
 from aerona.db.tables.faith import CultDoctrineRow, CultTenetRow
 from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.powers import (
@@ -64,6 +66,17 @@ async def keep_tides(ctx: TickContext) -> int:
     return made
 
 
+async def renewal_of_land(ctx: TickContext, region: EntityRow) -> SourceRenewal:
+    choices = [SourceRenewal.RETURN_TO_PLACE]
+    growth = list(await ctx.session.scalars(select(WorldSeasonRow.growth).where(WorldSeasonRow.world_id == region.world_id)))
+    if growth and max(growth) - min(growth) >= ctx.rules.power_sources.seasonal_swing:
+        choices.append(SourceRenewal.SEASON)
+    moons = await ctx.session.scalar(select(func.count()).select_from(WorldRow).where(WorldRow.parent_world_id == region.world_id))
+    if moons:
+        choices.append(SourceRenewal.SKY_CYCLE)
+    return ctx.rng(f"source.renewal.{region.id}").pick(choices)
+
+
 async def raise_local_sources(ctx: TickContext) -> int:
     table = ctx.rules.power_sources
     seated = set(await ctx.session.scalars(select(PowerSourceRow.scope_node_id).where(PowerSourceRow.scope_node_id.is_not(None))))
@@ -77,7 +90,7 @@ async def raise_local_sources(ctx: TickContext) -> int:
             name=f"Source of {region.name}",
             scope_id=region.id,
             locus=SourceLocus.PLACE,
-            renewal=SourceRenewal.RETURN_TO_PLACE,
+            renewal=await renewal_of_land(ctx, region),
             access=SourceAccess.ANYONE,
             visibility=PowerVisibility.SUBTLE,
             stability=stat_or(region, "magic", 0),

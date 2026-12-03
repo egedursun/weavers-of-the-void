@@ -37,6 +37,7 @@ class PowerSourceRules:
     shared_land_strength: int = rule(30, 0, 100, P, "Strength with which two sources drawn the same way from one land contend there")
     local_source_magic: int = rule(60, 0, 100, P, "Magic a land needs before a source of its own may rise in it")
     local_source_chance: int = rule(10, 0, 100, P, "Chance each epoch a land rich enough in magic gives rise to a source of its own (%)")
+    seasonal_swing: int = rule(20, 0, 100, P, "Gap between the most and least growth of a world's seasons from which a source of its lands may wax and wane with them")
     wielding_gain: int = rule(
         10, 0, 100, P, "Knowledge of its source a holder of a wakeful power gains each epoch, half of it passed to the town where it is used"
     )
