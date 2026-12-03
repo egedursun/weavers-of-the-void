@@ -1,4 +1,4 @@
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 
 from aerona.catalog.cosmography import RIFT_PHENOMENA
 from aerona.catalog.travel import travel_method_profile
@@ -161,7 +161,10 @@ async def seal_near(ctx: TickContext, region_id: int | None, by_id: int | None =
 async def wards_near(ctx: TickContext, region_id: int | None) -> int:
     if region_id is None:
         return 0
-    statement = select(EntityRow.id).where(EntityRow.status == EntityStatus.CANON, EntityRow.engine_kind.in_(list(WARDS)), EntityRow.location_id == region_id)
+    living = EntityRow.status == EntityStatus.CANON
+    towns = select(EntityRow.id).where(EntityRow.entity_type == EntityType.SETTLEMENT, living, EntityRow.location_id == region_id)
+    standing = or_(EntityRow.location_id == region_id, EntityRow.location_id.in_(towns))
+    statement = select(EntityRow.id).where(living, EntityRow.engine_kind.in_(list(WARDS)), standing)
     return len(list(await ctx.session.scalars(statement)))
 
 
