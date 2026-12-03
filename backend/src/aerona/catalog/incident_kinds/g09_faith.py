@@ -1069,6 +1069,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.WAR_OF_GODS,
     ),
     IncidentKindSpec(
+        "afterlife.realm_taught",
+        G.FAITH,
+        "{subject} came to stand in the world as the place of the dead that {actor} teaches.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ACTOR)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.INSTANT,
+        chronicle_kind=K.WORSHIP,
+    ),
+    IncidentKindSpec(
         "tools.mortal.enchantment",
         G.FAITH,
         "{actor} laid{name:? #} as a global enchantment.",

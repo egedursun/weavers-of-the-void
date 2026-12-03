@@ -189,7 +189,7 @@ async def write_genesis(session: AsyncSession, rules: Rules, request: GenesisReq
             genesis_settings=settings,
         )
     )
-    cosmos.age_cycle = settings.age_cycle if settings is not None else AgeCycle.LINEAR
+    cosmos.age_cycle = settings.age_cycle if settings is not None and settings.age_cycle is not None else output.age_cycle or AgeCycle.LINEAR
     mood = rules.creator
     god = output.god
     creator = await cosmos_repository.create_creator(
@@ -255,6 +255,7 @@ async def write_genesis(session: AsyncSession, rules: Rules, request: GenesisReq
                     world_id=world.id,
                     subtype=region.subtype,
                     is_water=region.water,
+                    is_underworld=region.underworld,
                     image_prompt=region.image_prompt or None,
                     split_title=False,
                 )

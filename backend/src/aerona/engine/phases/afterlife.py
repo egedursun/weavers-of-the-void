@@ -36,6 +36,7 @@ from aerona.engine.cosmos.quests import abandon_quest, legendary_quests, live_ar
 from aerona.engine.cosmos.routes import sever_route
 from aerona.engine.cosmos.world_types import is_living, is_mirror, is_realm_of_dead
 from aerona.engine.faith.judgement import judge
+from aerona.engine.faith.realms import rebirth_tenets, taught_realms
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.phase import Phase
@@ -729,8 +730,10 @@ async def pursuit_of_immortality(ctx: TickContext) -> int:
     "table.node_births",
     "table.nodes",
     "table.polity_profiles",
+    "table.powers",
     "table.routes",
     "table.souls",
+    "table.stars",
     "table.threads",
     "table.worlds",
 )
@@ -759,6 +762,8 @@ async def pursuit_of_immortality(ctx: TickContext) -> int:
 )
 async def beyond_phase(ctx: TickContext) -> None:
     await soul_buildup(ctx)
+    ctx.count("realms_taught", await taught_realms(ctx))
+    ctx.count("rebirth_tenets", await rebirth_tenets(ctx))
     await soul_descent(ctx)
     await soul_harvest(ctx)
     await planetary_consciousness(ctx)

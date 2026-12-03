@@ -1,6 +1,7 @@
 from pydantic import Field
 
 from aerona.constants.genesis import FIRST_SONS_CEILING
+from aerona.domain.enums.ages import AgeCycle
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.cosmography import DimensionKind, WorldAge
 from aerona.domain.enums.domain import Domain
@@ -36,6 +37,7 @@ class GenesisRegionOutput(OutputModel):
     fertility: int = Field(ge=0, le=PERCENT_MAX)
     magic: int = Field(ge=0, le=PERCENT_MAX)
     water: bool = Field(default=False, description="True for a sea or ocean region that is water rather than land")
+    underworld: bool = Field(default=False, description="True for a region that is a realm of the dead rather than a land of the living")
     image_prompt: str = Field(description="English landscape image prompt. {{ image_prompt_rules }}")
 
 
@@ -106,6 +108,10 @@ class GenesisOutput(OutputModel):
     )
     sons: list[SonProfileOutput] = Field(min_length=1, max_length=FIRST_SONS_CEILING)
     relations: list[SonRelationOutput] = Field(description="Initial relations between the first sons; i and j are indices into the sons list, starting at 0")
+    age_cycle: AgeCycle | None = Field(
+        default=None,
+        description="Whether the end of this cosmos is final (linear), turns a new age (cyclic) or turns a new age that comes back changed (spiral), as the seed gives it",
+    )
 
 
 class SonPowersOutput(OutputModel):

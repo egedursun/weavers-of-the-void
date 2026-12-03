@@ -302,6 +302,7 @@ MODEL_STRATA = partial(
     },
     without=(M.REBIRTH, M.WANDERING, M.UNION, M.AMONG_LIVING),
 )
+REALM_MODELS = frozenset(model for model, kind in MODEL_STRATA.items() if kind is not StratumKind.DISSOLUTION)
 
 DIVINATION_LAWS = partial(
     DivinationKind,
