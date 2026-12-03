@@ -43,6 +43,7 @@ from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import CoupCause, LawKind, OfficeKind
 from aerona.domain.enums.records import FactUnit, StepAction
+from aerona.engine.body.customs import people_id_of
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import held_coin
@@ -660,18 +661,18 @@ async def take_in(ctx: TickContext, factions: FactionBook, profile: FactionProfi
     table = ctx.rules.factions
     social = CLASS_OF_KIND.get(profile.kind)
     held = {row.mortal_entity_id for row in factions.members[profile.faction_entity_id]}
+    reach = [profile.home_entity_id]
+    if profile.kind is FactionKind.MAGE_ORDER and profile.home_entity_id is not None:
+        home = await ctx.session.get(EntityRow, profile.home_entity_id)
+        reach.append(await people_id_of(ctx.session, home))
     statement = select(EntityRow).where(
-        EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, [profile.home_entity_id])
+        EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, reach)
     )
     if social is not None:
         statement = statement.where(EntityRow.social_class == social)
     if profile.kind is FactionKind.MAGE_ORDER:
         statement = statement.where(EntityRow.id.in_(select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)))
-    crowded = (
-        select(FactionMembershipRow.mortal_entity_id)
-        .group_by(FactionMembershipRow.mortal_entity_id)
-        .having(func.count() >= table.memberships_cap)
-    )
+    crowded = select(FactionMembershipRow.mortal_entity_id).group_by(FactionMembershipRow.mortal_entity_id).having(func.count() >= table.memberships_cap)
     statement = statement.where(EntityRow.id.not_in(crowded))
     joined = 0
     circled = await circle_folk(ctx, profile.home_entity_id) if profile.kind is not FactionKind.SOCIAL_CIRCLE else set()
