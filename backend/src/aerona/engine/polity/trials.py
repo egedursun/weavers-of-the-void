@@ -1,7 +1,7 @@
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.anatomy import MUTILATIONS
@@ -308,9 +308,22 @@ async def open_case(ctx: TickContext, town: Town, laws: LawBook, *, judge: Entit
     return case
 
 
+async def case_against(ctx: TickContext, town_id: int, crime: CrimeKind, *, culprit: int | None = None, accused: int | None = None) -> CrimeCaseRow | None:
+    current = or_(CrimeCaseRow.closed_epoch.is_(None), CrimeCaseRow.closed_epoch == ctx.epoch)
+    query = select(CrimeCaseRow).where(CrimeCaseRow.settlement_entity_id == town_id, CrimeCaseRow.crime == crime, current)
+    if accused is not None:
+        query = query.where(CrimeCaseRow.accused_entity_id == accused)
+    elif culprit is not None:
+        query = query.where(CrimeCaseRow.culprit_entity_id == culprit)
+    found: CrimeCaseRow | None = await ctx.session.scalar(query.order_by(CrimeCaseRow.id).limit(1))
+    return found
+
+
 async def report_crime(ctx: TickContext, town_id: int, culprit_id: int, crime: CrimeKind) -> CrimeCaseRow | None:
     if held(town_id) or not await is_city(ctx, town_id):
         return None
+    if (already := await case_against(ctx, town_id, crime, culprit=culprit_id)) is not None:
+        return already
     laws = await LawBook.load(ctx.session)
     polity = laws.member_of.get(town_id)
     investigator = await investigator_for(ctx, polity, town_id)
@@ -738,6 +751,8 @@ async def accuse_case(ctx: TickContext, accuser: EntityRow, accused: EntityRow, 
     town_id = accused.location_id
     if town_id is None or held(accused.id) or not await is_city(ctx, town_id):
         return None
+    if (already := await case_against(ctx, town_id, crime, accused=accused.id)) is not None:
+        return already
     laws = await LawBook.load(ctx.session)
     guilty = any(row.id == accused.id for row in (await offenders(ctx, town_id, laws))[crime])
     polity = laws.member_of.get(town_id)

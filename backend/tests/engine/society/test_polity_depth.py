@@ -356,3 +356,15 @@ async def test_a_realm_that_bans_a_gods_worship_forbids_that_god_until_the_ban_i
     await enact(ctx, state.entity, LawKind.WORSHIP_BAN, {"son_id": banned.id})
     await keep_bans(ctx, state, await LawBook.load(realm.session))
     assert await BondRepository(realm.session).exists_between(state.entity.id, banned.id, BondKind.FORBIDS)
+
+
+async def test_a_second_report_of_the_same_crime_joins_the_case_already_open(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await town_with_purse(realm, "Twicetold")
+    thief = await mortal(realm, "Twice Thief", location_id=town.id)
+    await realm.session.flush()
+    first = await report_crime(ctx, town.id, thief.id, CrimeKind.THEFT)
+    second = await report_crime(ctx, town.id, thief.id, CrimeKind.THEFT)
+    assert first is not None and second is not None and first.id == second.id
+    other = await report_crime(ctx, town.id, thief.id, CrimeKind.MURDER)
+    assert other is not None and other.id != first.id
