@@ -17,7 +17,7 @@ from aerona.db.tables.gatherings import GatheringRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import CalendarSlot, SlotOpening
-from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import SeasonOnset, SeasonWarmth
 from aerona.domain.enums.gathering import GatheringKind
 from aerona.engine.body.customs import people_id_of
@@ -25,6 +25,7 @@ from aerona.engine.collective.dating import known_calendar
 from aerona.engine.context import TickContext
 from aerona.engine.environment.season_shape import season_of_warmth, season_phase, wettest
 from aerona.engine.primitives.distance import RegionAtlas
+from aerona.engine.primitives.folk import present_among
 from aerona.engine.recording.moments import epoch_span
 
 CLOSED = total(
@@ -37,7 +38,7 @@ CLOSED = total(
         SlotOpening.WAR_SEASON: "no season of that world is fit for war",
         SlotOpening.HOLY: "no sign shows over that world this epoch and no calendar kept there marks holy days",
         SlotOpening.YEAR: "that world has no year to begin",
-        SlotOpening.REMEMBERED: "the custom names no remembered year or death of its people",
+        SlotOpening.REMEMBERED: "the custom names no remembered year and its people have no dead to remember",
         SlotOpening.FAIR: "no market or fair is held there, or no season is easy enough to travel to one",
         SlotOpening.WILD_PLENTY: "the wild game, fish and plants of that land are too few",
         SlotOpening.RAINS_COME: "the wettest season failed this epoch, or that world has no wet season",
@@ -125,7 +126,16 @@ async def year(ctx: TickContext, scene: SlotScene) -> bool:
 
 
 async def remembered(ctx: TickContext, scene: SlotScene) -> bool:
-    return scene.tradition is not None and (scene.tradition.notable_year_id is not None or scene.tradition.origin_entity_id is not None)
+    if scene.tradition is not None and (scene.tradition.notable_year_id is not None or scene.tradition.origin_entity_id is not None):
+        return True
+    if scene.holder_id is None:
+        return False
+    dead = await ctx.session.scalar(
+        select(EntityRow.id)
+        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.DEAD, await present_among(ctx.session, [scene.holder_id]))
+        .limit(1)
+    )
+    return dead is not None
 
 
 async def fair(ctx: TickContext, scene: SlotScene) -> bool:

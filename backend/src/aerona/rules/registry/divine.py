@@ -198,6 +198,7 @@ class OuterBeingRules:
         50, 0, 100, G, "Chance each epoch a wizard, priest, seer, saint, chosen or hero of a world stands against an incursion on it (%)"
     )
     mortal_ward_push: int = rule(10, 0, 100, G, "Strength one mortal who stands against an incursion takes from it each epoch")
+    town_ward_push: int = rule(10, 0, 100, G, "Strength a town of a world takes from an incursion on that world each epoch at the fullest piety, in measure of its piety")
     bargain_pct: int = rule(10, 0, 100, G, "Chance each epoch a member of an outer cult strikes a bargain with its being")
     bargain_strength: int = rule(4, 1, 20, G, "Strength of the bonded power an outer bargain grants")
     mortal_price_sanity: int = rule(20, 0, 100, G, "Sanity a mortal pays an outer being for a bargain priced in sanity")

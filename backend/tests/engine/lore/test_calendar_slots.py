@@ -10,11 +10,11 @@ from aerona.db.tables.environment import CalendarRow, WorldSeasonRow
 from aerona.db.tables.gatherings import GatheringRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import CalendarSlot, MagicSchool, MagicSource
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.gathering import GatheringKind
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.enums.world import SkyEventKind
-from aerona.domain.models.entity_stats import RiteStats, SpeciesStats
+from aerona.domain.models.entity_stats import RiteStats, SettlementStats, SpeciesStats
 from aerona.engine.lore.calendar_slots import slot_open
 from aerona.engine.lore.rites import unmet
 from aerona.rules.registry import Rules
@@ -162,3 +162,14 @@ def test_the_source_asks_slot_open_for_every_slot() -> None:
 
 
 SLOTS_CLOSED_HOLY = "no sign shows over that world this epoch and no calendar kept there marks holy days"
+
+
+async def test_a_remembrance_of_the_dead_in_general_opens_where_the_folk_have_dead_to_remember(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await make(realm.session, "Stiltmere", EntityType.SETTLEMENT, SettlementStats(population=300), world_id=realm.world.id, location_id=realm.region.id)
+    plain = TraditionProfileRow()
+    assert not (await slot_open(ctx, realm.world.id, CalendarSlot.REMEMBRANCE, town.id, plain)).open
+    lost = await mortal(realm, "Ira of the Flats", location_id=town.id)
+    lost.status, lost.end_epoch = EntityStatus.DEAD, 1
+    await realm.session.flush()
+    assert (await slot_open(ctx, realm.world.id, CalendarSlot.REMEMBRANCE, town.id, plain)).open

@@ -117,6 +117,13 @@ async def bearer_of(scope: PlayerScope, node_id: int) -> EntityRow:
     return found
 
 
+async def holder_of(scope: PlayerScope, node_id: int) -> EntityRow:
+    found = await scope.session.get(EntityRow, node_id)
+    if found is None:
+        raise NotFoundError("No such bearer.")
+    return found
+
+
 async def affliction_of(scope: PlayerScope, affliction_id: int) -> AfflictionRow:
     row = await scope.session.get(AfflictionRow, affliction_id)
     if row is None:
@@ -158,7 +165,7 @@ async def give(scope: PlayerScope, command: GiveAffliction) -> Effect:
 @player_action("affliction:edit", ActionKind.OTHER)
 async def edit(scope: PlayerScope, command: EditAffliction) -> Effect:
     row = await affliction_of(scope, command.affliction_id)
-    bearer = await bearer_of(scope, row.bearer_node_id)
+    bearer = await holder_of(scope, row.bearer_node_id)
     ctx = await scope.context("affliction_edit")
     if command.transmission is not None:
         row.transmission = command.transmission
@@ -181,7 +188,7 @@ async def edit(scope: PlayerScope, command: EditAffliction) -> Effect:
 @player_action("affliction:hold", ActionKind.OTHER)
 async def hold(scope: PlayerScope, command: HoldAffliction) -> Effect:
     row = await affliction_of(scope, command.affliction_id)
-    bearer = await bearer_of(scope, row.bearer_node_id)
+    bearer = await holder_of(scope, row.bearer_node_id)
     locked = set(row.locked)
     if command.hold:
         locked.add(STAGE_HOLD)
@@ -197,7 +204,7 @@ async def cure_action(scope: PlayerScope, command: CureAffliction) -> Effect:
     row = await affliction_of(scope, command.affliction_id)
     if row.cured_epoch is not None:
         raise ValidationFailedError("That affliction is already cured.")
-    bearer = await bearer_of(scope, row.bearer_node_id)
+    bearer = await holder_of(scope, row.bearer_node_id)
     await cure(await scope.context("affliction_cure"), bearer, row, command.how)
     return Effect(f"{bearer.name} is freed of {spec_of(row).label.lower()}.", target_node_id=bearer.id)
 

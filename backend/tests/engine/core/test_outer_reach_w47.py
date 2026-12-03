@@ -7,14 +7,26 @@ from aerona.core.total import total
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.outer_agency import OuterHeraldRow, OuterIncursionRow, OuterPactRow, OuterPlanRow, OuterRelationRow, OuterSealRow
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.outer import IncursionStage, OuterGoal, OuterPrice
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.models.entity_stats import OuterBeingStats
 from aerona.engine.divine.outer import found_outer_cult, outer_profile
-from aerona.engine.divine.outer_agency import FULFIL, choose_goal, cults_of, fulfil_enter, fulfil_worship, outer_agency, press_incursions, strike_bargain, tempt
+from aerona.engine.divine.outer_agency import (
+    FULFIL,
+    choose_goal,
+    cults_of,
+    fulfil_enter,
+    fulfil_worship,
+    outer_agency,
+    press_incursions,
+    strike_bargain,
+    tempt,
+    ward_off,
+)
 from aerona.engine.primitives.queries import add_flag, connect
 from aerona.engine.primitives.stats import set_stats, stat_or
+from aerona.engine.recording.scope import phase_moment
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
 
@@ -182,3 +194,35 @@ async def test_many_cults_add_no_more_than_their_cap_so_wizards_still_drive_a_ma
         await press_incursions(ctx)
     seal = await session.scalar(select(OuterSealRow).where(OuterSealRow.outer_entity_id == being.id))
     assert seal is not None
+
+
+async def test_a_wizard_fated_to_die_later_in_the_age_still_stands_against_an_incursion(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"mortal_ward_pct": 100, "town_ward_push": 0})
+    being = await entity(session, "The Waiting Hollow", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.son.status, world.son.current_world_id = SonStatus.ACTIVE, None
+    fated = await mortal(session, "Late Warder", world, world.regions[0].id)
+    gone = await mortal(session, "Early Warder", world, world.regions[0].id)
+    for wizard in (fated, gone):
+        await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+        wizard.status, wizard.end_epoch = EntityStatus.DEAD, ctx.epoch
+    step = phase_moment(ctx.environment).year
+    set_stats(fated, death_year=step + 10)
+    set_stats(gone, death_year=step - 10)
+    row = OuterIncursionRow(outer_entity_id=being.id, stage=IncursionStage.BREACH, strength=40, started_epoch=3, locked=[])
+    session.add(row)
+    await session.flush()
+    pushed, wardens = await ward_off(ctx, row, world.world.id)
+    assert wardens == [fated.id] and pushed == ctx.rules.outer_beings.mortal_ward_push
+
+
+async def test_the_pious_towns_of_a_world_stand_against_an_incursion_on_it(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"mortal_ward_pct": 0, "town_ward_push": 10})
+    being = await entity(session, "The Far Quiet", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.son.status, world.son.current_world_id = SonStatus.ACTIVE, None
+    devout = await settlement(session, "Hallowmere", world, world.regions[0], piety=80)
+    lax = await settlement(session, "Idlecombe", world, world.regions[1], piety=0)
+    row = OuterIncursionRow(outer_entity_id=being.id, stage=IncursionStage.BREACH, strength=40, started_epoch=3, locked=[])
+    session.add(row)
+    await session.flush()
+    pushed, wardens = await ward_off(ctx, row, world.world.id)
+    assert devout.id in wardens and lax.id not in wardens and pushed >= 8

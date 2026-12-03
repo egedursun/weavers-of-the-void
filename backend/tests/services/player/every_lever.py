@@ -1274,7 +1274,10 @@ LEVERS: dict[str, Lever] = {
     "record:shape": given(entity_type="cult", name="The Quiet Way", god_id=Pick("son"), world_id=Pick("world"), followers=40, zeal=60),
     "people:village": given(people_id=Pick(EntityType.PEOPLE), name="Lowmeadow", settlers=150),
     "horror:outer_being": given(world_id=Pick("world"), name="The Hollow Choir", description="It hums under the sea floor."),
-    **{name: after("affliction:give") for name in ("affliction:cure", "affliction:delete", "affliction:edit", "affliction:hold")},
+    **{
+        name: after("affliction:give", affliction_id=Newest("afflictions"))
+        for name in ("affliction:cure", "affliction:delete", "affliction:edit", "affliction:hold")
+    },
     "aspiration:dream_remove": after("aspiration:dream"),
     "aspiration:inspiration_edit": after("aspiration:inspire"),
     "aspiration:inspiration_remove": after("aspiration:inspire"),
@@ -1511,7 +1514,7 @@ LEVERS: dict[str, Lever] = {
     },
     "indicator:edit": given(output=60),
     "industry:set": given(community_id=Pick(TOWN), muscle=40),
-    "intervene": given(miracle="healing"),
+    "intervene": given(entity_id=Pick(TOWN), miracle="bounty"),
     "kin:betroth": given(first_id=Pick(MORTAL), second_id=Pick(MORTAL, 1)),
     "kin:marry": given(**UNWED),
     "kind:create": given(catalog="technique", base="phalanx_drill"),
@@ -3381,6 +3384,7 @@ async def hidden_route(session: AsyncSession) -> None:
 
 BRANCH_LEVERS: Mapping[tuple[str, str], Lever] = {
     ("intervene", "disaster"): given(entity_id=Pick(TOWN), disaster="flood"),
+    ("intervene", "miracle"): given(entity_id=Pick(TOWN), miracle="bounty"),
     ("intervene", "teach_knowledge"): after(
         ("knowledge:set", {"entity_id": Pick(EntityType.PEOPLE), "knowledge_id": Pick(EntityType.KNOWLEDGE), "known": False}),
         entity_id=Pick(EntityType.PEOPLE),

@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable, Mapping
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 
 from aerona.catalog.life.divine import HUNGER_TECHNIQUE
 from aerona.constants.units import PERCENT
@@ -31,10 +31,11 @@ from aerona.engine.divine.outer import found_outer_cult, outer_profile
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import canon, connect
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import FactInput, record
+from aerona.engine.recording.scope import phase_moment
 
 GOAL_TEXT: Mapping[OuterGoal, str] = total(
     OuterGoal,
@@ -274,6 +275,12 @@ def stage_for(ctx: TickContext, strength: int) -> IncursionStage:
     return IncursionStage.BREACH if strength >= table.breach_at else IncursionStage.PROBING
 
 
+def alive_at_the_step(ctx: TickContext) -> ColumnElement[bool]:
+    year = phase_moment(ctx.environment).year
+    fated_later = and_(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch, func.json_extract(EntityRow.stats, "$.death_year") >= year)
+    return or_(EntityRow.status == EntityStatus.CANON, fated_later)
+
+
 async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> tuple[int, list[int]]:
     table = ctx.rules.outer_beings
     pushed = 0
@@ -290,7 +297,7 @@ async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> t
         select(EntityRow)
         .where(
             EntityRow.entity_type == EntityType.MORTAL,
-            EntityRow.status == EntityStatus.CANON,
+            alive_at_the_step(ctx),
             EntityRow.world_id == world_id,
             or_(EntityRow.id.in_(wizards), EntityRow.mortal_role.in_(sorted(WARDING_ROLES))),
         )
@@ -302,7 +309,14 @@ async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> t
         pushed += table.mortal_ward_push
         wardens.append(warden.id)
         shift_sanity(ctx.rules, warden, -table.incursion_sanity)
-    return pushed, wardens
+    devotion = 0.0
+    for town in await canon(ctx.session, [EntityType.SETTLEMENT], world_id):
+        share = stat_or(town, "piety", 0) * table.town_ward_push / PERCENT
+        if held(town.id) or share <= 0:
+            continue
+        devotion += share
+        wardens.append(town.id)
+    return pushed + round(devotion), wardens
 
 
 async def press_incursions(ctx: TickContext) -> int:

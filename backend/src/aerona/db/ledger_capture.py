@@ -726,7 +726,7 @@ def after_birth(connection: Connection, rows: list[PendingChange]) -> None:
         births.update((node, clock) for node, *clock in connection.exec_driver_sql(BIRTHS_SQL.format(",".join("?" * len(chunk))), tuple(chunk)).all())
     for row in rows:
         clock = births.get(row.owner) if row.owner is not None else None
-        if clock is not None and row.values[YEAR_AT] < clock[0]:
+        if clock is not None and row.values[YEAR_AT] is not None and row.values[YEAR_AT] < clock[0]:
             for at, value in zip(CLOCK_AT, clock, strict=True):
                 row.values[at] = value
 
