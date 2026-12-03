@@ -72,8 +72,9 @@ async def keep_secrets(ctx: TickContext, guild: EntityRow, profile: FactionProfi
         .where(HolderTechniqueRow.holder_entity_id == profile.home_entity_id, HolderTechniqueRow.secret.is_(False))
         .order_by(HolderTechniqueRow.technique)
     )
+    kept = set(await ctx.session.scalars(select(GuildSecretRow.technique).where(GuildSecretRow.guild_entity_id == guild.id)))
     for row in known:
-        if TECHNIQUES[row.technique].branch not in CRAFT_BRANCHES:
+        if TECHNIQUES[row.technique].branch not in CRAFT_BRANCHES or row.technique in kept:
             continue
         row.secret = True
         ctx.session.add(GuildSecretRow(guild_entity_id=guild.id, technique=row.technique, since_epoch=ctx.epoch))
