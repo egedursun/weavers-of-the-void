@@ -1,7 +1,7 @@
 from collections import Counter
 from collections.abc import Awaitable, Callable
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from aerona.catalog.kinds.minds import ARCHIVE_KINDS, MIND_PURPOSES
 from aerona.catalog.life.domain import STANDING_STATES
@@ -12,6 +12,7 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.constructs import ConstructRow
 from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.made import ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.minds import MindArchiveRow, MindProfileRow, MindSeatRow, MindStateRow, MindWillChangeRow, RemoteBodyRow
 from aerona.db.tables.powers import PowerRow, SourceDensityRow
@@ -262,6 +263,35 @@ async def awaken(ctx: TickContext, row: MindProfileRow, parts: Counter[int]) -> 
     await record_incident(ctx, "mind.awakened", roles={IncidentRole.SUBJECT: row.node_id}, facts={"capacity": row.capacity})
 
 
+async def bodies_of(ctx: TickContext, row: MindProfileRow) -> list[int]:
+    anchor = row.seat_node_id or row.node_id
+    towns = await towns_of_people(ctx.session, anchor)
+    if towns:
+        return towns
+    places = await ctx.session.scalars(
+        select(ReplicatorPresenceRow.place_node_id)
+        .join(ReplicatorLineRow, ReplicatorLineRow.id == ReplicatorPresenceRow.line_id)
+        .where(ReplicatorLineRow.mind_node_id == row.node_id, ReplicatorPresenceRow.mass > 0)
+        .order_by(ReplicatorPresenceRow.place_node_id)
+    )
+    found = sorted(set(places))
+    if found:
+        return found
+    group, frontier = {anchor}, [anchor]
+    while frontier:
+        node = frontier.pop()
+        for source, target in await ctx.session.execute(
+            select(BondRow.source_node_id, BondRow.target_node_id).where(
+                BondRow.kind == BondKind.LINKED_WITH, BondRow.state == BondState.ACTIVE, or_(BondRow.source_node_id == node, BondRow.target_node_id == node)
+            )
+        ):
+            other = target if source == node else source
+            if other not in group:
+                group.add(other)
+                frontier.append(other)
+    return sorted(group) if len(group) > 1 else []
+
+
 async def seat_hives(ctx: TickContext) -> int:
     seated = select(MindSeatRow.mind_node_id)
     hives = select(MindProfileRow).where(MindProfileRow.seat == MindSeat.BODIES, MindProfileRow.node_id.not_in(seated)).order_by(MindProfileRow.node_id)
@@ -269,7 +299,7 @@ async def seat_hives(ctx: TickContext) -> int:
     for row in list(await ctx.session.scalars(hives)):
         if held(row.node_id) or "seat" in row.locked:
             continue
-        towns = [town for town in await towns_of_people(ctx.session, row.seat_node_id or row.node_id) if not held(town)]
+        towns = [town for town in await bodies_of(ctx, row) if not held(town)]
         for town in towns:
             ctx.session.add(MindSeatRow(mind_node_id=row.node_id, part_node_id=town, share_pct=max(1, PERCENT // len(towns)), vital=len(towns) == 1, locked=[]))
             made += 1

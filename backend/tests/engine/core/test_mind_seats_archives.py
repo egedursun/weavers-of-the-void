@@ -66,3 +66,17 @@ async def test_a_dead_made_mind_is_kept_in_the_nearest_archive_of_its_own_world(
     await session.flush()
     chosen = await nearest_archive(await at(session, 2), made)
     assert chosen is not None and chosen.structure_entity_id == archives[1].id
+
+
+async def test_a_gestalt_of_linked_minds_is_seated_in_each_of_its_members(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Weldmoor", world, world.regions[0])
+    members = [await mortal(session, name, world, town.id) for name in ("Ana", "Bel", "Cor")]
+    await link(session, members[0].id, members[1].id, BondKind.LINKED_WITH)
+    await link(session, members[1].id, members[2].id, BondKind.LINKED_WITH)
+    ctx = await at(session, 2)
+    mind = await profile_of(session, ctx.rules, members[0].id, ctx.epoch)
+    mind.seat, mind.seat_node_id, mind.origin = MindSeat.BODIES, members[0].id, MindOrigin.MERGED
+    await session.flush()
+    assert await seat_hives(ctx) == len(members)
+    seats = list(await session.scalars(select(MindSeatRow).where(MindSeatRow.mind_node_id == members[0].id)))
+    assert sorted(seat.part_node_id for seat in seats) == sorted(member.id for member in members)
