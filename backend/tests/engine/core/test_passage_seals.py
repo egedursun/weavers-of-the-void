@@ -77,3 +77,11 @@ async def test_a_beast_dwelling_beyond_a_passage_has_it_sealed(session: AsyncSes
     assert await seal_passages(ctx) == 1
     seal = await session.scalar(select(DeepSealRow).where(DeepSealRow.passage_id == passage.id))
     assert seal is not None and seal.sealer_node_id == town.id
+
+
+async def test_a_passage_to_middling_danger_is_walled_off_by_its_neighbours(session: AsyncSession, world: CoreWorld) -> None:
+    await settlement(session, "Midgate", world, world.regions[0], prosperity=70)
+    passage = await passage_with_danger(session, world, 40)
+    ctx = await manual_context(session, "seals", rules=tuned_rules(deep_seals={"passage_seal_pct": 100}))
+    assert await seal_passages(ctx) == 1
+    assert await session.scalar(select(DeepSealRow).where(DeepSealRow.passage_id == passage.id)) is not None

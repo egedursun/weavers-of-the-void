@@ -143,6 +143,7 @@ class DeepSealRules:
     structure_prosperity: int = rule(40, 0, 100, M, "Prosperity a community needs to wall up a breach it opened")
     lapsed_rite: int = rule(10, 0, 100, M, "Strength a warding seal loses when no one keeps its rite any more")
     beast_danger: int = rule(70, 0, 100, M, "Danger of a creature below at which it tests a seal")
+    passage_danger: int = rule(30, 0, 100, M, "Danger of what lives beyond an open passage at which towns at its mouth or beside it wall it off")
     passage_seal_pct: int = rule(20, 0, 100, M, "Chance each epoch a town beside an open passage, whose far end holds a creature that dangerous, seals it")
     beast_test: int = rule(6, 0, 100, M, "Strength a dangerous creature below wears from a seal each epoch")
     unseal_reserve_pct: int = rule(20, 0, 100, M, "Share of a mine's first reserve below which its miners dig through the seal to reach the deep")

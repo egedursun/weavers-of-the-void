@@ -240,7 +240,7 @@ async def seal_passages(ctx: TickContext) -> int:
             (passage.first_region_entity_id, passage.second_region_entity_id),
             (passage.second_region_entity_id, passage.first_region_entity_id),
         ):
-            if held(here, there) or await danger_below(ctx, there) < table.beast_danger:
+            if held(here, there) or await danger_below(ctx, there) < table.passage_danger:
                 continue
             if not ctx.rng(f"seal.passage.{passage.id}.{here}").chance(table.passage_seal_pct):
                 continue
@@ -252,7 +252,8 @@ async def seal_passages(ctx: TickContext) -> int:
 
 
 async def seal_from(ctx: TickContext, passage: DeepPassageRow, region_id: int) -> DeepSealRow | None:
-    beside = sorted((await RegionAtlas.load(ctx.session)).communities_in(region_id))
+    atlas = await RegionAtlas.load(ctx.session)
+    beside = sorted({community for region in (region_id, *atlas.neighbour_regions(region_id)) for community in atlas.communities_in(region)})
     towns = await ctx.session.scalars(
         select(EntityRow)
         .where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(beside))
