@@ -14,7 +14,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
     ("terraforming", "polity_chance"): (5.0, 25.0),
     ("terraforming", "polity_tier"): (4.0, 1.0),
     ("cosmic_horror", "horror_event_divisor"): (250.0, 100.0),
-    ("outer_beings", "bargain_pct"): (5.0, 40.0),
+    ("outer_beings", "bargain_pct"): (40.0, 10.0),
     ("outer_bargains", "tempt_pct"): (10.0, 40.0),
     ("nomadism", "confederation_min"): (3.0, 2.0),
     ("putting_out", "found_chance"): (10.0, 50.0),
@@ -113,6 +113,7 @@ RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
 }
 
 EARLIER: Mapping[tuple[str, str], tuple[float, ...]] = {
+    ("outer_beings", "bargain_pct"): (5.0,),
     ("rites", "invention_chance"): (5.0,),
     ("putting_out", "chain_chance"): (5.0,),
     ("rites", "spellcraft_xp"): (4.0,),
