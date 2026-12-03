@@ -2,6 +2,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 
+from aerona.catalog.laws import FRANCHISES
 from aerona.core.total import total
 from aerona.domain.enums.faction import FactionGoalKind, MovementCause
 from aerona.domain.enums.polity import LawKind
@@ -50,4 +51,29 @@ LAW_TARGETS: Mapping[MovementCause, LawKind] = MappingProxyType(
 )
 ENACTED: Mapping[MovementCause, LawKind] = MappingProxyType(
     {cause: spec.law for cause, spec in MOVEMENT_CAUSES.items() if spec.law is not None and spec.goal is G.ENACT_LAW}
+)
+
+
+@dataclass(frozen=True)
+class CarriedLaw:
+    kind: LawKind
+    terms: Mapping[str, str | int | bool]
+    repeal: bool = False
+    widen: str | None = None
+    ladder: tuple[str, ...] = ()
+
+
+CARRIED_LAWS: Mapping[MovementCause, CarriedLaw] = MappingProxyType(
+    {
+        M.ABOLITION: CarriedLaw(LawKind.SLAVERY, MappingProxyType({"status": "banned"})),
+        M.LAND_REFORM: CarriedLaw(LawKind.SERFDOM, MappingProxyType({"allowed": False})),
+        M.FRANCHISE: CarriedLaw(LawKind.FRANCHISE, MappingProxyType({}), widen="voters", ladder=FRANCHISES),
+        M.CONSERVATION: CarriedLaw(LawKind.ENVIRONMENT_LAW, MappingProxyType({"strictness": 60})),
+        M.LABOUR: CarriedLaw(LawKind.LABOUR_LAW, MappingProxyType({"unions": True, "child_labour": False, "bodies": "recognised"})),
+        M.TEMPERANCE: CarriedLaw(LawKind.SUMPTUARY, MappingProxyType({})),
+        M.MIND_RIGHTS: CarriedLaw(LawKind.MIND_STATUS, MappingProxyType({"status": "citizen"})),
+        M.EQUAL_STANDING: CarriedLaw(LawKind.FOREIGNER_RIGHTS, MappingProxyType({"level": "citizenship"})),
+        M.LEARNING: CarriedLaw(LawKind.CENSORSHIP, MappingProxyType({}), repeal=True),
+        M.HEALTH: CarriedLaw(LawKind.SANITATION, MappingProxyType({"works": 30})),
+    }
 )
