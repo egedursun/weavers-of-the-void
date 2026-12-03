@@ -88,6 +88,10 @@ def spending_lean(ctx: TickContext, row: ReferendumRow) -> int:
     return round_half_up((row.yes_spending - row.no_spending) * ctx.rules.referendums.campaign_shift_pct / PERCENT)
 
 
+def carried(yes: int, threshold: int) -> bool:
+    return yes > threshold or yes >= PERCENT
+
+
 async def hold(ctx: TickContext, row: ReferendumRow, tally: ReferendumTally) -> None:
     table = ctx.rules.referendums
     holder = await ctx.session.get(EntityRow, row.holder_node_id)
@@ -108,7 +112,7 @@ async def hold(ctx: TickContext, row: ReferendumRow, tally: ReferendumTally) -> 
         tally.voided += 1
         await record(ctx, "vote.fraud_exposed", roles={IncidentRole.SUBJECT: holder.id}, facts={"question": row.subject, "fraud": row.fraud})
         return
-    row.result = ReferendumResult.PASSED if row.yes_pct >= row.threshold_pct else ReferendumResult.FAILED
+    row.result = ReferendumResult.PASSED if carried(row.yes_pct, row.threshold_pct) else ReferendumResult.FAILED
     tally.passed += 1 if row.result is ReferendumResult.PASSED else 0
     tally.failed += 1 if row.result is ReferendumResult.FAILED else 0
     await record(

@@ -235,3 +235,11 @@ async def test_a_seller_that_has_ended_wages_no_price_war(session: AsyncSession,
     leader.status, leader.end_epoch = EntityStatus.DESTROYED, ctx.epoch
     await session.flush()
     assert await maybe_start(ctx, row) is None
+
+
+async def test_an_ended_seller_no_longer_holds_a_share_of_its_market(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    market, sellers = await market_with_sellers(session, world, 50, 50)
+    sellers[1].status, sellers[1].end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    await session.flush()
+    row = await survey_market(ctx, market, GRAIN)
+    assert str(sellers[1].id) not in (row.sellers or {}) and str(sellers[0].id) in (row.sellers or {})

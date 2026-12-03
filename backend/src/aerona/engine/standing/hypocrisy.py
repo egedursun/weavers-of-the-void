@@ -17,6 +17,7 @@ from aerona.engine.mind.book import values_for
 from aerona.engine.mortal.standing import add_infamy
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.primitives.stats import has_stat, scale_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining_alone, term
@@ -76,7 +77,8 @@ async def expose(ctx: TickContext, row: ProfessionOfValueRow, exposer_id: int | 
 
 async def keep_hypocrisy(ctx: TickContext, tally: HypocrisyTally) -> None:
     table = ctx.rules.standing
-    for row in list(await ctx.session.scalars(select(ProfessionOfValueRow).order_by(ProfessionOfValueRow.id))):
+    living = select(ProfessionOfValueRow).where(ProfessionOfValueRow.holder_node_id.not_in(ended_ids())).order_by(ProfessionOfValueRow.id)
+    for row in list(await ctx.session.scalars(living)):
         if held(row.holder_node_id):
             continue
         if row.last_act_epoch != ctx.epoch and row.gap > 0 and "gap" not in row.locked:

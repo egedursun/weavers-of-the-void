@@ -16,7 +16,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.polity.laws import enact
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.referendums.book import ReferendumTally
-from aerona.engine.referendums.voting import assembly_questions, call_vote, hold, petitions
+from aerona.engine.referendums.voting import assembly_questions, call_vote, carried, hold, petitions
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement, tuned_rules
 
 
@@ -168,3 +168,9 @@ async def test_a_vote_for_independence_from_a_realm_that_fell_before_the_count_i
     tally = ReferendumTally()
     await hold(ctx, row, tally)
     assert tally.carried == 0
+
+
+def test_a_tie_keeps_things_as_they_were_and_only_a_share_past_the_bar_carries_a_vote() -> None:
+    assert not carried(50, 50)
+    assert carried(51, 50)
+    assert carried(100, 100)

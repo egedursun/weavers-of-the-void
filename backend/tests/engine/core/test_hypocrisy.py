@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.mind import ACT_READINGS
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.standing import ProfessionOfValueRow
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.mind import ValueAxis
 from aerona.engine.context import TickContext
 from aerona.engine.standing.hypocrisy import HypocrisyTally, keep_hypocrisy, professed_act
@@ -38,3 +39,13 @@ async def test_a_wide_known_gap_comes_out_and_is_forgiven_once_it_closes(session
     await session.flush()
     await keep_hypocrisy(certain(ctx), HypocrisyTally())
     assert not row.exposed
+
+
+async def test_the_dead_keep_their_professed_values_as_they_stood(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    doer = await mortal(session, "Brenn", world, world.regions[0].id)
+    session.add(ProfessionOfValueRow(holder_node_id=doer.id, axis=ValueAxis.HONOUR, strength=70, gap=80, knowers=3, locked=[]))
+    doer.status, doer.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    await keep_hypocrisy(certain(ctx), HypocrisyTally())
+    row = await session.scalar(select(ProfessionOfValueRow).where(ProfessionOfValueRow.holder_node_id == doer.id))
+    assert row is not None and row.gap == 80 and not row.exposed

@@ -30,7 +30,7 @@ from aerona.engine.environment.dangers import weighted_dangers
 from aerona.engine.environment.deep_war import DeepWarTally
 from aerona.engine.environment.works import works_by_region
 from aerona.engine.factions.book import robber_ids
-from aerona.engine.finance.policy import PolicyBook
+from aerona.engine.finance.policy import PolicyBook, tell_smuggling
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.water.ice import ice_open_pct
@@ -55,6 +55,7 @@ from aerona.engine.water.ice import ice_open_pct
     "table.creator",
     "table.cult_tenets",
     "table.currencies",
+    "table.deep_passages",
     "table.dimensions",
     "table.entities",
     "table.faction_profiles",
@@ -76,6 +77,7 @@ from aerona.engine.water.ice import ice_open_pct
     "table.market_price_holds",
     "table.market_prices",
     "table.market_structures",
+    "table.monetary_authorities",
     "table.node_births",
     "table.nodes",
     "table.people_biology",
@@ -207,6 +209,7 @@ async def markets(ctx: TickContext) -> None:
     "table.market_prices",
     "table.market_structures",
     "table.measure_standards",
+    "table.monetary_authorities",
     "table.name_registry",
     "table.navigation_kits",
     "table.network_profiles",
@@ -224,6 +227,7 @@ async def markets(ctx: TickContext) -> None:
     "table.polity_members",
     "table.polity_profiles",
     "table.polity_territories",
+    "table.powers",
     "table.preferences",
     "table.price_wars",
     "table.public_works",
@@ -362,6 +366,7 @@ async def trade_flow(ctx: TickContext) -> None:
         await set_tolls(ctx, book, route, masters, realms=realms, grants=grants)
         await carry(ctx, book, route, quotes, tally, policies=policies)
         await upkeep(ctx, book, route, works=works, enemies=enemies, tally=tally)
+    await tell_smuggling(ctx, tally.policy)
     for market in nodes:
         await sync_aggregates(ctx.session, ctx.rules, market)
     ctx.count("routes_founded", tally.founded)

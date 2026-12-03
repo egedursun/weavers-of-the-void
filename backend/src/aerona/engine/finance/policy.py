@@ -69,6 +69,7 @@ class PolicyTally:
     tariffs: int = 0
     subsidies: int = 0
     noted: int = 0
+    smuggled_into: dict[tuple[int, int], int] = field(default_factory=dict)
 
 
 @dataclass
@@ -216,7 +217,12 @@ async def smuggle(
     if "black_market" not in row.locked:
         row.black_market += moved
     tally.smuggled += moved
-    if moved:
+    tally.smuggled_into[(outlaw, buyer)] = tally.smuggled_into.get((outlaw, buyer), 0) + moved
+    return moved
+
+
+async def tell_smuggling(ctx: TickContext, tally: PolicyTally) -> None:
+    for (outlaw, buyer), moved in sorted(tally.smuggled_into.items()):
         tally.noted += 1
         await record(
             ctx,
@@ -226,7 +232,7 @@ async def smuggle(
             steps=(StepDraft(StepAction.SMUGGLE, actor=outlaw, target=buyer, amount=moved, unit=FactUnit.COUNT),),
             place=buyer,
         )
-    return moved
+    tally.smuggled_into.clear()
 
 
 async def lay(

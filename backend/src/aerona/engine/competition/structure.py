@@ -26,6 +26,7 @@ from aerona.engine.factions.companies import realm_of
 from aerona.engine.governance.seats import apportioned
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.primitives.stats import headcount
 from aerona.engine.recording.record import record
 
@@ -76,7 +77,8 @@ async def named_sellers(ctx: TickContext, market_id: int, commodity: CommodityKi
             commons = True
             continue
         found[owner] = found.get(owner, 0.0) + max(1, level) * ctx.rules.competition.workshop_weight
-    return found, commons or await made_at_home(ctx, market_id, commodity)
+    gone = set(await ctx.session.scalars(ended_ids().where(EntityRow.id.in_(sorted(found)))))
+    return {node: weight for node, weight in found.items() if node not in gone}, commons or await made_at_home(ctx, market_id, commodity)
 
 
 async def made_at_home(ctx: TickContext, market_id: int, commodity: CommodityKind) -> bool:

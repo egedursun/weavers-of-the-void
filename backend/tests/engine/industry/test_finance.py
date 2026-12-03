@@ -5,6 +5,7 @@ from aerona.db.tables.economy import CommunityStockRow, LoanRow, MarketPriceRow,
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.finance import CreditProfileRow, EconomicIndicatorRow, TradePolicyRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import FacetRow
 from aerona.db.tables.polity import LawJurisdictionRow, LawProfileRow, PolityMemberRow, PolityProfileRow, TreatyPartyRow, TreatyProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
@@ -26,7 +27,7 @@ from aerona.engine.finance.access import access_pct, sold_share
 from aerona.engine.finance.contraband import smuggle_books, traffic
 from aerona.engine.finance.credit import CreditTally, borrowers, interest_for, on_default, rate, rated_interest
 from aerona.engine.finance.indicators import IndicatorTally, record_indicators
-from aerona.engine.finance.policy import PolicyBook, PolicyTally, smuggle, tend_policies
+from aerona.engine.finance.policy import PolicyBook, PolicyTally, smuggle, tell_smuggling, tend_policies
 from aerona.engine.finance.speculation import SpeculationTally, hoard_first, open_hoard, settle_hoards
 from aerona.engine.industry.energy import industry_row
 from aerona.rules.registry import Rules
@@ -82,10 +83,14 @@ async def test_tariffs_embargoes_and_bans_set_terms_and_smugglers_run_them(realm
     tally = PolicyTally()
     moved = await smuggle(ctx, book, policies, seller=abroad.id, buyer=home.id, commodity=CommodityKind.ORE, volume=60, landed=100.0, tally=tally)
     assert moved > 0 and tally.smuggled == moved
+    again = await smuggle(ctx, book, policies, seller=abroad.id, buyer=home.id, commodity=CommodityKind.ORE, volume=60, landed=100.0, tally=tally)
+    await tell_smuggling(ctx, tally)
+    told = list(await realm.session.scalars(select(IncidentRow).where(IncidentRow.kind == "trade_policy.smuggled")))
+    assert len(told) == 1 and tally.noted == 1 and tally.smuggled == moved + again
     gang_profile = await realm.session.get(FactionProfileRow, gang.id)
     town = await realm.session.get(SettlementProfileRow, home.id)
     assert gang_profile is not None and gang_profile.treasury > 0 and town is not None and town.crime > 10
-    assert industry_row(ctx, book, home.id).black_market == moved
+    assert industry_row(ctx, book, home.id).black_market == moved + again
 
 
 async def test_credit_rates_borrowers_and_a_default_brings_restructuring(realm: Realm) -> None:
@@ -113,9 +118,9 @@ async def test_credit_rates_borrowers_and_a_default_brings_restructuring(realm: 
     assert await interest_for(ctx, crown.id, 99) == row.interest_pct
     good = row.interest_pct
     await on_default(ctx, crown, bank)
-    assert row.state is CreditState.DEFAULT and row.defaults == 1 and row.restructured_until is not None
+    assert CreditState(row.state) is CreditState.DEFAULT and row.defaults == 1 and row.restructured_until is not None
     await rate(ctx, crown.id, tally)
-    assert row.state is CreditState.RESTRUCTURING and row.interest_pct > good
+    assert CreditState(row.state) is CreditState.RESTRUCTURING and row.interest_pct > good
 
 
 async def test_greedy_merchants_hoard_and_a_fall_in_price_ruins_them(realm: Realm) -> None:
@@ -144,7 +149,7 @@ async def test_greedy_merchants_hoard_and_a_fall_in_price_ruins_them(realm: Real
     book = await EconomyBook.load(ctx)
     tally = SpeculationTally()
     await settle_hoards(ctx, book, tally)
-    assert row.status is SpeculationStatus.BUST and row.gain < 0 and tally.busts == 1 and stock.quantity == 200
+    assert SpeculationStatus(row.status) is SpeculationStatus.BUST and row.gain < 0 and tally.busts == 1 and stock.quantity == 200
     assert trader.id > 0
 
 
