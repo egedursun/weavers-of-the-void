@@ -11,6 +11,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.engine.context import TickContext
+from aerona.engine.primitives.folk import core_folk
 from aerona.engine.primitives.knowledge import raw_level
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -67,6 +68,10 @@ class KnowledgeHoldings:
 async def teach(ctx: TickContext, learner_id: int, knowledge: EntityRow, note: str | None, holdings: KnowledgeHoldings | None = None) -> bool:
     if knowledge.entity_type is not EntityType.KNOWLEDGE or learner_id == knowledge.id:
         return False
+    holder = await core_folk(ctx.session, learner_id)
+    if holder is None:
+        return False
+    learner_id = holder
     bonds = BondRepository(ctx.session)
     existing = await ctx.session.scalar(
         select(BondRow.id).where(

@@ -49,6 +49,7 @@ from aerona.engine.mind.memories import remember
 from aerona.engine.networks.book import reach_pct
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import living_patron
+from aerona.engine.primitives.folk import core_folk
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, living_entity, load_entities, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record
@@ -589,6 +590,12 @@ async def told_already(ctx: TickContext, subject: EntityRow | None) -> LegendPro
     )
 
 
+async def tell_the_tale(ctx: TickContext, teller: int, legend_id: int) -> None:
+    voice = await core_folk(ctx.session, teller)
+    if voice is not None and voice != legend_id:
+        await connect(ctx.session, voice, legend_id, BondKind.CELEBRATES, ctx.epoch, description="tells the tale")
+
+
 async def feed_the_tale(ctx: TickContext, told: LegendProfileRow, tellers: list[int], rumours: list[RumourRow]) -> None:
     fresh = [teller for teller in tellers if teller not in told.tellers]
     if not held(told.legend_entity_id):
@@ -598,7 +605,7 @@ async def feed_the_tale(ctx: TickContext, told: LegendProfileRow, tellers: list[
             told.credence = clamp_int(told.credence + len(fresh) * ctx.rules.belief.credence_per_teller, 0, PERCENT)
         told.updated_epoch = ctx.epoch
         for teller in fresh:
-            await connect(ctx.session, teller, told.legend_entity_id, BondKind.CELEBRATES, ctx.epoch, description="tells the tale")
+            await tell_the_tale(ctx, teller, told.legend_entity_id)
     for row in rumours:
         row.legend_entity_id = told.legend_entity_id
 
@@ -649,7 +656,7 @@ async def harden(ctx: TickContext, incident: IncidentRow, rumours: list[RumourRo
     if subject is not None:
         await connect(ctx.session, legend.id, subject.id, BondKind.TELLS_OF, ctx.epoch, description="the tale is of")
     for teller in tellers:
-        await connect(ctx.session, teller, legend.id, BondKind.CELEBRATES, ctx.epoch, description="tells the tale")
+        await tell_the_tale(ctx, teller, legend.id)
     for row in rumours:
         row.legend_entity_id = legend.id
     return legend

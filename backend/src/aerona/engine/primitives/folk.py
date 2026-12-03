@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.db.read_memo import memoized
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.polity import PolityMemberRow
+from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.engine.primitives.queries import active_bonds
@@ -102,3 +102,11 @@ async def towns_of_people(session: AsyncSession, people_id: int | None) -> list[
         .order_by(EntityRow.id)
     )
     return list(found)
+
+
+async def core_folk(session: AsyncSession, node_id: int) -> int | None:
+    found = await session.get(EntityRow, node_id)
+    if found is None or found.entity_type is not EntityType.POLITY:
+        return node_id
+    profile = await session.get(PolityProfileRow, node_id)
+    return profile.core_entity_id if profile is not None else None
