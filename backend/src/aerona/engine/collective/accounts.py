@@ -536,7 +536,7 @@ async def scholar_in(ctx: TickContext, realm_id: int) -> int | None:
     rows = await ctx.session.scalars(
         select(MortalProfileRow.entity_id)
         .join(EntityRow, EntityRow.id == MortalProfileRow.entity_id)
-        .where(MortalProfileRow.polity_id == realm_id, EntityRow.status == EntityStatus.CANON)
+        .where(MortalProfileRow.polity_id == realm_id, EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
         .order_by(MortalProfileRow.education.desc(), MortalProfileRow.entity_id)
         .limit(1)
     )

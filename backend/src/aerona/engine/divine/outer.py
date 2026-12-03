@@ -115,7 +115,7 @@ async def eat_dreams(ctx: TickContext, being: EntityRow, bite: int) -> int:
     sleepers = await ctx.session.scalars(
         select(MortalProfileRow)
         .join(EntityRow, EntityRow.id == MortalProfileRow.entity_id)
-        .where(EntityRow.world_id == being.world_id, EntityRow.status == EntityStatus.CANON)
+        .where(EntityRow.world_id == being.world_id, EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
         .order_by(MortalProfileRow.entity_id)
         .limit(bite * PERCENT)
     )
