@@ -286,6 +286,10 @@ async def keep_clauses(ctx: TickContext, book: RealmBook) -> dict[str, int]:
     treaties = await in_force(ctx)
     terms = await clauses_by_treaty(ctx, [profile.treaty_entity_id for profile in treaties])
     for profile in treaties:
+        if "status" not in profile.locked and await a_party_is_gone(ctx, profile):
+            await end_treaty(ctx, profile, TreatyStatus.EXPIRED, "a party to it is no more")
+            counts["expired"] += 1
+            continue
         bond = await ctx.session.get(BondRow, profile.source_bond_id) if profile.source_bond_id is not None else None
         if bond is not None and bond.state is not BondState.ACTIVE and "status" not in profile.locked:
             await end_treaty(ctx, profile, TreatyStatus.EXPIRED, "the bond it made lapsed")
@@ -322,6 +326,16 @@ async def keep_clauses(ctx: TickContext, book: RealmBook) -> dict[str, int]:
                 break
     await vassal_rows(ctx, book)
     return counts
+
+
+async def a_party_is_gone(ctx: TickContext, profile: TreatyProfileRow) -> bool:
+    for party in await parties_of(ctx.session, profile.treaty_entity_id):
+        if party.role not in PRINCIPAL_ROLES:
+            continue
+        entity = await ctx.session.get(EntityRow, party.party_node_id)
+        if entity is not None and entity.status is not EntityStatus.CANON:
+            return True
+    return False
 
 
 async def misread_breach(ctx: TickContext, profile: TreatyProfileRow, clause: TreatyClauseRow) -> bool:

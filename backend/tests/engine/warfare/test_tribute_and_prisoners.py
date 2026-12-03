@@ -3,9 +3,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.polity import TreatyProfileRow
 from aerona.db.tables.warfare import CaptiveRow, TributeRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.polity import TreatyStatus
 from aerona.domain.enums.war import CaptiveStatus, TributeStatus
 from aerona.engine.phases.prisoners import free_prisoner, prisoners
 from aerona.engine.phases.tribute import decree_tribute, forgive_tribute, tribute
@@ -107,3 +109,17 @@ async def test_creator_frees_prisoner(session: AsyncSession, world_id: int) -> N
     await free_prisoner(make_ctx(session, rules), row.id)
     assert row.status is CaptiveStatus.RESCUED
     assert not await BondRepository(session).exists_between(captor, hero, BondKind.HOLDS_CAPTIVE)
+
+
+async def test_a_treaty_ends_when_a_party_to_it_is_no_more(session: AsyncSession, world_id: int) -> None:
+    rules = tune(Rules(), campaigns={"tribute_revolt_chance": 0})
+    payer = await make(session, "Gone Payer", EntityType.PEOPLE, world_id, population=900)
+    receiver = await make(session, "Standing Lord", EntityType.PEOPLE, world_id, population=900)
+    await society(session, payer.id)
+    await society(session, receiver.id)
+    await decree_tribute(make_ctx(session, rules, epoch=2), payer.id, receiver.id)
+    payer.status, payer.end_epoch = EntityStatus.DEAD, 2
+    await session.flush()
+    counts = await keep_clauses(make_ctx(session, rules, epoch=3), await RealmBook.load(session))
+    in_force = await session.scalar(select(TreatyProfileRow).where(TreatyProfileRow.status == TreatyStatus.IN_FORCE))
+    assert counts["expired"] >= 1 and in_force is None
