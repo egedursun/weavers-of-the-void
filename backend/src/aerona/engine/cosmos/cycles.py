@@ -50,6 +50,11 @@ class WorldState:
     erosion: float
     industry: float = 0.0
     uplift: float = 0.0
+    frozen: float = 0.0
+
+    @property
+    def open_share(self) -> float:
+        return max(0.0, PERCENT - self.frozen) / PERCENT
 
     def driver(self, source: CycleSource) -> float:
         return {
@@ -57,8 +62,8 @@ class WorldState:
             CycleSource.FIRES: min(PERCENT, self.burned) / PERCENT,
             CycleSource.LIFE: self.animals / PERCENT,
             CycleSource.FORESTS: self.forest / PERCENT,
-            CycleSource.OCEANS: self.ocean / PERCENT,
-            CycleSource.WEATHERING: self.roughness / PERCENT,
+            CycleSource.OCEANS: self.ocean * self.open_share / PERCENT,
+            CycleSource.WEATHERING: self.roughness * self.open_share / PERCENT,
             CycleSource.MELTING: max(0.0, self.warmth),
             CycleSource.EVAPORATION: max(0.0, self.warmth) * self.ocean / PERCENT,
             CycleSource.FREEZING: max(0.0, -self.warmth),
@@ -139,6 +144,7 @@ def state_of(
         erosion=mean([ground.erosion for ground in land]),
         industry=industry,
         uplift=physics.tectonics if physics is not None else 0,
+        frozen=physics.cryosphere if physics is not None else 0,
     )
 
 

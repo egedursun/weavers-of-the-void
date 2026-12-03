@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,7 +14,7 @@ from aerona.db.tables.physics import WorldPhysicsRow
 from aerona.domain.enums.evolution import CycleEffect, PlanetaryCycle
 from aerona.domain.enums.world import ClimateEra
 from aerona.engine.context import TickContext
-from aerona.engine.cosmos.cycles import BALANCE, CycleTally, WorldState, breathable_target, first_stock, note_band, thin_air, turn_cycles
+from aerona.engine.cosmos.cycles import BALANCE, CycleTally, WorldState, breathable_target, first_stock, flowed, note_band, thin_air, turn_cycles
 from aerona.engine.phases.environment import environment_survey
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
@@ -108,3 +110,11 @@ async def test_a_scorching_age_melts_ice_even_where_the_sea_takes_back_part_of_i
     await session.flush()
     await turn_cycles(await at(session, 4), CycleTally())
     assert ice.stock < BALANCE
+
+
+def test_ice_over_the_seas_and_rock_shuts_the_sinks_of_carbon_so_a_frozen_world_gathers_it_again() -> None:
+    sinks = CYCLES[PlanetaryCycle.CARBON].sinks
+    open_world = flowed(RULES, sinks, STATE)
+    frozen_world = flowed(RULES, sinks, replace(STATE, frozen=90))
+    assert frozen_world < open_world
+    assert flowed(RULES, CYCLES[PlanetaryCycle.CARBON].sources, replace(STATE, frozen=90)) == flowed(RULES, CYCLES[PlanetaryCycle.CARBON].sources, STATE)
