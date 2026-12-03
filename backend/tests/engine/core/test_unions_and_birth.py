@@ -35,6 +35,7 @@ from aerona.domain.enums.mind import ActKind, EthicalStance, ValueAxis
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.polity import OathKind, OathStatus
 from aerona.domain.enums.relations import RelationType
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import CultStats, HouseStats, revised
 from aerona.domain.models.moment import Moment
 from aerona.engine.collective.roles import career_open
@@ -52,6 +53,7 @@ from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.naming import Namer
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.moments import epoch_span
+from aerona.engine.recording.scope import phase_moment
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, settlement, tuned_rules
 
@@ -174,7 +176,8 @@ async def test_the_standing_of_a_child_born_outside_a_union_follows_how_much_its
     value.value = 0
     await session.flush()
     await seed_intimacy(ctx)
-    assert rule.standing is ChildLegitimacy.FULL and rule.path is LegitimacyPath.NONE
+    settled = await session.get(LegitimacyRuleRow, (world.people.id, ParentUnion.OUTSIDE_UNION))
+    assert settled is not None and settled.standing is ChildLegitimacy.FULL and settled.path is LegitimacyPath.NONE
 
 
 async def test_a_people_whose_faith_teaches_asceticism_keeps_a_custom_of_restraint_for_its_ascetics(
@@ -354,6 +357,21 @@ async def test_a_spouse_of_a_shorter_lived_folk_weds_at_the_same_stage_of_its_ow
     born = await session.get(NodeBirthRow, spouse.id)
     assert own_span < 150 and age <= own_span and age == round(120 * own_span / 150)
     assert born is not None and born.year == 7 + 120 - age
+
+
+async def test_a_spouse_from_the_folk_late_in_the_epoch_weds_before_its_own_old_age(session: AsyncSession, world: CoreWorld) -> None:
+    opened = await manual_context(session, "folk", tuned_rules(kinship={"folk_spouse_pct": 100}))
+    ctx = TickContext(replace(opened.environment, step=0.95), session, opened.phase)
+    town = await settlement(session, "Lateford", world, world.regions[0])
+    head = await mortal(session, "Old Marn", world, town.id, age=46, lifespan=200)
+    session.add(NodeBirthRow(node_id=head.id, year=epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch) - 46, locked=[]))
+    await session.flush()
+    spouse = await spouse_from_the_folk(ctx, head, town)
+    assert spouse is not None
+    span = (await effective_lifespan(session, ctx.rules, spouse)).effective
+    born = await session.get(NodeBirthRow, spouse.id)
+    wedding = phase_moment(ctx.environment).year
+    assert born is not None and (wedding - born.year) * 100 < span * ctx.rules.aging.hazard_start_pct
 
 
 async def test_a_couple_one_of_whom_has_died_bears_no_child(session: AsyncSession, world: CoreWorld) -> None:

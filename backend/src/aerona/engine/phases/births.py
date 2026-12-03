@@ -38,6 +38,7 @@ from aerona.domain.enums.storyteller import RecoveryKind
 from aerona.domain.enums.transform import TransformKind
 from aerona.domain.enums.unions import UnionForm, UnionPurpose
 from aerona.domain.enums.world import TechnologyEra
+from aerona.domain.models.calendar import epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats, PeopleStats, SettlementStats
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.agrarian.book import gap_site
@@ -120,6 +121,7 @@ from aerona.engine.primitives.stats import headcount, headcount_bounds, set_stat
 from aerona.engine.recording.births import date_born
 from aerona.engine.recording.moments import epoch_span, incident_moment, moment_for
 from aerona.engine.recording.record import FactInput, RoleValue, StepDraft, kind_of, record
+from aerona.engine.recording.scope import phase_moment
 from aerona.engine.settlement.modes import choose_mode
 from aerona.engine.storyteller.pace import recovered
 from aerona.engine.transform.record import blocked, record_transformation
@@ -733,6 +735,7 @@ async def sapience(ctx: TickContext, atlas: RegionAtlas, born: WorldQuota) -> No
 
 @reads(
     "cult.followers",
+    "mortal.age",
     "mortal.agility",
     "mortal.beauty",
     "mortal.charisma",
@@ -789,6 +792,7 @@ async def sapience(ctx: TickContext, atlas: RegionAtlas, born: WorldQuota) -> No
     "table.worlds",
 )
 @writes(
+    "mortal.age",
     "mortal.agility",
     "mortal.charisma",
     "mortal.intellect",
@@ -1217,12 +1221,21 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
     spouse = await born_mortal(ctx, community, plan)
     own = sex_of_stats(head)
     assign_sex(spouse, WED_SEXES.get(own, own))
-    head_age = int(stat_or(head, "age", 0))
-    age = await same_stage_age(ctx, head, spouse, head_age)
-    await age_to(ctx.session, ctx.rules, spouse, age)
+    now = phase_moment(ctx.environment).year
+    passed = max(0, now - epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch))
+    head_now = int(stat_or(head, "age", 0)) + passed
+    spouse_span = (await effective_lifespan(ctx.session, ctx.rules, spouse)).effective
+    before_old_age = max(0, spouse_span * ctx.rules.aging.hazard_start_pct // PERCENT - 1)
+    spouse_now = min(await same_stage_age(ctx, head, spouse, head_now), before_old_age)
+    await age_to(ctx.session, ctx.rules, spouse, max(0, spouse_now - passed))
     head_born = await ctx.session.get(NodeBirthRow, head.id)
-    if head_born is not None and await ctx.session.get(NodeBirthRow, spouse.id) is None:
-        date_born(ctx.session, spouse.id, Moment(head_born.year + head_age - age, head_born.season, head_born.day, head_born.hour))
+    if await ctx.session.get(NodeBirthRow, spouse.id) is None:
+        born = (
+            Moment(head_born.year + head_now - spouse_now, head_born.season, head_born.day, head_born.hour)
+            if head_born is not None
+            else Moment(now - spouse_now, None, None, None)
+        )
+        date_born(ctx.session, spouse.id, born)
     return spouse if await may_wed(ctx.session, ctx.rules, head, spouse) else None
 
 
