@@ -1164,7 +1164,7 @@ def settings_facts(settings: GenesisSettings) -> list[Labelled]:
         Labelled("Shape of the cosmos", SHAPE_LABELS[settings.cosmos_shape]),
         Labelled("Second layer", layer_fact(settings)),
         Labelled("Storyteller", STORYTELLER_LABELS[settings.storyteller]),
-        Labelled("Ages", AGE_CYCLE_LABELS[settings.age_cycle]),
+        Labelled("Ages", AGE_CYCLE_LABELS[settings.age_cycle] if settings.age_cycle is not None else SEED_CHOOSES),
         Labelled("Kind of the first world", WORLD_TYPES[settings.world_type].label if settings.world_type is not None else SEED_CHOOSES),
         Labelled("Water", chosen(settings.sea_pct)),
         Labelled("High ground", chosen(settings.mountains_pct)),

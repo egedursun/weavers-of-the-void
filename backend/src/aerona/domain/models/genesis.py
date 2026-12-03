@@ -34,7 +34,7 @@ class GenesisSettings(ValueObject):
     cosmos_shape: CosmosShape = CosmosShape.ONE_SUN
     layer_kind: DimensionKind | None = None
     storyteller: StorytellerProfile = StorytellerProfile.CYCLIC
-    age_cycle: AgeCycle = AgeCycle.LINEAR
+    age_cycle: AgeCycle | None = None
     world_type: WorldType | None = None
     sea_pct: int | None = Field(default=None, ge=0, le=PERCENT_CEILING)
     mountains_pct: int | None = Field(default=None, ge=0, le=PERCENT_CEILING)

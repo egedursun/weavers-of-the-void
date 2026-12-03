@@ -13,8 +13,10 @@ from aerona.catalog.worlds import WORLD_TYPES
 from aerona.db.session import Database
 from aerona.db.tables.celestial import StarRow, WorldRow
 from aerona.db.tables.cosmography import DimensionRow, GalaxyRow
+from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.lore import ChronicleRow
+from aerona.domain.enums.ages import AgeCycle
 from aerona.domain.enums.cosmography import DimensionKind, WorldAge
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.world import ClimateEra, CosmosShape, CosmosSize, Gravity, LoreLanguage, StarType, WorldType
@@ -160,3 +162,17 @@ async def test_the_first_world_lies_in_the_temperate_band_of_its_sun(tmp_path: P
     assert world is not None and star is not None
     inner, outer = band_for(rules, star, None)
     assert inner <= world.orbit <= outer
+
+
+async def test_the_seed_chooses_how_the_cosmos_ends_unless_the_player_did(tmp_path: Path, rules: Rules, open_database: OpenDatabase) -> None:
+    open_choice = open_database(tmp_path / "open.db")
+    await create(open_choice, rules, scripted({"age_cycle": "spiral"}), GenesisSettings(magic=50, danger=50, peoples=2))
+    async with open_choice.read() as session:
+        seeded = await session.scalar(select(CosmosRow.age_cycle))
+    await open_choice.dispose()
+    fixed = open_database(tmp_path / "fixed.db")
+    await create(fixed, rules, scripted({"age_cycle": "spiral"}), GenesisSettings(magic=50, danger=50, peoples=2, age_cycle=AgeCycle.LINEAR))
+    async with fixed.read() as session:
+        chosen = await session.scalar(select(CosmosRow.age_cycle))
+    await fixed.dispose()
+    assert (seeded, chosen) == (AgeCycle.SPIRAL, AgeCycle.LINEAR)

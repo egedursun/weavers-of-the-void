@@ -399,6 +399,7 @@ export function LandStep({ draft, update, options, peoplesMax }: StepProps) {
 }
 
 const SEED_COUNTS = 'seed'
+const SEED_CYCLE = 'seed'
 
 export function PeoplesStep({ draft, update, options, peoplesMax }: StepProps) {
   const technology: Choice<TechnologyEra>[] = Object.entries(
@@ -496,14 +497,20 @@ export function PeoplesStep({ draft, update, options, peoplesMax }: StepProps) {
 }
 
 export function CosmosStep({ draft, update, options, peoplesMax }: StepProps) {
-  const ageCycles: Choice<AgeCycle>[] = Object.entries(options.age_cycles).map(
-    ([key, label]) => ({
-      value: key as AgeCycle,
+  const ageCycles: Choice<string>[] = [
+    {
+      value: SEED_CYCLE,
+      label: 'The seed decides',
+      hint: 'The cosmos ends or turns as its seed gives it.',
+      icon: Sparkles,
+    },
+    ...Object.entries(options.age_cycles).map(([key, label]) => ({
+      value: key,
       label,
       hint: AGE_CYCLE_HINT[key as AgeCycle],
       icon: AGE_CYCLE_ICON[key as AgeCycle] ?? Sparkles,
-    })
-  )
+    })),
+  ]
   const storyteller: Choice<StorytellerProfile>[] = Object.entries(
     options.storyteller
   ).map(([key, label]) => ({
@@ -538,9 +545,13 @@ export function CosmosStep({ draft, update, options, peoplesMax }: StepProps) {
       >
         <ChoiceTiles
           label='Ages'
-          value={draft.ageCycle}
+          value={draft.ageCycle ?? SEED_CYCLE}
           options={ageCycles}
-          onChange={(value) => update({ ageCycle: value })}
+          onChange={(value) =>
+            update({
+              ageCycle: value === SEED_CYCLE ? null : (value as AgeCycle),
+            })
+          }
           columns={2}
         />
       </SettingGroup>

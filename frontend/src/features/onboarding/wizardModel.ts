@@ -68,7 +68,7 @@ export type WizardDraft = {
   shape: CosmosShape
   layerKind: DimensionKind | null
   storyteller: StorytellerProfile
-  ageCycle: AgeCycle
+  ageCycle: AgeCycle | null
   worldType: WorldType | null
   seaPct: number | null
   mountainsPct: number | null
@@ -107,7 +107,7 @@ export function initialDraft(defaults: WizardDefaults): WizardDraft {
     shape: 'one_sun',
     layerKind: null,
     storyteller: 'cyclic',
-    ageCycle: 'linear',
+    ageCycle: null,
     worldType: null,
     seaPct: null,
     mountainsPct: null,

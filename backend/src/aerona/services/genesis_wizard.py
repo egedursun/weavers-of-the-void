@@ -269,7 +269,7 @@ def _choice[E: (TechnologyEra, LanguageTexture, CosmosSize, CosmosShape, Storyte
         return fallback
 
 
-def _optional[E: (WorldType, ClimateEra, WorldAge, DimensionKind, NumeralBase)](kind: type[E], value: str | None, fallback: E | None) -> E | None:
+def _optional[E: (WorldType, ClimateEra, WorldAge, DimensionKind, NumeralBase, AgeCycle)](kind: type[E], value: str | None, fallback: E | None) -> E | None:
     if value is None or value == "":
         return fallback
     try:
@@ -308,7 +308,7 @@ def sanitize(rules: Rules, raw: WizardInput) -> GenesisSettings:
         cosmos_shape=shape,
         layer_kind=_layer_kind(raw.layer_kind) if shape is CosmosShape.LAYERED else None,
         storyteller=_choice(StorytellerProfile, raw.storyteller or (template.storyteller.value if template else None), StorytellerProfile.CYCLIC),
-        age_cycle=_choice(AgeCycle, raw.age_cycle, AgeCycle.LINEAR),
+        age_cycle=_optional(AgeCycle, raw.age_cycle, None),
         world_type=_optional(WorldType, raw.world_type, template.world_type if template else None),
         sea_pct=_bounded(raw.sea_pct, None, 0, PERCENT),
         mountains_pct=_bounded(raw.mountains_pct, None, 0, PERCENT),

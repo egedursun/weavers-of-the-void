@@ -312,6 +312,15 @@ describe('genesis wizard', () => {
     await expect
       .element(screen.getByText(/Only a layered cosmos has a second layer/))
       .not.toBeInTheDocument()
+    await expect
+      .element(
+        screen
+          .getByRole('radio', {
+            name: /The cosmos ends or turns as its seed gives it/,
+          })
+          .getByText('Chosen')
+      )
+      .toBeVisible()
     await screen.getByRole('button', { name: /Next: First sons/ }).click()
     await screen.getByRole('button', { name: /Create the world/ }).click()
     await expect.poll(() => server.callsTo('POST /api/genesis').length).toBe(1)
@@ -326,6 +335,7 @@ describe('genesis wizard', () => {
       cosmos: 'small',
       shape: 'layered',
       layer_kind: null,
+      age_cycle: null,
     })
   })
 })
