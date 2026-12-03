@@ -55,7 +55,7 @@ async def test_drain_son_numbers_and_one_plain_line_that_counts_repeats(session:
 
 
 async def test_spontaneous_rebellion_drain_and_return(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
-    tuned = _certain(rules, auto_rebel_chance=100, auto_drain_chance=100, auto_return_chance=100, auto_devour_chance=0)
+    tuned = _certain(rules, auto_rebel_chance=100, auto_drain_chance=100, auto_return_chance=100, auto_devour_chance=0, auto_devour_fury_pct=0)
     angry = await make_son(session, "Velkar", world.world.id, loyalty=5, wrath=90, essence=80)
     loyal = await make_son(session, "Iolen", world.world.id, loyalty=70)
     world.creator.mood_anger = 90
@@ -88,6 +88,15 @@ async def test_a_creator_in_deep_wrath_devours_a_rebel_son_and_its_loyal_found_a
     assert await status_of(session, rebel.id) is SonStatus.DEAD
     assert "gods.power.devour" in await chronicle_keys(session)
     assert await session.scalar(select(ResurrectionOrderRow.cult_entity_id).where(ResurrectionOrderRow.son_id == rebel.id)) is not None
+
+
+async def test_the_fuller_the_creator_s_wrath_the_surer_it_devours_a_rebel(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:
+    tuned = _certain(rules, auto_drain_chance=0, auto_rebel_chance=0, auto_return_chance=0, auto_devour_chance=0, auto_devour_fury_pct=10)
+    rebel = await make_son(session, "Orvan", world.world.id, loyalty=5, wrath=90, essence=80)
+    rebel.rebel = True
+    world.creator.mood_anger = 100
+    await god_power(make_context(session, tuned, 3, "god_power"))
+    assert await status_of(session, rebel.id) is SonStatus.DEAD
 
 
 async def test_bloody_hand_curse_and_newborns(session: AsyncSession, world: GodsWorld, rules: Rules) -> None:

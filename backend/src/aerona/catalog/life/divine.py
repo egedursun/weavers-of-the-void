@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from aerona.core.total import total
 from aerona.domain.enums.arcana import SpellTechnique
-from aerona.domain.enums.creator import CreatorPassion
+from aerona.domain.enums.creator import CreatorPassion, CreatorSignKind
 from aerona.domain.enums.divine import CouncilMotion, DivineWoundKind, OuterHunger, PenanceDeed, SonPunishment, WoundCause
 from aerona.domain.enums.entity import EngineKind, MortalRole
 from aerona.domain.enums.mind import ActKind
@@ -229,3 +229,11 @@ OFFENCES_OF_PASSION = total(
         CreatorPassion.MEMORY: frozenset({ActKind.BURNING_BOOKS, ActKind.DESECRATION}),
     },
 )
+
+
+MOOD_SIGNS: Mapping[str, tuple[CreatorSignKind, ...]] = {
+    "mood_anger": (CreatorSignKind.WARNING, CreatorSignKind.REBUKE, CreatorSignKind.TEST),
+    "mood_contentment": (CreatorSignKind.REWARD, CreatorSignKind.WONDER, CreatorSignKind.MARK),
+    "mood_interest": (CreatorSignKind.REVELATION, CreatorSignKind.OMEN, CreatorSignKind.MARK),
+    "mood_loneliness": (CreatorSignKind.INVITATION, CreatorSignKind.VISITATION, CreatorSignKind.MARK),
+}

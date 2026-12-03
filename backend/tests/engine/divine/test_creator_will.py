@@ -7,11 +7,11 @@ from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow, CreatorStandingRow
 from aerona.db.tables.divine import CreatorTabooRow, WorldAttentionRow
 from aerona.db.tables.interconnect import IncidentRow
-from aerona.domain.enums.creator import CreatorPassion, CreatorStance
+from aerona.domain.enums.creator import CreatorPassion, CreatorSignKind, CreatorStance
 from aerona.domain.enums.entity import MortalRole
 from aerona.domain.enums.mind import ActKind
 from aerona.engine.divine.creator import passion_sign, tend_attention, type_taboos
-from aerona.engine.divine.creator_bonds import answer_petitions
+from aerona.engine.divine.creator_bonds import answer_petitions, mood_sign
 from aerona.engine.gods.mood import MoodInputs, MoodState, compute_mood_update
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, context, mortal, people
@@ -114,3 +114,16 @@ async def test_a_sign_of_silence_marks_a_mortal_of_fitting_calling(realm: Realm)
     )
     await passion_sign(ctx, creator)
     assert await realm.session.get(CreatorChosenRow, seer.id) is not None
+
+
+async def test_an_interested_creator_sends_the_signs_its_feeling_leads_to_and_may_mark_a_people_chosen(realm: Realm) -> None:
+    creator = await creator_of(realm, CreatorPassion.SILENCE)
+    creator.mood_interest, creator.mood_anger, creator.mood_contentment, creator.mood_loneliness = 95, 0, 0, 0
+    folk = await people(realm, "Ardun")
+    rules = Rules()
+    ctx = context(realm.session, replace(rules, creator_bonds=replace(rules.creator_bonds, mood_sign_pct=100)))
+    sent = {await mood_sign(context(realm.session, ctx.rules, epoch=epoch), creator) for epoch in range(2, 14)}
+    assert sent <= {CreatorSignKind.REVELATION, CreatorSignKind.OMEN, CreatorSignKind.MARK} and CreatorSignKind.MARK in sent
+    assert await realm.session.get(CreatorChosenRow, folk.id) is not None
+    told = list(await realm.session.scalars(select(IncidentRow.kind).where(IncidentRow.kind == "creator.sign_sent")))
+    assert told

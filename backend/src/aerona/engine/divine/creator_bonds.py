@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from sqlalchemy import select
 
 from aerona.catalog.kinds.motifs import MOTIF_SOURCES
+from aerona.catalog.life.divine import MOOD_SIGNS
 from aerona.constants.units import PERCENT
 from aerona.core.total import total
 from aerona.db.repositories.cosmos import CosmosRepository
@@ -185,6 +186,23 @@ WIDER_SIGNS: Mapping[CreatorSignKind, Sign] = {
     CreatorSignKind.REBUKE: aimed(rebuke),
     CreatorSignKind.INVITATION: aimed(invitation),
 }
+
+
+async def mood_sign(ctx: TickContext, creator: CreatorRow) -> CreatorSignKind | None:
+    rng = ctx.rng("creator.mood_sign")
+    if not rng.chance(ctx.rules.creator_bonds.mood_sign_pct):
+        return None
+    weights = {name: max(0, int(getattr(creator, name))) for name in MOOD_SIGNS}
+    if sum(weights.values()) <= 0:
+        return None
+    draw = rng.below(sum(weights.values()))
+    feeling = next(name for name in sorted(weights) if (draw := draw - weights[name]) < 0)
+    kind = rng.pick(list(MOOD_SIGNS[feeling]))
+    target = await WIDER_SIGNS[kind](ctx, creator, None)
+    if target is None:
+        return None
+    await record(ctx, "creator.sign_sent", roles={IncidentRole.ACTOR: creator.id, IncidentRole.SUBJECT: target.id}, facts={"sign": kind})
+    return kind
 
 
 async def offer(ctx: TickContext, people_id: int, duty: CovenantDuty, promise: CreatorPromise, until: int | None) -> CovenantRow:

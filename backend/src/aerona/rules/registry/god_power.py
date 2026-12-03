@@ -97,6 +97,12 @@ class GodPowerRules:
         90, 0, 100, RuleGroup.THE_GODS_POWER, "When the Creator's wrath reaches this, it may devour a rebel son or one it has drained to weakness"
     )
     auto_devour_chance: int = rule(10, 0, 100, RuleGroup.THE_GODS_POWER, "Chance in one epoch that a Creator in such wrath devours that son (%)")
+    auto_devour_fury_from: int = rule(
+        70, 0, 100, RuleGroup.THE_GODS_POWER, "Wrath from which the Creator's fury may lead it to devour a rebel son or one drained to weakness"
+    )
+    auto_devour_fury_pct: int = rule(
+        1, 0, 100, RuleGroup.THE_GODS_POWER, "Chance of that devouring added for each point of the Creator's wrath above where its fury begins (%)"
+    )
     auto_devour_existence: int = rule(
         30, 0, 100, RuleGroup.THE_GODS_POWER, "Existence at or below which a drained son counts as weakened enough to be devoured"
     )

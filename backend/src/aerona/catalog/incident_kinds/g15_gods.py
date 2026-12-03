@@ -1,6 +1,7 @@
 from aerona.catalog.incident_kinds.spec import FactSpec, IncidentKindSpec, RoleSpec, per_value
 from aerona.domain.enums.chronicle import ChronicleKind as K
 from aerona.domain.enums.constructs import OrderKind
+from aerona.domain.enums.creator import CreatorSignKind
 from aerona.domain.enums.culture import MagicSchool
 from aerona.domain.enums.cycles import ChallengeKind
 from aerona.domain.enums.divine import CouncilMotion, DivineVerb, DivineWoundKind, EscalationStep, GoalState, GodGoalKind, OuterHunger, WoundCause
@@ -90,6 +91,15 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         G.GODS,
         "The covenant{subject:? between #} and the Creator broke.",
         roles=(RoleSpec(R.SUBJECT, required=False),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.PHASE,
+    ),
+    IncidentKindSpec(
+        "creator.sign_sent",
+        G.GODS,
+        "{actor} sent {sign:an} to {subject}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.SUBJECT)),
+        facts=(FactSpec("sign", FactValue.ENUM, enum=CreatorSignKind),),
         place=PlaceRule.WHEN_KNOWN,
         clock=ProcessClock.PHASE,
     ),

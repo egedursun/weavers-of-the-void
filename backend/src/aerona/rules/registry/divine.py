@@ -235,6 +235,7 @@ class CreatorBondRules:
         10, 0, 100, G, "Chance each epoch a people that worships or reveres the Creator and holds no covenant asks for one, and the Creator offers it (%)"
     )
     mark_pct: int = rule(30, 0, 100, G, "Chance a sign of the Creator's passion marks a mortal of fitting calling at its target as chosen (%)")
+    mood_sign_pct: int = rule(60, 0, 100, G, "Chance each epoch the Creator sends one of the signs its feelings lead to, the stronger a feeling the likelier its signs (%)")
     heresy_at: int = rule(60, 0, 100, G, "Resentment, ignorance or dread at which a people takes up a heresy about the Creator")
     denial_at: int = rule(85, 0, 100, G, "Ignorance at which a people denies the Creator outright")
     many_gods: int = rule(3, 0, 50, G, "Gods a people worships above which it holds that there are many creators")

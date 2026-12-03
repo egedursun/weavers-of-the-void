@@ -2,6 +2,7 @@ from dataclasses import replace
 
 from aerona.engine.context import TickContext
 from aerona.engine.divine.creator import passion_sign, taboo_wrath
+from aerona.engine.divine.creator_bonds import mood_sign
 from aerona.engine.gods.mood import compute_mood_update, gather_mood_inputs, mood_of, store_breakdown, store_mood
 from aerona.engine.gods.queries import cosmos_row, creator_row
 from aerona.engine.gods.signs import estranged_turn, grace_sign, lonely_dream, silence, wrath_sign
@@ -12,10 +13,14 @@ from aerona.engine.primitives.numbers import clamp_percent
 
 @reads(
     "knowledge.spread",
+    "people.piety",
     "people.prosperity",
+    "settlement.piety",
     "settlement.prosperity",
     "table.action_records",
     "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.cosmos",
     "table.creator",
     "table.creator_mood_inputs",
@@ -38,6 +43,7 @@ from aerona.engine.primitives.numbers import clamp_percent
     "table.worlds",
 )
 @writes(
+    "people.prosperity",
     "settlement.prosperity",
     "table.chronicle",
     "table.chronicle_entities",
@@ -70,6 +76,7 @@ async def creator_mood(ctx: TickContext) -> None:
     if creator.mood_loneliness >= rules.lonely_threshold and rng.chance(rules.loneliness_sign_chance):
         signed = await lonely_dream(ctx, creator) is not None or signed
     signed = await passion_sign(ctx, creator, signed=signed) is not None or signed
+    signed = await mood_sign(ctx, creator) is not None or signed
     if creator.mood_interest <= rules.indifferent_threshold:
         await silence(ctx, creator, rng.chance(rules.silence_sign_chance) and not signed)
     await estranged_turn(ctx, creator)

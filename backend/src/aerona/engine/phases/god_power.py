@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from aerona.catalog import god_lines
+from aerona.constants.units import PERCENT
 from aerona.core.grammar import fill
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.cosmos import CreatorRow
@@ -67,13 +68,15 @@ async def angry_drain(ctx: TickContext, creator: CreatorRow) -> None:
 
 async def wrathful_devour(ctx: TickContext, creator: CreatorRow) -> None:
     rules = ctx.rules.god_power
-    if creator.mood_anger < rules.auto_devour_wrath:
+    if creator.mood_anger < rules.auto_devour_fury_from:
         return
     prey = sorted(
         (son for son in await sons(ctx.session, [SonStatus.ACTIVE]) if not held(son.id) and (son.rebel or son.existence <= rules.auto_devour_existence)),
         key=lambda son: (not son.rebel, son.loyalty, -son.wrath, son.id),
     )
-    if prey and ctx.rng("auto_devour").chance(rules.auto_devour_chance):
+    deep = rules.auto_devour_chance if creator.mood_anger >= rules.auto_devour_wrath else 0
+    fury = deep + (creator.mood_anger - rules.auto_devour_fury_from) * rules.auto_devour_fury_pct
+    if prey and ctx.rng("auto_devour").chance(min(PERCENT, fury)):
         await devour_son(ctx, creator, prey[0])
         ctx.count("creator_devoured_sons")
 
