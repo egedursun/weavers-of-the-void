@@ -231,7 +231,9 @@ async def test_a_world_torn_by_many_rifts_sinks_into_the_void(session: AsyncSess
     await ensure_ladder(session, ctx.rules)
     dimension = await create_dimension(session, ctx.rules, DimensionDraft("The Other Side", DimensionKind.MIRROR, 0))
     for _ in range(tuned_rules().world_ends.void_rifts):
-        session.add(RiftRow(world_id=world.world.id, dimension_id=dimension.id, state=RiftState.OPEN, cause=RiftCause.CONVERGENCE, opened_epoch=1, locked=[]))
+        session.add(
+            RiftRow(world_id=world.world.id, dimension_id=dimension.id, state=RiftState.OPEN, cause=RiftCause.CONVERGENCE, opened_epoch=1, size=80, locked=[])
+        )
     await session.flush()
     await keep_world_ends(ctx, EndingTally())
     row = await session.get(WorldEndRow, world.world.id)
@@ -240,3 +242,27 @@ async def test_a_world_torn_by_many_rifts_sinks_into_the_void(session: AsyncSess
 
 def test_every_cause_brings_an_end() -> None:
     assert set(CAUSE_END) == set(WorldEndCause)
+
+
+async def test_rifts_torn_open_this_epoch_do_not_yet_sink_a_world(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 2)
+    await ensure_ladder(session, ctx.rules)
+    dimension = await create_dimension(session, ctx.rules, DimensionDraft("The Near Side", DimensionKind.MIRROR, 0))
+    for _ in range(tuned_rules().world_ends.void_rifts):
+        session.add(RiftRow(world_id=world.world.id, dimension_id=dimension.id, state=RiftState.OPEN, cause=RiftCause.OUTER_BARGAIN, opened_epoch=2, locked=[]))
+    await session.flush()
+    await keep_world_ends(ctx, EndingTally())
+    assert await session.get(WorldEndRow, world.world.id) is None
+
+
+async def test_small_rifts_that_stood_open_do_not_sink_a_world(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 3)
+    await ensure_ladder(session, ctx.rules)
+    dimension = await create_dimension(session, ctx.rules, DimensionDraft("The Thin Side", DimensionKind.MIRROR, 0))
+    for _ in range(tuned_rules().world_ends.void_rifts):
+        session.add(
+            RiftRow(world_id=world.world.id, dimension_id=dimension.id, state=RiftState.OPEN, cause=RiftCause.CONVERGENCE, opened_epoch=1, size=20, locked=[])
+        )
+    await session.flush()
+    await keep_world_ends(ctx, EndingTally())
+    assert await session.get(WorldEndRow, world.world.id) is None

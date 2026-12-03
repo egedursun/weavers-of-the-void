@@ -28,7 +28,7 @@ from aerona.db.tables.sons import SonRow
 from aerona.db.tables.world_ends import WorldEndRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
-from aerona.domain.enums.cosmography import OPEN_RIFT_STATES
+from aerona.domain.enums.cosmography import RiftState
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.evolution import CycleEffect
 from aerona.domain.enums.foreign_god import ForeignGodStatus
@@ -243,7 +243,12 @@ async def struck(ctx: TickContext, world: WorldRow) -> bool:
 
 @CAUSE_SIGN.on(WorldEndCause.VOID)
 async def torn_open(ctx: TickContext, world: WorldRow) -> bool:
-    rifts = await ctx.session.scalar(select(func.count()).select_from(RiftRow).where(RiftRow.world_id == world.id, RiftRow.state.in_(list(OPEN_RIFT_STATES))))
+    standing = (
+        select(func.count())
+        .select_from(RiftRow)
+        .where(RiftRow.world_id == world.id, RiftRow.state == RiftState.OPEN, RiftRow.opened_epoch < ctx.epoch, RiftRow.size >= ctx.rules.rifts.wound_size)
+    )
+    rifts = await ctx.session.scalar(standing)
     return int(rifts or 0) >= ctx.rules.world_ends.void_rifts
 
 
