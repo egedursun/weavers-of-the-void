@@ -63,7 +63,7 @@ async def linger(ctx: TickContext, book: DiseaseBook, outbreak: OutbreakRow, kno
         scale += outbreak.severity / ctx.rules.disasters.scale_divisor * book.hidden_share(disease.id) * table.incubation_delay_pct / PERCENT
     dead = 0
     for community in communities:
-        rate = fraction(effects.plague_population_loss) * scale * lethality_factor(book, disease.id, [community], knowledge)
+        rate = fraction(effects.plague_population_loss) * scale * await lethality_factor(ctx.session, book, disease.id, [community], knowledge)
         rate *= await kin_lethality(ctx.session, ctx.rules, community, disease.id)
         rate *= await designed_aim(ctx.session, ctx.rules, community, disease.id)
         rate *= 2 - await folk_factor(ctx.session, ctx.rules, community, FolkDomain.ILLNESS)

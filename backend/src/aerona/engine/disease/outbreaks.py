@@ -28,6 +28,7 @@ from aerona.engine.gods.progress import cap_gained_essence
 from aerona.engine.lore.truth import truth_factor
 from aerona.engine.primitives.harshness import harshness
 from aerona.engine.primitives.knowledge import KnowledgeMap
+from aerona.engine.primitives.medicine_tiers import known_tier
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
@@ -143,7 +144,7 @@ def virgin(book: DiseaseBook, community: EntityRow, disease_id: int) -> bool:
     return seen
 
 
-def lethality_factor(book: DiseaseBook, disease_id: int, communities: list[EntityRow], knowledge: KnowledgeMap) -> float:
+async def lethality_factor(session: AsyncSession, book: DiseaseBook, disease_id: int, communities: list[EntityRow], knowledge: KnowledgeMap) -> float:
     table = book.rules.epidemiology
     profile = book.profiles.get(disease_id)
     if profile is None:
@@ -158,7 +159,7 @@ def lethality_factor(book: DiseaseBook, disease_id: int, communities: list[Entit
             factor *= table.virgin_soil_pct / PERCENT
         if book.cured(disease_id, community.id) or knowledge.level(community.id, KnowledgeBranch.MEDICINE) >= profile.cure_level:
             factor *= resisted(book.rules, profile, table.cure_lethality_pct / PERCENT)
-        tier = tier_of(book.rules.healing, knowledge.level(community.id, KnowledgeBranch.MEDICINE), 0, False)
+        tier = await known_tier(session, community.id, tier_of(book.rules.healing, knowledge.level(community.id, KnowledgeBranch.MEDICINE), 0, False))
         factor *= (PERCENT - MEDICINE[tier].epidemic_cut) / PERCENT
         ward = book.hospital_strength.get(book.atlas.top_region(community.id) or -1, 0.0)
         factor *= resisted(book.rules, profile, 1 - ward * (1 - table.hospital_lethality_pct / PERCENT))

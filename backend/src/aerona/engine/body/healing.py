@@ -68,6 +68,7 @@ from aerona.engine.museums.reading import physic_share
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.harshness import harshness
 from aerona.engine.primitives.knowledge import KnowledgeMap
+from aerona.engine.primitives.medicine_tiers import known_tier
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import canon, connect, directed_bond
@@ -81,14 +82,6 @@ HEALER_ROLES = frozenset({MortalRole.HEALER, MortalRole.PRIEST, MortalRole.SAINT
 FESTER_DEATH = "died of a festering wound"
 BLED_OUT = "bled to death from an open wound"
 PRECIOUS = frozenset(materials_with(MaterialTrait.PRECIOUS))
-
-
-async def known_tier(session: AsyncSession, holder_id: int | None, tier: MedicineTier) -> MedicineTier:
-    for candidate in reversed(MEDICINE_ORDER[: tier_index(tier) + 1]):
-        technique = MEDICINE[candidate].technique
-        if technique is None or not await lacks(session, holder_id, technique):
-            return candidate
-    return MedicineTier.NONE
 
 
 def tier_index(tier: MedicineTier) -> int:

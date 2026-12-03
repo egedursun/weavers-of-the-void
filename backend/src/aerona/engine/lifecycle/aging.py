@@ -27,6 +27,7 @@ from aerona.engine.eras.effects import tech_bonus
 from aerona.engine.gods.queries import community_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import LawBook, known_levels
+from aerona.engine.primitives.medicine_tiers import known_tier
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.physics import PhysicsTable
 from aerona.engine.primitives.queries import canon
@@ -125,7 +126,8 @@ async def effective_lifespan(
         level = max(level, known)
         if is_notable(rules, entity, await EntityRepository(session).flags(entity.id)):
             level = max(level, await realm_care(session, home, healing))
-    medicine_bonus = round(base * MEDICINE[tier_of(rules.healing, level, 0, False)].lifespan_pct / PERCENT)
+    tier = await known_tier(session, home.id if home is not None else None, tier_of(rules.healing, level, 0, False))
+    medicine_bonus = round(base * MEDICINE[tier].lifespan_pct / PERCENT)
     if home is not None:
         medicine_bonus += round(base * await tech_bonus(session, rules, home.id, EraChannel.HEALTH) / PERCENT)
     return LifespanInfo(base=base, medicine=medicine_bonus)

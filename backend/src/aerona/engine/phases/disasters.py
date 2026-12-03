@@ -529,7 +529,7 @@ async def strike_plague(
     region = await ctx.session.get(EntityRow, region_id) if region_id is not None else None
     chosen = disease if disease is not None else await disease_for(ctx, book, region) if region is not None else None
     struck = [entity for entity in await affected_entities(ctx.session, target) if entity.entity_type in COMMUNITY_TYPES]
-    factor = lethality_factor(book, chosen.id, struck, await KnowledgeMap.load(ctx.session)) if chosen is not None else 1.0
+    factor = await lethality_factor(ctx.session, book, chosen.id, struck, await KnowledgeMap.load(ctx.session)) if chosen is not None else 1.0
     if chosen is not None and book.active_of(chosen.id, region_id) is None:
         factor *= 1 - book.hidden_share(chosen.id) * ctx.rules.epidemiology.incubation_delay_pct / PERCENT
     factor *= await ctx.hook_easing(target.id, DomainHook.IMMUNITY)
@@ -800,7 +800,7 @@ async def _plague_spread(ctx: TickContext) -> int:
             )
             if not ctx.rng(f"plague_spread.{plague.id}.{partner.id}").chance(min(100, chance * pressure)):
                 continue
-            lethal = lethality_factor(book, disease.id, [partner], knowledge) if disease is not None else 1.0
+            lethal = await lethality_factor(ctx.session, book, disease.id, [partner], knowledge) if disease is not None else 1.0
             if disease is not None and book.active_of(disease.id, target_region) is None:
                 lethal *= 1 - book.hidden_share(disease.id) * ctx.rules.epidemiology.incubation_delay_pct / PERCENT
             token = STRIKING.set(book.profiles.get(disease.id) if disease is not None else None)
