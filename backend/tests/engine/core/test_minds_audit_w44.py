@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.db.tables.economy import CurrencyRow
+from aerona.db.tables.economy import CommunityStockRow, CurrencyRow
 from aerona.db.tables.entities import EntityRow, LanguageProfileRow
 from aerona.db.tables.made import PeopleSubstrateRow, ReplicatorLineRow, ReplicatorPresenceRow
 from aerona.db.tables.military import ArmyUnitRow
@@ -9,6 +9,7 @@ from aerona.db.tables.minds import MindProfileRow, MindStateRow
 from aerona.db.tables.networks import NetworkGatewayRow, NetworkNodeRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.constructs import MindWill
+from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.made import RealmAwareness, RealmEntry, RealmPurpose, ReplicatorOutput, ReplicatorScale
 from aerona.domain.enums.material import MaterialKind
@@ -228,3 +229,18 @@ async def test_a_tongue_spoken_only_by_a_people_of_made_minds_becomes_data(sessi
     await settle_modalities(ctx)
     profile = await session.get(LanguageProfileRow, tongue.id)
     assert profile is not None and profile.modality is LanguageModality.DATA
+
+
+async def test_a_small_line_that_can_grow_takes_at_least_a_unit_instead_of_wasting(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Smallgear", world, world.regions[0])
+    owner = await mortal(session, "Tiv", world, town.id)
+    ctx = await at(session, 2)
+    draft = control.LineDraft(
+        "the small line", ReplicatorScale.MACHINE, MaterialKind.IRON, ReplicatorOutput.GOODS, 10, 0, 90, False, owner.id, owner.id, world.regions[0].id, 2
+    )
+    line = await control.found_line(ctx, draft)
+    session.add(CommunityStockRow(community_entity_id=town.id, commodity=CommodityKind.STONE, quantity=1000))
+    await session.flush()
+    await run_replicators(await at(session, 3))
+    presence = await session.scalar(select(ReplicatorPresenceRow).where(ReplicatorPresenceRow.line_id == line.id))
+    assert presence is not None and presence.mass >= 2

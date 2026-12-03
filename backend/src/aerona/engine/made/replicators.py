@@ -247,6 +247,7 @@ async def run_line(ctx: TickContext, atlas: RegionAtlas, towns: dict[int, list[E
         if held(presence.place_node_id) or "mass" in presence.locked:
             continue
         wanted = round_half_up(presence.mass * line.growth_pct * presence.growth / PERCENT / PERCENT)
+        wanted = max(1, wanted) if presence.mass > 0 and line.growth_pct > 0 and presence.growth > 0 else wanted
         eaten = await feed(ctx, line, local, wanted * table.feedstock_per_mass) if wanted else 0
         presence.mass = max(0, presence.mass + (eaten // max(1, table.feedstock_per_mass)) - (0 if eaten else max(1, presence.mass // 20)))
         await yield_to(ctx, line, presence, local)
