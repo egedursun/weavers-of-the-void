@@ -438,3 +438,20 @@ async def test_an_heir_is_born_its_own_age_before_the_death_that_made_it_heir(wo
     born = await session.get(NodeBirthRow, result.heir.id)
     assert stat(ruler, "death_year") == died
     assert born is not None and born.year == died - (stat(result.heir, "age") or 0)
+
+
+async def test_an_heir_raised_at_a_ruler_s_death_is_made_in_the_year_of_that_death(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
+    town = await settlement(session, "Latemoor", world, world.regions[1])
+    queen = await mortal(session, "Ysolde", world, town.id, age=60, lifespan=80)
+    await bond(session, queen.id, town.id, BondKind.RULES)
+    death_year = ctx.epoch * 50 - 5
+    result = await die(ctx, queen, natural=True, year=death_year)
+    assert result is not None and result.heir is not None
+    years = set(
+        await session.scalars(
+            select(StateChangeRow.year).where(
+                StateChangeRow.table_name == "entities", StateChangeRow.operation == LedgerOperation.INSERT, StateChangeRow.node_id == result.heir.id
+            )
+        )
+    )
+    assert years == {death_year}
