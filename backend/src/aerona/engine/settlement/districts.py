@@ -15,6 +15,7 @@ from aerona.domain.enums.economy import WorkshopKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import OfficeKind
 from aerona.domain.enums.records import FactUnit, StepAction, StepLocus, StepOutcome
+from aerona.domain.enums.sea_waves import WaveOrigin
 from aerona.domain.enums.settlement import BuildMaterial, DistrictHarm, DistrictKind
 from aerona.engine.agrarian.ruin import harm_ruin
 from aerona.engine.context import TickContext
@@ -206,7 +207,9 @@ def wound_district(district: DistrictRow, loss: int) -> bool:
     return district.level <= 0
 
 
-async def damage_districts(ctx: TickContext, settlement: EntityRow, harm: DistrictHarm, scale: float, *, from_place: int | None = None) -> int:
+async def damage_districts(
+    ctx: TickContext, settlement: EntityRow, harm: DistrictHarm, scale: float, *, from_place: int | None = None, wave: WaveOrigin | None = None
+) -> int:
     rows = list(
         await ctx.session.scalars(
             select(DistrictRow)
@@ -247,7 +250,7 @@ async def damage_districts(ctx: TickContext, settlement: EntityRow, harm: Distri
             ctx,
             f"settlement.district_{harm.value}",
             roles={IncidentRole.PLACE: settlement.id, IncidentRole.ORIGIN: from_place},
-            facts={"harm": harm, "districts": sorted(set(struck)), "destroyed": destroyed},
+            facts={"harm": harm, "districts": sorted(set(struck)), "destroyed": destroyed, "wave": wave},
             steps=tuple(steps),
             place=settlement.id,
         )

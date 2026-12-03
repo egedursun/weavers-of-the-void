@@ -40,7 +40,9 @@ class Blow:
 class Recorder:
     blows: dict[int, float] = field(default_factory=dict)
 
-    async def __call__(self, ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float, *, from_place: int | None = None) -> Blow:
+    async def __call__(
+        self, ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float, *, from_place: int | None = None, wave: WaveOrigin | None = None
+    ) -> Blow:
         assert disaster is Disaster.FLOOD
         self.blows[target.id] = severity
         return Blow()
@@ -164,5 +166,17 @@ async def test_a_flood_from_the_sea_names_the_sea_and_a_flood_of_the_land_does_n
         await session.flush()
         assert await damage_districts(ctx, town, DistrictHarm.FLOOD, 1.0, from_place=source) == 1
         lines.append(await session.scalar(select(ChronicleRow.text).where(ChronicleRow.text.like(f"Lowharbour {index} suffered%"))))
-    assert lines[0] is not None and f"from {sea.name}" in lines[0]
-    assert lines[1] is not None and " from " not in lines[1]
+    assert lines[0] is not None and f"out of {sea.name}" in lines[0]
+    assert lines[1] is not None and " out of " not in lines[1]
+
+
+async def test_two_floods_of_one_town_in_a_year_are_told_by_the_wave_that_brought_each(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "flooded")
+    town = await settlement(session, "Twicewash", world, world.regions[0])
+    lines = []
+    for wave in (WaveOrigin.STORM, WaveOrigin.QUAKE):
+        session.add(DistrictRow(settlement_entity_id=town.id, kind=DistrictKind.FARMLAND, level=2, built_epoch=0, land_value=100, locked=[]))
+        await session.flush()
+        assert await damage_districts(ctx, town, DistrictHarm.FLOOD, 0.2, wave=wave) >= 1
+        lines.append(await session.scalar(select(ChronicleRow.text).where(ChronicleRow.text.like(f"%wave of {wave.value} origin%"))))
+    assert all(line is not None for line in lines) and lines[0] != lines[1]

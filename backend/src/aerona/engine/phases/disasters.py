@@ -294,16 +294,20 @@ async def apply_disaster(ctx: TickContext, target: EntityRow, disaster: Disaster
     return impact
 
 
-async def harm_districts(ctx: TickContext, entity: EntityRow, disaster: Disaster, scale: float, *, from_place: int | None = None) -> None:
+async def harm_districts(
+    ctx: TickContext, entity: EntityRow, disaster: Disaster, scale: float, *, from_place: int | None = None, wave: WaveOrigin | None = None
+) -> None:
     hurt = DISTRICT_HARMS.get(disaster)
     if hurt is None or entity.entity_type is not EntityType.SETTLEMENT:
         return
     if disaster is Disaster.ERUPTION:
         await mark_ruin(ctx, entity, RebuildCause.ERUPTION)
-    await damage_districts(ctx, entity, hurt, scale, from_place=from_place)
+    await damage_districts(ctx, entity, hurt, scale, from_place=from_place, wave=wave)
 
 
-async def strike_disaster(ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float, *, from_place: int | None = None) -> DisasterImpact:
+async def strike_disaster(
+    ctx: TickContext, target: EntityRow, disaster: Disaster, severity: float, *, from_place: int | None = None, wave: WaveOrigin | None = None
+) -> DisasterImpact:
     impact = DisasterImpact()
     knowledge = await KnowledgeMap.load(ctx.session)
     repository = EntityRepository(ctx.session)
@@ -334,7 +338,7 @@ async def strike_disaster(ctx: TickContext, target: EntityRow, disaster: Disaste
             impact.destroyed.append(entity)
             continue
         _strike_stats(ctx.rules, entity, disaster, scale, knowledge)
-        await harm_districts(ctx, entity, disaster, scale, from_place=from_place)
+        await harm_districts(ctx, entity, disaster, scale, from_place=from_place, wave=wave)
         after = headcount_value(entity)
         if entity.entity_type in STRUCK_TYPES:
             lost = max(0, before - after) if before is not None and after is not None else None

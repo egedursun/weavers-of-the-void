@@ -16,6 +16,7 @@ from aerona.domain.enums.records import FactUnit, FactValue, PlaceRule
 from aerona.domain.enums.records import ProcessClock as C
 from aerona.domain.enums.records import ProcessGroup as G
 from aerona.domain.enums.records import StepAction as A
+from aerona.domain.enums.sea_waves import WaveOrigin
 from aerona.domain.enums.settlement import DistrictHarm, DistrictKind, SizeTier
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.enums.travel import ExplorationReason, JourneyEventKind, JourneyIntent, RefugeeCause, RouteClosure, RouteState, TravelMethod
@@ -613,12 +614,13 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "settlement.district_",
             G.MOVEMENT,
-            "{place} suffered {harm:an}{origin:? from #}, which struck its {districts}.",
+            "{place} suffered {harm:an}{wave:? from a wave of # origin}{origin:? out of #}, which struck its {districts}.",
             roles=(RoleSpec(R.PLACE, frozenset({E.SETTLEMENT})), RoleSpec(R.ORIGIN, required=False)),
             facts=(
                 FactSpec("harm", FactValue.ENUM, enum=DistrictHarm),
                 FactSpec("districts", FactValue.ENUM, enum=DistrictKind, many=True),
                 FactSpec("destroyed", FactValue.NUMBER, FactUnit.COUNT),
+                FactSpec("wave", FactValue.ENUM, enum=WaveOrigin, required=False),
             ),
             steps=frozenset({A.FLOOD_LAND, A.QUAKE, A.BLOW, A.DRY, A.PILLAGE}),
             place=PlaceRule.REQUIRED,
