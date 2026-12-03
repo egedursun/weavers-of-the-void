@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import func, select
 
-from aerona.catalog.movement_causes import CAUSE_LABELS, ENACTED, GOALS, LAW_TARGETS, MOVEMENT_CAUSES
+from aerona.catalog.movement_causes import CARRIED_LAWS, CAUSE_LABELS, ENACTED, GOALS, LAW_TARGETS, MOVEMENT_CAUSES, CarriedLaw
 from aerona.constants.units import PERCENT
 from aerona.core.dispatch import Handlers
 from aerona.db.repositories.bonds import BondRepository
@@ -15,6 +15,7 @@ from aerona.db.tables.estates import EstatePrivilegeRow, EstateProfileRow, Movem
 from aerona.db.tables.factions import FactionGoalRow, FactionProfileRow
 from aerona.db.tables.folkways import PurityRankRow
 from aerona.db.tables.minds import MindProfileRow
+from aerona.db.tables.polity import LawProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.society_depth import PolityLoyaltyRow
@@ -29,7 +30,7 @@ from aerona.domain.enums.labour import WorkerBodyForm
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.minds import MindOrigin
 from aerona.domain.enums.modifier import IncidentRole
-from aerona.domain.enums.polity import DecisionRule, LawKind
+from aerona.domain.enums.polity import DecisionRule, LawKind, LegitimacyBasis
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.war import WarCause, WarStatus
 from aerona.domain.models.entity_stats import CultStats, FactionStats
@@ -42,13 +43,15 @@ from aerona.engine.factions.realm_ends import dissolve_with_realm
 from aerona.engine.labour.founding import found_body
 from aerona.engine.mind.book import values_for
 from aerona.engine.polity.book import Realm, RealmBook
-from aerona.engine.polity.laws import LawBook
+from aerona.engine.polity.laws import LawBook, ParamValue, edit_law, repeal
+from aerona.engine.polity.laws import enact as enact_law
 from aerona.engine.polity.policy import revolution
 from aerona.engine.polity.regard import value_distance
 from aerona.engine.polity.standing import secede
+from aerona.engine.primitives.faith import cults_at
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.society import class_shares
 from aerona.engine.primitives.stats import stat_or
@@ -70,6 +73,7 @@ class MovementTally:
     protests: int = 0
     revolts: int = 0
     revolutions: int = 0
+    enacted: int = 0
 
 
 @dataclass(frozen=True)
@@ -367,21 +371,95 @@ async def curb_intoxicants(ctx: TickContext, home: EntityRow) -> None:
             custom.acceptance = clamp_int(custom.acceptance - ctx.rules.movements.temperance_cut, 0, PERCENT)
 
 
-async def rise(ctx: TickContext, realm: Realm, row: MovementProfileRow, strongest: EntityRow, *, tally: MovementTally, book: RealmBook) -> None:
+async def win_cause(ctx: TickContext, realm: Realm, row: MovementProfileRow, strongest: EntityRow, book: RealmBook) -> bool:
     spec = MOVEMENT_CAUSES[row.cause]
+    won = False
     if spec.founds_union:
         await found_body(ctx, strongest, [Job.CRAFTING], WorkerBodyForm.GENERAL_UNION)
+        won = True
     elif spec.reforms_faith:
         await reform_faith(ctx, row, strongest)
+        won = True
     elif spec.curbs_intoxicants:
         await curb_intoxicants(ctx, strongest)
+        won = True
     elif row.cause is MovementCause.PEACE:
         await press_for_peace(ctx, realm)
+        won = True
     elif row.cause is MovementCause.CONSERVATION:
         await protect_for_movement(ctx, realm, row)
+        won = True
     elif row.cause is MovementCause.INDEPENDENCE and strongest.id in realm.members:
         await secede(ctx, book, realm, strongest)
+        return True
+    elif row.cause is MovementCause.REVIVAL:
+        won = await revive_faith(ctx, realm, strongest)
+    carried = CARRIED_LAWS.get(row.cause)
+    return (await carry_law(ctx, realm, carried) if carried is not None else False) or won
+
+
+def carried_terms(carried: CarriedLaw, current: LawProfileRow | None) -> dict[str, ParamValue] | None:
+    terms: dict[str, ParamValue] = dict(carried.terms)
+    if carried.widen is not None:
+        now = str(current.params.get(carried.widen)) if current is not None else None
+        step = carried.ladder.index(now) + 1 if now in carried.ladder else len(carried.ladder) // 2
+        if step >= len(carried.ladder):
+            return None
+        terms[carried.widen] = carried.ladder[step]
+    if current is not None and all(current.params.get(key) == value for key, value in terms.items()):
+        return None
+    return terms
+
+
+async def carry_law(ctx: TickContext, realm: Realm, carried: CarriedLaw) -> bool:
+    current = (await LawBook.load(ctx.session)).in_force(realm.entity.id, carried.kind)
+    law = await living_entity(ctx.session, current.law_entity_id) if current is not None else None
+    if held(realm.entity.id) or (law is not None and (held(law.id) or "params" in (current.locked if current is not None else []))):
+        return False
+    if carried.repeal:
+        if law is not None:
+            await repeal(ctx, law, "repealed when the movement against it carried its cause")
+        return law is not None
+    terms = carried_terms(carried, current)
+    if terms is None:
+        return False
+    if law is not None:
+        await edit_law(ctx, law.id, terms, enforcement=None)
     else:
+        await enact_law(ctx, realm.entity, carried.kind, terms, basis=LegitimacyBasis.COUNCIL)
+    return True
+
+
+async def revive_faith(ctx: TickContext, realm: Realm, home: EntityRow) -> bool:
+    god = await BondRepository(ctx.session).patron(home.id)
+    if god is None or "state_religion_id" in (realm.profile.locked or []):
+        return False
+    bonds = BondRepository(ctx.session)
+    chosen: EntityRow | None = None
+    for cult in await cults_at(ctx.session, home.id):
+        if not held(cult.id) and await bonds.exists_between(cult.id, god, BondKind.WORSHIPS):
+            chosen = cult
+            break
+    if chosen is None or realm.profile.state_religion_id == chosen.id:
+        return False
+    realm.profile.state_religion_id = chosen.id
+    return True
+
+
+async def enact(ctx: TickContext, realm: Realm, row: MovementProfileRow, strongest: EntityRow, *, tally: MovementTally, book: RealmBook) -> None:
+    if not await win_cause(ctx, realm, row, strongest, book):
+        return
+    await record_incident(
+        ctx,
+        "movements.enacted",
+        roles={IncidentRole.ACTOR: row.faction_entity_id, IncidentRole.TARGET: realm.entity.id},
+        facts={"cause": row.cause},
+    )
+    tally.enacted += 1
+
+
+async def rise(ctx: TickContext, realm: Realm, row: MovementProfileRow, strongest: EntityRow, *, tally: MovementTally, book: RealmBook) -> None:
+    if not await win_cause(ctx, realm, row, strongest, book):
         core = realm.profile.core_entity_id
         if core is None:
             return
@@ -438,17 +516,26 @@ async def tend_realm(ctx: TickContext, realm: Realm, laws: LawBook, book: RealmB
         if await overturn(ctx, realm, row, laws):
             tally.revolutions += 1
             continue
-        if realm.profile.decision_rule in ASSEMBLIES and not row.is_party and row.support >= table.party_at:
-            row.is_party = True
-            profile = await ctx.session.get(FactionProfileRow, row.faction_entity_id)
-            if profile is not None and "kind" not in (profile.locked or []):
-                profile.kind = FactionKind.PARTY
-            tally.parties += 1
-        elif realm.profile.decision_rule not in ASSEMBLIES and row.support >= table.revolt_at and members:
-            strongest = max(members, key=lambda member: (shares[member.id], -member.id))
-            lift = await stress_factor(ctx.session, realm.entity.id, ctx.rules.structural_demography.revolt_lift)
-            if ctx.rng(seed_of("movement.rise", row.faction_entity_id, ctx.epoch)).chance(table.revolt_pct * lift):
-                await rise(ctx, realm, row, strongest, tally=tally, book=book)
+        if members:
+            await press_cause(ctx, realm, row, max(members, key=lambda member: (shares[member.id], -member.id)), tally=tally, book=book)
+
+
+async def press_cause(ctx: TickContext, realm: Realm, row: MovementProfileRow, strongest: EntityRow, *, tally: MovementTally, book: RealmBook) -> None:
+    table = ctx.rules.movements
+    assembly = realm.profile.decision_rule in ASSEMBLIES
+    if assembly and not row.is_party and row.support >= table.party_at:
+        row.is_party = True
+        profile = await ctx.session.get(FactionProfileRow, row.faction_entity_id)
+        if profile is not None and "kind" not in (profile.locked or []):
+            profile.kind = FactionKind.PARTY
+        tally.parties += 1
+    elif assembly and row.is_party and row.support >= table.enact_at:
+        if ctx.rng(seed_of("movement.enact", row.faction_entity_id, ctx.epoch)).chance(table.enact_pct):
+            await enact(ctx, realm, row, strongest, tally=tally, book=book)
+    elif not assembly and row.support >= table.revolt_at:
+        lift = await stress_factor(ctx.session, realm.entity.id, ctx.rules.structural_demography.revolt_lift)
+        if ctx.rng(seed_of("movement.rise", row.faction_entity_id, ctx.epoch)).chance(table.revolt_pct * lift):
+            await rise(ctx, realm, row, strongest, tally=tally, book=book)
 
 
 async def tend_movements(ctx: TickContext, tally: MovementTally) -> None:

@@ -22,7 +22,7 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats, PolityStats
 from aerona.engine.agrarian.book import reserve_factor
 from aerona.engine.context import TickContext
-from aerona.engine.factions.movements import PRESSURES, Ground
+from aerona.engine.factions.movements import ASSEMBLIES, PRESSURES, Ground, MovementTally, press_cause
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.manual import manual_context
@@ -169,9 +169,7 @@ async def test_a_farming_town_on_stripped_land_presses_for_the_wild_though_farme
     assert pressure >= ctx.rules.movements.found_at
 
 
-async def test_a_risen_movement_guards_endangered_kinds_across_its_realms_lands(
-    ctx: TickContext, session: AsyncSession, world: CoreWorld
-) -> None:
+async def test_a_risen_movement_guards_endangered_kinds_across_its_realms_lands(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Fernholm", world, world.regions[0], population=3000)
     movement = await entity(session, "The Fern Movement", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
     session.add(FactionProfileRow(faction_entity_id=movement.id, kind=FactionKind.MOVEMENT, home_entity_id=town.id, influence_over={}, locked=[]))
@@ -189,3 +187,22 @@ async def test_a_risen_movement_guards_endangered_kinds_across_its_realms_lands(
     await protect_for_movement(ctx, (await RealmBook.load(session)).realms[realm.id], row)
     guarded = await session.scalar(select(SpeciesProtectionRow).where(SpeciesProtectionRow.species_entity_id == world.species.id))
     assert guarded is not None and guarded.holder_node_id == realm.id
+
+
+async def test_a_conservation_party_in_an_assembly_carries_its_cause_into_law(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Votemoor", world, world.regions[0])
+    movement = await entity(session, "The Vote Movement", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=movement.id, kind=FactionKind.PARTY, home_entity_id=town.id, influence_over={}, locked=[]))
+    realm = await entity(session, "The Vote Crown", EntityType.POLITY, PolityStats(), world_id=world.world.id)
+    rule = next(iter(sorted(ASSEMBLIES)))
+    session.add(PolityProfileRow(polity_entity_id=realm.id, government=next(iter(GovernmentKind)), decision_rule=rule, core_entity_id=town.id))
+    session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=town.id))
+    row = MovementProfileRow(faction_entity_id=movement.id, cause=MovementCause.CONSERVATION, polity_entity_id=realm.id, support=70, is_party=True, locked=[])
+    session.add(row)
+    await session.flush()
+    book = await RealmBook.load(session)
+    voted = await manual_context(session, "movements", rules=tuned_rules(movements={"enact_pct": 100}))
+    tally = MovementTally()
+    await press_cause(voted, book.realms[realm.id], row, town, tally=tally, book=book)
+    area = await session.scalar(select(ProtectedAreaRow).where(ProtectedAreaRow.region_entity_id == world.regions[0].id))
+    assert tally.enacted == 1 and area is not None and area.protector_node_id == realm.id

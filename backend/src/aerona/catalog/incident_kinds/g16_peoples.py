@@ -797,6 +797,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.WORLD,
     ),
     IncidentKindSpec(
+        "movements.enacted",
+        G.PEOPLES,
+        "The movement for {cause}, {actor}, carried its cause into the law of {target}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.TARGET)),
+        facts=(FactSpec("cause", FactValue.ENUM, enum=MovementCause),),
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
         "movements.revolt",
         G.PEOPLES,
         "The movement for {cause}, {actor}, rose against {target}.",

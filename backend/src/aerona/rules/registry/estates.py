@@ -52,6 +52,8 @@ class MovementRules:
     party_at: int = rule(30, 0, 100, F, "Support from which a movement in a realm with a council or assembly becomes a party")
     revolt_at: int = rule(60, 0, 100, F, "Support from which a movement in a realm with no assembly rises in arms")
     revolt_pct: int = rule(20, 0, 100, F, "Chance each epoch a movement past its threshold rises (%)")
+    enact_at: int = rule(50, 0, 100, F, "Support from which a party in a realm with a council or assembly carries its cause into law")
+    enact_pct: int = rule(40, 0, 100, F, "Chance each epoch a party past that support carries its cause (%)")
     abolition_weight: int = rule(100, 0, 100, F, "How strongly the pressures for the abolition cause gather a movement and its support (%)")
     independence_weight: int = rule(100, 0, 100, F, "How strongly the pressures for the independence cause gather a movement and its support (%)")
     revival_weight: int = rule(100, 0, 100, F, "How strongly the pressures for the revival cause gather a movement and its support (%)")
