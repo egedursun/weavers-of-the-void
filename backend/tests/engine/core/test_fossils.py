@@ -5,11 +5,13 @@ from aerona.db.tables.constructs import ConstructRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.fossils import FossilBedRow
 from aerona.domain.enums.entity import EntityStatus, EntityType
-from aerona.domain.enums.fossil import FossilSource, Preservation
-from aerona.domain.models.entity_stats import BeastStats
+from aerona.domain.enums.fossil import FossilReading, FossilSource, Preservation
+from aerona.domain.enums.modifier import IncidentRole
+from aerona.domain.models.entity_stats import BeastStats, SpeciesStats
 from aerona.engine.context import TickContext
 from aerona.engine.ecology.fossils import FossilTally, depth_of, lay_beds, preservation_of
 from aerona.engine.primitives.distance import RegionAtlas
+from aerona.engine.recording.record import record
 from tests.engine.core.factories import CoreWorld, entity, surveyed
 
 
@@ -38,3 +40,17 @@ async def test_a_dead_construct_of_a_beast_body_lays_one_bed(session: AsyncSessi
     await lay_beds(ctx, await RegionAtlas.load(session), FossilTally())
     beds = list(await session.scalars(select(FossilBedRow).where(FossilBedRow.source_entity_id == body.id)))
     assert len(beds) == 1
+
+
+async def test_the_remains_that_come_to_light_are_told_by_the_kind_they_were(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    body = await entity(session, "Longhorn Grazer", EntityType.SPECIES, SpeciesStats(), world_id=world.world.id)
+    region = world.regions[0]
+    written = await record(
+        ctx,
+        f"fossil.{FossilReading.LEGEND.value}",
+        roles={IncidentRole.PLACE: region.id, IncidentRole.SUBJECT: body.id},
+        facts={"source": FossilSource.EXTINCT_SPECIES, "reading": FossilReading.LEGEND, "richness": 40},
+        place=region.id,
+        world_id=world.world.id,
+    )
+    assert written.text is not None and "Longhorn Grazer" in written.text

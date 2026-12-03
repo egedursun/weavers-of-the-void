@@ -394,9 +394,9 @@ LIVING: tuple[IncidentKindSpec, ...] = (
         happening(
             f"fossil.{reading.value}",
             N,
-            "Remains of {source} came to light in {place}."
+            "Remains of {source}{subject:? of #} came to light in {place}."
             if reading is FossilReading.UNREAD
-            else "Remains of {source} came to light in {place}, read as {reading}.",
+            else "Remains of {source}{subject:? of #} came to light in {place}, read as {reading}.",
             roles=(one(R.PLACE), maybe(R.ACTOR), maybe(R.SUBJECT)),
             facts=(
                 chosen("source", FossilSource),
