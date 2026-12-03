@@ -341,7 +341,7 @@ async def test_a_spouse_from_the_folk_is_born_when_the_one_it_weds_was(session: 
     spouse = await spouse_from_the_folk(ctx, head, town)
     assert spouse is not None
     born = await session.get(NodeBirthRow, spouse.id)
-    assert born is not None and born.year == 7 and stat(spouse, "age") == stat(head, "age")
+    assert born is not None and born.year == phase_moment(ctx.environment).year - (stat(head, "age") or 0) and stat(spouse, "age") == stat(head, "age")
 
 
 async def test_a_spouse_of_a_shorter_lived_folk_weds_at_the_same_stage_of_its_own_life(session: AsyncSession, world: CoreWorld) -> None:
@@ -356,7 +356,7 @@ async def test_a_spouse_of_a_shorter_lived_folk_weds_at_the_same_stage_of_its_ow
     age = stat(spouse, "age") or 0
     born = await session.get(NodeBirthRow, spouse.id)
     assert own_span < 150 and age <= own_span and age == round(120 * own_span / 150)
-    assert born is not None and born.year == 7 + 120 - age
+    assert born is not None and born.year == phase_moment(ctx.environment).year - age
 
 
 async def test_a_spouse_from_the_folk_late_in_the_epoch_weds_before_its_own_old_age(session: AsyncSession, world: CoreWorld) -> None:
@@ -371,7 +371,7 @@ async def test_a_spouse_from_the_folk_late_in_the_epoch_weds_before_its_own_old_
     span = (await effective_lifespan(session, ctx.rules, spouse)).effective
     born = await session.get(NodeBirthRow, spouse.id)
     wedding = phase_moment(ctx.environment).year
-    assert born is not None and (wedding - born.year) * 100 < span * ctx.rules.aging.hazard_start_pct
+    assert born is not None and wedding - born.year >= 0 and (wedding - born.year) * 100 < span * ctx.rules.aging.hazard_start_pct
 
 
 async def test_a_couple_one_of_whom_has_died_bears_no_child(session: AsyncSession, world: CoreWorld) -> None:

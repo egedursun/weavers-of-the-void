@@ -15,6 +15,7 @@ from aerona.db.tables.customs import EvidenceRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import IdentityRow, SecretRow
 from aerona.db.tables.justice import CaseWitnessRow, CrimeCaseRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import SentenceRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
@@ -27,7 +28,7 @@ from aerona.domain.enums.intrigue import HookDemand, IntrigueSecret
 from aerona.domain.enums.justice import CaseStage, Deposition, TrialKind, Verdict
 from aerona.domain.enums.mind import ActKind, HonourModel, MemoryKind, SkillKind, TraitKind, ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
-from aerona.domain.enums.mortal import CrimeKind, PunishmentKind
+from aerona.domain.enums.mortal import CrimeKind, LifeStage, PunishmentKind
 from aerona.domain.enums.polity import LawKind, OfficeKind
 from aerona.domain.enums.records import StepAction, StepOutcome
 from aerona.domain.enums.relations import AppealKind, PersuasionAim
@@ -57,6 +58,7 @@ from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import remember
 from aerona.engine.mortal.justice import CRIME_TEXT, code_punishment, community_ruler, cruelty_of, sentenced
 from aerona.engine.mortal.kin import close_kin_of
+from aerona.engine.mortal.life import young
 from aerona.engine.mortal.standing import add_renown, add_stress
 from aerona.engine.polity.justice import offenders
 from aerona.engine.polity.laws import LawBook, law_param
@@ -114,7 +116,12 @@ async def townsfolk(ctx: TickContext, town_id: int, *, besides: set[int]) -> lis
         .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, [town_id]))
         .order_by(EntityRow.id)
     )
-    return [row for row in rows if row.id not in besides]
+    young_ones = set(
+        await ctx.session.scalars(
+            select(MortalProfileRow.entity_id).where(MortalProfileRow.life_stage.in_(sorted(stage for stage in LifeStage if young(stage))))
+        )
+    )
+    return [row for row in rows if row.id not in besides and row.id not in young_ones]
 
 
 async def testimony_of(ctx: TickContext, case: CrimeCaseRow, witness: EntityRow, culprit_id: int) -> tuple[Deposition, int]:

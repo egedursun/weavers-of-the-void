@@ -13,7 +13,7 @@ from aerona.db.tables.polity import PolityMemberRow
 from aerona.domain.enums.commerce import SupplyTier
 from aerona.domain.enums.competition import EntryBarrier, MarketForm, PriceWarOutcome
 from aerona.domain.enums.economy import CommodityKind, WorkshopKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.governance import MergerKind, MergerStage
 from aerona.domain.enums.orders import AllocationMode
@@ -222,3 +222,16 @@ async def test_a_leading_seller_without_a_named_rival_wages_a_price_war_on_the_s
     before = row.small_sellers_pct
     await tend_war(ctx, war, InsolvencyTally())
     assert row.small_sellers_pct < before
+
+
+async def test_a_seller_that_has_ended_wages_no_price_war(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "war_of_the_gone", tuned_rules(competition={"price_war_chance_pct": 100}))
+    market = await settlement(session, "Emptycross", world, world.regions[0], population=4000)
+    leader = await seller(session, world, "House Gone", market, wealth=100)
+    await tier(session, market, leader, 60)
+    await tier(session, market, market, 40)
+    row = await survey_market(ctx, market, GRAIN)
+    row.sellers = {str(leader.id): 60}
+    leader.status, leader.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    await session.flush()
+    assert await maybe_start(ctx, row) is None

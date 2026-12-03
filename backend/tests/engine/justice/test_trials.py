@@ -3,12 +3,13 @@ from sqlalchemy import select
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import HookRow
 from aerona.db.tables.justice import CaseWitnessRow, CrimeCaseRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow, SentenceRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.intrigue import HookSource, HookStrength
 from aerona.domain.enums.justice import CaseStage, Deposition, TrialKind, Verdict
-from aerona.domain.enums.mortal import CrimeKind
+from aerona.domain.enums.mortal import CrimeKind, LifeStage
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, LawKind, OfficeKind
 from aerona.domain.enums.settlement import SizeTier
 from aerona.domain.enums.society import SocialClass
@@ -81,6 +82,20 @@ async def test_weak_evidence_blames_a_scapegoat_and_the_wrongful_conviction_bree
     assert case.verdict is Verdict.GUILTY and case.wrongful
     assert town.profile.unrest > 10
     assert await injustices(context(realm.session, rules, epoch=4), town.entity.id) == 1
+
+
+async def test_a_child_is_never_blamed_in_a_case_or_called_to_witness(realm: Realm) -> None:
+    rules = tuned(trials={**OPEN, "name_at": 100, "scapegoat_pct": 100, "speak_pct": 0})
+    town, judge, _ = await court(realm, "Smallmere")
+    await thief(realm, town, "Sly")
+    grown = await mortal(realm, "Tam", location_id=town.entity.id, charisma=40)
+    child = await mortal(realm, "Pip", location_id=town.entity.id, charisma=0, age=3)
+    realm.session.add(MortalProfileRow(entity_id=child.id, life_stage=LifeStage.CHILD, locked=[]))
+    await realm.session.flush()
+    case = await open_case(context(realm.session, rules, epoch=3), town, await LawBook.load(realm.session), judge=judge)
+    assert case is not None and case.accused_entity_id == grown.id
+    witnesses = set(await realm.session.scalars(select(CaseWitnessRow.witness_entity_id).where(CaseWitnessRow.case_id == case.id)))
+    assert child.id not in witnesses
 
 
 async def test_an_investigator_tortures_only_where_the_penal_code_allows(realm: Realm) -> None:

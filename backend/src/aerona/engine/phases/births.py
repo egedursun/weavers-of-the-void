@@ -1231,7 +1231,7 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
     head_born = await ctx.session.get(NodeBirthRow, head.id)
     if await ctx.session.get(NodeBirthRow, spouse.id) is None:
         born = (
-            Moment(head_born.year + head_now - spouse_now, head_born.season, head_born.day, head_born.hour)
+            Moment(now - spouse_now, head_born.season, head_born.day, head_born.hour)
             if head_born is not None
             else Moment(now - spouse_now, None, None, None)
         )

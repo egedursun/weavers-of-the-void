@@ -58,7 +58,12 @@ async def start_war(ctx: TickContext, aggressor: int, market_id: int, commodity:
 async def maybe_start(ctx: TickContext, structure: MarketStructureRow) -> PriceWarRow | None:
     if structure.form is not MarketForm.FEW_SELLERS or await war_over(ctx, structure.market_entity_id, structure.commodity) is not None:
         return None
-    ranked = sorted(((int(node), share) for node, share in (structure.sellers or {}).items()), key=lambda item: (-item[1], item[0]))
+    standing = set(
+        await ctx.session.scalars(
+            select(EntityRow.id).where(EntityRow.id.in_([int(node) for node in structure.sellers or {}]), EntityRow.status == EntityStatus.CANON)
+        )
+    )
+    ranked = sorted(((int(node), share) for node, share in (structure.sellers or {}).items() if int(node) in standing), key=lambda item: (-item[1], item[0]))
     if not ranked or (len(ranked) < 2 and not structure.small_sellers_pct):
         return None
     leader = ranked[0][0]
