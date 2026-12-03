@@ -356,11 +356,29 @@ async def ahead_of_births(session: AsyncSession) -> list[int]:
     return found
 
 
+async def drop_the_unborn(session: AsyncSession, incident: IncidentRow, own: Key) -> None:
+    spec = INCIDENT_KINDS.get(incident.kind)
+    if spec is None:
+        return
+    rows = await session.execute(
+        select(IncidentParticipantRow, NodeBirthRow)
+        .join(NodeBirthRow, NodeBirthRow.node_id == IncidentParticipantRow.node_id)
+        .where(IncidentParticipantRow.incident_id == incident.id, IncidentParticipantRow.role.not_in(sorted(KNOWING_ROLES)))
+        .order_by(IncidentParticipantRow.node_id)
+    )
+    for participant, birth in rows.all():
+        given = spec.role(participant.role)
+        if own < (birth.year, birth.season or 0, birth.day or 0, birth.hour or 0) and given is not None and (given.many or not given.required):
+            await session.delete(participant)
+    await session.flush()
+
+
 async def follow_births(session: AsyncSession, incident_id: int) -> None:
     incident = await session.get(IncidentRow, incident_id)
     own = moment_key(incident) if incident is not None else None
     if incident is None or own is None:
         return
+    await drop_the_unborn(session, incident, own)
     nodes = select(IncidentParticipantRow.node_id).where(
         IncidentParticipantRow.incident_id == incident_id, IncidentParticipantRow.role.not_in(sorted(KNOWING_ROLES))
     )

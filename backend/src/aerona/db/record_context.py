@@ -76,6 +76,7 @@ class RecordScope:
     step_id: int | None = None
     parent: "RecordScope | None" = None
     phase_incidents: dict[int | None, int] = field(default_factory=dict)
+    phase_at: Moment | None = None
 
     @property
     def per_phase(self) -> bool:

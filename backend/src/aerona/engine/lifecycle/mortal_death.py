@@ -1,4 +1,6 @@
-from dataclasses import dataclass
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, replace
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +12,7 @@ from aerona.constants.schema import SINGLETON_ID
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import several
+from aerona.db.record_context import RecordScope, current_scope, scoped
 from aerona.db.repositories.chronicle import CAUSE_SCOPE, caused_by
 from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.nodes import NodeRepository
@@ -74,7 +77,6 @@ from aerona.engine.recording.last_days import keep_deeds_before
 from aerona.engine.recording.moments import incident_moment, moment_for
 from aerona.engine.recording.record import FactInput, RoleValue, StepDraft
 from aerona.engine.recording.record import record as record_happening
-from aerona.engine.recording.scope import recording
 from aerona.engine.relations.passions import bereaved
 from aerona.engine.sacred.guards import unrest_shift
 from aerona.engine.transform.record import blocked, record_transformation
@@ -225,6 +227,18 @@ async def settle_estate(ctx: TickContext, mortal: EntityRow) -> EntityRow | None
     return heir
 
 
+@contextmanager
+def dated_to(ctx: TickContext, moment: Moment) -> Iterator[None]:
+    outer = current_scope()
+    dated = (
+        replace(outer, moment=moment, phase_at=outer.phase_at or outer.moment)
+        if outer is not None
+        else RecordScope(key="mortal.death", epoch=ctx.epoch, phase=ctx.phase, moment=moment)
+    )
+    with scoped(dated):
+        yield
+
+
 async def die(
     ctx: TickContext,
     mortal: EntityRow,
@@ -251,13 +265,11 @@ async def die(
     death_year = moment.year
     age = await dated_death(ctx, mortal, death_year, track)
     years = await years_since_birth(session, mortal, death_year)
-    killer_kind = await NodeRepository(session).kind_of(killer_id) if killer_id is not None else None
-    slain = killer_id is not None and killer_kind is not None
-    key = death_key(natural=natural, slain=slain, aged_apart=bodily_apart(age, years))
-    async with recording(ctx, key, cause=cause_id, moment=moment, place_id=mortal.location_id, participants=[mortal.id]):
+    with dated_to(ctx, moment):
         await mark_dead(ctx, mortal, told_age(age, years), death_year, cause, natural=natural)
         if event_id is not None:
             mortal.death_event_entity_id = event_id
+        killer_kind = await NodeRepository(session).kind_of(killer_id) if killer_id is not None else None
         if killer_id is not None and killer_kind is not None:
             await connect(session, killer_id, mortal.id, BondKind.KILLED, ctx.epoch, description=cause)
         await record_end(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN))
@@ -269,24 +281,23 @@ async def die(
         act = await killing_act(session, mortal, killer_id, manner)
         if act is not None:
             await judged(ctx, killer_id or mortal.id, mortal.id, act)
-        son_id = killer_id if killer_kind is NodeKind.SON else mortal.creator_son_id
-        roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id, IncidentRole.HEIR: heir.id if heir is not None else None}
-        if killer_id is not None and killer_kind is not None:
-            roles[IncidentRole.ACTOR] = killer_id
-        facts = await death_facts(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN), age or 0, death_year)
-        if natural and bodily_apart(age, years) and years is not None:
-            facts["years"] = years
-        steps = (
-            StepDraft(
-                StepAction.DIE,
-                actor=mortal.id,
-                target=killer_id if killer_kind is not None else None,
-                outcome=StepOutcome.KILLED,
-            ),
-        )
-        written = await record_happening(
-            ctx, key, roles=roles, facts=facts, steps=steps, son_id=son_id, cause=cause_id, place=mortal.location_id, at_moment=moment
-        )
+    son_id = killer_id if killer_kind is NodeKind.SON else mortal.creator_son_id
+    roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id, IncidentRole.HEIR: heir.id if heir is not None else None}
+    if killer_id is not None and killer_kind is not None:
+        roles[IncidentRole.ACTOR] = killer_id
+    key = death_key(natural=natural, slain=IncidentRole.ACTOR in roles, aged_apart=bodily_apart(age, years))
+    facts = await death_facts(ctx, mortal, manner or (DeathCause.OLD_AGE if natural else DeathCause.UNKNOWN), age or 0, death_year)
+    if natural and bodily_apart(age, years) and years is not None:
+        facts["years"] = years
+    steps = (
+        StepDraft(
+            StepAction.DIE,
+            actor=mortal.id,
+            target=killer_id if killer_kind is not None else None,
+            outcome=StepOutcome.KILLED,
+        ),
+    )
+    written = await record_happening(ctx, key, roles=roles, facts=facts, steps=steps, son_id=son_id, cause=cause_id, place=mortal.location_id, at_moment=moment)
     text = written.text
     with caused_by(written.incident_id):
         await after_death(ctx, mortal)

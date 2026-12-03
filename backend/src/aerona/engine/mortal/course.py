@@ -523,6 +523,11 @@ async def life_window(ctx: TickContext, grown: list[EntityRow], minor: tuple[Ent
     return max(0, floor), min(years, ceiling)
 
 
+async def grown_in_time(ctx: TickContext, grown: list[EntityRow]) -> bool:
+    floor, _ = await life_window(ctx, grown)
+    return floor < ctx.rules.time.years_per_epoch
+
+
 async def life_moment(ctx: TickContext, key: str, grown: list[EntityRow], minor: tuple[EntityRow, int] | None = None) -> Moment:
     years = ctx.rules.time.years_per_epoch
     floor, ceiling = await life_window(ctx, grown, minor)
@@ -546,6 +551,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
             partner is not None
             and partner_profile is not None
             and adult(partner_profile.life_stage)
+            and await grown_in_time(ctx, [mortal, partner])
             and rng.chance(table.over_epoch(table.marriage_chance * await marriage_wish(ctx, mortal)))
         ):
             await marry(ctx.session, mortal, partner, ctx.epoch, purpose=UnionPurpose.ALLIANCE, description="as they were promised")
@@ -565,7 +571,7 @@ async def match(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) 
         lover_profile = await ctx.session.get(MortalProfileRow, bond.target_node_id)
         if lover is None or lover.entity_type is not EntityType.MORTAL or lover_profile is None or not adult(lover_profile.life_stage):
             continue
-        if await marriage_between(ctx.session, mortal.id, lover.id) is not None:
+        if await marriage_between(ctx.session, mortal.id, lover.id) is not None or not await grown_in_time(ctx, [mortal, lover]):
             continue
         plural = await plural_custom(ctx, mortal)
         if (married and not plural) or not rng.chance(table.over_epoch(table.marriage_chance * await marriage_wish(ctx, mortal))):

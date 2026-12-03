@@ -14,6 +14,7 @@ from aerona.domain.enums.records import ProcessClock
 from aerona.domain.models.calendar import YearWindow, epoch_start_year
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext, TickEnvironment
+from aerona.engine.recording.births import born_floor
 from aerona.engine.recording.moments import incident_moment, moment_for
 from aerona.engine.recording.rites import near_the_dead
 
@@ -80,6 +81,21 @@ async def open_incident(session: AsyncSession, scope: RecordScope, place_id: int
     return int(inserted)
 
 
+async def drawn_moment(
+    ctx: TickContext,
+    key: str,
+    listed: list[int],
+    present: list[int],
+    cause_moment: Moment | None,
+    *,
+    clock: ProcessClock,
+    progress: float | None,
+    world_id: int | None,
+) -> Moment:
+    drawn = await moment_for(ctx, clock, key=key, participants=present, cause_moment=cause_moment, progress=progress, world_id=world_id)
+    return (await near_the_dead(ctx, key, listed, drawn, cause_moment)).at_least(await born_floor(ctx.session, present))
+
+
 @asynccontextmanager
 async def recording(
     ctx: TickContext,
@@ -98,13 +114,7 @@ async def recording(
     listed = list(participants)
     present = [*listed, *([place_id] if place_id is not None else [])]
     cause_moment = await incident_moment(ctx.session, cause_id)
-    when = moment or await near_the_dead(
-        ctx,
-        key,
-        listed,
-        await moment_for(ctx, clock, key=key, participants=present, cause_moment=cause_moment, progress=progress, world_id=world_id),
-        cause_moment,
-    )
+    when = moment or await drawn_moment(ctx, key, listed, present, cause_moment, clock=clock, progress=progress, world_id=world_id)
     scope = RecordScope(
         key=key,
         epoch=ctx.epoch,

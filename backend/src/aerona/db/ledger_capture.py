@@ -698,7 +698,7 @@ def phase_incident(session: Session, connection: Connection, scope: RecordScope,
     if found is None:
         table = _table("incidents")
         values: dict[str, Any] = {"kind": scope.key, "epoch": max(1, scope.epoch), "world_id": world_id, "magnitude": 0}
-        moment = scope.moment
+        moment = scope.phase_at or scope.moment
         for name, value in (
             ("year", moment.year if moment else None),
             ("season", moment.season if moment else None),

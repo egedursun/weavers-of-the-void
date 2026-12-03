@@ -5,6 +5,7 @@ from enum import Enum
 from sqlalchemy import select
 
 from aerona.catalog.incident_kinds.amounts import NEVER_ZERO
+from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.spec import FactSpec, IncidentKindSpec
 from aerona.catalog.incident_kinds.under_age import ACTING_ROLES, ALIVE_ROLES, UNDER_AGE_KINDS
@@ -38,7 +39,7 @@ from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.maturity import life_years
-from aerona.engine.recording.births import birth_moments, born_floor, mark_born
+from aerona.engine.recording.births import appeared, birth_moments, born_floor, mark_born
 from aerona.engine.recording.chains import anchored, followed, happening_clock, principals
 from aerona.engine.recording.deaths import death_floor
 from aerona.engine.recording.moments import incident_moment, moment_for, next_after, step_moments
@@ -296,7 +297,8 @@ async def happening_moment(
         floor = latest(await incident_moment(ctx.session, cause_id), await followed(ctx, spec.key, principal), grown)
         moment = await before_the_dead(ctx, living, named, drawn, floor)
     if dated is None:
-        moment = await lifted_to_births(ctx, moment, named if at_moment is not None else [], place)
+        present = [] if filling_scope(spec) else sorted({node for node, role in participants if role not in ONLOOKER_ROLES})
+        moment = await lifted_to_births(ctx, moment, named if at_moment is not None else present, place)
     return moment
 
 
@@ -315,6 +317,11 @@ async def grown_floor(ctx: TickContext, spec: IncidentKindSpec, participants: Se
             grown.append(Moment(born.year + life_years(ctx.rules, mortal, ctx.rules.succession.regency_age)))
     floor = latest(*grown)
     return floor if floor is not None and floor.year <= epoch_end_year(ctx.epoch, years) else None
+
+
+def filling_scope(spec: IncidentKindSpec) -> bool:
+    scope = current_scope()
+    return scope is not None and scope.key == spec.key and scope.incident_id is not None and scope.moment is not None
 
 
 async def lifted_to_births(ctx: TickContext, moment: Moment, named: Sequence[int], place: int | None) -> Moment:
@@ -336,7 +343,7 @@ async def present_at_scope(ctx: TickContext, spec: IncidentKindSpec, participant
     born = await birth_moments(ctx.session, [node for node, _ in participants])
     kept: list[tuple[int, IncidentRole]] = []
     for node, role in participants:
-        birth = born.get(node)
+        birth = latest(born.get(node), await appeared(ctx.session, node))
         given = spec.role(role)
         if birth is not None and scope.moment.before(birth) and given is not None and (given.many or not given.required):
             continue
