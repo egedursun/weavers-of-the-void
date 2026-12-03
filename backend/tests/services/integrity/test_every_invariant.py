@@ -1077,6 +1077,12 @@ async def grown_mortal_born_at_first_sight(session: AsyncSession, world: CoreWor
     session.add(NodeBirthRow(node_id=grown.id, year=481, season=None, day=None, hour=None, locked=[]))
 
 
+async def grown_mortal_born_before_the_dawn(session: AsyncSession, world: CoreWorld) -> None:
+    session.add(IncidentRow(kind="player.history", epoch=1, year=0, world_id=world.world.id))
+    elder = await entity(session, "First Elder", EntityType.MORTAL, MortalStats(age=60), world_id=world.world.id)
+    session.add(NodeBirthRow(node_id=elder.id, year=-28, season=None, day=None, hour=None, locked=[]))
+
+
 async def birth_pulled_back_by_a_misread_age(session: AsyncSession, world: CoreWorld) -> None:
     world.cosmos.epoch = AGED_EPOCH
     years = Rules().time.years_per_epoch
@@ -2640,6 +2646,7 @@ BREAKERS: dict[str, Breaker] = {
     "remembrance_names_its_past": remembrance_of_no_one,
     "star_clock_follows_its_age": star_clock_set_from_birth,
     "adult_born_before_first_sight": grown_mortal_born_at_first_sight,
+    "born_after_the_dawn": grown_mortal_born_before_the_dawn,
     "birth_kept_from_a_misread_age": birth_pulled_back_by_a_misread_age,
     "house_kin_of_a_standing_house": kin_of_a_fallen_house,
     "wound_dealt_before_death": wound_dealt_after_its_death,

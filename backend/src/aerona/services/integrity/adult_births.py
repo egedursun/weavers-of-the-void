@@ -108,3 +108,24 @@ async def restore_pulled_birth(session: AsyncSession, mortal_id: int) -> None:
         return
     birth, before = found
     birth.year, birth.season, birth.day, birth.hour = before, None, None, None
+
+
+async def dawn_of(session: AsyncSession) -> int | None:
+    found = await session.scalar(select(func.min(IncidentRow.year)))
+    return int(found) if found is not None else None
+
+
+async def born_before_the_dawn(session: AsyncSession) -> list[int]:
+    dawn = await dawn_of(session)
+    if dawn is None:
+        return []
+    rows = await session.scalars(select(NodeBirthRow).where(NodeBirthRow.year < dawn).order_by(NodeBirthRow.node_id))
+    return [row.node_id for row in rows if "year" not in (row.locked or []) and not held(row.node_id)]
+
+
+async def date_at_dawn(session: AsyncSession, node_id: int) -> None:
+    dawn = await dawn_of(session)
+    row = await session.get(NodeBirthRow, node_id)
+    if dawn is None or row is None or row.year >= dawn or "year" in (row.locked or []):
+        return
+    row.year, row.season, row.day, row.hour = dawn, None, None, None

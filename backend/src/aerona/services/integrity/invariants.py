@@ -26,7 +26,14 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.life_traits import OrderKindTrait
 from aerona.domain.enums.war import CaptiveStatus
 from aerona.engine.mortal.readings import mend_death_cause, mismatched_deaths
-from aerona.services.integrity.adult_births import adults_born_at_first_sight, date_adult_birth, pulled_births, restore_pulled_birth
+from aerona.services.integrity.adult_births import (
+    adults_born_at_first_sight,
+    born_before_the_dawn,
+    date_adult_birth,
+    date_at_dawn,
+    pulled_births,
+    restore_pulled_birth,
+)
 from aerona.services.integrity.agent_d_links import (
     clear_identity_target,
     lone_disputes,
@@ -772,6 +779,7 @@ CHECKS: dict[str, tuple[Find, Fix]] = {
     "son_covenant_between_friends": (covenants_between_enemies, end_covenant_of_enemies),
     "divine_mind_counts_its_epochs": (divine_minds_behind, count_divine_mind_epochs),
     "adult_born_before_first_sight": (adults_born_at_first_sight, date_adult_birth),
+    "born_after_the_dawn": (born_before_the_dawn, date_at_dawn),
     "birth_kept_from_a_misread_age": (pulled_births, restore_pulled_birth),
     "house_kin_of_a_standing_house": (kin_of_ended_houses, close_kin_of_ended_house),
     "wound_dealt_before_death": (wounds_dealt_after_death, wound_at_its_death),
