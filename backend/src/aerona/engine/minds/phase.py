@@ -31,6 +31,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.made.doctrine import doctrine_here
+from aerona.engine.minds.carry_on import divide_vast, reseat_stranded, reunite_copies, revive_kept, spread_copies
 from aerona.engine.minds.continuity import keep_disputes
 from aerona.engine.minds.instructions import conflict_of
 from aerona.engine.minds.kinds import ARCHIVE_UPKEEP, fade_state, tend_purpose, will_cause, will_pull
@@ -443,7 +444,17 @@ async def keep_remote_bodies(ctx: TickContext) -> int:
     "table.structure_profiles",
     "table.worlds",
 )
-@writes("table.memories", "table.mind_archives", "table.mind_profiles", "table.mind_states", "table.mind_will_changes", "table.remote_bodies")
+@writes(
+    "table.bonds",
+    "table.entities",
+    "table.memories",
+    "table.mind_archives",
+    "table.mind_profiles",
+    "table.mind_states",
+    "table.mind_will_changes",
+    "table.nodes",
+    "table.remote_bodies",
+)
 async def minds(ctx: TickContext) -> None:
     ctx.count("minds_seeded", await seed_missing(ctx.session, ctx.rules, ctx.epoch))
     ctx.count("hive_seats_found", await seat_hives(ctx))
@@ -467,6 +478,11 @@ async def minds(ctx: TickContext) -> None:
         await awaken(ctx, row, parts)
     ctx.count("archives_founded", await found_archives(ctx))
     ctx.count("archives_lost", await keep_archives(ctx))
+    ctx.count("minds_revived", await revive_kept(ctx))
+    ctx.count("minds_spread", await spread_copies(ctx))
+    ctx.count("minds_reseated", await reseat_stranded(ctx))
+    ctx.count("minds_reunited", await reunite_copies(ctx))
+    ctx.count("minds_divided", await divide_vast(ctx))
     ctx.count("copy_disputes", await keep_disputes(ctx))
     ctx.count("remote_bodies_stranded", await keep_remote_bodies(ctx))
     ctx.count("remote_bodies_taken_up", await take_up_bodies(ctx))

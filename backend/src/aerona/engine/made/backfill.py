@@ -156,7 +156,7 @@ async def cores(ctx: TickContext) -> int:
         mind.seat, mind.seat_node_id, mind.origin = MindSeat.STRUCTURE, core.id, MindOrigin.MADE
         mind.will, mind.affect, mind.upkeep = MindWill.INSTRUCTED, MindAffect.MODELLED, MindUpkeep.ENERGY
         mind.purpose = MindPurpose.SOVEREIGN if await machine_ruled(ctx, core) else MindPurpose.STEWARD
-        mind.copyable = mind.restorable = mind.transferable = mind.perfect_recall = True
+        mind.copyable = mind.restorable = mind.transferable = mind.mergeable = mind.perfect_recall = True
         made += 1
     return made
 

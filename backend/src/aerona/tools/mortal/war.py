@@ -1,11 +1,14 @@
 from typing import Any
 
+from sqlalchemy import select
+
 from aerona.catalog.life.tools import SABOTAGE_SKILL_KINDS
 from aerona.constants.schema import KEY_MAX_LENGTH
 from aerona.core.grammar import spoken
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.sons import SonRepository
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.military import SpyNetworkRow
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.agent import AgentKind
 from aerona.domain.enums.body import HarmCause
@@ -18,6 +21,7 @@ from aerona.domain.enums.war import WarCause
 from aerona.engine.body.hits import Harm
 from aerona.engine.lifecycle.wounds import WoundOutcome, apply_hits
 from aerona.engine.mind.book import effect_of, scaled_by
+from aerona.engine.phases.espionage import network_for
 from aerona.engine.primitives.faith import patron_son
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.services.community_relations import change_relation
@@ -168,8 +172,8 @@ async def build_spy_network(call: MortalCall, args: SpyInput) -> str:
         await fail_with_candidates(call, MortalResult.SPY_TARGET, COMMUNITY_TYPES)
     if not await near(call, target):
         await fail_with_candidates(call, MortalResult.TOO_FAR, COMMUNITY_TYPES)
-    bonds = BondRepository(call.session)
-    if await bonds.exists_between(call.me.id, target.id, BondKind.SPY_NETWORK):
+    planted = select(SpyNetworkRow.id).where(SpyNetworkRow.owner_entity_id == call.me.id, SpyNetworkRow.target_entity_id == target.id).limit(1)
+    if await call.session.scalar(planted) is not None:
         fail(MortalResult.SPIES_EXIST)
     mine = await wits_of(call) + call.die(tools.spy_die, "spy_wits")
     await practised(call, (SkillKind.INTRIGUE,), call.rules.skills.preach_xp)
@@ -186,7 +190,7 @@ async def build_spy_network(call: MortalCall, args: SpyInput) -> str:
             "tools.mortal.spies_caught", roles={IncidentRole.ACTOR: call.me.id, IncidentRole.TARGET: target.id}, facts={"wits": mine, "watch": theirs}
         )
         return result(MortalResult.SPIES_CAUGHT, name=target.name, mine=mine, theirs=theirs, war=war)
-    await bonds.connect(BondDraft(call.me.id, target.id, BondKind.SPY_NETWORK, call.epoch, args.cover))
+    await network_for(call.tick, call.me, target, None)
     await call.record("tools.mortal.spies", roles={IncidentRole.ACTOR: call.me.id, IncidentRole.TARGET: target.id}, facts={"wits": mine, "watch": theirs})
     return result(MortalResult.SPIES_PLANTED, name=target.name)
 

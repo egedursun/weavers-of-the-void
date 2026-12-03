@@ -90,6 +90,11 @@ class ContinuityRules:
     merge_stress: int = rule(30, 0, 100, M, "Stress a merged mind carries from what its parts held apart")
     divide_share_pct: int = rule(50, 1, 99, M, "Share of capacity the divided part takes (%)")
     dispute_chance: int = rule(25, 0, 100, M, "Chance each epoch a copy and its source contest what one of them holds")
+    revive_pct: int = rule(30, 0, 100, M, "Chance in an epoch that a kept mind whose keepers hold the made dead worth keeping is restored from its archive (%)")
+    spread_pct: int = rule(20, 0, 100, M, "Chance in an epoch that a mind which can be copied copies itself into a vacant core of its world (%)")
+    reunite_pct: int = rule(20, 0, 100, M, "Chance in an epoch that a running copy and its running source, both able to merge, join back into one mind (%)")
+    divide_pct: int = rule(10, 0, 100, M, "Chance in an epoch that a mind at the greatest capacity divides into a vacant core of its world (%)")
+    divide_capacity: int = rule(90, 0, 100, M, "Capacity from which a mind may divide itself")
 
 
 @dataclass(frozen=True)

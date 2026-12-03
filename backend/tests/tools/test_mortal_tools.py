@@ -9,6 +9,7 @@ from aerona.db.session import Database
 from aerona.db.tables.economy import ResourceProfileRow
 from aerona.db.tables.entities import CreationVerdictRow, EntityRow
 from aerona.db.tables.lore import LexemeRow, MessageRow
+from aerona.db.tables.military import SpyNetworkRow
 from aerona.db.tables.routes import JourneyRow, RouteRow
 from aerona.db.tables.warfare import ArmyRow, CaptiveRow
 from aerona.domain.enums.agent import Verdict
@@ -150,7 +151,13 @@ async def test_trade_war_and_diplomacy(database: Database) -> None:
         other = (await second_settlement(session, realm))["settlement"]
     await ok(toolkit, "diplomacy", {"target_id": other, "kind": "tribute", "terms": "a tenth of your catch"})
     await ok(toolkit, "build_spy_network", {"target_id": realm.cult_id, "cover": "pilgrims bearing salt"})
-    assert await bonds_between(database, realm.people_id, realm.cult_id, BondKind.SPY_NETWORK) == 1
+    async with database.read() as session:
+        planted = await session.scalar(
+            select(func.count())
+            .select_from(SpyNetworkRow)
+            .where(SpyNetworkRow.owner_entity_id == realm.people_id, SpyNetworkRow.target_entity_id == realm.cult_id)
+        )
+    assert planted == 1
 
 
 async def test_sabotage(database: Database) -> None:
