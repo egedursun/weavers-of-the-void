@@ -536,6 +536,11 @@ async def press_cause(ctx: TickContext, realm: Realm, row: MovementProfileRow, s
         lift = await stress_factor(ctx.session, realm.entity.id, ctx.rules.structural_demography.revolt_lift)
         if ctx.rng(seed_of("movement.rise", row.faction_entity_id, ctx.epoch)).chance(table.revolt_pct * lift):
             await rise(ctx, realm, row, strongest, tally=tally, book=book)
+        elif ctx.rng(seed_of("movement.concede", row.faction_entity_id, ctx.epoch)).chance(table.concede_pct):
+            await enact(ctx, realm, row, strongest, tally=tally, book=book)
+    elif not assembly and row.support >= table.concede_at:
+        if ctx.rng(seed_of("movement.concede", row.faction_entity_id, ctx.epoch)).chance(table.concede_pct):
+            await enact(ctx, realm, row, strongest, tally=tally, book=book)
 
 
 async def tend_movements(ctx: TickContext, tally: MovementTally) -> None:
