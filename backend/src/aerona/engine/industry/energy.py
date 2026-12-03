@@ -16,7 +16,7 @@ from aerona.db.tables.environment import LeyLineRow
 from aerona.db.tables.industry import ENERGY_COLUMNS, CommunityIndustryRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.structures import StructureProfileRow
-from aerona.domain.enums.bond import BondKind, BondRole
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.ecology import AnimalRole
@@ -31,7 +31,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.ecology.domestication import kept_for
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.stocks import holdings
-from aerona.engine.primitives.folk import HOMELAND_BONDS, present_among, towns_of_people
+from aerona.engine.primitives.folk import homes_of, present_among, towns_of_people
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.queries import active_bonds, canon
 from aerona.engine.primitives.stats import headcount
@@ -230,16 +230,12 @@ async def people_towns(session: AsyncSession, people_id: int) -> list[int]:
 
 @memoized(EntityRow, BondRow)
 async def peoples_drawing(session: AsyncSession) -> dict[int, tuple[tuple[int, int], ...]]:
-    peoples = [people.id for people in await canon(session, [EntityType.PEOPLE])]
-    homes: dict[int, set[int]] = {people: {people} for people in peoples}
+    folk = list(await canon(session, [EntityType.PEOPLE]))
+    peoples = [people.id for people in folk]
+    homes: dict[int, set[int]] = {people.id: await homes_of(session, people) for people in folk}
     ruled: dict[int, set[int]] = {people: set() for people in peoples}
-    for bond in await active_bonds(session, HOMELAND_BONDS, sources=peoples):
-        if bond.kind is BondKind.RULES:
-            ruled[bond.source_node_id].add(bond.target_node_id)
-        if bond.role is BondRole.HOMELAND:
-            homes[bond.source_node_id].add(bond.target_node_id)
-    for bond in await active_bonds(session, [BondKind.DESCENDS_FROM], targets=peoples):
-        homes[bond.target_node_id].add(bond.source_node_id)
+    for bond in await active_bonds(session, [BondKind.RULES], sources=peoples):
+        ruled[bond.source_node_id].add(bond.target_node_id)
     places = sorted(set().union(*homes.values())) if homes else []
     settled = set(
         await session.scalars(
