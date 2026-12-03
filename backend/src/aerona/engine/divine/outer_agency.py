@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable, Mapping
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from aerona.catalog.life.divine import HUNGER_TECHNIQUE
 from aerona.constants.units import PERCENT
@@ -19,7 +19,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.cosmography import OPEN_RIFT_STATES, RiftCause, RiftState
 from aerona.domain.enums.divine import OuterHunger
-from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.outer import IncursionStage, OuterFate, OuterGoal, OuterPlanState, OuterPrice, OuterRelation, OuterSealKind
 from aerona.domain.enums.powers import PowerOrigin, PowerState
@@ -48,6 +48,8 @@ GOAL_TEXT: Mapping[OuterGoal, str] = total(
     },
 )
 STAGE_ORDER = (IncursionStage.PROBING, IncursionStage.BREACH, IncursionStage.MANIFESTATION)
+
+WARDING_ROLES = frozenset({MortalRole.PRIEST, MortalRole.SEER, MortalRole.SAINT, MortalRole.CHOSEN, MortalRole.HERO})
 
 
 async def tell(ctx: TickContext, being: EntityRow, key: str, facts: Mapping[str, FactInput] | None = None) -> None:
@@ -278,6 +280,23 @@ async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> t
         son.essence -= table.ward_essence
         pushed += table.ward_push
         wardens.append(son.id)
+    wizards = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)
+    standing = (
+        select(EntityRow)
+        .where(
+            EntityRow.entity_type == EntityType.MORTAL,
+            EntityRow.status == EntityStatus.CANON,
+            EntityRow.world_id == world_id,
+            or_(EntityRow.id.in_(wizards), EntityRow.mortal_role.in_(sorted(WARDING_ROLES))),
+        )
+        .order_by(EntityRow.id)
+    )
+    for warden in list(await ctx.session.scalars(standing)):
+        if held(warden.id) or not ctx.rng(f"outer.ward.{row.id}.{warden.id}.{ctx.epoch}").chance(table.mortal_ward_pct):
+            continue
+        pushed += table.mortal_ward_push
+        wardens.append(warden.id)
+        shift_sanity(ctx.rules, warden, -table.incursion_sanity)
     return pushed, wardens
 
 
@@ -292,7 +311,7 @@ async def press_incursions(ctx: TickContext) -> int:
         rift = await ctx.session.get(RiftRow, row.rift_id) if row.rift_id is not None else None
         growth = table.incursion_growth if profile.fate is OuterFate.ACTIVE and (rift is None or rift.state in OPEN_RIFT_STATES) else -table.incursion_growth
         growth += table.cult_push * len(await cults_of(ctx, being.id))
-        pushed, wardens = await ward_off(ctx, row, being.world_id) if row.stage is IncursionStage.MANIFESTATION else (0, [])
+        pushed, wardens = await ward_off(ctx, row, being.world_id)
         growth -= pushed
         if "strength" not in row.locked:
             row.strength = clamp_percent(row.strength + growth)

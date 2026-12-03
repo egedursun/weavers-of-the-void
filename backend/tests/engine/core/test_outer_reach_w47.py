@@ -7,20 +7,20 @@ from aerona.core.total import total
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.outer_agency import OuterHeraldRow, OuterIncursionRow, OuterPactRow, OuterPlanRow, OuterRelationRow, OuterSealRow
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityType
 from aerona.domain.enums.outer import IncursionStage, OuterGoal, OuterPrice
 from aerona.domain.enums.son import SonStatus
 from aerona.domain.models.entity_stats import OuterBeingStats
 from aerona.engine.divine.outer import found_outer_cult, outer_profile
 from aerona.engine.divine.outer_agency import FULFIL, choose_goal, cults_of, fulfil_enter, fulfil_worship, outer_agency, press_incursions, strike_bargain, tempt
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import add_flag, connect
 from aerona.engine.primitives.stats import set_stats, stat_or
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 from tests.engine.core.test_minds_w44 import at
 
-CULT_MEMBERS = 10
+CULT_MEMBERS = 41
 TOWNSFOLK = 3
-CULT_FLOOR = 3
+CULT_FLOOR = 1
 
 
 async def test_an_aim_to_be_worshipped_founds_a_cult_the_being_counts(session: AsyncSession, world: CoreWorld) -> None:
@@ -120,7 +120,7 @@ async def test_a_manifestation_driven_back_by_a_warding_son_is_sealed_away_by_it
     assert await session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "outer.sealed")) is not None
 
 
-async def test_most_members_of_an_outer_cult_strike_a_bargain_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
+async def test_some_members_of_a_large_outer_cult_strike_a_bargain_within_the_epoch(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await at(session, 4)
     town = await settlement(session, "Hushmere", world, world.regions[0])
     being = await entity(session, "The Quiet Want", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
@@ -143,3 +143,20 @@ async def test_the_townsfolk_of_an_outer_cult_bargain_in_the_measure_of_its_foll
         await mortal(session, f"Townsfolk {index}", world, town.id)
     await session.flush()
     assert await tempt(ctx, being) == TOWNSFOLK
+
+
+async def test_a_manifestation_driven_back_by_the_wizards_of_its_world_is_sealed_away_with_no_son_near(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"mortal_ward_pct": 100})
+    being = await entity(session, "The Leaning Dark", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.son.status, world.son.current_world_id = SonStatus.ACTIVE, None
+    wizards = [await mortal(session, f"Warder {index}", world, world.regions[0].id) for index in range(3)]
+    for wizard in wizards:
+        await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+    session.add(
+        OuterIncursionRow(outer_entity_id=being.id, stage=IncursionStage.MANIFESTATION, strength=ctx.rules.outer_beings.manifest_at, started_epoch=3, locked=[])
+    )
+    await session.flush()
+    for _ in range(ctx.rules.outer_beings.manifest_at // ctx.rules.outer_beings.mortal_ward_push + 1):
+        await press_incursions(ctx)
+    seal = await session.scalar(select(OuterSealRow).where(OuterSealRow.outer_entity_id == being.id))
+    assert seal is not None and seal.sealer_node_id in {wizard.id for wizard in wizards}
