@@ -57,6 +57,7 @@ class FactionsRules:
     enlist_chance: int = rule(
         60, 0, 100, RuleGroup.CIVILIZATION, "A faction takes in new members from its home in an epoch, beside what it does for its agenda (%)"
     )
+    memberships_cap: int = rule(3, 1, 50, RuleGroup.CIVILIZATION, "Factions a mortal belongs to at which no other faction takes it in")
     act_cap: int = rule(40, 0, 100000, RuleGroup.CIVILIZATION, "Base of the most faction acts in an epoch, grown by the number of factions")
     act_cap_faction_divisor: int = rule(1, 0, 1000, RuleGroup.CIVILIZATION, "Factions per extra faction act in an epoch (0: the cap stays at its base)")
     dues_per_member: int = rule(2, 0, 1000, RuleGroup.CIVILIZATION, "Treasury a faction collects per member each epoch")

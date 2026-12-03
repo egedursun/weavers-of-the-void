@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from aerona.catalog.estates import PRIVILEGE_WISHES
 from aerona.catalog.life.domain import GUILD_KINDS, ROBBER_KINDS, SECRET_KINDS
@@ -667,6 +667,12 @@ async def take_in(ctx: TickContext, factions: FactionBook, profile: FactionProfi
         statement = statement.where(EntityRow.social_class == social)
     if profile.kind is FactionKind.MAGE_ORDER:
         statement = statement.where(EntityRow.id.in_(select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)))
+    crowded = (
+        select(FactionMembershipRow.mortal_entity_id)
+        .group_by(FactionMembershipRow.mortal_entity_id)
+        .having(func.count() >= table.memberships_cap)
+    )
+    statement = statement.where(EntityRow.id.not_in(crowded))
     joined = 0
     circled = await circle_folk(ctx, profile.home_entity_id) if profile.kind is not FactionKind.SOCIAL_CIRCLE else set()
     cap = table.recruit_members + round(table.recruit_members * ctx.rules.circles.recruit_pct / PERCENT) if circled else table.recruit_members
