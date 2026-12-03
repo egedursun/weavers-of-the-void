@@ -113,7 +113,7 @@ async def test_a_declared_end_names_a_source_only_for_war_or_hunger(session: Asy
     assert row.source_node_id == world.people.id
 
 
-@pytest.mark.parametrize(("kelvin_below_band", "frozen"), [(0, False), (-20, False), (5, True)])
+@pytest.mark.parametrize(("kelvin_below_band", "frozen"), [(0, False), (-20, False), (5, False), (15, True)])
 async def test_a_world_freezes_dead_from_runaway_ice_only_when_it_is_colder_than_life_can_bear(
     session: AsyncSession, world: CoreWorld, kelvin_below_band: int, frozen: bool
 ) -> None:

@@ -223,8 +223,8 @@ class CycleRules:
     heat_burial: int = rule(1, 0, 100, W, "Inner heat buried sediment and the slow working of the deep add each epoch")
     heat_escape: int = rule(3, 0, 100, W, "Inner heat volcanoes let out each epoch at full volcanism")
     heat_uplift: int = rule(2, 0, 100, W, "Inner heat mountain building spends each epoch at full plate motion")
-    ice_freeze: int = rule(4, 0, 100, W, "Ice a cold world binds each epoch for each degree of cold")
-    ice_melt: int = rule(4, 0, 100, W, "Ice a warm world frees each epoch for each degree of warmth")
+    ice_freeze: int = rule(1, 0, 100, W, "Ice a cold world binds each epoch for each degree of cold")
+    ice_melt: int = rule(1, 0, 100, W, "Ice a warm world frees each epoch for each degree of warmth")
     burial_rock: int = rule(1, 0, 100, W, "Rock sediment buried over deep time forms each epoch on a world of full erosion")
     erosion_rock: int = rule(2, 0, 100, W, "Rock erosion wears into sediment each epoch at full erosion")
 

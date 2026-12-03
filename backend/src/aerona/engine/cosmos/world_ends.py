@@ -278,10 +278,11 @@ def past_its_band(ctx: TickContext, physics: WorldPhysicsRow | None, end: WorldE
     if end is None or physics is None:
         return end is not None
     table = ctx.rules.orbits
+    margin = ctx.rules.world_ends.runaway_margin_kelvin
     if end is E.FROZEN_DEAD:
-        return physics.surface_temperature < table.livable_low_kelvin
+        return physics.surface_temperature < table.livable_low_kelvin - margin
     if end is E.BURNED:
-        return physics.surface_temperature > table.livable_high_kelvin
+        return physics.surface_temperature > table.livable_high_kelvin + margin
     return True
 
 

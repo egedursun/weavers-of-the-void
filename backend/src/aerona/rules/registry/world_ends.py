@@ -14,6 +14,7 @@ class WorldEndRules(Spanned):
     giant_reach_pct: int = rule(80, 0, 1000, C, "Orbit, in hundredths, within which a swollen giant star swallows a world")
     impact_pct: int = rule(2, 0, 100, C, "A comet that crosses a world's sky strikes it and shatters it (%)")
     void_rifts: int = rule(5, 1, 100, C, "Rifts open on one world at once at which it sinks into the void")
+    runaway_margin_kelvin: int = rule(10, 0, 200, C, "Kelvin past the edge of the livable band a world with a runaway cycle must reach before it freezes or burns dead")
     forgotten_epochs: int = rule(30, 1, 1000, C, "Epochs a world that once held peoples and now holds none lasts before it is forgotten")
     runaway_stock: int = rule(95, 50, 100, C, "Stock of a world's planetary cycle from which its climate runs away past every band")
     drowned_sea_pct: int = rule(95, 50, 100, C, "Share of a world under water from which a runaway climate drowns it rather than burns it (%)")
