@@ -282,6 +282,13 @@ AGRARIAN: tuple[IncidentKindSpec, ...] = (
         roles=(one(R.SUBJECT),),
         facts=(named("brand"), amount("quality", U.PERCENT, required=False)),
     ),
+    happening(
+        "brands.ended",
+        N,
+        "The {brand} passed out of trade with the end of {subject}.",
+        roles=(one(R.SUBJECT),),
+        facts=(named("brand"),),
+    ),
 )
 
 LIVING: tuple[IncidentKindSpec, ...] = (

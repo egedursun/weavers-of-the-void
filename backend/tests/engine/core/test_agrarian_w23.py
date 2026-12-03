@@ -494,6 +494,20 @@ async def test_a_workshop_of_fine_work_earns_a_brand_that_passes_with_it(session
     assert brand.owner_node_id == heir.id
 
 
+async def test_the_brand_of_a_town_that_ended_passes_out_of_trade(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await surveyed(session, brands={"drift_pct": 100})
+    gone = await town(session, world, "Lostkiln", 0, BIG)
+    shop = WorkshopRow(community_entity_id=gone.id, kind=WorkshopKind.FORGE, level=3, built_epoch=0)
+    session.add(shop)
+    await session.flush()
+    session.add(BrandRow(workshop_id=shop.id, community_entity_id=gone.id, owner_node_id=gone.id, name="Lostkiln forge", quality=80, since_epoch=0, locked=[]))
+    gone.status, gone.end_epoch = EntityStatus.DESTROYED, ctx.epoch
+    await session.flush()
+    tally = StaplesTally()
+    await keep_brands(ctx, tally)
+    assert tally.ended == 1 and await session.scalar(select(BrandRow).where(BrandRow.workshop_id == shop.id)) is None
+
+
 async def test_the_salt_of_ages(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await surveyed(
         session, boserup={"onset": 0, "drift_pct": 100}, commons={"enclose_pct": 50, "council_chance": 0, "state_take_pct": 0, "licensed_take_pct": 0}

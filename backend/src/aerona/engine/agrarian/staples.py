@@ -48,6 +48,7 @@ class StaplesTally:
     brands: int = 0
     earned: int = 0
     counterfeited: int = 0
+    ended: int = 0
 
 
 @dataclass(frozen=True)
@@ -289,8 +290,14 @@ async def keep_brands(ctx: TickContext, tally: StaplesTally) -> None:
         community = await ctx.session.get(EntityRow, workshop.community_entity_id)
         if community is None or held(community.id):
             continue
-        run = made.get((community.id, workshop.kind))
         brand = brands.get(workshop.id)
+        if community.status is not EntityStatus.CANON:
+            if brand is not None and "community_entity_id" not in brand.locked:
+                await record(ctx, "brands.ended", roles={IncidentRole.SUBJECT: community.id}, facts={"brand": brand.name})
+                await ctx.session.delete(brand)
+                tally.ended += 1
+            continue
+        run = made.get((community.id, workshop.kind))
         if brand is None:
             if run is None or ctx.epoch - workshop.built_epoch < table.standing_epochs or run.quality < table.quality:
                 continue

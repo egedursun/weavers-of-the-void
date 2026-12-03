@@ -277,7 +277,7 @@ AGRARIAN_MECHANICS = (
         phases=("staples",),
         surface=Surface(drawer=DRAWER),
         backfill="none: workshops of fine work earn their brands from the next epoch",
-        templates=("brands.earned",),
+        templates=("brands.earned", "brands.ended"),
         tables=(BrandRow.__tablename__,),
         exposure=Exposure.CONTEXT,
         targets=("settlement", "mortal", "house"),
