@@ -17,6 +17,7 @@ from aerona.domain.enums.dominion import MagicSiteKind
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityType
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.polity import LawKind
+from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import receive_coin, take_coin
 from aerona.engine.faith.book import faith_tenets
@@ -93,7 +94,9 @@ async def orders_of(ctx: TickContext, caster: EntityRow) -> list[int]:
 async def purse_of(ctx: TickContext, mortal: EntityRow) -> list[int]:
     community = await community_of(ctx.session, mortal) if mortal.entity_type is EntityType.MORTAL else None
     orders = [order for order in await orders_of(ctx, mortal) if community is None or order != community.id]
-    return [mortal.id, *orders, *([community.id] if community is not None else [])]
+    folk = await people_of(ctx.session, community) if community is not None and community.entity_type is EntityType.SETTLEMENT else None
+    people = folk.id if folk is not None else None
+    return [mortal.id, *orders, *([community.id] if community is not None else []), *([people] if people is not None and people not in orders else [])]
 
 
 async def burn_for(ctx: TickContext, caster: EntityRow, form: SpellForm | None, amount: int) -> bool:
@@ -152,7 +155,8 @@ async def affinities_of(ctx: TickContext, beast_id: int) -> list[SpellForm]:
 
 
 async def harvest_vis(ctx: TickContext, beast: EntityRow, slayer: EntityRow) -> int:
-    holder = (await purse_of(ctx, slayer))[-1]
+    home = await community_of(ctx.session, slayer) if slayer.entity_type is EntityType.MORTAL else None
+    holder = home.id if home is not None else slayer.id
     if held(holder):
         return 0
     given = 0

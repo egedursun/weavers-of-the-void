@@ -5,6 +5,7 @@ from aerona.db.tables.arcana import LawUpkeepRow, VisStockRow
 from aerona.db.tables.divine import NaturalLawProfileRow
 from aerona.db.tables.mind import SkillRow
 from aerona.domain.enums.arcana import SpellForm
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityFlag
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import Commodity, NaturalLaw
@@ -12,7 +13,7 @@ from aerona.engine.arcana.mage_laws import mages_enchant
 from aerona.engine.phases.society_economy import default_society, save_society
 from aerona.engine.primitives.manual import manual_context
 from aerona.rules.registry import Rules
-from tests.engine.core.factories import CoreWorld, add_flag, mortal, settlement, tuned_rules
+from tests.engine.core.factories import CoreWorld, add_flag, bond, mortal, settlement, tuned_rules
 
 
 async def test_a_mage_of_a_hungry_town_lays_an_enchantment_of_bounty_over_its_land(session: AsyncSession, world: CoreWorld) -> None:
@@ -42,3 +43,18 @@ async def test_a_mage_without_the_vis_to_keep_it_lays_nothing(session: AsyncSess
     await session.flush()
     ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}))
     assert await mages_enchant(ctx) == 0
+
+
+async def test_a_mage_draws_on_the_vis_its_people_keeps(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Saltwell", world, world.regions[0])
+    await bond(session, town.id, world.people.id, BondKind.DESCENDS_FROM)
+    society = default_society(Rules())
+    society.stocks[Commodity.FOOD] = 5
+    await save_society(session, town.id, society)
+    mage = await mortal(session, "Ivo", world, town.id)
+    await add_flag(session, mage.id, EntityFlag.WIZARD)
+    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=40, peak=40, last_used_epoch=1, source=SkillSource.PRACTICE))
+    session.add(VisStockRow(holder_node_id=world.people.id, form=next(iter(SpellForm)), amount=40, locked=[]))
+    await session.flush()
+    ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}))
+    assert await mages_enchant(ctx) == 1
