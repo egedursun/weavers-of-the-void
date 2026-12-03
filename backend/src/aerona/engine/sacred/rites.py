@@ -1,7 +1,9 @@
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from sqlalchemy import Select, func, select
 
+from aerona.catalog.afterlife_leanings import AFTERLIFE_LEANINGS
 from aerona.catalog.life.sacred import LATER_SACRAMENTS, SHARED_MEAL_AFTER
 from aerona.catalog.sacred import SACRAMENT_GUARDS, STATE_MODELS, STRATUM_MODELS
 from aerona.constants.units import PERCENT
@@ -23,13 +25,14 @@ from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.faith import AfterlifeState, BindingKind, JudgementDoctrine, TenetKind
 from aerona.domain.enums.folkways import PurityState
-from aerona.domain.enums.mind import DreamKind
+from aerona.domain.enums.mind import DreamKind, ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.sacred import AfterlifeModel, SacramentKind
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.eras.effects import tech_factor
+from aerona.engine.mind.book import values_for
 from aerona.engine.mortal.life import young as young_stage
 from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
@@ -160,6 +163,12 @@ async def keep_sacraments(ctx: TickContext, tally: RiteTally) -> None:
             tally.performed += 1
 
 
+def leaning_model(values: Mapping[ValueAxis, int], floor: int) -> AfterlifeModel | None:
+    leanings = {model: sum(sign * values.get(axis, 0) for axis, sign in axes) / len(axes) for model, axes in AFTERLIFE_LEANINGS.items()}
+    model, strength = max(leanings.items(), key=lambda item: (item[1], -list(AfterlifeModel).index(item[0])))
+    return model if strength >= floor else None
+
+
 async def taught_model(ctx: TickContext, cult_id: int) -> AfterlifeModel:
     tenets = set(await ctx.session.scalars(select(CultTenetRow.tenet).where(CultTenetRow.cult_entity_id == cult_id)))
     remembered = await ctx.session.get(CultDoctrineRow, cult_id)
@@ -168,6 +177,9 @@ async def taught_model(ctx: TickContext, cult_id: int) -> AfterlifeModel:
     for tenet, model in MODEL_BY_TENET:
         if tenet in tenets:
             return model
+    leaning = leaning_model(await values_for(ctx.session, cult_id), ctx.rules.doctrine.afterlife_leaning)
+    if leaning is not None:
+        return leaning
     return AfterlifeModel.OBLIVION if remembered is not None and remembered.judgement is JudgementDoctrine.NONE else AfterlifeModel.JUDGED_REALMS
 
 

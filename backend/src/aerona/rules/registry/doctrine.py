@@ -12,6 +12,7 @@ class DoctrineRules:
     tenets_min: int = rule(3, 1, 10, R, "Fewest tenets a cult holds")
     tenets_max: int = rule(6, 1, 12, R, "Most tenets a cult holds")
     value_tenet: int = rule(35, 0, 100, R, "Doctrine value at which a tenet follows from it")
+    afterlife_leaning: int = rule(20, 0, 100, R, "Mean lean of a people's values toward one belief about the dead at which a faith with no tenet on the dead teaches it")
     reveal_fit: int = rule(40, 0, 100, R, "Fit with the doctrine at which a revealed tenet is accepted")
     holy_war_morale: int = rule(10, 0, 100, R, "Morale an army of the holy war gains against unbelievers")
     holy_peace_zeal: int = rule(8, 0, 100, R, "Zeal lost when a holy war cult makes peace with unbelievers")
