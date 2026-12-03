@@ -73,3 +73,28 @@ async def test_a_folk_that_hears_a_truth_rumoured_sends_one_of_its_own_to_seek_i
     await draw_seekers(ctx, truth)
     seeker = await session.scalar(select(TruthSeekerRow).where(TruthSeekerRow.truth_id == truth.id))
     assert seeker is not None and seeker.seeker_node_id == asker.id
+
+
+async def test_a_rumour_few_have_heard_still_draws_a_seeker(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "truths", rules=tuned_rules(concealment={"rumour_seek_chance": 100}))
+    town = await settlement(session, "Farwell", world, world.regions[0])
+    asker = await mortal(session, "Ros Asker", world, town.id)
+    truth = HiddenTruthRow(
+        title="what was kept",
+        description="",
+        subject_node_id=town.id,
+        kind=HiddenTruthKind.EVENT,
+        hidden_from=ConcealScope.EVERYONE,
+        strength=80,
+        by_oath=False,
+        founded_epoch=1,
+        tended_epoch=1,
+        locked=[],
+    )
+    session.add(truth)
+    await session.flush()
+    session.add(PublicKnowledgeRow(truth_id=truth.id, population_node_id=town.id, know_pct=5, believe_pct=10, locked=[]))
+    await session.flush()
+    await draw_seekers(ctx, truth)
+    seeker = await session.scalar(select(TruthSeekerRow).where(TruthSeekerRow.truth_id == truth.id))
+    assert seeker is not None and seeker.seeker_node_id == asker.id

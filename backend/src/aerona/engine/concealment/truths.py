@@ -446,9 +446,8 @@ async def draw_rumour_seekers(ctx: TickContext, truth: HiddenTruthRow) -> None:
     )
     kept = select(TruthKeeperRow.keeper_node_id).where(TruthKeeperRow.truth_id == truth.id)
     for row in list(rumoured):
-        if held(row.population_node_id) or not ctx.rng(f"truth.rumour_seek.{truth.id}.{row.population_node_id}.{ctx.epoch}").chance(
-            ctx.rules.concealment.rumour_seek_chance * row.know_pct / PERCENT
-        ):
+        roll = ctx.rng(f"truth.rumour_seek.{truth.id}.{row.population_node_id}.{ctx.epoch}")
+        if held(row.population_node_id) or not roll.chance(ctx.rules.concealment.rumour_seek_chance):
             continue
         seeker = await ctx.session.scalar(
             select(EntityRow.id)
