@@ -46,7 +46,7 @@ from aerona.engine.divine.council_order import (
     procedure_of,
     weight_of,
 )
-from aerona.engine.divine.decrees import active_rulings, assigned_world
+from aerona.engine.divine.decrees import active_rulings, assigned_world, council_chained
 from aerona.engine.divine.motions import Motion
 from aerona.engine.gods.essence import endow
 from aerona.engine.mind.book import stored_values
@@ -401,7 +401,8 @@ async def engine_votes(ctx: TickContext, members: list[SonRow], motion: Motion) 
 
 async def engine_motion(ctx: TickContext, members: list[SonRow]) -> Motion:
     council = ctx.rules.council
-    rebel = next((son for son in members if son.rebel), None)
+    rebels = [son for son in members if son.rebel and not son.chained and not await council_chained(ctx, son.id)]
+    rebel = rebels[0] if rebels else None
     if rebel is not None:
         return Motion(M.PUNISH_SON, target_node_id=rebel.id, punishment=SonPunishment.CHAIN)
     hostile = await ctx.session.scalar(

@@ -169,6 +169,19 @@ async def test_the_engine_council_weighs_votes_and_lays_down_a_ruling(realm: Rea
         assert await realm.session.scalar(select(CouncilRulingRow).where(CouncilRulingRow.motion == CouncilMotion.PUNISH_SON)) is not None
 
 
+async def test_a_council_does_not_chain_a_rebel_twice(realm: Realm) -> None:
+    await god(realm, "Ondra", Domain.SEA, Domain.STORM)
+    rebel = await god(realm, "Varr", Domain.LIES, Domain.SHADOW)
+    rebel.rebel = True
+    await god(realm, "Pell", Domain.LIFE, Domain.LOVE)
+    ctx = context(realm.session)
+    first = await engine_council(ctx)
+    assert first is not None and first.minutes.decision == CouncilMotion.PUNISH_SON.value
+    rebel.chained = True
+    second = await engine_council(ctx)
+    assert second is not None and second.minutes.decision != CouncilMotion.PUNISH_SON.value
+
+
 async def test_natural_laws_take_scope_upkeep_contest_and_exceptions(realm: Realm) -> None:
     ctx = context(realm.session)
     sea = await god(realm, "Ondra", Domain.SEA, Domain.STORM)
