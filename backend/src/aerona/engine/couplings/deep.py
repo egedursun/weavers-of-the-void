@@ -31,6 +31,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.couplings.rite_body import owned_rites
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.mind.memories import remember
+from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
@@ -245,9 +246,10 @@ async def seal_passages(ctx: TickContext) -> int:
 
 
 async def seal_from(ctx: TickContext, passage: DeepPassageRow, region_id: int) -> DeepSealRow | None:
+    beside = sorted((await RegionAtlas.load(ctx.session)).communities_in(region_id))
     towns = await ctx.session.scalars(
         select(EntityRow)
-        .where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON, EntityRow.location_id == region_id)
+        .where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON, EntityRow.id.in_(beside))
         .order_by(EntityRow.id)
     )
     for town in list(towns):
