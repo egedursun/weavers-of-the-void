@@ -220,6 +220,7 @@ class ThoughtRow(Base):
         between("decay_pct", PERCENT_MIN, PERCENT_MAX),
         at_least("epoch", 0),
         Index("ix_thoughts_holder", "holder_node_id", "epoch"),
+        Index("ix_thoughts_memory", "memory_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
