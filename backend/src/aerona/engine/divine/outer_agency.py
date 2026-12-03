@@ -69,6 +69,11 @@ async def cults_of(ctx: TickContext, being_id: int) -> list[int]:
     return sorted(set(await ctx.session.scalars(found)))
 
 
+async def cult_drive(ctx: TickContext, being_id: int) -> int:
+    table = ctx.rules.outer_beings
+    return min(table.cult_push_cap, table.cult_push * len(await cults_of(ctx, being_id)))
+
+
 async def worshippers_of(ctx: TickContext, being_id: int) -> int:
     found = select(BondRow.id).where(BondRow.target_node_id == being_id, BondRow.kind == BondKind.WORSHIPS, BondRow.state == BondState.ACTIVE)
     return len(list(await ctx.session.scalars(found)))
@@ -104,7 +109,7 @@ async def plan_push(ctx: TickContext, being: EntityRow) -> int:
     table = ctx.rules.outer_beings
     heralds = list(await ctx.session.scalars(select(OuterHeraldRow).where(OuterHeraldRow.outer_entity_id == being.id)))
     push = table.plan_pace + sum(table.herald_push * herald.zeal // PERCENT for herald in heralds)
-    return push + table.cult_push * len(await cults_of(ctx, being.id))
+    return push + await cult_drive(ctx, being.id)
 
 
 async def show_sign(ctx: TickContext, being: EntityRow, plan: OuterPlanRow) -> None:
@@ -310,7 +315,7 @@ async def press_incursions(ctx: TickContext) -> int:
         profile = await outer_profile(ctx, being)
         rift = await ctx.session.get(RiftRow, row.rift_id) if row.rift_id is not None else None
         growth = table.incursion_growth if profile.fate is OuterFate.ACTIVE and (rift is None or rift.state in OPEN_RIFT_STATES) else -table.incursion_growth
-        growth += table.cult_push * len(await cults_of(ctx, being.id))
+        growth += await cult_drive(ctx, being.id)
         pushed, wardens = await ward_off(ctx, row, being.world_id)
         growth -= pushed
         if "strength" not in row.locked:

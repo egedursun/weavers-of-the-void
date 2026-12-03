@@ -181,6 +181,7 @@ class OuterBeingRules:
     plan_pace: int = rule(5, 0, 100, G, "Progress an outer being's plan makes each epoch, before heralds and cults")
     herald_push: int = rule(3, 0, 100, G, "Progress each herald adds to its being's plan each epoch at full zeal")
     cult_push: int = rule(2, 0, 100, G, "Progress each cult that serves an outer being adds to its plan each epoch")
+    cult_push_cap: int = rule(10, 0, 100, G, "Most progress all the cults that serve one outer being add together to its plan or incursion each epoch")
     plan_stages: int = rule(4, 1, 20, G, "Stages of an outer being's plan; each stage it reaches shows a sign")
     sign_leak: int = rule(1, 0, 100, G, "Leakage each sign of an outer being's plan tears in the worlds it reaches")
     unmake_bite: int = rule(20, 0, 100, G, "Strength a natural law loses when an outer being's plan to unmake it succeeds")

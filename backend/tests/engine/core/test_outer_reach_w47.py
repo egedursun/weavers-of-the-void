@@ -160,3 +160,25 @@ async def test_a_manifestation_driven_back_by_the_wizards_of_its_world_is_sealed
         await press_incursions(ctx)
     seal = await session.scalar(select(OuterSealRow).where(OuterSealRow.outer_entity_id == being.id))
     assert seal is not None and seal.sealer_node_id in {wizard.id for wizard in wizards}
+
+
+async def test_many_cults_add_no_more_than_their_cap_so_wizards_still_drive_a_manifestation_back(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 4, outer_beings={"mortal_ward_pct": 100})
+    being = await entity(session, "The Patient Hush", EntityType.OUTER_BEING, OuterBeingStats(size=40, interest=50, influence=30), world_id=world.world.id)
+    world.son.status, world.son.current_world_id = SonStatus.ACTIVE, None
+    for index in range(12):
+        town = await settlement(session, f"Hushwick {index}", world, world.regions[0])
+        cult = await found_outer_cult(ctx, town)
+        await connect(session, cult.id, being.id, BondKind.WORSHIPS, ctx.epoch)
+    wizards = [await mortal(session, f"Hushward {index}", world, world.regions[0].id) for index in range(3)]
+    for wizard in wizards:
+        await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+    table = ctx.rules.outer_beings
+    session.add(OuterIncursionRow(outer_entity_id=being.id, stage=IncursionStage.MANIFESTATION, strength=table.manifest_at, started_epoch=3, locked=[]))
+    await session.flush()
+    net = 3 * table.mortal_ward_push - table.incursion_growth - table.cult_push_cap
+    assert net > 0
+    for _ in range(table.manifest_at // net + 2):
+        await press_incursions(ctx)
+    seal = await session.scalar(select(OuterSealRow).where(OuterSealRow.outer_entity_id == being.id))
+    assert seal is not None
