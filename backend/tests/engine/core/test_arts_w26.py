@@ -604,3 +604,13 @@ async def test_a_court_weighs_the_mercy_of_its_own_town_before_that_of_its_peopl
     await write_values(session, ValueHolder.CULTURE, town.id, {ValueAxis.MERCY: -60})
     await session.flush()
     assert await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)
+
+
+async def test_a_harsh_court_deep_in_magic_remakes_rather_than_ends_the_condemned(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Sternmoor", world, world.regions[0])
+    folk = await people_of(session, world, town)
+    lore = await knowledge(session, world, "Stern Workings", KnowledgeBranch.BIOMANCY)
+    await bond(session, folk.id, lore.id, BondKind.KNOWS)
+    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: -15})
+    await session.flush()
+    assert await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)

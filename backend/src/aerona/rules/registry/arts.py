@@ -162,7 +162,7 @@ class AstrologyRules:
 class PunitiveRemakingRules:
     magic_floor: int = rule(5, 0, 10, P, "Knowledge of magic or of biomancy a people needs before its courts can remake the condemned")
     cruel_mercy: int = rule(
-        -20, -100, 100, P, "Weight of mercy among a people's values at or below which its penal ethic is cruel enough to remake the condemned"
+        -10, -100, 100, P, "Weight of mercy among a people's values at or below which its penal ethic is harsh enough to remake the condemned rather than end or maim them"
     )
     remake_chance: int = rule(30, 0, 100, P, "Chance a court able and willing to remake chooses it over another punishment (%)")
     labour_goods: int = rule(10, 0, 100000, P, "Goods a remade labourer makes for its realm's town each epoch")
