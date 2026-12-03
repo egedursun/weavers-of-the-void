@@ -166,3 +166,24 @@ async def test_a_kin_group_whose_head_holds_titles_holds_together_longer(session
     assert tally.splits == 0
     await split_group(small, group, members, 0, tally)
     assert tally.splits == 1
+
+
+async def test_a_kin_group_splits_by_its_living_and_leaves_its_dead_where_they_belonged(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    living = [await kinsman(session, world, name) for name in ("Corran", "Dela", "Evrin", "Fen")]
+    dead = [await kinsman(session, world, name) for name in ("Gorm", "Hale")]
+    for node_id in dead:
+        gone = await session.get(EntityRow, node_id)
+        assert gone is not None
+        gone.status, gone.end_epoch = EntityStatus.DEAD, ctx.epoch
+    group = KinGroupRow(people_entity_id=world.people.id, name="Kin of the Ford", form=KinGroupForm.LINEAGE, head_node_id=living[0], locked=[])
+    session.add(group)
+    await session.flush()
+    session.add_all(KinGroupMemberRow(group_id=group.id, member_node_id=member, locked=[]) for member in living + dead)
+    await session.flush()
+    small = replace(ctx, environment=replace(ctx.environment, rules=tuned_rules(kin={"split_size": 2})))
+    members = list(await session.scalars(select(KinGroupMemberRow).where(KinGroupMemberRow.group_id == group.id).order_by(KinGroupMemberRow.member_node_id)))
+    tally = GroupTally()
+    await split_group(small, group, members, 0, tally)
+    assert tally.splits == 1
+    kept = set(await session.scalars(select(KinGroupMemberRow.member_node_id).where(KinGroupMemberRow.group_id == group.id)))
+    assert set(dead) <= kept

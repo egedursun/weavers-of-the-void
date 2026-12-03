@@ -175,6 +175,7 @@ def ordinal_word(number: int) -> str:
 
 
 AGE_NEUTRAL: dict[tuple[str, str], str] = {
+    ("GatheringOutcome", "convivial"): "harmonious",
     ("FormativeKind", "great_war"): "a great war",
     ("FormativeKind", "golden_age"): "a golden age",
     ("FormativeKind", "long_season"): "a long season",

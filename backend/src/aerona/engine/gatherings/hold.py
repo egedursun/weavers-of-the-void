@@ -257,14 +257,12 @@ async def attend(ctx: TickContext, holding: Holding, atlas: RegionAtlas) -> None
             or guest.reason is AttendanceReason.SUMMONED
             or (node is None and await ctx.session.get(NodeRow, guest.node_id) is not None)
         ):
-            guest.attended = node is None or node.status is EntityStatus.CANON or guest.role is GuestRole.MOURNED
+            guest.attended = node is None or node.status is EntityStatus.CANON
             if guest.attended:
                 holding.attendees.append(guest.node_id)
             continue
         if node is None or node.status is not EntityStatus.CANON:
-            guest.attended = node is not None and guest.role is GuestRole.MOURNED
-            if guest.attended:
-                holding.attendees.append(guest.node_id)
+            guest.attended = False
             continue
         if await unclean(ctx.session, guest.node_id) or (row.kind in HOSTED_FEASTS and await apart_at_table(ctx.session, guest.node_id, row.host_node_id)):
             guest.attended = False

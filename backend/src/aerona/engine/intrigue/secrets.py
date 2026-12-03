@@ -15,6 +15,7 @@ from aerona.engine.mind.memories import remember
 from aerona.engine.mortal.standing import add_infamy
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 
 KNOWN = "known_by"
@@ -60,7 +61,7 @@ async def keep_secret(
 
 
 async def grant_hook(ctx: TickContext, holder_id: int, target_id: int, source: HookSource, *, strong: bool, secret_id: int | None = None) -> HookRow | None:
-    if holder_id == target_id or held(holder_id):
+    if holder_id == target_id or held(holder_id) or not await still_standing(ctx.session, holder_id) or not await still_standing(ctx.session, target_id):
         return None
     found = await ctx.session.scalar(
         select(HookRow).where(HookRow.holder_node_id == holder_id, HookRow.target_node_id == target_id, HookRow.used_epoch.is_(None)).limit(1)

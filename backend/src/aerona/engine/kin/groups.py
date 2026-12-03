@@ -78,7 +78,8 @@ async def choose_head(ctx: TickContext, group: KinGroupRow, members: list[KinGro
 async def split_group(ctx: TickContext, group: KinGroupRow, members: list[KinGroupMemberRow], prestige: int, tally: GroupTally) -> None:
     table = ctx.rules.kin
     bound = table.split_size * SPLIT_SIZE_PCT[group.form] // PERCENT + prestige * table.title_hold_pct // PERCENT
-    if len(members) <= bound or "members" in (group.locked or []):
+    living = [member for member in members if await alive(ctx.session, member.member_node_id)]
+    if len(living) <= bound or "members" in (group.locked or []):
         return
     kindred = await ctx.session.scalar(select(func.count()).select_from(KinGroupRow).where(KinGroupRow.name.startswith(group.name)))
     offshoot = KinGroupRow(
@@ -93,7 +94,7 @@ async def split_group(ctx: TickContext, group: KinGroupRow, members: list[KinGro
     )
     ctx.session.add(offshoot)
     await ctx.session.flush()
-    leaving = members[len(members) // HALF :]
+    leaving = living[len(living) // HALF :]
     for member in leaving:
         await ctx.session.delete(member)
     await ctx.session.flush()

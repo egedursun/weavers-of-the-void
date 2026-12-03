@@ -158,7 +158,7 @@ export const GATHERING_STATUSES: Record<Schema['GatheringStatus'], Named> = {
 }
 
 export const GATHERING_OUTCOMES: Record<Schema['GatheringOutcome'], Named> = {
-  convivial: { label: 'Convivial', icon: Smile, tone: 'success' },
+  convivial: { label: 'Harmonious', icon: Smile, tone: 'success' },
   uneventful: { label: 'Uneventful', icon: Minus, tone: 'muted' },
   quarrelsome: { label: 'Quarrelsome', icon: HeartCrack, tone: 'warning' },
   violent: { label: 'Violent', icon: Swords, tone: 'danger' },

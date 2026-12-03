@@ -26,3 +26,16 @@ async def test_justice_counts_double_against_the_powerful(realm: Realm) -> None:
     assert powerful(lord)
     lord.importance = None
     assert not powerful(lord)
+
+
+async def test_renown_is_told_once_an_epoch_and_never_past_its_height(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Fairmead")
+    judge = await mortal(realm, "Ivo", location_id=town.id)
+    for _ in range(4):
+        await honour_axis(ctx, judge.id, ReputationAxis.JUSTICE, 40, town.id)
+    told = list(await realm.session.scalars(select(IncidentRow).where(IncidentRow.kind == "renown.gained")))
+    assert len(told) == 1
+    later = context(realm.session, epoch=ctx.epoch + 1)
+    assert await honour_axis(later, judge.id, ReputationAxis.JUSTICE, 40, town.id) == 0
+    assert len(list(await realm.session.scalars(select(IncidentRow).where(IncidentRow.kind == "renown.gained")))) == 1

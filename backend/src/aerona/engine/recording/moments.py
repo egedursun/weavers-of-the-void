@@ -17,7 +17,7 @@ from aerona.domain.models.moment import Moment, latest
 from aerona.engine.context import TickContext
 from aerona.engine.environment.season_shape import position_at_fraction
 from aerona.engine.recording.births import birth_moments, born_floor
-from aerona.engine.recording.deaths import death_floor, ended_floor, mortal_floor
+from aerona.engine.recording.deaths import death_floor, ended_floor, mortal_floor, rebuilt_floor
 from aerona.rules.registry.records import RecordsRules
 
 CALENDARS = "record_calendars"
@@ -166,7 +166,12 @@ async def moment_for(
         rest = start + span - after_this.year
         after = after_this.year + 1 + int(ctx.environment.rng(drawn_stream(ctx, f"{stream_of(key, participants)}.after")).random() * (rest - 1))
         moment = calendar.place(min(start + span - 1, after), position - int(position))
-    for floor in (after_this, await born_floor(ctx.session, participants), await mortal_floor(ctx.session, participants)):
+    for floor in (
+        after_this,
+        await born_floor(ctx.session, participants),
+        await mortal_floor(ctx.session, participants),
+        await rebuilt_floor(ctx.session, participants, ctx.epoch),
+    ):
         if floor is not None and moment.before(floor):
             if floor.season is None and floor.day is None:
                 moment = calendar.place(floor.year, position - int(position)).at_least(floor)

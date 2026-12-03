@@ -67,6 +67,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import laws_of_dimension
 from aerona.engine.primitives.queries import canon, flags_by_entity
 from aerona.engine.primitives.stats import stat, stat_or
+from aerona.engine.recording.births import birth_year
 from aerona.rules.registry import Rules
 from aerona.services.books.armssvg import arms_plan
 from aerona.services.books.citysvg import Plan, city_plan, land_plan, type_tables
@@ -144,6 +145,8 @@ UNKNOWN_WORLD = "World unknown"
 CREATED_BY_GOD = "the god created"
 WORLD_COURSE = "from the world's course"
 LIFESPAN_WITH_CARE = "Lifespan with medicine and care"
+YEARS_SINCE_BIRTH = "Years since birth, where the body has aged at another pace"
+AGE_TOLERANCE = 2
 ROMAN_STEPS = (
     (1000, "M"),
     (900, "CM"),
@@ -521,6 +524,16 @@ class BookBuilder:
         info = await effective_lifespan(self.session, self.rules, entity, atlas, medicine, healing=healing)
         return Labelled(LIFESPAN_WITH_CARE, str(info.effective)) if info.effective != info.base else None
 
+    async def years_since_birth(self, entity: EntityRow) -> Labelled | None:
+        age = stat(entity, "age")
+        if entity.entity_type is not EntityType.MORTAL or entity.status is not EntityStatus.CANON or age is None:
+            return None
+        born = await birth_year(self.session, entity.id)
+        if born is None:
+            return None
+        years = epoch_start_year(await self.current_epoch(), self.rules.time.years_per_epoch) - born
+        return Labelled(YEARS_SINCE_BIRTH, str(years)) if abs(years - age) > AGE_TOLERANCE else None
+
     async def current_epoch(self) -> int:
         if self.epoch is None:
             cosmos = await CosmosRepository(self.session).get()
@@ -591,6 +604,8 @@ class BookBuilder:
         stats = [Labelled(field_spec.label, str(value)) for field_spec in spec.stats if (value := getattr(entity.stats, field_spec.key, None)) is not None]
         if (reached := await self.reached_lifespan(entity)) is not None:
             stats.append(reached)
+        if (lived := await self.years_since_birth(entity)) is not None:
+            stats.append(lived)
         active, past = self.bond_lines(entity.id)
         written = await described_in(self.session, entity)
         lived_until = entity.end_epoch if entity.end_epoch is not None else await self.current_epoch()

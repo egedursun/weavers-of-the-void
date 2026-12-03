@@ -4,12 +4,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
-from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.models.moment import Moment, latest
 
 ENDINGS = "record_endings"
+REBUILDING_KINDS = frozenset({"births.village_ruin", "refugees.ruin", "migration.famine", "settlements.resettled"})
 
 
 async def last_record(session: AsyncSession, node: int, epoch: int) -> Moment | None:
@@ -50,3 +51,33 @@ async def ended_floor(session: AsyncSession, nodes: Iterable[int]) -> Moment | N
 
 async def death_floor(session: AsyncSession, nodes: Iterable[int]) -> Moment | None:
     return latest(await mortal_floor(session, nodes), await ended_floor(session, nodes))
+
+
+async def rebuilt_floor(session: AsyncSession, nodes: Iterable[int], epoch: int) -> Moment | None:
+    wanted = sorted({node for node in nodes if node is not None})
+    if not wanted:
+        return None
+    rebuilt = list(
+        await session.scalars(
+            select(EntityFlagRow.entity_id).where(EntityFlagRow.entity_id.in_(wanted), EntityFlagRow.flag == EntityFlag.REBUILT, EntityFlagRow.epoch == epoch)
+        )
+    )
+    floors: list[Moment | None] = []
+    for node in rebuilt:
+        row = (
+            await session.execute(
+                select(IncidentRow.year, IncidentRow.season, IncidentRow.day, IncidentRow.hour)
+                .join(IncidentParticipantRow, IncidentParticipantRow.incident_id == IncidentRow.id)
+                .where(
+                    IncidentParticipantRow.node_id == node,
+                    IncidentRow.epoch == epoch,
+                    IncidentRow.kind.in_(sorted(REBUILDING_KINDS)),
+                    IncidentRow.year.is_not(None),
+                )
+                .order_by(IncidentRow.id)
+                .limit(1)
+            )
+        ).first()
+        if row is not None and row.year is not None:
+            floors.append(Moment(row.year, row.season, row.day, row.hour))
+    return latest(*floors)

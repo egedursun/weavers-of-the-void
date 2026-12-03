@@ -3,6 +3,7 @@ from sqlalchemy import select
 from aerona.db.tables.intrigue import BeliefRow, FavourRow, HookRow, IdentityRow, SchemeRow, SecretRow, TrueNameRow
 from aerona.db.tables.mind import FacetRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.intrigue import (
     BeliefSource,
     FavourOrigin,
@@ -107,7 +108,7 @@ async def test_a_scheme_recruits_prepares_and_strikes(realm: Realm) -> None:
     atlas = await RegionAtlas.load(realm.session)
     tally = SchemeTally()
     await tend_scheme(ctx, scheme, tally, atlas)
-    assert scheme.phase is SchemePhase.PREPARE
+    assert SchemePhase(scheme.phase) is SchemePhase.PREPARE
     await tend_scheme(context(realm.session, rules, epoch=4), scheme, tally, atlas)
     assert scheme.power >= 1 and scheme.progress > 0
     scheme.power, scheme.phase = 10000, SchemePhase.EXECUTE
@@ -167,3 +168,14 @@ async def test_a_child_of_an_affair_carries_a_hidden_parentage(realm: Realm) -> 
     assert parentage is not None and parentage.about_node_id == lover.id and set(parentage.known_by) >= {wife.id, lover.id}
     assert await realm.session.scalar(select(IdentityRow)) is None
     assert await realm.session.scalar(select(SchemeRow)) is None
+
+
+async def test_no_hook_is_held_over_the_dead_nor_by_them(realm: Realm) -> None:
+    town = await settlement(realm, "Hookford")
+    ctx = context(realm.session)
+    living = await mortal(realm, "Orla", location_id=town.id)
+    dead = await mortal(realm, "Pim", location_id=town.id)
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await realm.session.flush()
+    assert await grant_hook(ctx, living.id, dead.id, HookSource.SECRET, strong=True) is None
+    assert await grant_hook(ctx, dead.id, living.id, HookSource.SECRET, strong=True) is None

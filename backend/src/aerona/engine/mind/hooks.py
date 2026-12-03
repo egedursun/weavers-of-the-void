@@ -11,11 +11,13 @@ from aerona.db.read_memo import memoized
 from aerona.db.repositories.chronicle import ChronicleRepository, incident_for
 from aerona.db.tables.body import InjuryRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.node import NodeRow
 from aerona.domain.enums.body import InjuryState
 from aerona.domain.enums.entity import COMMUNITY_TYPES, HERO_ROLES, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.intrigue import FavourOrigin
 from aerona.domain.enums.mind import ActKind, MemoryKind, SkillKind, ThoughtKind, TraitKind, TraitSource
+from aerona.domain.models.moment import Moment
 from aerona.engine.body.treatment import exert
 from aerona.engine.context import TickContext
 from aerona.engine.divine.taboos import taboo_broken
@@ -29,6 +31,7 @@ from aerona.engine.mind.thoughts import think
 from aerona.engine.mind.traits import gain_trait
 from aerona.engine.mythic.geas_acts import geas_acted
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.recording.births import birth_moments
 from aerona.engine.renown.currencies import on_act
 from aerona.engine.renown.deeds import deed_seen
 from aerona.engine.standing.hypocrisy import professed_act
@@ -245,6 +248,15 @@ async def horrified(ctx: TickContext, actor_id: int, victim_id: int) -> list[int
     return witnesses
 
 
+async def there_by_then(session: AsyncSession, nodes: list[int], incident_id: int | None) -> list[int]:
+    happening = await session.get(IncidentRow, incident_id) if incident_id is not None else None
+    if happening is None or happening.year is None or not nodes:
+        return nodes
+    moment = Moment(happening.year, happening.season, happening.day, happening.hour)
+    births = await birth_moments(session, nodes)
+    return [node for node in nodes if (born := births.get(node)) is None or not moment.before(born)]
+
+
 async def judged(ctx: TickContext, actor_id: int, victim_id: int, act: ActKind, *, note: str | None = None) -> int:
     await geas_acted(ctx, actor_id, act)
     await violated(ctx, actor_id, act)
@@ -253,14 +265,14 @@ async def judged(ctx: TickContext, actor_id: int, victim_id: int, act: ActKind, 
     if not base:
         return 0
     moved = 0
-    seen = await onlookers(ctx, actor_id, victim_id)
+    incident = incident_for(ctx.session, actor_id, ctx.epoch) or incident_for(ctx.session, victim_id, ctx.epoch)
+    seen = await there_by_then(ctx.session, await onlookers(ctx, actor_id, victim_id), incident)
     for holder in seen:
         moved += abs(await witnessed(ctx, holder, actor_id, act, base=base, note=note, victim_id=victim_id))
     if act in ATROCITIES:
         moved += len(await horrified(ctx, actor_id, victim_id))
     await conscience(ctx, actor_id, act, victim_id)
     await professed_act(ctx, actor_id, act, len(seen))
-    incident = incident_for(ctx.session, actor_id, ctx.epoch) or incident_for(ctx.session, victim_id, ctx.epoch)
     if incident is not None and seen:
         await ChronicleRepository(ctx.session).witness(incident, seen)
     return moved

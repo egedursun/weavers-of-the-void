@@ -15,7 +15,7 @@ from aerona.db.tables.military import FeudRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.society import CommunityRelationRow
 from aerona.db.tables.thin_sections import RelationComponentRow
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.limits import RELATION_MAX, RELATION_MIN
 from aerona.domain.enums.military import FeudParty, FeudStatus
 from aerona.domain.enums.mind import MemoryKind
@@ -80,7 +80,8 @@ async def have_met(session: AsyncSession, first: int, second: int) -> bool:
 
 
 async def between_entities(session: AsyncSession, first: int, second: int) -> bool:
-    return await session.get(EntityRow, first) is not None and await session.get(EntityRow, second) is not None
+    ones = [await session.get(EntityRow, first), await session.get(EntityRow, second)]
+    return all(one is not None and one.status not in ENDED_STATUSES for one in ones)
 
 
 async def _ensure_row(session: AsyncSession, rules: Rules, first: int, second: int) -> CommunityRelationRow:

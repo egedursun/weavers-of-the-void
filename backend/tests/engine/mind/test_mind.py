@@ -166,6 +166,20 @@ async def test_relations_are_built_from_remembered_deeds_and_fade(realm: Realm) 
     assert await forget_faded(realm.session, RULES, 200) >= 1
 
 
+async def test_the_memories_of_the_ended_are_kept_while_the_living_forget(realm: Realm) -> None:
+    first, second, gone = await people(realm, "Hill Folk"), await people(realm, "Marsh Folk"), await people(realm, "Lost Folk")
+    ctx = context(realm.session, epoch=5)
+    await change_relation(ctx, first.id, second.id, -40, MemoryKind.FOUGHT_US, note="battle")
+    await change_relation(ctx, gone.id, second.id, -40, MemoryKind.FOUGHT_US, note="battle")
+    gone.status, gone.end_epoch = EntityStatus.DEAD, 6
+    await realm.session.flush()
+    assert await forget_faded(realm.session, RULES, 200) >= 1
+    assert not await memories_about(realm.session, first.id, second.id)
+    assert await memories_about(realm.session, gone.id, second.id)
+    before = await relation(realm.session, RULES, gone.id, second.id)
+    assert await change_relation(ctx, gone.id, second.id, 30, MemoryKind.FOUGHT_US) == before
+
+
 async def test_a_culture_weighs_the_same_deed_by_what_it_values(realm: Realm) -> None:
     proud, humble = await people(realm, "Proud Folk"), await people(realm, "Easy Folk")
     raider = await people(realm, "Raiders")

@@ -1,12 +1,15 @@
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from aerona.constants.units import PERCENT
 from aerona.db.fixups import fixup_due
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.law_depth import PardonRow
+from aerona.db.tables.records import IncidentFactRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus
 from aerona.domain.enums.justice import Verdict as CaseVerdict
@@ -14,9 +17,10 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.renown import ReputationAxis
 from aerona.engine.context import TickContext
 from aerona.engine.recording.record import record
-from aerona.engine.renown.book import acclaim, among
+from aerona.engine.renown.book import acclaim, among, reputation_row
 
 POWERFUL = PERCENT // 2
+RENOWN_GAINED = "renown.gained"
 
 
 async def communities_near(session: AsyncSession, place_id: int | None) -> list[int]:
@@ -30,15 +34,33 @@ async def communities_near(session: AsyncSession, place_id: int | None) -> list[
     return [place_id, *found]
 
 
+async def told_this_epoch(ctx: TickContext, subject_id: int, community_id: int, axis: ReputationAxis) -> bool:
+    subject = aliased(IncidentParticipantRow)
+    witness = aliased(IncidentParticipantRow)
+    found = await ctx.session.scalar(
+        select(IncidentRow.id)
+        .join(subject, and_(subject.incident_id == IncidentRow.id, subject.node_id == subject_id, subject.role == IncidentRole.SUBJECT))
+        .join(witness, and_(witness.incident_id == IncidentRow.id, witness.node_id == community_id, witness.role == IncidentRole.WITNESS))
+        .join(IncidentFactRow, and_(IncidentFactRow.incident_id == IncidentRow.id, IncidentFactRow.key == "axis", IncidentFactRow.enum_value == axis.value))
+        .where(IncidentRow.kind == RENOWN_GAINED, IncidentRow.epoch == ctx.epoch)
+        .limit(1)
+    )
+    return found is not None
+
+
 async def honour_axis(ctx: TickContext, subject_id: int, axis: ReputationAxis, gain: int, place_id: int | None) -> int:
     communities = [node for node in await communities_near(ctx.session, place_id) if node != subject_id]
     raised = 0
     for community in communities:
+        before = await reputation_row(ctx.session, subject_id, community, axis, None)
+        was = before.value if before is not None else 0
         row = await acclaim(ctx.session, subject_id, community, axis, amount=gain, epoch=ctx.epoch)
-        if row is None:
+        if row is None or row.value <= was:
             continue
         raised += 1
-        await record(ctx, "renown.gained", roles={IncidentRole.SUBJECT: subject_id, IncidentRole.WITNESS: community}, facts={"axis": axis, "value": row.value})
+        if await told_this_epoch(ctx, subject_id, community, axis):
+            continue
+        await record(ctx, RENOWN_GAINED, roles={IncidentRole.SUBJECT: subject_id, IncidentRole.WITNESS: community}, facts={"axis": axis, "value": row.value})
     return raised
 
 

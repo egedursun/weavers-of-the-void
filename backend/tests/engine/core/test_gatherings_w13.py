@@ -12,9 +12,9 @@ from aerona.db.tables.place import PlaceProfileRow
 from aerona.db.tables.sites import BattlefieldFeatureRow, ExcavationStageRow, SiteHolderRow, SiteRoomRow
 from aerona.db.tables.storyteller import StorytellerRow, TensionRecordRow
 from aerona.domain.enums.bond import BondKind, BondRole
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.environment import TerrainKind
-from aerona.domain.enums.gathering import CollectionKind, CollectionRole, GatheringKind, GatheringStatus, Milestone
+from aerona.domain.enums.gathering import CollectionKind, CollectionRole, GatheringKind, GatheringStatus, GuestRole, Milestone
 from aerona.domain.enums.military import VesselStatus
 from aerona.domain.enums.mind import ActKind, EthicalStance, MemoryKind, SkillKind, SkillSource
 from aerona.domain.enums.place import PlaceKind
@@ -58,6 +58,17 @@ async def test_a_convened_feast_is_held_with_its_summoned_guests(ctx: TickContex
     guests = {item.node_id: item for item in await session.scalars(select(GatheringGuestRow).where(GatheringGuestRow.gathering_id == row.id))}
     assert guest.id in guests
     assert guests[guest.id].attended is True
+
+
+async def test_the_dead_are_mourned_at_their_funeral_but_do_not_attend_it(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    host = await mortal(session, "Aben", world, world.regions[0].id)
+    dead = await mortal(session, "Corra", world, world.regions[0].id)
+    dead.status, dead.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await session.flush()
+    row = await control.convene(ctx, host.id, GatheringKind.FUNERAL, place_id=None, honoured_id=dead.id, milestone=None, guests=[], hold_now=True)
+    guests = {item.node_id: item for item in await session.scalars(select(GatheringGuestRow).where(GatheringGuestRow.gathering_id == row.id))}
+    assert guests[dead.id].role is GuestRole.MOURNED
+    assert guests[dead.id].attended is False
 
 
 async def test_every_kind_of_node_the_gods_summon_comes(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:

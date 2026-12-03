@@ -14,7 +14,7 @@ from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.minds import MindProfileRow
 from aerona.db.write_guard import held, write_blocked
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityType
 from aerona.domain.enums.limits import RELATION_MAX, RELATION_MIN
 from aerona.domain.enums.mind import MemoryKind, TraitEffect
 from aerona.engine.mind.book import MEMORIES_KEY, effect_of, locked_for, scaled_by
@@ -180,7 +180,9 @@ async def strongest(session: AsyncSession, holder_id: int, epoch: int, count: in
 
 async def forget_faded(session: AsyncSession, rules: Rules, epoch: int) -> int:
     floor = rules.memory.forget_below
-    faded = [row.id for row in await session.scalars(select(MemoryRow)) if abs(strength_of(row, epoch)) < floor and not held(row.holder_node_id)]
+    ended = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+    living = select(MemoryRow).where(MemoryRow.holder_node_id.not_in(ended))
+    faded = [row.id for row in await session.scalars(living) if abs(strength_of(row, epoch)) < floor and not held(row.holder_node_id)]
     if faded:
         await session.execute(delete(MemoryRow).where(MemoryRow.id.in_(faded)))
         await session.flush()

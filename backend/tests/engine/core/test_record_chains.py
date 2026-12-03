@@ -7,6 +7,7 @@ from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.sequence import AFTER_KINDS, FOLLOWS, RITE_YEARS, SOON_AFTER_DEATH, matching
 from aerona.db.read_memo import KEEP_KEY
 from aerona.db.tables.changes import StateChangeRow
+from aerona.db.tables.entities import EntityFlagRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.node import NodeBirthRow
@@ -14,7 +15,7 @@ from aerona.db.tables.records import IncidentFactRow
 from aerona.domain.enums.agrarian import RebuildCause
 from aerona.domain.enums.body import MaimedKind
 from aerona.domain.enums.departures import DepartureKind
-from aerona.domain.enums.entity import EntityOrigin, EntityStatus, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityOrigin, EntityStatus, EntityType
 from aerona.domain.enums.governance import HeadSelection
 from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.meta import LedgerOperation
@@ -500,3 +501,26 @@ async def test_a_record_made_without_a_year_is_born_no_later_than_its_epoch(sess
     assert region.id in await born_after_their_making(session)
     await date_birth_at_making(session, region.id)
     assert born.year <= epoch_end_year(2, rules.time.years_per_epoch) - 1
+
+
+async def test_a_rebuilt_place_does_nothing_in_its_epoch_before_it_was_rebuilt(session: AsyncSession, rules: Rules) -> None:
+    world = await seed_core_world(session)
+    ctx = tick(session, rules)
+    start = epoch_start_year(ctx.epoch, rules.time.years_per_epoch)
+    town = await entity(
+        session, "Rebuilt Ford", EntityType.SETTLEMENT, SettlementStats(population=300), world_id=world.world.id, location_id=world.regions[0].id
+    )
+    session.add(EntityFlagRow(entity_id=town.id, flag=EntityFlag.REBUILT, epoch=ctx.epoch))
+    await session.flush()
+    rebuilt = start + rules.time.years_per_epoch - 5
+    await record(
+        ctx,
+        "births.village_ruin",
+        roles={IncidentRole.ACTOR: world.people.id, IncidentRole.DESTINATION: town.id},
+        facts={"migrants": 40},
+        place=town.id,
+        destination=town.id,
+        at_moment=Moment(rebuilt),
+    )
+    placed = await moment_for(ctx, ProcessClock.INSTANT, key="rebuilt.act", participants=[town.id], progress=0.0, world_id=world.world.id)
+    assert placed.year >= rebuilt
