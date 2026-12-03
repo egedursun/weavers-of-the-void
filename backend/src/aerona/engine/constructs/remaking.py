@@ -50,7 +50,8 @@ async def may_remake(ctx: TickContext, community_id: int | None) -> bool:
             able = True
     if not able:
         return False
-    values = await stored_values(ctx.session, ValueHolder.CULTURE, people) if people is not None else {}
+    own = await stored_values(ctx.session, ValueHolder.CULTURE, community.id)
+    values = own if ValueAxis.MERCY in own else await stored_values(ctx.session, ValueHolder.CULTURE, people) if people is not None else {}
     return values.get(ValueAxis.MERCY, 0) <= table.cruel_mercy
 
 

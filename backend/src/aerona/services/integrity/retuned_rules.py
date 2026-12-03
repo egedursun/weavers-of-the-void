@@ -6,6 +6,8 @@ from sqlalchemy.orm.attributes import flag_modified
 from aerona.db.repositories.cosmos import CosmosRepository
 
 RETUNED: Mapping[tuple[str, str], tuple[float, float]] = {
+    ("magical_orders", "violation_pct"): (10.0, 40.0),
+    ("powers", "gestalt_members"): (5.0, 3.0),
     ("movements", "enact_at"): (50.0, 40.0),
     ("world_cycles", "ice_freeze"): (4.0, 1.0),
     ("world_cycles", "ice_melt"): (4.0, 1.0),

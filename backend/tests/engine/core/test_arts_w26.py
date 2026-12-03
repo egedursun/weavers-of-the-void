@@ -593,3 +593,14 @@ async def test_most_skilled_makers_of_a_magic_town_make_a_construct_within_the_e
     tally = MakingTally()
     await make_constructs(await at(session, 3, constructs={"constructs_per_epoch": MAKERS}), tally)
     assert tally.made >= MAKERS_FLOOR
+
+
+async def test_a_court_weighs_the_mercy_of_its_own_town_before_that_of_its_people(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Hardmoor", world, world.regions[0])
+    folk = await people_of(session, world, town)
+    lore = await knowledge(session, world, "Hard Workings", KnowledgeBranch.BIOMANCY)
+    await bond(session, folk.id, lore.id, BondKind.KNOWS)
+    await write_values(session, ValueHolder.CULTURE, folk.id, {ValueAxis.MERCY: 10})
+    await write_values(session, ValueHolder.CULTURE, town.id, {ValueAxis.MERCY: -60})
+    await session.flush()
+    assert await may_remake(await at(session, 3, punitive_remaking={"magic_floor": 1}), town.id)

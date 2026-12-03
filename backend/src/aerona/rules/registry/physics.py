@@ -150,7 +150,7 @@ class TerraformingRules:
     epochs: int = rule(8, 1, 1000, E, "Epochs a terraforming runs")
     essence: int = rule(80, 0, 10000, E, "Essence a son spends to begin terraforming a world")
     polity_chance: int = rule(25, 0, 100, E, "Chance a people begins to reshape a world its folk live on but cannot breathe, in an epoch (%)")
-    polity_tier: int = rule(1, 0, 5, E, "Civilization tier from which a people, or the greatest town of its folk, reshapes worlds")
+    polity_tier: int = rule(0, 0, 5, E, "Civilization tier from which a people, or the greatest town of its folk, reshapes worlds")
     native_harm_pct: int = rule(10, 0, 100, E, "Share of their numbers native kinds of another life lose to each epoch of terraforming (%)")
     biosphere_harm: int = rule(3, 0, 100, E, "Biosphere health a world of another life loses to each epoch of terraforming")
     pressure_hundredths: int = rule(10, 0, 1000, E, "Pressure, in hundredths, each point of thickening or thinning the air moves")
