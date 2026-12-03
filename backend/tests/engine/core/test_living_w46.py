@@ -32,7 +32,7 @@ from aerona.engine.disease.designed import designed_aim
 from aerona.engine.disease.emergence import ensure_profile
 from aerona.engine.industry.methods import MethodTally
 from aerona.engine.living.backfill import LEGACY_FIXUP, banks, bred_sources, legacy_backfill
-from aerona.engine.living.kin import clone, keep_banks, keep_symbionts, sampled
+from aerona.engine.living.kin import clone, clone_the_banked, keep_banks, keep_symbionts, sampled
 from aerona.engine.living.lines import LineDraft, escape, germline_traits, make_line
 from aerona.engine.living.production import blight_monocultures, keep_living_works
 from aerona.engine.living.profiles import keep_profiles
@@ -351,6 +351,7 @@ async def test_a_people_that_engineers_life_makes_a_partner_line_from_a_kind_of_
 async def test_a_kept_bank_keeps_its_notables_and_grows_a_notable_dead_again(session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Marrowhold", world, world.regions[0])
     vault = await works(session, world, town.id, "the marrow vault")
+    session.add(StructureProfileRow(structure_entity_id=vault.id, kind=StructureKind.CLONING_FACILITY))
     keeper = await mortal(session, "Keeper Venn", world, town.id)
     lord = await mortal(session, "Lord Ashe", world, town.id)
     lord.mortal_role = MortalRole.RULER
@@ -364,3 +365,22 @@ async def test_a_kept_bank_keeps_its_notables_and_grows_a_notable_dead_again(ses
     await session.flush()
     await keep_banks(await at(session, 3, clones={"banked_clone_pct": 100}))
     assert await BondRepository(session).incoming(lord.id, BondKind.CLONE_OF)
+
+
+async def test_a_hospital_of_a_town_that_knows_genetic_engineering_keeps_a_gene_bank_but_grows_no_clones(session: AsyncSession, world: CoreWorld) -> None:
+    learned = await settlement(session, "Helixford", world, world.regions[0])
+    plain = await settlement(session, "Plainford", world, world.regions[1])
+    session.add(HolderTechniqueRow(holder_entity_id=learned.id, technique=Technique.GENETIC_ENGINEERING))
+    ward = await works(session, world, learned.id, "the helix ward")
+    other = await works(session, world, plain.id, "the plain ward")
+    session.add_all(
+        [
+            StructureProfileRow(structure_entity_id=ward.id, kind=StructureKind.HOSPITAL),
+            StructureProfileRow(structure_entity_id=other.id, kind=StructureKind.HOSPITAL),
+        ]
+    )
+    await session.flush()
+    await banks(await at(session, 2))
+    bank = await session.get(GeneBankRow, ward.id)
+    assert bank is not None and await session.get(GeneBankRow, other.id) is None
+    assert await clone_the_banked(await at(session, 3), bank) == 0

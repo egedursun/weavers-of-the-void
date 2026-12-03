@@ -22,6 +22,7 @@ from aerona.domain.enums.living import CultivationMethod, HostPlacement, HostRel
 from aerona.domain.enums.mind import MemoryKind, SkillSource
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
+from aerona.domain.enums.structure import StructureKind
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of, shift_points
@@ -106,6 +107,9 @@ async def bank_the_notable(ctx: TickContext, bank: GeneBankRow) -> GeneBankSampl
 
 async def clone_the_banked(ctx: TickContext, bank: GeneBankRow) -> int:
     grown = 0
+    kept_in = await ctx.session.get(StructureProfileRow, bank.structure_entity_id)
+    if kept_in is None or kept_in.kind is not StructureKind.CLONING_FACILITY:
+        return grown
     samples = select(GeneBankSampleRow).where(GeneBankSampleRow.bank_entity_id == bank.structure_entity_id).order_by(GeneBankSampleRow.id)
     for sample in list(await ctx.session.scalars(samples)):
         source = await ctx.session.get(EntityRow, sample.organism_node_id)

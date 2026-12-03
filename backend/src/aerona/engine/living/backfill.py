@@ -14,6 +14,7 @@ from aerona.db.tables.regime import BreedingPlanRow
 from aerona.db.tables.structures import StructureDesignRow, StructureProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.cuisine import CookingMethod
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.ecology import Temperament
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -24,6 +25,7 @@ from aerona.domain.enums.vehicles import VehicleFrame
 from aerona.engine.context import TickContext
 from aerona.engine.living.lines import germline_traits
 from aerona.engine.living.society import doctrine_stances
+from aerona.engine.lore.research import known_techniques
 
 LEGACY_FIXUP = "living.legacy_backfill"
 BRED = HOUSED_STAGES
@@ -77,6 +79,13 @@ async def grown_works(ctx: TickContext) -> int:
     return made
 
 
+BANKING_KINDS = frozenset({StructureKind.CLONING_FACILITY, StructureKind.HOSPITAL})
+
+
+async def lacks_genes(ctx: TickContext, holder: int) -> bool:
+    return Technique.GENETIC_ENGINEERING not in await known_techniques(ctx.session, holder)
+
+
 def bank_holder(entity: EntityRow, profile: StructureProfileRow) -> int | None:
     return entity.affiliated_entity_id or profile.host_entity_id or entity.location_id
 
@@ -86,11 +95,14 @@ async def banks(ctx: TickContext) -> int:
     rows = await ctx.session.execute(
         select(EntityRow, StructureProfileRow)
         .join(StructureProfileRow, StructureProfileRow.structure_entity_id == EntityRow.id)
-        .where(StructureProfileRow.kind == StructureKind.CLONING_FACILITY, EntityRow.status == EntityStatus.CANON)
+        .where(StructureProfileRow.kind.in_(sorted(BANKING_KINDS)), EntityRow.status == EntityStatus.CANON)
         .order_by(StructureProfileRow.structure_entity_id)
     )
     for entity, profile in list(rows.all()):
         if held(entity.id) or await ctx.session.get(GeneBankRow, entity.id) is not None:
+            continue
+        holder = bank_holder(entity, profile)
+        if profile.kind is not StructureKind.CLONING_FACILITY and (holder is None or await lacks_genes(ctx, holder)):
             continue
         ctx.session.add(
             GeneBankRow(
