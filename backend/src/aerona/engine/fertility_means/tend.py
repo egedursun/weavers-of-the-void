@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.fertility_stances import STANCE_LIFT
 from aerona.constants.units import PERCENT
 from aerona.core.total import total
 from aerona.db.read_memo import memoized
@@ -17,11 +18,13 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.fertility_means import FertilityMeans, MeansSource
 from aerona.domain.enums.intimacy import NormStance, RelationContext
+from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.population import PopulationInstrument
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.engine.context import TickContext
 from aerona.engine.fertility_means.factor import DIRECTION, PREVENTING, conceives, fits_body, means_of
+from aerona.engine.mind.book import values_for
 from aerona.engine.mortal.kin import partners_of
 from aerona.engine.mortal.life import adult
 from aerona.engine.mortal.standing import shift_standing
@@ -31,6 +34,7 @@ from aerona.engine.primitives.knowledge import branch_level
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import active_bonds
 from aerona.engine.recording.record import record
+from aerona.rules.registry import Rules
 
 F = FertilityMeans
 SIMPLE = (F.PREVENTION, F.REMEDY_FOR_BARRENNESS, F.ENDING_PREGNANCY)
@@ -188,14 +192,21 @@ async def follow_policies(ctx: TickContext, owner: dict[int, int], tally: MeansT
                 await push(ctx, row, direction, force, holder=policy.holder_node_id, tally=tally)
 
 
-def drift(ctx: TickContext, row: FertilityMeansRow) -> None:
+def wanted_use(rules: Rules, row: FertilityMeansRow, family: int) -> int:
+    table = rules.fertility_means
+    if row.stance is NormStance.FORBIDDEN:
+        return 0
+    lean = family * table.family_pull_pct // PERCENT
+    base = table.prevent_base - lean if DIRECTION[row.means] < 0 else table.remedy_base + lean
+    return clamp_int(base + STANCE_LIFT[row.stance] * table.stance_lift, 0, PERCENT)
+
+
+def drift(ctx: TickContext, row: FertilityMeansRow, family: int) -> None:
     if "use_pct" in row.locked:
         return
     step = ctx.rules.fertility_means.drift
-    if row.stance is NormStance.FORBIDDEN:
-        row.use_pct = clamp_int(row.use_pct - step, 0, PERCENT)
-    elif row.stance is not NormStance.DISCOURAGED:
-        row.use_pct = clamp_int(row.use_pct + step, 0, PERCENT)
+    aim = wanted_use(ctx.rules, row, family)
+    row.use_pct = clamp_int(row.use_pct + max(-step, min(step, aim - row.use_pct)), 0, PERCENT)
 
 
 async def expose(ctx: TickContext, tally: MeansTally) -> None:
@@ -259,8 +270,9 @@ async def tend_means(ctx: TickContext) -> MeansTally:
     await spread(ctx, kinds, tally)
     await follow_policies(ctx, await people_of_towns(ctx, kinds), tally)
     for people in kinds:
+        family = (await values_for(ctx.session, people.id)).get(ValueAxis.FAMILY, 0)
         for row in await means_of(ctx.session, people.id):
-            drift(ctx, row)
+            drift(ctx, row, family)
     await take_up(ctx, kinds, tally)
     await expose(ctx, tally)
     return tally

@@ -20,7 +20,7 @@ from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.population import PopulationAim
 from aerona.domain.models.entity_stats import PeopleStats, RiteStats, TradeRouteStats
 from aerona.engine.fertility_means.factor import people_factor, user_factor
-from aerona.engine.fertility_means.tend import MeansTally, discover, expose, follow_policies, people_of_towns, peoples, spread, take_up
+from aerona.engine.fertility_means.tend import MeansTally, discover, drift, expose, follow_policies, people_of_towns, peoples, spread, take_up, wanted_use
 from aerona.engine.mortal.life import assign_sex
 from aerona.engine.mortal.standing import standing_of
 from aerona.engine.primitives.manual import manual_context
@@ -150,3 +150,15 @@ async def test_only_a_wed_body_that_carries_young_and_is_still_fertile_takes_up_
     await take_up(ctx, await peoples(ctx), MeansTally())
     users = set(await session.scalars(select(FertilityUseRow.user_entity_id).where(FertilityUseRow.means == F.ENDING_PREGNANCY)))
     assert users == {bearer.id}
+
+
+async def test_use_of_a_means_settles_where_its_people_wants_it_not_at_everyone(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "means")
+    prevention = known(world.people, F.PREVENTION, use_pct=100)
+    remedy = known(world.people, F.REMEDY_FOR_BARRENNESS, use_pct=0)
+    for _ in range(30):
+        drift(ctx, prevention, 0)
+        drift(ctx, remedy, 0)
+    assert prevention.use_pct == wanted_use(ctx.rules, prevention, 0) < 50
+    assert remedy.use_pct == wanted_use(ctx.rules, remedy, 0)
+    assert wanted_use(ctx.rules, prevention, 80) < wanted_use(ctx.rules, prevention, -80)

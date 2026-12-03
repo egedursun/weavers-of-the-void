@@ -18,4 +18,12 @@ class FertilityMeansRules(Spanned):
     medicine_gain: int = rule(5, 0, 50, R, "Reliability a means learned by medicine gains for each level of medicine its people knows")
     policy_push: int = rule(10, 0, 100, R, "Use a population policy at full force moves in an epoch toward its aim")
     ban_force_pct: int = rule(60, 0, 100, R, "Force of a population policy at which it forbids the means that work against its aim (%)")
-    drift: int = rule(5, 0, 100, R, "Use a tolerated means gains in an epoch, and a forbidden one loses")
+    drift: int = rule(5, 0, 100, R, "Use a means moves at most this much in an epoch toward the share its people wants of it")
+    prevent_base: int = rule(
+        20, 0, 100, R, "Share of couples who use a means that prevents or ends a pregnancy where the family is held neither dear nor light (%)"
+    )
+    remedy_base: int = rule(40, 0, 100, R, "Share of those in need who use a remedy or aid to conception where the family is held neither dear nor light (%)")
+    family_pull_pct: int = rule(
+        40, 0, 100, R, "How far a people's regard for the family moves the use of its means: dearer, fewer prevent and more seek remedies (%)"
+    )
+    stance_lift: int = rule(10, 0, 50, R, "Use a step of a people's stance toward a means adds or takes, from tolerated up to expected and down to discouraged")
