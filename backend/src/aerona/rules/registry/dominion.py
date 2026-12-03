@@ -138,6 +138,9 @@ class MagicSiteRules:
     search_skill: int = rule(
         40, 0, 100, D, "Spellcraft in a site's school a mage needs, or tracking an explorer needs, before searching for hidden magic sites"
     )
+    folk_find_pct: int = rule(
+        10, 0, 100, D, "Chance each epoch the communities of a land come to know a place of power there that no searcher found, and keep it (%)"
+    )
     explorer_search_pct: int = rule(10, 0, 100, D, "Chance an explorer without the site's school searches its land and finds it each epoch (%)")
     output_pct: int = rule(20, 0, 200, D, "Reagents a source site yields its holder each epoch for each point of strength (%)")
     school_pct: int = rule(25, 0, 200, D, "Extra power rites of the site's school gain in its region at full strength (%)")

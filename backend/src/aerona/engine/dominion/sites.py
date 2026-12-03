@@ -35,7 +35,7 @@ from aerona.engine.mind.book import skill_level
 from aerona.engine.mythic.servitors import turned_back
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, living_entity
 from aerona.engine.primitives.stats import has_stat, shift_stat
 from aerona.engine.recording.record import record
 
@@ -130,12 +130,12 @@ async def community_at(ctx: TickContext, mortal: EntityRow) -> EntityRow | None:
     return place if place is not None and place.entity_type in COMMUNITY_TYPES else None
 
 
-async def reveal(ctx: TickContext, site: MagicSiteRow, finder: EntityRow | None, tally: SiteTally) -> None:
+async def reveal(ctx: TickContext, site: MagicSiteRow, finder: EntityRow | None, tally: SiteTally, *, folk: EntityRow | None = None) -> None:
     table = ctx.rules.magic_sites
     place = await ctx.session.get(EntityRow, site.place_entity_id)
     site.found_epoch = ctx.epoch
-    site.found_by_node_id = finder.id if finder is not None else None
-    holder = await community_at(ctx, finder) if finder is not None else None
+    site.found_by_node_id = finder.id if finder is not None else folk.id if folk is not None else None
+    holder = folk if folk is not None else await community_at(ctx, finder) if finder is not None else None
     if holder is not None and "holder_node_id" not in site.locked:
         site.holder_node_id = holder.id
     profile = await ctx.session.get(PlaceProfileRow, site.place_entity_id)
@@ -148,11 +148,12 @@ async def reveal(ctx: TickContext, site: MagicSiteRow, finder: EntityRow | None,
     if site.kind is MagicSiteKind.GATEWAY and site.target_world_id is not None and place is not None and place.world_id is not None:
         await open_gateway(ctx, site, place)
     if place is not None:
-        who = finder.name if finder is not None else "the gods"
+        knower = finder or folk
+        who = knower.name if knower is not None else "the gods"
         await record(
             ctx,
             "dominion.magic_site_found",
-            roles={IncidentRole.SUBJECT: [place.id, *[place.id, *([finder.id] if finder is not None else [])]]},
+            roles={IncidentRole.SUBJECT: [place.id, *([knower.id] if knower is not None else [])]},
             facts={"who": str(who), "kind": site.kind, "school": site.school},
         )
 
@@ -187,14 +188,31 @@ async def patron_cult(ctx: TickContext, mortal: EntityRow) -> int | None:
     return int(found) if found is not None else None
 
 
+async def found_by_folk(ctx: TickContext, atlas: RegionAtlas, site: MagicSiteRow, region: int | None, tally: SiteTally) -> bool:
+    folk = [] if region is None else [community for community in sorted(atlas.communities_in(region)) if not held(community)]
+    if not folk:
+        return False
+    rng = ctx.rng(f"magic_site.folk.{site.id}.{ctx.epoch}")
+    if not rng.chance(ctx.rules.magic_sites.folk_find_pct):
+        return False
+    finder = await living_entity(ctx.session, rng.pick(folk))
+    if finder is None:
+        return False
+    await reveal(ctx, site, None, tally, folk=finder)
+    return True
+
+
 async def search_sites(ctx: TickContext, atlas: RegionAtlas, tally: SiteTally) -> None:
     for site in list(await ctx.session.scalars(select(MagicSiteRow).where(MagicSiteRow.found_epoch.is_(None)).order_by(MagicSiteRow.id))):
         if held(site.place_entity_id) or "found_epoch" in site.locked:
             continue
-        for mage in await searchers(ctx, atlas, atlas.top_region(site.place_entity_id)):
+        region = atlas.top_region(site.place_entity_id)
+        for mage in await searchers(ctx, atlas, region):
             if ctx.rng(f"magic_site.search.{site.id}.{mage.id}.{ctx.epoch}").chance(await search_chance(ctx, mage, site)):
                 await reveal(ctx, site, mage, tally)
                 break
+        else:
+            await found_by_folk(ctx, atlas, site, region, tally)
     await ctx.session.flush()
 
 

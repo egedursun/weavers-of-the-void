@@ -63,7 +63,7 @@ async def mages_enchant(ctx: TickContext) -> int:
         if held(mage.id):
             continue
         skill = await skill_level(ctx.session, mage.id, SkillKind.SPELLCRAFT)
-        home = await community_of(ctx.session, mage) if skill >= table.mage_skill else None
+        home = await community_of(ctx.session, mage) if skill >= table.home_law_skill else None
         if home is None or held(home.id):
             continue
         needs = await needs_of_home(ctx, home)
@@ -80,7 +80,7 @@ async def mages_enchant(ctx: TickContext) -> int:
             effect=effect,
             world_id=mage.world_id,
             region_id=atlas.top_region(home.id),
-            strength=clamp_int(table.mage_strength + skill - table.mage_skill, 0, PERCENT),
+            strength=clamp_int(table.mage_strength + skill - table.home_law_skill, 0, PERCENT),
             vis_form=form,
         )
         laid += 1

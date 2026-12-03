@@ -22,7 +22,7 @@ async def test_a_mage_of_a_hungry_town_lays_an_enchantment_of_bounty_over_its_la
     await save_society(session, town.id, society)
     mage = await mortal(session, "Orla", world, town.id)
     await add_flag(session, mage.id, EntityFlag.WIZARD)
-    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=75, peak=75, last_used_epoch=1, source=SkillSource.PRACTICE))
+    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=40, peak=40, last_used_epoch=1, source=SkillSource.PRACTICE))
     session.add(VisStockRow(holder_node_id=mage.id, form=next(iter(SpellForm)), amount=40, locked=[]))
     await session.flush()
     ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}))
@@ -38,7 +38,7 @@ async def test_a_mage_without_the_vis_to_keep_it_lays_nothing(session: AsyncSess
     town = await settlement(session, "Drybrook", world, world.regions[0])
     mage = await mortal(session, "Pell", world, town.id)
     await add_flag(session, mage.id, EntityFlag.WIZARD)
-    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=75, peak=75, last_used_epoch=1, source=SkillSource.PRACTICE))
+    session.add(SkillRow(holder_node_id=mage.id, skill=SkillKind.SPELLCRAFT, level=40, peak=40, last_used_epoch=1, source=SkillSource.PRACTICE))
     await session.flush()
     ctx = await manual_context(session, "arcana", rules=tuned_rules(global_enchantments={"mage_lay_pct": 100}))
     assert await mages_enchant(ctx) == 0
