@@ -56,6 +56,8 @@ class DemographyRules:
         "Disease load the ordinary death rates already carry in a mild land; in a warmer or wetter land they carry the disease its own climate brings, and only the load above it adds deaths",
     )
     stress_birth_pct: int = rule(30, 0, 100, G, "Births lost at war or in deep unrest (%)")
+    medicine_death_cut_pct: int = rule(6, 0, 100, G, "Ordinary deaths each level of a community's medicine spares (%)")
+    medicine_death_floor_pct: int = rule(30, 0, 100, G, "Share of its ordinary deaths a community still bears at the height of medicine (%)")
     quiet_war_stress_pct: int = rule(20, 0, 100, G, "Hardship a war declared but not fought in an epoch lays on births, against one fought (%)")
     immortality_death_pct: int = rule(10, 0, 1000, G, "Deaths kept under the immortality law (%)")
     short_life_death_pct: int = rule(200, 0, 1000, G, "Deaths under the short-life law (%)")
@@ -140,6 +142,13 @@ class PeopleRules:
     cohesion_base: int = rule(55, 0, 100, G, "Cohesion of a people with a single tongue and faith")
     cohesion_per_tongue: int = rule(10, 0, 100, G, "Cohesion lost per extra tongue spoken among the people")
     literacy_per_writing_level: int = rule(12, 0, 100, G, "Literacy gained per level of writing knowledge")
+    literacy_fade_pct: int = rule(
+        40,
+        0,
+        100,
+        G,
+        "Share of its reading above what its writing alone keeps that a people loses each epoch unless schools, teachers and works teach it again (%)",
+    )
     urban_per_settlement: int = rule(100, 0, 100, G, "Share of the people's folk living in its settlements that counts as its urbanisation (% of that share)")
     assimilation_distance: int = rule(20, 0, 300, G, "Value distance below which a people of low cohesion assimilates into a neighbour sharing its tongue")
     assimilation_cohesion: int = rule(40, 0, 100, G, "Cohesion below which a people may assimilate")

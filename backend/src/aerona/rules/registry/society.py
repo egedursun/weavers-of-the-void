@@ -42,6 +42,7 @@ class SocietyRules(Spanned):
     initial_goods: int = rule(20, 0, 1000, RuleGroup.ECONOMY, "Community's initial goods stores (supply index, 100 = one epoch of its needs)")
     default_stat: int = rule(50, 0, 100, RuleGroup.ECONOMY, "Value assumed for a community and land with unrecorded prosperity, faith or fertility")
     target_agriculture_farmer: int = rule(10, 0, 100, RuleGroup.ECONOMY, "Farmer-share bonus for those who know agriculture")
+    target_hunger_farmer: int = rule(60, 0, 300, RuleGroup.ECONOMY, "Farmer-share bonus at the worst hunger, as the hungry turn back to the land")
     target_trade_merchant: int = rule(6, 0, 100, RuleGroup.ECONOMY, "Merchant-share bonus for those who trade")
     target_route_merchant: int = rule(2, 0, 100, RuleGroup.ECONOMY, "Merchant-share bonus per trade route")
     target_route_merchant_cap: int = rule(6, 0, 100, RuleGroup.ECONOMY, "Maximum merchant-share bonus from trade routes")

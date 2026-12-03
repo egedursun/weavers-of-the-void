@@ -409,7 +409,7 @@ async def test_profiles_are_derived_edited_held_and_released(realm: Realm) -> No
         },
         release=[],
     )
-    assert biology_row.body_plan is BodyPlan.AVIAN and biology_row.traits == ["keen_senses", "winged"]
+    assert BodyPlan(biology_row.body_plan) is BodyPlan.AVIAN and biology_row.traits == ["keen_senses", "winged"]
     assert culture_row.funeral_rite is FuneralCustom.CREMATION and culture_row.funeral_rite_id is not None
     profile = await session.get(TraditionProfileRow, culture_row.funeral_rite_id)
     assert profile is not None and profile.kind is TraditionFunction.RITE_OF_PASSAGE and profile.stage is RiteStage.DEATH
@@ -510,12 +510,15 @@ async def test_people_cycles_derive_fantasy_kin_rites_and_records(realm: Realm) 
     assert biology_row.body_plan is BodyPlan.COLOSSAL
 
 
-def test_literacy_rises_to_what_a_peoples_writing_now_allows_and_keeps_what_schools_added() -> None:
+def test_literacy_rises_to_what_a_peoples_writing_now_allows_and_what_schools_added_fades_unless_taught_again() -> None:
     row = culture(literacy=16)
     refresh_culture(RULES, row, culture(literacy=40))
     assert row.literacy == 40
     refresh_culture(RULES, row, culture(literacy=30))
-    assert row.literacy == 40
+    assert 30 < row.literacy < 40
+    for _ in range(20):
+        refresh_culture(RULES, row, culture(literacy=30))
+    assert row.literacy == 30
 
 
 def test_a_people_keeps_its_funeral_rite_while_its_land_and_values_still_support_it() -> None:

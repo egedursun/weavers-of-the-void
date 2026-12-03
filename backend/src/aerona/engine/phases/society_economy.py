@@ -24,6 +24,7 @@ from aerona.domain.enums.entity import SOCIETY_TYPES, EngineKind, EntityFlag, En
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import Commodity, KnowledgeBranch, NaturalLaw, SocialClass
+from aerona.domain.enums.society_depth import ShortfallEffect
 from aerona.domain.enums.war import WarCause
 from aerona.domain.models.entity_stats import FactionStats, ItemStats
 from aerona.engine.body.cohorts import labour_factor
@@ -39,6 +40,7 @@ from aerona.engine.demography.basket import (
     apply_shortfalls,
     build_basket,
     class_need_penalty,
+    effect_shortfalls,
     held_needs,
     needs_of,
     save_basket,
@@ -146,6 +148,7 @@ class EconomyInputs:
     prosperity: int
     skilled_crafts: bool
     levels: Mapping[KnowledgeBranch, int] = field(default_factory=dict)
+    hunger: int = 0
 
 
 def round_tenth(value: float) -> float:
@@ -234,6 +237,7 @@ def class_targets(rules: Rules, inputs: EconomyInputs) -> dict[SocialClass, floa
     target = dict(default_class_shares(rules))
     if KnowledgeBranch.AGRICULTURE in inputs.branches:
         target[SocialClass.FARMER] += settings.target_agriculture_farmer
+    target[SocialClass.FARMER] += settings.target_hunger_farmer * inputs.hunger / PERCENT
     if KnowledgeBranch.TRADE in inputs.branches or inputs.routes > 0:
         target[SocialClass.MERCHANT] += settings.target_trade_merchant + min(settings.target_route_merchant_cap, inputs.routes * settings.target_route_merchant)
     if KnowledgeBranch.WRITING in inputs.branches:
@@ -398,6 +402,7 @@ async def gather_inputs(ctx: TickContext, entity: EntityRow, world: EconomyWorld
         piety=stat_or(entity, "piety", settings.default_stat),
         prosperity=stat_or(entity, "prosperity", settings.default_stat),
         skilled_crafts=craft_kind is not None and craft_kind >= settings.target_craft_threshold,
+        hunger=(await effect_shortfalls(ctx.session, entity.id)).get(ShortfallEffect.HUNGER, 0),
     )
 
 

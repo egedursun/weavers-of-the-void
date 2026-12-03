@@ -80,6 +80,7 @@ def test_class_targets_follow_knowledge_war_and_godlessness() -> None:
     farming = class_targets(RULES, inputs(branches=frozenset({KnowledgeBranch.AGRICULTURE})))
     assert farming[SocialClass.FARMER] > base[SocialClass.FARMER]
     assert class_targets(RULES, inputs(at_war=True))[SocialClass.WARRIOR] > base[SocialClass.WARRIOR]
+    assert class_targets(RULES, inputs(hunger=90))[SocialClass.FARMER] > base[SocialClass.FARMER]
     assert class_targets(RULES, inputs(godless=True))[SocialClass.PRIEST] < base[SocialClass.PRIEST]
     assert class_targets(RULES, inputs(routes=3))[SocialClass.MERCHANT] > base[SocialClass.MERCHANT]
 

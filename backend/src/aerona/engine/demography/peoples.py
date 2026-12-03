@@ -460,11 +460,19 @@ def martial_choice(rules: Rules, row: PeopleCultureRow, derived: MartialStyle, v
     return derived
 
 
+def taught_literacy(rules: Rules, now: int, kept: int) -> int:
+    if now <= kept:
+        return kept
+    fade = rules.peoples.literacy_fade_pct
+    loss = max(1 if fade > 0 else 0, round_half_up((now - kept) * fade / PERCENT))
+    return clamp_int(now - loss, kept, PERCENT)
+
+
 def refresh_culture(rules: Rules, row: PeopleCultureRow, fresh: PeopleCultureRow, victor: MartialStyle | None = None) -> None:
     if "cohesion" not in row.locked:
         row.cohesion = clamp_int(row.cohesion + (fresh.cohesion - row.cohesion) / 4, 0, PERCENT)
     if "literacy" not in row.locked:
-        row.literacy = max(row.literacy, fresh.literacy)
+        row.literacy = taught_literacy(rules, row.literacy, fresh.literacy)
     for key in CULTURE_DRIFT:
         if key not in row.locked:
             setattr(row, key, getattr(fresh, key))

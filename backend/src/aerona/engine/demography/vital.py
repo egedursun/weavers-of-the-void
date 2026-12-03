@@ -67,6 +67,11 @@ async def stress_of(ctx: TickContext, community: EntityRow) -> float:
     return max(war, min(1.0, unrest * rules.mobility.inequality_crime_pct / PERCENT))
 
 
+def healed_share(rules: Rules, medicine: int) -> float:
+    table = rules.demography
+    return max(table.medicine_death_floor_pct / PERCENT, 1 - medicine * table.medicine_death_cut_pct / PERCENT)
+
+
 def death_rate(rules: Rules, band: AgeBand) -> float:
     table = rules.demography
     rates = {

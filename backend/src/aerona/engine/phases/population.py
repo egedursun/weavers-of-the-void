@@ -17,7 +17,7 @@ from aerona.engine.demography.basket import fed_index
 from aerona.engine.demography.biology import footprint, hunger_level
 from aerona.engine.demography.cohorts import cohorts_of, reconcile
 from aerona.engine.demography.urban import growth_factor
-from aerona.engine.demography.vital import Pressures, demographic_step, stress_of
+from aerona.engine.demography.vital import Pressures, demographic_step, healed_share, stress_of
 from aerona.engine.disease.load import DiseaseLoads
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interconnect.guards import absorb_flow
@@ -102,7 +102,7 @@ async def grow_community(
     vigour = max(engine.growth_min_pct / PERCENT, 1 + fertility / engine.growth_fertility_divisor + prosperity_term)
     vigour *= multiplier if fertility >= transition.bounty_power_min_fertility else 1.0
     vigour *= model.knowledge.ratio(rules, community.id, KnowledgeBranch.AGRICULTURE, engine.growth_agriculture_pct)
-    mortality = 1.0
+    mortality = healed_share(rules, model.knowledge.level(community.id, KnowledgeBranch.MEDICINE))
     if laws.has(NaturalLaw.IMMORTALITY, community.world_id):
         vigour *= transition.immortality_law_growth_pct / PERCENT
         mortality *= rules.demography.immortality_death_pct / PERCENT
