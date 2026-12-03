@@ -1,9 +1,10 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.epochs import EpochEnginePhaseRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.entity import EntityType
@@ -38,13 +39,14 @@ async def lived_years_of(session: AsyncSession) -> dict[int, tuple[NodeBirthRow,
     )
     aged = await aged_in(session, epoch)
     years = rules.time.years_per_epoch
+    dawn = await session.scalar(select(func.min(IncidentRow.year)))
     for mortal, birth in rows:
         age = stat(mortal, "age")
         if mortal.id in children or held(mortal.id) or age is None or age <= 0 or "year" in (birth.locked or []):
             continue
         ended = stat(mortal, "death_year")
         until = int(ended) if ended is not None else (epoch_end_year(epoch, years) if aged else epoch_start_year(epoch, years)) - 1
-        lived = until - int(age)
+        lived = max(until - int(age), int(dawn)) if dawn is not None else until - int(age)
         if birth.year > lived + rules.time.years_per_epoch // AGING_SLACK_SHARE:
             found[mortal.id] = (birth, lived)
     return found

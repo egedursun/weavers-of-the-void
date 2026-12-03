@@ -11,6 +11,7 @@ from aerona.domain.models.moment import Moment
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.recording.births import date_born
 from aerona.engine.recording.record import record
+from aerona.services.integrity.adult_births import date_adult_birth
 from aerona.services.integrity.record_links import ahead_of_births, follow_births
 from tests.engine.core.factories import CoreWorld, entity, mortal
 
@@ -59,3 +60,17 @@ async def test_one_born_after_a_flood_is_no_victim_of_it_and_the_flood_keeps_its
     kept = set(await session.scalars(select(IncidentParticipantRow.node_id).where(IncidentParticipantRow.incident_id == flood.id)))
     assert flood.year == 40 and kept == {region.id, elder.id}
     assert flood.id not in await ahead_of_births(session)
+
+
+async def test_a_grown_one_who_came_forward_at_the_dawn_is_not_dated_before_the_world(session: AsyncSession, world: CoreWorld) -> None:
+    session.add(IncidentRow(kind="player.history", epoch=1, year=0, world_id=world.world.id))
+    elder = await mortal(session, "Hevra", world, world.regions[0].id, age=60)
+    found = await session.scalar(select(NodeBirthRow).where(NodeBirthRow.node_id == elder.id))
+    if found is None:
+        date_born(session, elder.id, Moment(11))
+    else:
+        found.year, found.season, found.day, found.hour = 11, None, None, None
+    await session.flush()
+    await date_adult_birth(session, elder.id)
+    birth = await session.scalar(select(NodeBirthRow).where(NodeBirthRow.node_id == elder.id))
+    assert birth is not None and birth.year == 0
