@@ -172,4 +172,7 @@ class ConcealmentRules(Spanned):
     bargained_trade: int = rule(3, 0, 100, K, "Prosperity the towns of a hidden people gain each epoch a population trades with them by open treaty")
     lineage_renown: int = rule(15, 0, 100, K, "Renown a mortal of a hidden line gains when its lineage is revealed")
     location_seek_chance: int = rule(5, 0, 100, K, "Chance each epoch a hidden place with no seekers draws one from its world")
+    rumour_seek_chance: int = rule(
+        40, 0, 100, K, "Chance each epoch a folk that fully knows a rumoured truth sends one of its own to seek it out, scaled by how much of it knows (%)"
+    )
     faith_initiates: int = rule(2, 0, 50, K, "Adherents of a faith that keeps a truth initiated into keeping it each epoch")

@@ -10,7 +10,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.industry import CommunityIndustryRow
 from aerona.db.tables.made import InformationTrustRow
 from aerona.db.tables.mortal import MortalProfileRow
-from aerona.db.tables.polity import TreatyProfileRow
+from aerona.db.tables.polity import PolityProfileRow, TreatyProfileRow
 from aerona.db.tables.powers import GiftedAttitudeRow
 from aerona.db.tables.sites import ExcavationRow
 from aerona.db.write_guard import held
@@ -34,7 +34,7 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.mind.book import values_for
 from aerona.engine.mortal.standing import add_renown
 from aerona.engine.polity.treaties import breach as treaty_breach
-from aerona.engine.primitives.folk import towns_of_people
+from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.primitives.numbers import clamp_percent, round_half_up
 from aerona.engine.primitives.queries import active_bonds
 from aerona.engine.primitives.stats import shift_stat
@@ -62,7 +62,9 @@ async def population_for(ctx: TickContext, truth: HiddenTruthRow, place_id: int 
             return home.id
     if subject is not None and subject.entity_type in COMMUNITY_TYPES and subject.status is EntityStatus.CANON:
         return subject.id
-    return None
+    realm = await ctx.session.get(PolityProfileRow, subject.id) if subject is not None else None
+    heart = await ctx.session.get(EntityRow, realm.core_entity_id) if realm is not None and realm.core_entity_id is not None else None
+    return heart.id if heart is not None and heart.status is EntityStatus.CANON else None
 
 
 async def knowledge(ctx: TickContext, truth_id: int, population_id: int) -> PublicKnowledgeRow:
@@ -435,8 +437,40 @@ async def pass_on(ctx: TickContext, truth: HiddenTruthRow) -> None:
             ctx.session.add(TruthKeeperRow(truth_id=truth.id, keeper_node_id=node, role=KeeperRole.MEMBER, locked=[]))
 
 
+async def draw_rumour_seekers(ctx: TickContext, truth: HiddenTruthRow) -> None:
+    sought = await ctx.session.scalar(select(TruthSeekerRow.id).where(TruthSeekerRow.truth_id == truth.id).limit(1))
+    if sought is not None or truth.revealed:
+        return
+    rumoured = await ctx.session.scalars(
+        select(PublicKnowledgeRow).where(PublicKnowledgeRow.truth_id == truth.id, PublicKnowledgeRow.know_pct > 0).order_by(PublicKnowledgeRow.id)
+    )
+    kept = select(TruthKeeperRow.keeper_node_id).where(TruthKeeperRow.truth_id == truth.id)
+    for row in list(rumoured):
+        if held(row.population_node_id) or not ctx.rng(f"truth.rumour_seek.{truth.id}.{row.population_node_id}.{ctx.epoch}").chance(
+            ctx.rules.concealment.rumour_seek_chance * row.know_pct / PERCENT
+        ):
+            continue
+        seeker = await ctx.session.scalar(
+            select(EntityRow.id)
+            .where(
+                EntityRow.entity_type == EntityType.MORTAL,
+                EntityRow.status == EntityStatus.CANON,
+                await present_among(ctx.session, [row.population_node_id]),
+                EntityRow.id.not_in(kept),
+            )
+            .order_by(EntityRow.id)
+            .limit(1)
+        )
+        if seeker is not None and not held(seeker):
+            ctx.session.add(TruthSeekerRow(truth_id=truth.id, seeker_node_id=seeker, aim=SeekerAim.EXPOSE, progress=0, began_epoch=ctx.epoch, locked=[]))
+            return
+
+
 async def draw_seekers(ctx: TickContext, truth: HiddenTruthRow) -> None:
-    if truth.kind is not HiddenTruthKind.LOCATION or truth.revealed:
+    if truth.kind is not HiddenTruthKind.LOCATION:
+        await draw_rumour_seekers(ctx, truth)
+        return
+    if truth.revealed:
         return
     sought = await ctx.session.scalar(select(TruthSeekerRow.id).where(TruthSeekerRow.truth_id == truth.id).limit(1))
     subject = await ctx.session.get(EntityRow, truth.subject_node_id)
