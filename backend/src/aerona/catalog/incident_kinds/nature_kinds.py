@@ -1767,8 +1767,8 @@ GROUND: tuple[IncidentKindSpec, ...] = (
     happening(
         "memory.faded",
         N,
-        "{place} no longer remembers its {memory}.",
-        roles=(one(R.PLACE),),
+        "{place} no longer remembers its {memory}{subject:? of #}.",
+        roles=(one(R.PLACE), maybe(R.SUBJECT)),
         facts=(chosen("memory", RegionMemoryKind),),
         place=P.REQUIRED,
         clock=C.YEAR,

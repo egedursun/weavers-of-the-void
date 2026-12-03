@@ -14,7 +14,7 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.standing import ended_ids
-from aerona.engine.recording.record import record
+from aerona.engine.recording.record import RoleValue, record
 
 BACKFILL_FIXUP = "region.terrain_backfill"
 MEMORY_BACKFILL = "land_memory.w52_backfill"
@@ -41,8 +41,9 @@ async def survey_regions(ctx: TickContext) -> dict[str, int]:
         backfill = await memory.remember(ctx.session, ctx.rules, atlas, 0)
         ctx.session.add(AppliedFixupRow(key=MEMORY_BACKFILL, result={"memories": len(backfill)}))
     gone = await memory.fade_memories(ctx.session, ctx.rules, ctx.epoch)
-    for region_id, world_id, kind in gone:
-        await record(ctx, "memory.faded", roles={IncidentRole.PLACE: region_id}, facts={"memory": kind}, place=region_id, world_id=world_id)
+    for region_id, world_id, kind, subject in gone:
+        roles: dict[IncidentRole, RoleValue] = {IncidentRole.PLACE: region_id, IncidentRole.SUBJECT: subject if subject != region_id else None}
+        await record(ctx, "memory.faded", roles=roles, facts={"memory": kind}, place=region_id, world_id=world_id)
     faded = len(gone)
     scene = await _scene(ctx)
     sacred = await memory.derive_sacredness(ctx.session, ctx.rules, scene.atlas, scene.grounds, scene.memories)
@@ -175,6 +176,7 @@ async def region_survey(ctx: TickContext) -> None:
     "table.node_births",
     "table.region_environment",
     "table.structure_profiles",
+    "table.vessel_profiles",
 )
 async def danger_harm(ctx: TickContext) -> None:
     scene = await _scene(ctx)
@@ -204,6 +206,7 @@ async def danger_harm(ctx: TickContext) -> None:
     "mortal.agility",
     "mortal.charisma",
     "mortal.creativity",
+    "mortal.death_year",
     "mortal.endurance",
     "mortal.hp",
     "mortal.intellect",
@@ -256,6 +259,8 @@ async def danger_harm(ctx: TickContext) -> None:
     "table.grave_goods",
     "table.griefs",
     "table.holder_levels",
+    "table.holder_techniques",
+    "table.households",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
@@ -292,6 +297,7 @@ async def danger_harm(ctx: TickContext) -> None:
     "table.personality_values",
     "table.place_environment",
     "table.polity_members",
+    "table.powers",
     "table.prostheses",
     "table.region_environment",
     "table.region_winds",
@@ -342,6 +348,7 @@ async def danger_harm(ctx: TickContext) -> None:
     "table.goods_flows",
     "table.grave_goods",
     "table.griefs",
+    "table.households",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
@@ -356,6 +363,7 @@ async def danger_harm(ctx: TickContext) -> None:
     "table.name_registry",
     "table.node_births",
     "table.personality_values",
+    "table.powers",
     "table.region_environment",
     "table.region_hazards",
     "table.sacraments",

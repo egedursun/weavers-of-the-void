@@ -236,8 +236,8 @@ async def remember(session: AsyncSession, rules: Rules, atlas: RegionAtlas, sinc
     return made
 
 
-async def fade_memories(session: AsyncSession, rules: Rules, epoch: int) -> list[tuple[int, int, RegionMemoryKind]]:
-    faded: list[tuple[int, int, RegionMemoryKind]] = []
+async def fade_memories(session: AsyncSession, rules: Rules, epoch: int) -> list[tuple[int, int, RegionMemoryKind, int | None]]:
+    faded: list[tuple[int, int, RegionMemoryKind, int | None]] = []
     kept = set(await session.scalars(select(TraditionProfileRow.origin_incident_id).where(TraditionProfileRow.origin_incident_id.is_not(None))))
     for row in list(await session.scalars(select(RegionMemoryRow).where(RegionMemoryRow.held.is_(False), RegionMemoryRow.epoch < epoch))):
         if not fades(rules, row.kind) or (row.incident_id is not None and row.incident_id in kept):
@@ -245,7 +245,7 @@ async def fade_memories(session: AsyncSession, rules: Rules, epoch: int) -> list
         row.magnitude = max(0, row.magnitude - LAND_MEMORIES[row.kind].fade(rules))
         if row.magnitude <= 0:
             await session.delete(row)
-            faded.append((row.region_entity_id, row.world_id, row.kind))
+            faded.append((row.region_entity_id, row.world_id, row.kind, row.subject_node_id))
     await session.flush()
     return faded
 

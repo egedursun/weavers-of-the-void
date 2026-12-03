@@ -102,3 +102,14 @@ def test_a_gathering_is_remembered_by_its_host_not_its_first_guest() -> None:
 def test_every_remembered_kind_names_whom_it_remembers() -> None:
     for key in SOURCE_KINDS:
         assert any(role.role in REMEMBERED_ROLES for role in INCIDENT_KINDS[key].roles), key
+
+
+async def test_a_faded_memory_names_what_the_land_no_longer_remembers(session: AsyncSession) -> None:
+    world = await seed_core_world(session)
+    row = RegionMemoryRow(
+        world_id=world.world.id, region_entity_id=world.regions[0].id, kind=K.TREATY, magnitude=1, epoch=1, source_key="faded", subject_node_id=world.people.id
+    )
+    session.add(row)
+    await session.flush()
+    gone = await fade_memories(session, RULES, 5)
+    assert (world.regions[0].id, world.world.id, K.TREATY, world.people.id) in gone
