@@ -26,7 +26,7 @@ class PhaseInfo:
 
 
 STAGES: tuple[tuple[PhaseStage, tuple[Phase, ...]], ...] = (
-    (PhaseStage.TICK, pipeline.TICK_ORDER),
+    (PhaseStage.TICK, (pipeline.FATES, *pipeline.TICK_ORDER)),
     (PhaseStage.PRE_TRANSITION, pipeline.PRE_TRANSITION_ORDER),
     (PhaseStage.TRANSITION, pipeline.TRANSITION_ORDER),
     (PhaseStage.POST_TRANSITION, pipeline.POST_TRANSITION_ORDER),

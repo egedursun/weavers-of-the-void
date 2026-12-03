@@ -311,6 +311,7 @@ async def old_age_fates(ctx: TickContext) -> int:
     "table.grave_goods",
     "table.griefs",
     "table.holder_levels",
+    "table.holder_techniques",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
@@ -343,6 +344,7 @@ async def old_age_fates(ctx: TickContext) -> int:
     "table.people_culture",
     "table.personality_values",
     "table.polity_members",
+    "table.powers",
     "table.relationships",
     "table.routes",
     "table.sacraments",
@@ -395,6 +397,7 @@ async def old_age_fates(ctx: TickContext) -> int:
     "table.name_registry",
     "table.node_births",
     "table.personality_values",
+    "table.powers",
     "table.sacraments",
     "table.sons",
     "table.spirit_profiles",
@@ -421,3 +424,6 @@ async def mortal_fates(ctx: TickContext) -> None:
     ctx.count("old_age_deaths", died)
     judged = sorted(ctx.environment.aging.judged) if ctx.environment.aging is not None else []
     await settle(ctx.session, marker_key(f"{JUDGED_MARK}{ctx.epoch}"), {"deaths": died, "judged": judged})
+
+
+FATE_PHASES = (Phase("mortal_fates", mortal_fates),)

@@ -311,6 +311,7 @@ PHASE_NAMES: tuple[str, ...] = (
     "monster_contracts",
     "monster_raids",
     "mortal_aging",
+    "mortal_fates",
     "mortal_kin",
     "mortal_life_course",
     "mortal_minds",

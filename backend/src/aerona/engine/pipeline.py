@@ -214,7 +214,6 @@ from aerona.engine.phases import (
     writing,
     youth,
 )
-from aerona.engine.phases.mortals import mortal_fates
 from aerona.engine.primitives.manual import silent
 from aerona.engine.recording.scope import phase_scope
 from aerona.engine.snapshot import store_tick_flows
@@ -388,6 +387,7 @@ EXPORTED_PHASES: tuple[Phase, ...] = (
     + migration.PHASES
     + monsters.PHASES
     + mortals.PHASES
+    + mortals.FATE_PHASES
     + mortal_life.PHASES
     + native_faith.PHASES
     + pantheon.PHASES
@@ -922,6 +922,8 @@ MIND_STAGE = stage(
     "incident_threads",
 )
 
+FATES = PHASE_REGISTRY["mortal_fates"]
+
 TICK_ORDER: tuple[Phase, ...] = (
     CLEANUP_STAGE + GRUDGE_STAGE + SUB_ENGINE_STAGE + RAID_STAGE + ECONOMY_STAGE + SOCIETY_STAGE + SOCIETY_ENGINE_STAGE + AGING_STAGE + MIND_STAGE
 )
@@ -960,7 +962,7 @@ POST_TRANSITION_ORDER: tuple[Phase, ...] = stage("creator_mood", "god_power", "r
 TOLERANT_TRANSITION_STEPS: frozenset[str] = frozenset(phase.name for phase in PRE_TRANSITION_ORDER + POST_TRANSITION_ORDER)
 
 
-ESSENTIAL_PHASES: frozenset[str] = frozenset({"advance_epoch"})
+ESSENTIAL_PHASES: frozenset[str] = frozenset({"advance_epoch", "mortal_fates"})
 
 
 def disabled_by_rules(rules: Rules) -> frozenset[str]:
@@ -993,7 +995,7 @@ class EpochRun:
 
 
 def all_phases() -> tuple[Phase, ...]:
-    return TICK_ORDER + PRE_TRANSITION_ORDER + TRANSITION_ORDER + POST_TRANSITION_ORDER
+    return (FATES, *TICK_ORDER, *PRE_TRANSITION_ORDER, *TRANSITION_ORDER, *POST_TRANSITION_ORDER)
 
 
 def find_phase(name: str) -> Phase:
@@ -1117,7 +1119,7 @@ async def simulate(database: Database, epochs: int, *, rules: Rules | None = Non
     runs: list[EpochRun] = []
     for _ in range(epochs):
         judging = await current_environment(database, publish, rules, phase=EpochPhase.GODS)
-        await run_phase(replace(judging, aging=AgingState()), database, Phase("mortal_fates", mortal_fates))
+        await run_phase(replace(judging, aging=AgingState()), database, FATES)
         tick_environment = await current_environment(database, publish, rules, phase=EpochPhase.ENGINE)
         tick = await run_tick(tick_environment, database)
         transition_environment = await current_environment(database, publish, rules, phase=EpochPhase.TRANSITION)
