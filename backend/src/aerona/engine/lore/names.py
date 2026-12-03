@@ -203,7 +203,7 @@ async def give_epithets(ctx: TickContext) -> int:
     for mortal_id in list(renowned):
         mortal = await ctx.session.get(EntityRow, mortal_id)
         deed = await ctx.session.scalar(select(DeedRow).where(DeedRow.doer_node_id == mortal_id).order_by(DeedRow.magnitude.desc(), DeedRow.id).limit(1))
-        if mortal is None or mortal.status is not EntityStatus.CANON or deed is None or held(mortal_id):
+        if mortal is None or mortal.entity_type is not EntityType.MORTAL or mortal.status is not EntityStatus.CANON or deed is None or held(mortal_id):
             continue
         meaning = (deed.act.value if deed.act is not None else deed.axis.value).replace("_", " ")
         await entitle(ctx, mortal, meaning, namer)

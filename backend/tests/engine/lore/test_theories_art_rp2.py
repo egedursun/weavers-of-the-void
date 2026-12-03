@@ -266,3 +266,12 @@ async def test_words_once_coined_from_borrowed_names_leave_the_dictionary_and_to
     words = set(await session.scalars(select(LexemeRow.word).where(LexemeRow.language_entity_id == language.id)))
     assert words == {"zu", "Quorvan"}
     assert await names.unwind_borrowed_words(ctx) == 0
+
+
+async def test_a_renowned_people_with_a_deed_is_not_given_an_epithet_meant_for_a_mortal(session: AsyncSession, realm: Realm) -> None:
+    ctx = make_ctx(session, Rules())
+    folk = await make(session, "Sorvani Folk", EntityType.PEOPLE, realm.world.id)
+    session.add(MortalProfileRow(entity_id=folk.id, renown=95))
+    session.add(DeedRow(doer_node_id=folk.id, axis=ReputationAxis.HEROISM, magnitude=60, epoch=1, locked=[]))
+    await session.flush()
+    assert await names.give_epithets(ctx) == 0
