@@ -48,6 +48,7 @@ from aerona.engine.space_weather.weather import SpaceWeatherTally, keep_space_we
     "table.sons",
     "table.space_weather_events",
     "table.star_activity",
+    "table.star_modifiers",
     "table.stars",
     "table.traits",
     "table.world_fields",
@@ -72,6 +73,7 @@ from aerona.engine.space_weather.weather import SpaceWeatherTally, keep_space_we
     "table.network_profiles",
     "table.space_weather_events",
     "table.star_activity",
+    "table.star_modifiers",
     "table.world_fields",
 )
 async def space_weather(ctx: TickContext) -> None:

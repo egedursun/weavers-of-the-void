@@ -275,4 +275,10 @@ export const STAR_MODIFIER_SOURCES: Record<
 > = {
   god_death: { label: 'The death of its god', icon: Skull, tone: 'danger' },
   divine_act: { label: 'The Creator’s hand', icon: Sun, tone: 'gold' },
+  dimming: { label: 'A dimming of the star', icon: Moon, tone: 'muted' },
+  quiet_spell: {
+    label: 'A quiet spell of the star',
+    icon: Moon,
+    tone: 'muted',
+  },
 }

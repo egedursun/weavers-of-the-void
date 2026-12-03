@@ -466,6 +466,18 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         feed=F.SKY,
     ),
     happening(
+        "sky.quiet_star",
+        G.COSMOS,
+        "{subject} fell into a long quiet spell and gave {light} less of its light.",
+        roles=(one(R.SUBJECT, N.STAR),),
+        facts=(amount("light", U.PERCENT),),
+        steps=(A.APPEAR,),
+        place=P.NONE,
+        clock=C.SEASON,
+        kind=K.SKY,
+        feed=F.SKY,
+    ),
+    happening(
         "sky.aurora_spread",
         G.COSMOS,
         "Lights in the sky spread far over {subject}, reaching {reach} of the way from its poles to its middle.",

@@ -111,3 +111,5 @@ class GodDeathMode(StrEnum):
 class StarModifierSource(StrEnum):
     GOD_DEATH = "god_death"
     DIVINE_ACT = "divine_act"
+    DIMMING = "dimming"
+    QUIET_SPELL = "quiet_spell"

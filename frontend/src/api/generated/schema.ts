@@ -91635,7 +91635,7 @@ export interface components {
       release?: string[]
       modifier_id: number
     }
-    StarModifierSource: 'god_death' | 'divine_act'
+    StarModifierSource: 'god_death' | 'divine_act' | 'dimming' | 'quiet_spell'
     StarModifierView: {
       id: number
       source: components['schemas']['StarModifierSource']
@@ -219558,7 +219558,7 @@ export const starAgeValues: ReadonlyArray<
 > = ['young', 'main', 'old', 'dying', 'dead', 'reborn']
 export const starModifierSourceValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['StarModifierSource']
-> = ['god_death', 'divine_act']
+> = ['god_death', 'divine_act', 'dimming', 'quiet_spell']
 export const starTypeValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['StarType']
 > = [

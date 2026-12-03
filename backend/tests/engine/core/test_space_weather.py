@@ -7,10 +7,12 @@ from aerona.db.tables.cosmography import PhenomenonProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.means import NavigationKitRow
 from aerona.db.tables.space_weather import SpaceWeatherEventRow, WorldFieldRow
+from aerona.db.tables.transform import StarModifierRow
 from aerona.db.write_guard import HELD_SCOPE, HeldScope
 from aerona.domain.enums.cosmography import PhenomenonKind
 from aerona.domain.enums.means import NavigationAid
 from aerona.domain.enums.space_weather import SpaceWeatherKind
+from aerona.domain.enums.transform import StarModifierSource
 from aerona.engine.context import TickContext
 from aerona.engine.means.navigation import aid_works
 from aerona.engine.space_weather.weather import SpaceWeatherTally, keep_space_weather
@@ -69,3 +71,12 @@ async def test_a_strong_burst_of_rays_leaves_a_surge_of_power_in_a_land(session:
     await keep_space_weather(replace(stormed, environment=replace(stormed.environment, rules=rules)), SpaceWeatherTally())
     marks = list(await session.scalars(select(PhenomenonProfileRow.kind)))
     assert PhenomenonKind.POWER_SURGE in marks
+
+
+async def test_a_star_that_falls_quiet_or_dims_gives_less_of_its_light_for_a_while(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    tally = SpaceWeatherTally()
+    await keep_space_weather(stormy(ctx, burst_base_pct=0, quiet_spell_pct=100, dimming_pct=100, dimming_strength_min=100), tally)
+    shifts = list(await session.scalars(select(StarModifierRow).where(StarModifierRow.star_id == world.world.star_id)))
+    sources = {row.source for row in shifts}
+    assert sources == {StarModifierSource.QUIET_SPELL, StarModifierSource.DIMMING} and all(row.luminosity_pct < 0 and row.decay > 0 for row in shifts)
+    assert tally.quiet == 1

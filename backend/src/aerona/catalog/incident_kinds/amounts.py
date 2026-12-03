@@ -14,6 +14,7 @@ COUNTED_NOUN = re.compile(r"\{(\w+):[^}|]*\|(?:loads|dead)\}")
 NEVER_ZERO: frozenset[tuple[str, str]] = frozenset(
     {
         ("being.traded", "moved"),
+        ("sky.quiet_star", "light"),
         ("carrion.laid", "dead"),
         ("casualties.disaster_dead", "dead"),
         ("contraband.books", "carried"),

@@ -9,6 +9,7 @@ from aerona.db.tables.celestial import StarRow, WorldRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.networks import NetworkProfileRow
 from aerona.db.tables.space_weather import SpaceWeatherEventRow, StarActivityRow, WorldFieldRow
+from aerona.db.tables.transform import StarModifierRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.ages import LongSeasonReach, SeasonCause
 from aerona.domain.enums.body import HarmCause
@@ -18,7 +19,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.networks import OutageCause
 from aerona.domain.enums.space_weather import SpaceWeatherKind
-from aerona.domain.enums.transform import TransformKind
+from aerona.domain.enums.transform import StarModifierSource, TransformKind
 from aerona.domain.enums.world import Atmosphere, SkyEventKind
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
@@ -58,6 +59,7 @@ class SpaceWeatherTally:
     harmed: int = 0
     reversals: int = 0
     omens: int = 0
+    quiet: int = 0
 
 
 def shield_of(rules: Rules, world: WorldRow, field: WorldFieldRow) -> int:
@@ -272,9 +274,34 @@ async def meteor_shower(ctx: TickContext, world: WorldRow, field: WorldFieldRow,
         shift_stat(town, "prosperity", -round_half_up(strength * ctx.rules.space_weather.airless_strike_loss / PERCENT), low=0, high=PERCENT)
 
 
+async def dim_light(ctx: TickContext, star: StarRow, source: StarModifierSource, loss: int) -> StarModifierRow | None:
+    if loss <= 0 or held(star.id):
+        return None
+    row = StarModifierRow(star_id=star.id, source=source, luminosity_pct=-loss, age_epochs=0, aged=False, decay=1, epoch=ctx.epoch, locked=[])
+    ctx.session.add(row)
+    return row
+
+
+async def quiet_spells(ctx: TickContext) -> int:
+    table = ctx.rules.space_weather
+    quieted = 0
+    for star in list(await ctx.session.scalars(select(StarRow).order_by(StarRow.id))):
+        quiet = await ctx.session.scalar(
+            select(StarModifierRow.id).where(StarModifierRow.star_id == star.id, StarModifierRow.source == StarModifierSource.QUIET_SPELL).limit(1)
+        )
+        if quiet is not None or not ctx.rng(seed_of("quiet_spell", star.id, ctx.epoch)).chance(table.quiet_spell_pct):
+            continue
+        if await dim_light(ctx, star, StarModifierSource.QUIET_SPELL, table.quiet_spell_light) is None:
+            continue
+        await record(ctx, "sky.quiet_star", roles={IncidentRole.SUBJECT: star.id}, facts={"light": table.quiet_spell_light})
+        quieted += 1
+    return quieted
+
+
 async def dim_star(ctx: TickContext, world: WorldRow, field: WorldFieldRow, star: StarRow, *, strength: int, tally: SpaceWeatherTally) -> None:
     table = ctx.rules.space_weather
     await strike(ctx, world, field, Strike(star.id, SpaceWeatherKind.STELLAR_DIMMING, strength), tally)
+    await dim_light(ctx, star, StarModifierSource.DIMMING, strength * table.dimming_light_pct // PERCENT)
     if strength < table.dimming_winter_strength:
         return
     await single_winter(
@@ -322,6 +349,7 @@ async def keep_space_weather(ctx: TickContext, tally: SpaceWeatherTally) -> None
     for star in list(await ctx.session.scalars(select(StarRow).order_by(StarRow.id))):
         if not held(star.id):
             turn_cycle(ctx, await activity_of(ctx, star))
+    tally.quiet += await quiet_spells(ctx)
     for world in list(await ctx.session.scalars(select(WorldRow).order_by(WorldRow.id))):
         if not held(world.id):
             await weather_world(ctx, world, tally)
