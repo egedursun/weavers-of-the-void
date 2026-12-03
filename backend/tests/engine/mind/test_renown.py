@@ -8,7 +8,7 @@ from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.polity import OfficeRow, PolityMemberRow
 from aerona.db.tables.renown import DeedClaimRow, LoreTradeRow, ReputationRow, RulerCurrencyRow
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.knowledge import KnowledgeKind
 from aerona.domain.enums.mind import ActKind, MemoryKind
 from aerona.domain.enums.polity import OfficeKind
@@ -18,7 +18,7 @@ from aerona.engine.mortal.profile import ensure_profile
 from aerona.engine.phases.renown import fade_and_sum
 from aerona.engine.renown.book import acclaim, standing_with
 from aerona.engine.renown.claims import punish, tend_claims
-from aerona.engine.renown.currencies import CurrencyTally, on_act, restraint, spend_prestige, tend_currencies
+from aerona.engine.renown.currencies import CurrencyTally, on_act, purse_of, restraint, spend_prestige, tend_currencies
 from aerona.engine.renown.deeds import DeedTally, axis_for, credit, deed_seen, expose, hearsay, new_claim, record_deed
 from aerona.engine.renown.lore import trade, value_of
 from aerona.rules.registry import Rules
@@ -128,3 +128,11 @@ async def test_lore_is_worth_less_the_more_hold_it_and_trading_pays(realm: Realm
     assert await realm.session.get(HolderTechniqueRow, (buyer.id, next(iter(Technique)))) is not None
     assert await realm.session.scalar(select(LoreTradeRow.id)) is not None
     assert await realm.session.scalar(select(ReputationRow).where(ReputationRow.subject_node_id == seller.id)) is not None
+
+
+async def test_no_purse_of_standing_is_opened_for_a_ruler_already_dead(realm: Realm) -> None:
+    ctx = context(realm.session)
+    ruler = await mortal(realm, "Late Ruler")
+    ruler.status, ruler.end_epoch = EntityStatus.DEAD, ctx.epoch
+    await realm.session.flush()
+    assert await purse_of(realm.session, ruler.id, ctx.epoch) is None

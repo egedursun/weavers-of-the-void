@@ -29,6 +29,7 @@ from aerona.engine.loops.delay import lagged
 from aerona.engine.mortal.profile import is_held
 from aerona.engine.museums.reading import grandeur
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 from aerona.engine.renown.axes import renown_share
 from aerona.engine.renown.book import among
@@ -73,7 +74,7 @@ async def members_of(session: AsyncSession, polity_id: int) -> list[int]:
 
 
 async def purse_of(session: AsyncSession, ruler_id: int, epoch: int) -> RulerCurrencyRow | None:
-    if held(ruler_id):
+    if held(ruler_id) or not await still_standing(session, ruler_id):
         return None
     row = await session.get(RulerCurrencyRow, ruler_id)
     if row is None:

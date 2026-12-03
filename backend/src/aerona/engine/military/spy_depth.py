@@ -27,6 +27,7 @@ from aerona.engine.mind.book import traits_of, values_for
 from aerona.engine.mortal.standing import add_infamy, add_renown
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, living_entity
+from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.recording.record import record
 from aerona.engine.records import death_path
 
@@ -134,7 +135,9 @@ async def organise(ctx: TickContext, network: SpyNetworkRow, tally: CellTally) -
     agents = [
         row
         for row in await ctx.session.scalars(
-            select(SpyAgentRow).where(SpyAgentRow.network_id == network.id, SpyAgentRow.status == AgentStatus.ACTIVE).order_by(SpyAgentRow.id)
+            select(SpyAgentRow)
+            .where(SpyAgentRow.network_id == network.id, SpyAgentRow.status == AgentStatus.ACTIVE, SpyAgentRow.mortal_entity_id.not_in(ended_ids()))
+            .order_by(SpyAgentRow.id)
         )
         if "cell_id" not in row.locked
     ]
@@ -236,7 +239,9 @@ async def cross_sides(ctx: TickContext, network: SpyNetworkRow, tally: CellTally
     table = ctx.rules.spy_depth
     for agent in list(
         await ctx.session.scalars(
-            select(SpyAgentRow).where(SpyAgentRow.network_id == network.id, SpyAgentRow.status == AgentStatus.ACTIVE).order_by(SpyAgentRow.id)
+            select(SpyAgentRow)
+            .where(SpyAgentRow.network_id == network.id, SpyAgentRow.status == AgentStatus.ACTIVE, SpyAgentRow.mortal_entity_id.not_in(ended_ids()))
+            .order_by(SpyAgentRow.id)
         )
     ):
         mortal = await living_entity(ctx.session, agent.mortal_entity_id) if agent.mortal_entity_id is not None else None
