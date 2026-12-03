@@ -26,9 +26,10 @@ from aerona.db.tables.powers import PowerSourceRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.chronicle import ChronicleKind
-from aerona.domain.enums.divine import CouncilMotion, CouncilSeat, EscalationStep, VotingRule
+from aerona.domain.enums.divine import CouncilMotion, CouncilSeat, EscalationStep, SonPunishment, VotingRule
 from aerona.domain.enums.foreign_god import ForeignGodStatus
 from aerona.domain.enums.life_traits import CouncilMotionTrait
+from aerona.domain.enums.limits import RELATION_MAX, RELATION_MIN
 from aerona.domain.enums.minds import MindSeat
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.powers import SourceAccess
@@ -154,6 +155,14 @@ async def world_trespassers(ctx: TickContext, _ruling: CouncilRulingRow) -> list
     return found
 
 
+@WATCHED.on(CouncilMotion.PUNISH_SON)
+async def unbowed_sons(ctx: TickContext, ruling: CouncilRulingRow) -> list[int]:
+    if ruling.target_node_id is None or ruling.punishment is not SonPunishment.CHAIN:
+        return []
+    son = await ctx.session.get(SonRow, ruling.target_node_id)
+    return [son.id] if son is not None and son.status is SonStatus.ACTIVE and son.rebel else []
+
+
 @WATCHED.on(CouncilMotion.OUTLAW_POWER)
 async def outlawed_wielders(ctx: TickContext, ruling: CouncilRulingRow) -> list[int]:
     if ruling.target_node_id is None:
@@ -199,7 +208,7 @@ async def divine_war(ctx: TickContext, god_id: int) -> None:
         return
     god = await ctx.session.get(ForeignGodRow, god_id)
     if god is not None:
-        god.stance = clamp_int(god.stance - PERCENT, -PERCENT * 2, PERCENT * 2)
+        god.stance = clamp_int(god.stance - PERCENT, RELATION_MIN, RELATION_MAX)
 
 
 PENALTIES: Mapping[EscalationStep, Callable[[TickContext, int], Awaitable[None]]] = total(
@@ -327,7 +336,7 @@ async def enact_recognise(ctx: TickContext, ruling: CouncilRulingRow, _members: 
         return []
     seat = await seat_of(ctx, god.id, CouncilSeat.RECOGNISED)
     seat.seat = CouncilSeat.RECOGNISED
-    god.stance = clamp_int(god.stance + ctx.rules.council.covenant_relation, -PERCENT * 2, PERCENT * 2)
+    god.stance = clamp_int(god.stance + ctx.rules.council.covenant_relation, RELATION_MIN, RELATION_MAX)
     return [f"the gods recognised {god.name} as one of them"]
 
 

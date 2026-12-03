@@ -13,6 +13,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.foreign_god import ForeignGodStatus, PantheonStructure, PantheonTie
+from aerona.domain.enums.limits import RELATION_MAX, RELATION_MIN
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.body.customs import people_id_of
 from aerona.engine.context import TickContext
@@ -97,7 +98,7 @@ async def warm_ties(ctx: TickContext) -> None:
         god = await ctx.session.get(ForeignGodRow, tie.god_node_id)
         if god is None or held(god.id):
             continue
-        god.stance = clamp_int(god.stance - TIE_WARMTH[tie.tie] * ctx.rules.pantheon_life.tie_pull, -PERCENT * 2, PERCENT * 2)
+        god.stance = clamp_int(god.stance - TIE_WARMTH[tie.tie] * ctx.rules.pantheon_life.tie_pull, RELATION_MIN, RELATION_MAX)
 
 
 async def worshipped_by(ctx: TickContext, god_id: int) -> list[int]:

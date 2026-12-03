@@ -9,6 +9,8 @@ from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.dominion import CreatureDeed, CreatureLesson
 from aerona.domain.enums.foreign_god import ForeignGodStatus
+from aerona.domain.enums.limits import RELATION_MIN
+from aerona.engine.divine.council_order import divine_war
 from aerona.engine.divine.old_gods import old_gods_act
 from aerona.engine.dominion.creatures import tended_by_old_god
 from aerona.engine.primitives.manual import manual_context
@@ -93,3 +95,12 @@ async def test_a_creature_an_old_god_raises_does_its_first_deed_at_once(session:
     await old_gods_act(ctx)
     row = await session.scalar(select(DivineCreatureRow).where(DivineCreatureRow.god_node_id == god.id))
     assert row is not None and row.deeds == 1 and row.last_deed is not None
+
+
+async def test_a_council_war_on_a_god_already_at_its_coldest_keeps_its_stance_in_range(session: AsyncSession, world: CoreWorld) -> None:
+    god = await old_god(session, world, "The Coldest One")
+    god.stance = RELATION_MIN
+    await session.flush()
+    await divine_war(await manual_context(session, "council"), god.id)
+    await session.flush()
+    assert god.stance == RELATION_MIN
