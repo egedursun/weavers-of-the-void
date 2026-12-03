@@ -172,7 +172,7 @@ class ResearchRules:
     loss_chance: int = rule(30, 0, 100, C, "A level is lost when its practitioners die and no books or masters remain (%)")
     devise_epochs: int = rule(3, 1, 50, C, "Epochs a community holds a technique before it may work out a way of its own")
     devise_margin: int = rule(2, 0, 10, C, "Levels above a technique's own a community's branch must stand before it may work out a way of its own")
-    devise_chance: int = rule(10, 0, 100, C, "Chance each epoch a community deep in a technique it has long held works out its own way of it (%)")
+    devise_chance: int = rule(10, 0, 100, C, "Chance each epoch a community works out its own way of the technique it has long held and stands deepest in (%)")
     book_diffusion_pct: int = rule(50, 0, 300, C, "Weight of books in carrying knowledge without a teacher (%)")
     teacher_pct: int = rule(100, 0, 300, C, "Weight of a teacher bond in passing knowledge (%)")
     book_progress: int = rule(10, 0, 100, C, "Progress toward the next level a faithful book gives its readers each epoch")
@@ -209,8 +209,12 @@ class IdeologiesRules:
     spread_chance: int = rule(10, 0, 100, C, "A creed spreads along a road or through a school (%)")
     discontent_pct: int = rule(100, 0, 500, C, "Weight of an unhappy class in a creed's appeal (%)")
     adoption_strength: int = rule(60, 0, 100, C, "Adherence at which a realm takes a creed as its own")
-    rooting_pct: int = rule(25, 0, 100, C, "Share of the way from its adherence toward the share of a community its creed appeals to that the adherence moves in an epoch (%)")
-    ruler_embrace_pct: int = rule(40, 0, 300, C, "Weight of the adherence among a realm's communities in the chance its ruler takes up the creed in an epoch (%)")
+    rooting_pct: int = rule(
+        25, 0, 100, C, "Share of the way from its adherence toward the share of a community its creed appeals to that the adherence moves in an epoch (%)"
+    )
+    ruler_embrace_pct: int = rule(
+        40, 0, 300, C, "Weight of the adherence among a realm's communities in the chance its ruler takes up the creed in an epoch (%)"
+    )
     decision_pct: int = rule(30, 0, 300, C, "Weight a state creed lends its favoured decisions (%)")
     revolution_satisfaction: int = rule(30, 0, 100, C, "Class satisfaction below which an egalitarian creed calls revolution")
     revolution_stability: int = rule(40, 0, 100, C, "Realm stability below which a revolution breaks out")
@@ -222,8 +226,12 @@ class IdeologiesRules:
     cap_creed_divisor: int = rule(1, 0, 1000, C, "Living creeds per extra creed event in an epoch (0: the cap stays at its base)")
     media_pct: int = rule(15, 0, 300, C, "Chance a learned mortal founds a creed gains for each level of the communication their people commands (%)")
     split_distance: int = rule(60, 0, 400, C, "How far two followers of a creed must stand apart on the values its tenets touch before it may split")
-    reshape_distance: int = rule(30, 0, 400, C, "How far the followers of a creed stand on average from what one of its tenets asks before they come to hold it in their own way")
-    reshape_chance: int = rule(20, 0, 100, C, "Chance each epoch a creed whose followers stand far from one of its tenets comes to hold it in their own way (%)")
+    reshape_distance: int = rule(
+        30, 0, 400, C, "How far the followers of a creed stand on average from what one of its tenets asks before they come to hold it in their own way"
+    )
+    reshape_chance: int = rule(
+        20, 0, 100, C, "Chance each epoch a creed whose followers stand far from one of its tenets comes to hold it in their own way (%)"
+    )
     split_chance: int = rule(10, 0, 100, C, "A creed whose followers stand that far apart splits in an epoch (%)")
     merge_shared: int = rule(2, 1, 13, C, "Tenets two creeds must share, and a follower in common, before they may merge")
     merge_chance: int = rule(10, 0, 100, C, "Two creeds that close merge into one in an epoch (%)")

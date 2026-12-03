@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.lore import IDEOLOGY_VALUES
+from aerona.catalog.techniques import TECHNIQUES
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.culture import (
     CustomKindRow,
@@ -144,3 +145,24 @@ async def test_a_school_founds_its_own_way_of_its_founder_s_skill_and_passes_it_
     await pass_way(ctx, master.id, pupil.id, SkillKind.FARMING)
     taught = await session.scalar(select(SkillRow.variant_id).where(SkillRow.holder_node_id == pupil.id))
     assert taught == way.id
+
+
+async def test_a_community_works_out_one_way_an_epoch_in_the_craft_it_stands_deepest_in(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 6, research={"devise_chance": 100})
+    town = await settlement(session, "Twinforge", world, world.regions[0])
+    held_here = sorted((spec.level, technique) for technique, spec in TECHNIQUES.items() if spec.branch is KnowledgeBranch.ARCHITECTURE and spec.level <= 4)
+    shallowest, deepest = held_here[-1][1], held_here[0][1]
+    assert TECHNIQUES[shallowest].level > TECHNIQUES[deepest].level
+    for technique in (shallowest, deepest):
+        session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=technique, since_epoch=0, secret=False))
+    session.add(HolderLevelRow(holder_entity_id=town.id, branch=KnowledgeBranch.ARCHITECTURE, level=6))
+    await session.flush()
+    assert await devise_techniques(ctx) == 1
+    bases = list(
+        await session.scalars(
+            select(CustomKindRow.base)
+            .join(HolderCustomTechniqueRow, HolderCustomTechniqueRow.kind_id == CustomKindRow.id)
+            .where(HolderCustomTechniqueRow.holder_entity_id == town.id)
+        )
+    )
+    assert bases == [deepest.value]

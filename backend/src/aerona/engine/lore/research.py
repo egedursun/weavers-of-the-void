@@ -544,11 +544,18 @@ async def devise_techniques(ctx: TickContext) -> int:
         .where(HolderTechniqueRow.since_epoch <= ctx.epoch - table.devise_epochs)
         .order_by(HolderTechniqueRow.holder_entity_id, HolderTechniqueRow.technique)
     )
-    made = 0
+    deepest: dict[int, tuple[int, HolderTechniqueRow]] = {}
     for row in list(long_held):
         spec = TECHNIQUES[row.technique]
-        if (row.holder_entity_id, row.technique.value) in devised or levels.get((row.holder_entity_id, spec.branch), 0) < spec.level + table.devise_margin:
+        lead = levels.get((row.holder_entity_id, spec.branch), 0) - spec.level
+        if (row.holder_entity_id, row.technique.value) in devised or lead < table.devise_margin:
             continue
+        best = deepest.get(row.holder_entity_id)
+        if best is None or lead > best[0]:
+            deepest[row.holder_entity_id] = (lead, row)
+    made = 0
+    for _, row in sorted(deepest.values(), key=lambda item: item[1].holder_entity_id):
+        spec = TECHNIQUES[row.technique]
         holder = await living_entity(ctx.session, row.holder_entity_id)
         if holder is None or holder.entity_type not in COMMUNITY_TYPES or held(holder.id):
             continue
