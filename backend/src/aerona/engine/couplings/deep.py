@@ -134,7 +134,13 @@ async def danger_below(ctx: TickContext, region_id: int | None) -> int:
         .join(SpeciesRangeRow, SpeciesRangeRow.species_entity_id == EntityRow.id)
         .where(SpeciesRangeRow.region_entity_id == region_id, EntityRow.status == EntityStatus.CANON, EntityRow.entity_type == EntityType.SPECIES)
     )
-    return max((stat_or(species, "danger", 0) for species in await ctx.session.scalars(statement)), default=0)
+    ranged = max((stat_or(species, "danger", 0) for species in await ctx.session.scalars(statement)), default=0)
+    atlas = await RegionAtlas.load(ctx.session)
+    beasts = await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.entity_type == EntityType.BEAST, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
+    )
+    dwelling = max((stat_or(beast, "danger", 0) for beast in beasts if atlas.top_region(beast.id) == region_id), default=0)
+    return max(ranged, dwelling)
 
 
 async def test_seal(ctx: TickContext, row: DeepSealRow) -> None:

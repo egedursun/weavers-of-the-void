@@ -7,7 +7,7 @@ from aerona.db.tables.geology import DeepPassageRow
 from aerona.domain.enums.couplings import SealKind
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.geology import DeepPassageOrigin, DeepPassageState
-from aerona.domain.models.entity_stats import SpeciesStats
+from aerona.domain.models.entity_stats import BeastStats, SpeciesStats
 from aerona.engine.couplings.deep import seal_passages
 from aerona.engine.primitives.manual import manual_context
 from tests.engine.core.factories import CoreWorld, entity, settlement, tuned_rules
@@ -51,3 +51,29 @@ async def test_a_passage_to_tame_depths_stays_open(session: AsyncSession, world:
     await passage_with_danger(session, world, 10)
     ctx = await manual_context(session, "seals", rules=tuned_rules(deep_seals={"passage_seal_pct": 100}))
     assert await seal_passages(ctx) == 0
+
+
+async def test_a_beast_dwelling_beyond_a_passage_has_it_sealed(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Wardgate", world, world.regions[0], prosperity=70)
+    near, far = world.regions[0], world.regions[1]
+    await entity(session, "The Hollow Maw", EntityType.BEAST, BeastStats(danger=95), world_id=world.world.id, location_id=far.id)
+    passage = DeepPassageRow(
+        world_id=world.world.id,
+        first_region_entity_id=near.id,
+        first_stratum=None,
+        second_region_entity_id=far.id,
+        second_stratum=None,
+        state=DeepPassageState.OPEN,
+        origin=DeepPassageOrigin.NATURAL,
+        width=50,
+        progress=100,
+        opened=True,
+        created_epoch=1,
+        locked=[],
+    )
+    session.add(passage)
+    await session.flush()
+    ctx = await manual_context(session, "seals", rules=tuned_rules(deep_seals={"passage_seal_pct": 100}))
+    assert await seal_passages(ctx) == 1
+    seal = await session.scalar(select(DeepSealRow).where(DeepSealRow.passage_id == passage.id))
+    assert seal is not None and seal.sealer_node_id == town.id
