@@ -1,7 +1,7 @@
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from aerona.catalog.life.domain import STANDING_STATES
 from aerona.catalog.structure_sections import LAYOUTS
@@ -16,7 +16,7 @@ from aerona.domain.enums.limits import PERCENT_MAX
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.society import KnowledgeBranch
-from aerona.domain.enums.structure import StructureSection
+from aerona.domain.enums.structure import ConstructionState, StructureSection
 from aerona.engine.context import TickContext
 from aerona.engine.economy.materials import MaterialBook, MaterialProps, workable
 from aerona.engine.economy.stocks import lots_of
@@ -41,9 +41,14 @@ async def failings(ctx: TickContext, design: StructureDesignRow) -> Failing | No
         .join(StructureSectionRow, StructureSectionRow.structure_entity_id == StructureProfileRow.structure_entity_id)
         .where(
             StructureProfileRow.design_id == design.id,
-            EntityRow.status == EntityStatus.CANON,
-            StructureProfileRow.construction_state.in_(list(STANDING_STATES)),
-            StructureProfileRow.unpaid_epochs == 0,
+            or_(
+                and_(
+                    EntityRow.status == EntityStatus.CANON,
+                    StructureProfileRow.construction_state.in_(list(STANDING_STATES)),
+                    StructureProfileRow.unpaid_epochs == 0,
+                ),
+                StructureProfileRow.construction_state == ConstructionState.RUINED,
+            ),
         )
         .order_by(StructureProfileRow.structure_entity_id, StructureSectionRow.section)
     )

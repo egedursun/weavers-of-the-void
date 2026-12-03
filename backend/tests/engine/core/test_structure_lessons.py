@@ -137,3 +137,21 @@ async def test_a_town_takes_up_an_unworked_deposit_of_its_own_land(ctx: TickCont
     owners = await ctx.session.scalars(select(BondRow.source_node_id).where(BondRow.target_node_id == mine.id, BondRow.kind == BondKind.OWNS))
     assert list(owners) == [town.id]
     assert await take_up_deposits(ctx) == 0
+
+
+async def test_builders_learn_from_a_building_of_their_design_that_fell_to_ruin(ctx: TickContext, world: CoreWorld) -> None:
+    town = await town_with_coin(ctx, world)
+    design = await draw_structure_type(ctx, town, StructureKind.FORT, world_id=town.world_id, material=MaterialKind.STONE)
+    for fallen in (False, True):
+        work, profile = await fort(ctx, town)
+        profile.design_id = design.id
+        profile.unpaid_epochs = 3 if fallen else 0
+        if fallen:
+            profile.construction_state = ConstructionState.RUINED
+        for row in await ensure_sections(ctx.session, work, profile):
+            row.material = MaterialKind.STONE
+            if fallen and row.section is StructureSection.KEEP:
+                row.condition, row.state = 0, SectionState.DESTROYED
+    await ctx.session.flush()
+    assert await builders_learn(ctx) == 1
+    assert await ctx.session.get(StructureDesignSectionRow, (design.id, StructureSection.KEEP)) is not None
