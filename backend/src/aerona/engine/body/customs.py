@@ -24,6 +24,7 @@ from aerona.engine.body.marks import leaves_mark
 from aerona.engine.faith.book import faith_tenets
 from aerona.engine.gods.queries import community_of
 from aerona.engine.primitives.faith import living_patron
+from aerona.engine.primitives.folk import KIN_DEPTH
 from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.stats import stat
@@ -34,7 +35,6 @@ SUFFERING_DOMAINS = frozenset({Domain.BLOOD, Domain.PLAGUE, Domain.HUNGER, Domai
 MARTIAL_DOMAINS = frozenset({Domain.WAR, Domain.HUNT})
 SEER_DOMAINS = frozenset({Domain.DREAM, Domain.STAR, Domain.MOON, Domain.TIME, Domain.KNOWLEDGE, Domain.MEMORY})
 PEOPLE_TABLES = table_names((BondRow, EntityRow))
-KIN_DEPTH = 4
 CUSTOM_FIELDS = ("reading", "wholeness_required", "seer_eye", "scar_festivals", "pension")
 
 

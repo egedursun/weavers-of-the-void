@@ -9,7 +9,7 @@ from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.body.customs import people_id_of
 from aerona.engine.context import TickContext
-from aerona.engine.primitives.folk import towns_of_people
+from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.recording.record import record
 
 
@@ -47,10 +47,10 @@ async def town_near(ctx: TickContext, old: EntityRow) -> EntityRow | None:
 
 
 async def rehouse_mortals(ctx: TickContext) -> int:
-    ended = select(EntityRow.id).where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status != EntityStatus.CANON)
+    ended = await ctx.session.scalars(select(EntityRow.id).where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status != EntityStatus.CANON))
     stranded = await ctx.session.scalars(
         select(EntityRow)
-        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, EntityRow.location_id.in_(ended))
+        .where(EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, await present_among(ctx.session, list(ended)))
         .order_by(EntityRow.id)
     )
     moved = 0

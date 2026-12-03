@@ -13,6 +13,37 @@ from aerona.engine.primitives.queries import active_bonds
 
 HOMELAND_BONDS = (BondKind.RULES, BondKind.LIVES_IN)
 
+KIN_DEPTH = 4
+
+
+async def own_people(session: AsyncSession, town_id: int) -> int | None:
+    for bond in await active_bonds(session, [BondKind.LIVES_IN], targets=[town_id]):
+        source = await session.get(EntityRow, bond.source_node_id)
+        if bond.role is BondRole.HOMELAND and source is not None and source.entity_type is EntityType.PEOPLE and source.status is EntityStatus.CANON:
+            return source.id
+    for bond in await active_bonds(session, [BondKind.DESCENDS_FROM], sources=[town_id]):
+        ancestor = await session.get(EntityRow, bond.target_node_id)
+        if ancestor is not None and ancestor.entity_type is EntityType.PEOPLE and ancestor.status is EntityStatus.CANON:
+            return ancestor.id
+    return None
+
+
+async def daughter_towns(session: AsyncSession, people: EntityRow, places: set[int]) -> set[int]:
+    found: set[int] = set()
+    frontier = sorted(places)
+    for _ in range(KIN_DEPTH - 1):
+        daughters = sorted({bond.source_node_id for bond in await active_bonds(session, [BondKind.DESCENDS_FROM], targets=frontier)} - places - found)
+        frontier = []
+        for town_id in daughters:
+            town = await session.get(EntityRow, town_id)
+            if town is None or town.entity_type is not EntityType.SETTLEMENT or await own_people(session, town_id) not in (None, people.id):
+                continue
+            found.add(town_id)
+            frontier.append(town_id)
+        if not frontier:
+            break
+    return found
+
 
 async def homes_of(session: AsyncSession, community: EntityRow) -> set[int]:
     places = {community.id}
@@ -21,6 +52,7 @@ async def homes_of(session: AsyncSession, community: EntityRow) -> set[int]:
         descended = await active_bonds(session, [BondKind.DESCENDS_FROM], targets=[community.id])
         places |= {bond.target_node_id for bond in held if bond.role is BondRole.HOMELAND}
         places |= {bond.source_node_id for bond in descended}
+        places |= await daughter_towns(session, community, places - {community.id})
     if community.entity_type is EntityType.POLITY:
         for member_id in await session.scalars(select(PolityMemberRow.member_entity_id).where(PolityMemberRow.polity_entity_id == community.id)):
             member = await session.get(EntityRow, member_id)

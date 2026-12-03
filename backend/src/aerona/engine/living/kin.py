@@ -86,7 +86,7 @@ async def bank_the_notable(ctx: TickContext, bank: GeneBankRow) -> GeneBankSampl
         .where(
             EntityRow.entity_type == EntityType.MORTAL,
             EntityRow.status == EntityStatus.CANON,
-            EntityRow.location_id == structure.location_id,
+            await present_among(ctx.session, [structure.location_id]),
             EntityRow.mortal_role.in_(sorted(NOTABLE_ROLES)),
             EntityRow.id.not_in(banked),
         )
