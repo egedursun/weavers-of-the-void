@@ -1,6 +1,9 @@
+from sqlalchemy import select
+
 from aerona.constants.units import PERCENT
 from aerona.db.tables.culture import RiteProfileRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.factions import FactionMembershipRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
@@ -204,15 +207,25 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     if mortal.location_id is not None and knowledge.knows(mortal.location_id, KnowledgeBranch.MAGIC):
         return True
     folk = await people_of(ctx.session, mortal)
-    return folk is not None and knowledge.knows(folk.id, KnowledgeBranch.MAGIC)
+    if folk is not None and knowledge.knows(folk.id, KnowledgeBranch.MAGIC):
+        return True
+    circles = await ctx.session.scalars(select(FactionMembershipRow.faction_entity_id).where(FactionMembershipRow.mortal_entity_id == mortal.id))
+    return any(knowledge.knows(circle, KnowledgeBranch.MAGIC) for circle in circles)
 
 
 @reads(
+    "item.curse",
+    "item.damage",
+    "item.might",
+    "item.protection",
+    "mortal.age",
     "mortal.agility",
     "mortal.charisma",
     "mortal.creativity",
     "mortal.endurance",
+    "mortal.hp",
     "mortal.intellect",
+    "mortal.lifespan",
     "mortal.perception",
     "mortal.strength",
     "mortal.willpower",
@@ -220,17 +233,21 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "region.magic",
     "rite.castings",
     "settlement.population",
+    "table.afflictions",
     "table.augment_effects",
     "table.augments",
     "table.bonds",
     "table.captives",
     "table.charms",
+    "table.community_stocks",
+    "table.conditions",
     "table.cosmic_offices",
     "table.cosmos",
     "table.council_rulings",
     "table.creator",
     "table.cult_doctrines",
     "table.cult_tenets",
+    "table.culture_ethics",
     "table.deed_claims",
     "table.deeds",
     "table.deep_passages",
@@ -240,6 +257,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.divine_wounds",
     "table.entities",
     "table.entity_flags",
+    "table.entity_tags",
     "table.forced_weather",
     "table.foreign_gods",
     "table.galactic_structures",
@@ -248,17 +266,21 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.geasa",
     "table.holder_levels",
     "table.incident_participants",
+    "table.incidents",
     "table.incubating_ideas",
     "table.injuries",
+    "table.item_profiles",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.ley_lines",
+    "table.longevity",
     "table.magic_sites",
     "table.material_affinities",
     "table.mind_attributes",
     "table.name_registry",
     "table.natural_law_profiles",
     "table.node_births",
+    "table.node_materials",
     "table.nodes",
     "table.offices",
     "table.personality_values",
@@ -268,6 +290,8 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.power_source_interactions",
     "table.power_sources",
     "table.professions_of_value",
+    "table.prostheses",
+    "table.purity",
     "table.reputations",
     "table.resource_profiles",
     "table.reverences",
@@ -289,16 +313,22 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.vis_stocks",
     "table.warping",
     "table.world_domain_hooks",
+    "table.world_materials",
     "table.world_seasons",
     "table.worlds",
 )
 @writes(
+    "mortal.hp",
     "rite.castings",
     "settlement.population",
+    "table.afflictions",
+    "table.bodies",
+    "table.body_customs",
     "table.bonds",
     "table.castings",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.conditions",
     "table.deed_claims",
     "table.deeds",
     "table.entities",
@@ -308,9 +338,16 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.incident_steps",
     "table.incidents",
     "table.injuries",
+    "table.item_history",
+    "table.item_profiles",
+    "table.lab_texts",
+    "table.longevity",
     "table.memories",
+    "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.node_materials",
+    "table.professions_of_value",
     "table.reputations",
     "table.rite_components",
     "table.rite_effects",
@@ -318,6 +355,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.rite_profiles",
     "table.skills",
     "table.sons",
+    "table.traits",
     "table.warping",
 )
 async def wizards(ctx: TickContext) -> None:
