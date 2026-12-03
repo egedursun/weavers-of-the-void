@@ -106,11 +106,11 @@ INJURY_PHRASES: Mapping[InjuryKind, str] = total(
     },
 )
 LOSS_LINES: Mapping[InjuryKind, str] = {
-    InjuryKind.SEVERED: "{patient} lost their {part}.",
-    InjuryKind.GOUGED: "{patient} had their {part} gouged out.",
-    InjuryKind.DESTROYED: "{patient} had their {part} ruined.",
+    InjuryKind.SEVERED: "{patient} lost their {part}{actor:? to #}.",
+    InjuryKind.GOUGED: "{patient} had their {part} gouged out{actor:? by #}.",
+    InjuryKind.DESTROYED: "{patient} had their {part} ruined{actor:? by #}.",
 }
 
 
 def injury_line(kind: InjuryKind) -> str:
-    return LOSS_LINES.get(kind) or "{patient} took " + INJURY_PHRASES[kind] + " to the {part}."
+    return LOSS_LINES.get(kind) or "{patient} took " + INJURY_PHRASES[kind] + " to the {part}{actor:? from #}."

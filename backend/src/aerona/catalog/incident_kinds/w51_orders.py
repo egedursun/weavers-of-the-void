@@ -72,7 +72,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "org.strategy_changed",
         G.SOCIAL,
-        "{subject} changed its course from {before} to {after}.",
+        "{subject} changed its course from {before} to {after}{actor:? under #}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ACTOR, required=False)),
         facts=(
             FactSpec("before", FactValue.ENUM, enum=OrgStrategy),

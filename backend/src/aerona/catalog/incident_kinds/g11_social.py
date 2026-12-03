@@ -621,7 +621,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "households.furnished",
         G.SOCIAL,
-        "{household} set {subject} in its home.",
+        "{household}, kept by {actor}, set {subject} in its home.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.SUBJECT)),
         facts=(FactSpec("household", FactValue.NAME),),
         place=PlaceRule.WHEN_KNOWN,

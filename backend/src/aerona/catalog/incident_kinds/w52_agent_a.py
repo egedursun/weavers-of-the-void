@@ -299,7 +299,7 @@ STATECRAFT: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "mandate.issued",
         G.LAW,
-        "{authority} issued a mandate ({mandate}){subject:? on #}, to stand until epoch {until}.",
+        "{authority} issued a mandate ({mandate}){subject:? on #}{actor:? at the word of #}, to stand until epoch {until}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.SUBJECT, required=False), RoleSpec(R.ACTOR, required=False)),
         facts=(FactSpec("mandate", FactValue.ENUM, enum=MandateKind), FactSpec("until", FactValue.NUMBER, FactUnit.COUNT)),
         place=PlaceRule.WHEN_KNOWN,

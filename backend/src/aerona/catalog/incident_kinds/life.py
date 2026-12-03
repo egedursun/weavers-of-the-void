@@ -839,7 +839,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "kin.group_founded",
         G.SOCIAL,
-        "{group}, {form:an} of {subject}, was founded.",
+        "{group}, {form:an} of {subject}, was founded{leader:?, headed by #}.",
         roles=(RoleSpec(R.SUBJECT, frozenset({E.PEOPLE})), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("group", FactValue.NAME), FactSpec("form", FactValue.ENUM, enum=KinGroupForm)),
         steps=frozenset({A.FOUND}),
