@@ -39,7 +39,7 @@ from aerona.engine.powers.ways import grammar_of, keep_ways, take_bounds
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, connect
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.recording.terms import explaining, term
@@ -313,6 +313,40 @@ async def exposed(ctx: TickContext) -> int:
     return gained
 
 
+async def link_kindred(ctx: TickContext) -> int:
+    table = ctx.rules.powers
+    linked_to: dict[int, set[int]] = defaultdict(set)
+    for first, second in (
+        await ctx.session.execute(
+            select(BondRow.source_node_id, BondRow.target_node_id).where(BondRow.kind == BondKind.LINKED_WITH, BondRow.state == BondState.ACTIVE)
+        )
+    ).all():
+        linked_to[first].add(second)
+        linked_to[second].add(first)
+    awake = select(PowerRow.holder_node_id).where(PowerRow.state == PowerState.ACTIVE)
+    holders = await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.id.in_(awake), EntityRow.status == EntityStatus.CANON, EntityRow.location_id.is_not(None)).order_by(EntityRow.id)
+    )
+    by_place: dict[int, list[EntityRow]] = defaultdict(list)
+    for holder in holders:
+        if holder.location_id is not None and not held(holder.id):
+            by_place[holder.location_id].append(holder)
+    made = 0
+    for place, folk in sorted(by_place.items()):
+        for holder in folk:
+            partners = [other for other in folk if other.id != holder.id and other.id not in linked_to[holder.id]]
+            rng = ctx.rng(f"powers.link.{holder.id}.{ctx.epoch}")
+            if not partners or not rng.chance(table.kindred_link_pct):
+                continue
+            partner = rng.pick(partners)
+            await connect(ctx.session, holder.id, partner.id, BondKind.LINKED_WITH, ctx.epoch, description="linked by their powers")
+            linked_to[holder.id].add(partner.id)
+            linked_to[partner.id].add(holder.id)
+            await record(ctx, "power.minds_linked", roles={IncidentRole.SUBJECT: [holder.id, partner.id]}, place=place)
+            made += 1
+    return made
+
+
 async def gestalts(ctx: TickContext) -> int:
     table = ctx.rules.powers
     links: dict[int, set[int]] = defaultdict(set)
@@ -546,6 +580,7 @@ async def keep_powers(ctx: TickContext) -> None:
         ctx.count("powers_kept")
     ctx.count("powers_by_exposure", await exposed(ctx))
     ctx.count("powers_taken", await take_powers(ctx))
+    ctx.count("minds_linked", await link_kindred(ctx))
     ctx.count("gestalts_formed", await gestalts(ctx))
     ctx.count("hive_minds_formed", await hive_minds(ctx))
     await ctx.session.flush()

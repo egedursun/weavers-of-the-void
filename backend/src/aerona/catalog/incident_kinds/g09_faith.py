@@ -673,6 +673,14 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         clock=ProcessClock.PHASE,
     ),
     IncidentKindSpec(
+        "power.minds_linked",
+        G.FAITH,
+        "{subject} linked their minds through their powers.",
+        roles=(RoleSpec(R.SUBJECT, many=True),),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.PHASE,
+    ),
+    IncidentKindSpec(
         "power.gestalt",
         G.FAITH,
         "Linked minds became one gestalt.",

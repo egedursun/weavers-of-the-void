@@ -88,6 +88,7 @@ class PowerRules:
     fade_age_pct: int = rule(85, 0, 100, H, "Share of a lifespan past which powers fade with age (%)")
     gifted_latent_at: int = rule(60, 0, 100, H, "Gift aptitude at which a mortal carries a latent power")
     link_pct: int = rule(60, 0, 100, H, "Share of a linked partner's strength added to a joined use (%)")
+    kindred_link_pct: int = rule(20, 0, 100, H, "Chance in an epoch that one with a waking power links its mind with another living in the same place (%)")
     gestalt_members: int = rule(5, 2, 100, H, "Linked users at which a standing link becomes a gestalt")
     break_stress: int = rule(10, 0, 100, H, "Stress a broken link gives each member for each point of strength")
     foresight_blind: int = rule(10, 0, 100, H, "Certainty a foresight loses for each other seer with powers near")

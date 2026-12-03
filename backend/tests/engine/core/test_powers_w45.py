@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.concealment import BreachRow, HiddenTruthRow, PublicKnowledgeRow, TruthKeeperRow
 from aerona.db.tables.environment import LeyLineRow
 from aerona.db.tables.justice import CrimeCaseRow
@@ -12,6 +13,7 @@ from aerona.db.tables.powers import MagicSystemRow, PowerRegistryRow, PowerRow, 
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.warfare import ArmyRow
 from aerona.domain.enums.arcana import SpellForm, SpellTechnique
+from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.concealment import BreachCause, ConcealScope, HiddenTruthKind, KeeperRole
 from aerona.domain.enums.culture import MagicSource
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -36,7 +38,7 @@ from aerona.engine.concealment.truths import breach, reveal_or_fade
 from aerona.engine.polity.laws import enact
 from aerona.engine.powers import control
 from aerona.engine.powers.backfill import born_triggers, built_in_source, legacy_backfill
-from aerona.engine.powers.phase import awaken, keep_powers
+from aerona.engine.powers.phase import awaken, keep_powers, link_kindred
 from aerona.engine.powers.society import at_death, keep_registries
 from aerona.engine.powers.sources import density_row, keep_density
 from aerona.engine.powers.systems import keep_systems
@@ -301,3 +303,16 @@ async def test_a_truth_breached_out_in_the_wilds_is_learnt_by_the_town_its_subje
     assert row is not None
     known = await session.scalar(select(PublicKnowledgeRow).where(PublicKnowledgeRow.truth_id == truth.id))
     assert known is not None and known.population_node_id == town.id and known.know_pct > 0
+
+
+async def test_two_with_waking_powers_in_one_town_come_to_link_their_minds(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await at(session, 3, powers={"kindred_link_pct": 100})
+    town = await settlement(session, "Twinford", world, world.regions[0])
+    first = await mortal(session, "Ilo", world, town.id)
+    second = await mortal(session, "Ama", world, town.id)
+    session.add_all([power_for(first.id), power_for(second.id)])
+    await session.flush()
+    assert await link_kindred(ctx) >= 1
+    assert await BondRepository(session).exists_between(first.id, second.id, BondKind.LINKED_WITH) or await BondRepository(session).exists_between(
+        second.id, first.id, BondKind.LINKED_WITH
+    )
