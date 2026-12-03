@@ -12,7 +12,7 @@ from aerona.domain.enums.powers import PowerHazard
 from aerona.domain.enums.records import FactUnit, FactValue, PlaceRule, ProcessClock, StepAction
 from aerona.domain.enums.records import ProcessGroup as G
 from aerona.domain.enums.records import StepAction as A
-from aerona.domain.enums.sacred import DivinationKind, DivinationQuestion, TheodicyResolution
+from aerona.domain.enums.sacred import AfterlifeModel, DivinationKind, DivinationQuestion, TheodicyResolution
 
 HORROR_TELLING = IncidentKindSpec(
     "horror.",
@@ -1067,6 +1067,16 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         place=PlaceRule.WHEN_KNOWN,
         clock=ProcessClock.INSTANT,
         chronicle_kind=K.WAR_OF_GODS,
+    ),
+    IncidentKindSpec(
+        "afterlife.teaching_shifted",
+        G.FAITH,
+        "{actor} came to teach of the dead as {model}, where it once taught {before}.",
+        roles=(RoleSpec(R.ACTOR),),
+        facts=(FactSpec("model", FactValue.ENUM, enum=AfterlifeModel), FactSpec("before", FactValue.ENUM, enum=AfterlifeModel)),
+        place=PlaceRule.WHEN_KNOWN,
+        clock=ProcessClock.YEAR,
+        chronicle_kind=K.WORSHIP,
     ),
     IncidentKindSpec(
         "afterlife.realm_taught",

@@ -2,16 +2,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.ecology import SpeciesRangeRow
-from aerona.db.tables.faith import ReincarnationRow, SpiritProfileRow
+from aerona.db.tables.faith import CultTenetRow, ReincarnationRow, SpiritProfileRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.sacred import DoctrineAfterlifeRow
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityType
-from aerona.domain.enums.faith import JudgementDoctrine, RebirthPath, ReincarnationGate
+from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.faith import JudgementDoctrine, RebirthPath, ReincarnationGate, TenetKind
 from aerona.domain.enums.mind import ValueAxis
-from aerona.domain.models.entity_stats import PeopleStats, SpiritStats
+from aerona.domain.enums.sacred import AfterlifeModel
+from aerona.domain.models.entity_stats import CultStats, PeopleStats, SpiritStats
 from aerona.engine.faith.doctrine import rebirth_path_of
-from aerona.engine.faith.souls import kind_to_bear, rebirth, reborn_as_kind
+from aerona.engine.faith.souls import home_of, kind_to_bear, rebirth, reborn_as_kind
+from aerona.engine.sacred.rites import shift_teaching
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, bond, entity, mortal, seed_core_world, settlement
 from tests.engine.core.test_sacred_w25 import at
@@ -53,3 +56,30 @@ async def test_a_soul_born_again_as_a_mortal_is_told_once_as_a_birth(session: As
     child = await rebirth(ctx, profile, soul, home, ReincarnationGate.TENET)
     told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind.in_(["soul.reborn", "afterlife.reborn"]))))
     assert child is not None and told == ["afterlife.reborn"]
+
+
+async def test_the_soul_of_one_whose_town_has_ended_belongs_to_its_people(session: AsyncSession) -> None:
+    world: CoreWorld = await seed_core_world(session)
+    folk = await entity(session, "Kin of the Ford", EntityType.PEOPLE, PeopleStats(population=500), world_id=world.world.id)
+    town = await settlement(session, "Lostford", world, world.regions[0])
+    await bond(session, town.id, folk.id, BondKind.DESCENDS_FROM)
+    elder = await mortal(session, "Old Ferro", world, town.id)
+    elder.status, elder.end_epoch = EntityStatus.DEAD, 2
+    town.status, town.end_epoch = EntityStatus.DEAD, 2
+    soul = await entity(session, "Soul of Old Ferro", EntityType.SPIRIT, SpiritStats(), world_id=world.world.id)
+    profile = SpiritProfileRow(spirit_entity_id=soul.id, origin_mortal_id=elder.id, locked=[])
+    session.add(profile)
+    await session.flush()
+    home = await home_of(await at(session, 3), profile)
+    assert home is not None and home.id == folk.id
+
+
+async def test_a_faith_comes_to_teach_what_its_tenets_and_values_now_hold_of_the_dead(session: AsyncSession) -> None:
+    world: CoreWorld = await seed_core_world(session)
+    cult = await entity(session, "Circle of Return", EntityType.CULT, CultStats(), world_id=world.world.id)
+    session.add(CultTenetRow(cult_entity_id=cult.id, tenet=TenetKind.REINCARNATION, since_epoch=1))
+    row = DoctrineAfterlifeRow(cult_entity_id=cult.id, model=AfterlifeModel.OBLIVION, updated_epoch=1, locked=[])
+    session.add(row)
+    await session.flush()
+    assert await shift_teaching(await at(session, 3, doctrine={"afterlife_shift_pct": 100}), row)
+    assert row.model is AfterlifeModel.REBIRTH

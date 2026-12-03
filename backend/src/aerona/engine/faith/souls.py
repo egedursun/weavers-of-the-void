@@ -44,6 +44,7 @@ from aerona.engine.cosmos.sanity import shift_sanity
 from aerona.engine.faith.book import Church, faith_tenets
 from aerona.engine.faith.judgement import leave_realm, ledger_score, reaches_living, seal, unseal
 from aerona.engine.gods.progress import cap_gained_essence
+from aerona.engine.gods.queries import community_of
 from aerona.engine.mind.book import add_trait, stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.mortal.life import age_to
@@ -74,7 +75,18 @@ async def profiles(ctx: TickContext) -> list[tuple[SpiritProfileRow, EntityRow]]
 
 async def home_of(ctx: TickContext, profile: SpiritProfileRow) -> EntityRow | None:
     mortal = await ctx.session.get(EntityRow, profile.origin_mortal_id) if profile.origin_mortal_id is not None else None
-    return await living_entity(ctx.session, mortal.location_id) if mortal is not None and mortal.location_id is not None else None
+    if mortal is None:
+        return None
+    community = await community_of(ctx.session, mortal)
+    if community is not None:
+        return community
+    place = await ctx.session.get(EntityRow, mortal.location_id) if mortal.location_id is not None else None
+    if place is None:
+        return None
+    if place.status is EntityStatus.CANON:
+        return place
+    folk = await people_of(ctx.session, place)
+    return folk if folk is not None and folk.status is EntityStatus.CANON else None
 
 
 async def venerates(ctx: TickContext, community: EntityRow) -> bool:
@@ -326,7 +338,9 @@ async def reincarnate(ctx: TickContext, profile: SpiritProfileRow, spirit: Entit
     table = ctx.rules.afterlife
     home = await home_of(ctx, profile)
     gate = await gates(ctx, profile, home) if "state" not in profile.locked else None
-    if gate is None or home is None or ledger_score(profile.deeds) < table.reincarnation_min_score:
+    if gate is None or home is None:
+        return None
+    if gate is not ReincarnationGate.TENET and ledger_score(profile.deeds) < table.reincarnation_min_score:
         return None
     if not ctx.rng(f"rebirth.{spirit.id}.{ctx.epoch}").chance(table.reincarnation_chance_pct) or await blocked(ctx, TransformKind.REINCARNATION, spirit.id):
         return None

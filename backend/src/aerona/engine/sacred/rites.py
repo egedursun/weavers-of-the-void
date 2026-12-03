@@ -183,10 +183,24 @@ async def taught_model(ctx: TickContext, cult_id: int) -> AfterlifeModel:
     return AfterlifeModel.OBLIVION if remembered is not None and remembered.judgement is JudgementDoctrine.NONE else AfterlifeModel.JUDGED_REALMS
 
 
+async def shift_teaching(ctx: TickContext, row: DoctrineAfterlifeRow) -> bool:
+    if "model" in row.locked or not ctx.rng(f"afterlife.shift.{row.cult_entity_id}.{ctx.epoch}").chance(ctx.rules.doctrine.afterlife_shift_pct):
+        return False
+    wanted = await taught_model(ctx, row.cult_entity_id)
+    if wanted is row.model:
+        return False
+    before, row.model, row.updated_epoch = row.model, wanted, ctx.epoch
+    await record(ctx, "afterlife.teaching_shifted", roles={IncidentRole.ACTOR: row.cult_entity_id}, facts={"model": wanted, "before": before})
+    return True
+
+
 async def teach_afterlives(ctx: TickContext, tally: RiteTally) -> None:
-    known = set(await ctx.session.scalars(select(DoctrineAfterlifeRow.cult_entity_id)))
+    known = {row.cult_entity_id: row for row in await ctx.session.scalars(select(DoctrineAfterlifeRow).order_by(DoctrineAfterlifeRow.cult_entity_id))}
     for cult_id in await churches(ctx):
-        if cult_id in known or held(cult_id):
+        if held(cult_id):
+            continue
+        if cult_id in known:
+            await shift_teaching(ctx, known[cult_id])
             continue
         ctx.session.add(DoctrineAfterlifeRow(cult_entity_id=cult_id, model=await taught_model(ctx, cult_id), updated_epoch=ctx.epoch, locked=[]))
         tally.afterlives += 1
