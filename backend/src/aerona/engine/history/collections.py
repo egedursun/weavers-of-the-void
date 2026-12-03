@@ -240,8 +240,16 @@ async def loose_incidents(ctx: TickContext) -> list[IncidentRow]:
 
 async def participants(ctx: TickContext, incident_ids: list[int]) -> dict[int, dict[int, IncidentRole]]:
     found: dict[int, dict[int, IncidentRole]] = defaultdict(dict)
-    if incident_ids:
-        for row in await ctx.session.scalars(select(IncidentParticipantRow).where(IncidentParticipantRow.incident_id.in_(incident_ids))):
+    if not incident_ids:
+        return found
+    wanted = set(incident_ids)
+    rows = await ctx.session.scalars(
+        select(IncidentParticipantRow)
+        .join(IncidentRow, IncidentRow.id == IncidentParticipantRow.incident_id)
+        .where(IncidentRow.id >= min(wanted), IncidentRow.id <= max(wanted))
+    )
+    for row in rows:
+        if row.incident_id in wanted:
             found[row.incident_id][row.node_id] = row.role
     return found
 

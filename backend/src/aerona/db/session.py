@@ -21,6 +21,7 @@ from aerona.db.flush_batch import install_flush_batching
 from aerona.db.inline_sqlite import inline_engine, threaded_engine
 from aerona.db.key_moves import install_key_guard
 from aerona.db.ledger_capture import install_change_capture
+from aerona.db.long_in_lists import widen_long_lists
 from aerona.db.ordered_reads import install_ordered_reads
 from aerona.db.read_memo import KEEP_KEY, forget_all
 from aerona.db.read_only import install_read_only_guard, mark_read_only
@@ -179,6 +180,7 @@ class Database:
             event.listen(engine.sync_engine, "connect", self._configure_connection)
             event.listen(engine.sync_engine, "begin", self._begin)
             event.listen(engine.sync_engine, "before_cursor_execute", self.book_marks.note)
+            event.listen(engine.sync_engine, "before_cursor_execute", widen_long_lists, retval=True)
         install_activity_capture()
         install_flush_batching()
         install_ordered_reads()
