@@ -56,3 +56,18 @@ async def test_a_mage_order_takes_in_a_wizard_of_its_people_who_lives_in_another
     await enlist(ctx, await FactionBook.load(session))
     members = set(await session.scalars(select(FactionMembershipRow.mortal_entity_id).where(FactionMembershipRow.faction_entity_id == order.id)))
     assert members == {wizard.id}
+
+
+async def test_a_wizard_who_keeps_as_many_factions_as_one_keeps_still_joins_a_mage_order(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Fullhall", world, world.regions[0])
+    wizard = await mortal(session, "Mira", world, town.id)
+    await add_flag(session, wizard.id, EntityFlag.WIZARD, 0)
+    circle = await entity(session, "The Full Circle", EntityType.FACTION, FactionStats(strength=10), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=circle.id, kind=FactionKind.SOCIAL_CIRCLE, home_entity_id=town.id, treasury=0, locked=[]))
+    session.add(FactionMembershipRow(faction_entity_id=circle.id, mortal_entity_id=wizard.id, locked=[]))
+    order = await entity(session, "The Full Order", EntityType.FACTION, FactionStats(strength=10), world_id=world.world.id, location_id=town.id)
+    session.add(FactionProfileRow(faction_entity_id=order.id, kind=FactionKind.MAGE_ORDER, home_entity_id=town.id, treasury=0, locked=[]))
+    await session.flush()
+    rules = tuned_rules(factions={"enlist_chance": 100, "memberships_cap": 1})
+    await enlist(await manual_context(session, "factions", rules=rules), await FactionBook.load(session))
+    assert await session.get(FactionMembershipRow, (order.id, wizard.id)) is not None

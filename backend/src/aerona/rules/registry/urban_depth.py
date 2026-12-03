@@ -176,7 +176,7 @@ class TradingPostRules:
 @dataclass(frozen=True)
 class MagicalOrderRules:
     founding_laws: int = rule(2, 0, 4, S, "Laws a magical order keeps from its founding")
-    violation_pct: int = rule(10, 0, 100, S, "Chance each epoch a member breaks a law of the order (%)")
+    violation_pct: int = rule(40, 0, 100, S, "Chance each epoch a member breaks a law of the order (%)")
     fine: int = rule(20, 0, 10000, S, "Coin a tribunal fines a member for a light breach")
     expel_strength: int = rule(70, 0, 100, S, "Strength of a law past which breaking it means expulsion")
     vis_per_site: int = rule(2, 0, 100, S, "Vis a covenant draws each epoch from each magic site its order holds")
