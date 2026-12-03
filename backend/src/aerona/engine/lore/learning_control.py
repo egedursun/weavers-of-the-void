@@ -2,13 +2,13 @@ from collections.abc import Mapping
 
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
-from aerona.db.tables.culture import HolderCustomTechniqueRow, HolderLevelRow, IdeologyCustomTenetRow, IdeologyProfileRow, IdeologyTenetRow
-from aerona.domain.enums.culture import CustomCatalog, IdeologyTenet
+from aerona.db.tables.culture import HolderCustomTechniqueRow, HolderLevelRow, IdeologyCustomTenetRow, IdeologyProfileRow
+from aerona.domain.enums.culture import CustomCatalog
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityType
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.engine.context import TickContext
 from aerona.engine.lore import ideology
-from aerona.engine.lore.kinds import TenetParams, kind_of, params_of
+from aerona.engine.lore.kinds import apply_custom_tenet, kind_of
 from aerona.engine.polity.control import lock
 from aerona.engine.primitives.queries import living_entity
 
@@ -76,26 +76,7 @@ async def set_custom_tenet(ctx: TickContext, ideology_id: int, kind_id: int, *, 
     custom = await kind_of(ctx.session, kind_id, CustomCatalog.TENET)
     if custom is None:
         raise NotFoundError("No such tenet of your own making.")
-    params = params_of(custom, TenetParams)
-    row = await ctx.session.get(IdeologyCustomTenetRow, (ideology_id, kind_id))
-    sign = 1 if held else -1
-    if held == (row is not None):
-        return row
-    for axis, value in params.values.items():
-        key = str(axis)
-        profile.value_delta = {**profile.value_delta, key: profile.value_delta.get(key, 0) + sign * value}
-    for social_class, value in params.appeal.items():
-        key = str(social_class)
-        profile.appeal = {**profile.appeal, key: max(0, profile.appeal.get(key, 0) + sign * value)}
-    base = IdeologyTenet(custom.base)
-    if held:
-        row = IdeologyCustomTenetRow(ideology_entity_id=ideology_id, kind_id=kind_id)
-        ctx.session.add(row)
-        if await ctx.session.get(IdeologyTenetRow, (ideology_id, base)) is None:
-            ctx.session.add(IdeologyTenetRow(ideology_entity_id=ideology_id, tenet=base))
-    elif row is not None:
-        await ctx.session.delete(row)
-        row = None
+    row = await apply_custom_tenet(ctx, profile, custom, held=held)
     profile.locked = lock(lock(profile.locked, "value_delta"), "appeal")
     await ctx.session.flush()
     return row

@@ -9,6 +9,7 @@ from aerona.catalog.life_traits import KNOWLEDGE_BRANCH_TRAITS, having
 from aerona.catalog.structures import RESEARCH_HOUSES
 from aerona.catalog.techniques import BRANCH_SKILLS, TECHNIQUES, Gate
 from aerona.constants.units import PERCENT
+from aerona.core.grammar import spoken
 from aerona.db.read_memo import memoized
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.body import BodyRow
@@ -23,8 +24,8 @@ from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.tables.warfare import WarSideRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
-from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.culture import CustomCatalog, Technique
+from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.life_traits import KnowledgeBranchTrait
 from aerona.domain.enums.modifier import IncidentRole
@@ -37,7 +38,7 @@ from aerona.engine.crafts.reckoning import notation_boost
 from aerona.engine.eras.effects import era_floors, tech_bonus
 from aerona.engine.industry.sky import sky_clear
 from aerona.engine.lore.eras import era_factor
-from aerona.engine.lore.kinds import custom_bases
+from aerona.engine.lore.kinds import MAX_LEVEL, TechniqueParams, create_kind, custom_bases, params_of
 from aerona.engine.lore.learning import institution_factor, patron_factor
 from aerona.engine.lore.printing import banned_for, read_in_secret
 from aerona.engine.lore.truth import branch_factor
@@ -47,12 +48,14 @@ from aerona.engine.networks.book import reach_pct
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import raw_level
+from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import partners_of
+from aerona.engine.primitives.queries import living_entity, partners_of
 from aerona.engine.primitives.stats import headcount, set_stats, stat
 from aerona.engine.recording.record import record
 from aerona.engine.regime.book import freedom_factor, school_factor, schooled
 from aerona.engine.structures.readers import working
+from aerona.language.generator import NameKind
 from aerona.rules.registry import Rules
 
 THOUSAND = 1000
@@ -271,6 +274,7 @@ async def practise(ctx: TickContext) -> dict[str, int]:
             await forget(ctx, holder.id, knowledge)
             await ctx.session.delete(row)
             counts["forgotten"] += 1
+    counts["devised"] = await devise_techniques(ctx)
     return counts
 
 
@@ -336,6 +340,39 @@ async def diffuse_techniques(ctx: TickContext) -> int:
                     mine.add(technique)
                     shared[taker].add(technique)
                     moved += 1
+    return moved + await diffuse_own_techniques(ctx, pairs, hidden, levels)
+
+
+async def diffuse_own_techniques(ctx: TickContext, pairs: list[tuple[int, int]], hidden: dict[int, set[KnowledgeBranch]], levels: Levels) -> int:
+    kinds = {row.id: row for row in await ctx.session.scalars(select(CustomKindRow).where(CustomKindRow.catalog == CustomCatalog.TECHNIQUE))}
+    if not kinds:
+        return 0
+    open_rows: dict[int, set[int]] = defaultdict(set)
+    holding: dict[int, set[int]] = defaultdict(set)
+    for holder_id, kind_id, secret in await ctx.session.execute(
+        select(HolderCustomTechniqueRow.holder_entity_id, HolderCustomTechniqueRow.kind_id, HolderCustomTechniqueRow.secret)
+    ):
+        holding[holder_id].add(kind_id)
+        if not secret:
+            open_rows[holder_id].add(kind_id)
+    moved = 0
+    for first, second in pairs:
+        for giver, taker in ((first, second), (second, first)):
+            if held(taker) or not open_rows.get(giver):
+                continue
+            known = await techniques_of(ctx.session, taker)
+            for kind_id in sorted(open_rows[giver] - holding[taker]):
+                custom = kinds.get(kind_id)
+                if custom is None or Technique(custom.base) not in known:
+                    continue
+                params = params_of(custom, TechniqueParams)
+                spec = TECHNIQUES[Technique(custom.base)]
+                branch = KnowledgeBranch(params.branch) if params.branch is not None else spec.branch
+                if branch in hidden.get(giver, set()) or levels.get(taker, {}).get(branch, 0) < (params.level or spec.level):
+                    continue
+                ctx.session.add(HolderCustomTechniqueRow(holder_entity_id=taker, kind_id=kind_id, since_epoch=ctx.epoch, secret=False))
+                holding[taker].add(kind_id)
+                moved += 1
     return moved
 
 
@@ -349,8 +386,22 @@ async def steal_technique(ctx: TickContext, thief_id: int, victim_id: int) -> Te
             ctx.session.add(HolderTechniqueRow(holder_entity_id=thief_id, technique=technique, since_epoch=ctx.epoch, secret=True))
             await research_stolen(ctx, victim_id, thief_id, technique)
             return technique
+    if await steal_own_technique(ctx, thief_id, victim_id):
+        return None
     await steal_level(ctx, thief_id, victim_id)
     return None
+
+
+async def steal_own_technique(ctx: TickContext, thief_id: int, victim_id: int) -> bool:
+    secret = await ctx.session.scalars(
+        select(HolderCustomTechniqueRow.kind_id).where(HolderCustomTechniqueRow.holder_entity_id == victim_id, HolderCustomTechniqueRow.secret.is_(True))
+    )
+    mine = set(await ctx.session.scalars(select(HolderCustomTechniqueRow.kind_id).where(HolderCustomTechniqueRow.holder_entity_id == thief_id)))
+    for kind_id in sorted(set(secret) - mine):
+        if ctx.rng(f"steal_own_technique.{thief_id}.{kind_id}.{ctx.epoch}").chance(ctx.rules.tech_graph.steal_chance):
+            ctx.session.add(HolderCustomTechniqueRow(holder_entity_id=thief_id, kind_id=kind_id, since_epoch=ctx.epoch, secret=True))
+            return True
+    return False
 
 
 async def research_stolen(ctx: TickContext, victim_id: int, thief_id: int, technique: Technique) -> None:
@@ -476,3 +527,55 @@ async def lacks(session: AsyncSession, holder_id: int | None, technique: Techniq
         return False
     known = await techniques_of(session, holder_id)
     return bool(known) and technique not in known
+
+
+async def devise_techniques(ctx: TickContext) -> int:
+    table = ctx.rules.research
+    levels = {
+        (holder, branch): level
+        for holder, branch, level in await ctx.session.execute(select(HolderLevelRow.holder_entity_id, HolderLevelRow.branch, HolderLevelRow.level))
+    }
+    owned = await ctx.session.execute(
+        select(HolderCustomTechniqueRow.holder_entity_id, CustomKindRow.base).join(CustomKindRow, CustomKindRow.id == HolderCustomTechniqueRow.kind_id)
+    )
+    devised: set[tuple[int, str]] = {(holder, base) for holder, base in owned}
+    long_held = await ctx.session.scalars(
+        select(HolderTechniqueRow)
+        .where(HolderTechniqueRow.since_epoch <= ctx.epoch - table.devise_epochs)
+        .order_by(HolderTechniqueRow.holder_entity_id, HolderTechniqueRow.technique)
+    )
+    made = 0
+    for row in list(long_held):
+        spec = TECHNIQUES[row.technique]
+        if (row.holder_entity_id, row.technique.value) in devised or levels.get((row.holder_entity_id, spec.branch), 0) < spec.level + table.devise_margin:
+            continue
+        holder = await living_entity(ctx.session, row.holder_entity_id)
+        if holder is None or holder.entity_type not in COMMUNITY_TYPES or held(holder.id):
+            continue
+        if not ctx.rng(seed_of("devise.technique", holder.id, row.technique.value, ctx.epoch)).chance(table.devise_chance):
+            continue
+        name = await own_name(ctx, holder, seed_of("devise.technique.name", holder.id, row.technique.value))
+        if name is None:
+            continue
+        kind = await create_kind(
+            ctx,
+            CustomCatalog.TECHNIQUE,
+            row.technique.value,
+            name,
+            description=f"A way of {spoken(row.technique)} worked out in {holder.name}.",
+            params={"branch": spec.branch.value, "level": min(MAX_LEVEL, spec.level + 1)},
+            world_id=holder.world_id,
+        )
+        ctx.session.add(HolderCustomTechniqueRow(holder_entity_id=holder.id, kind_id=kind.id, since_epoch=ctx.epoch, secret=False))
+        devised.add((holder.id, row.technique.value))
+        await record(ctx, "lore.technique_devised", roles={IncidentRole.SUBJECT: holder.id}, facts={"name": name, "base": row.technique}, place=holder.id)
+        made += 1
+    return made
+
+
+async def own_name(ctx: TickContext, holder: EntityRow, seed: str) -> str | None:
+    namer = Namer(ctx.session, ctx.rules)
+    spoken_name = await namer.from_speaker(holder.id, seed, NameKind.GENERAL)
+    if spoken_name is not None or holder.world_id is None:
+        return spoken_name
+    return await namer.for_world(holder.world_id, seed, NameKind.GENERAL)

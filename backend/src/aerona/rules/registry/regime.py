@@ -218,5 +218,6 @@ class SchoolLineageRules:
     found_at: int = rule(50, 0, 100, K, "Skill at which a scholar with disciples founds a school")
     disciples: int = rule(2, 1, 100, K, "Lesser scholars beside a master needed to found a school")
     teach_xp: int = rule(20, 0, 1000, K, "Experience a disciple gains from a master each epoch")
+    way_learning_pct: int = rule(120, 0, 400, K, "How fast a skill taught in the founder's own way of a school is learned against the common way (%)")
     research_pct: int = rule(10, 0, 200, K, "Research a school with members in a community adds (%)")
     rival_regard: int = rule(5, 0, 100, K, "Regard the masters of rival schools lose each epoch")

@@ -10,7 +10,7 @@ from aerona.core.total import total
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import AccountRow
 from aerona.db.tables.couplings import TeachingRow
-from aerona.db.tables.culture import ArtworkProfileRow, HolderTechniqueRow, RiteProfileRow
+from aerona.db.tables.culture import ArtworkProfileRow, CustomKindRow, HolderCustomTechniqueRow, HolderTechniqueRow, RiteProfileRow
 from aerona.db.tables.discovery import ArtFormPractitionerRow
 from aerona.db.tables.ecology import BeastProfileRow
 from aerona.db.tables.entities import EntityRow
@@ -21,6 +21,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.collective import AccountKind, AccountMedium
 from aerona.domain.enums.couplings import TeachingState
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.faith import TenetKind
@@ -91,6 +92,22 @@ async def give_technique(ctx: TickContext, sources: list[int], learner: EntityRo
         ):
             if row.technique not in known:
                 ctx.session.add(HolderTechniqueRow(holder_entity_id=learner.id, technique=row.technique, since_epoch=ctx.epoch, secret=False))
+                return source
+    return await give_own_technique(ctx, sources, learner, known)
+
+
+async def give_own_technique(ctx: TickContext, sources: list[int], learner: EntityRow, known: set[Technique]) -> int | None:
+    mine = set(await ctx.session.scalars(select(HolderCustomTechniqueRow.kind_id).where(HolderCustomTechniqueRow.holder_entity_id == learner.id)))
+    for source in sources:
+        rows = await ctx.session.execute(
+            select(HolderCustomTechniqueRow.kind_id, CustomKindRow.base)
+            .join(CustomKindRow, CustomKindRow.id == HolderCustomTechniqueRow.kind_id)
+            .where(HolderCustomTechniqueRow.holder_entity_id == source, HolderCustomTechniqueRow.secret.is_(False))
+            .order_by(HolderCustomTechniqueRow.kind_id)
+        )
+        for kind_id, base in rows.all():
+            if kind_id not in mine and Technique(base) in known:
+                ctx.session.add(HolderCustomTechniqueRow(holder_entity_id=learner.id, kind_id=kind_id, since_epoch=ctx.epoch, secret=False))
                 return source
     return None
 

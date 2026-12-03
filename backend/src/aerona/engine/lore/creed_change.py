@@ -7,22 +7,26 @@ from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import spoken
 from aerona.core.total import total
-from aerona.db.tables.culture import IdeologyAdherentRow, IdeologyProfileRow, IdeologyTenetRow
+from aerona.db.tables.culture import IdeologyAdherentRow, IdeologyCustomTenetRow, IdeologyProfileRow, IdeologyTenetRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.regime import RegimeRow
 from aerona.db.tables.thin_sections import ConstitutionRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.culture import IdeologyTenet
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.culture import CustomCatalog, IdeologyTenet
+from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.eras import TechFamily
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.regime import SelectorateKind
 from aerona.domain.models.entity_stats import IdeologyStats
 from aerona.engine.context import TickContext
+from aerona.engine.lore.kinds import TenetParams, apply_custom_tenet, create_kind, own_tenets, params_of
+from aerona.engine.lore.research import own_name
 from aerona.engine.mind.book import values_for
+from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.recording.record import record
 from aerona.engine.technology.profiles import family_level
@@ -89,7 +93,20 @@ async def give_tenets(ctx: TickContext, creed_id: int, profile: IdeologyProfileR
         ctx.session.add(IdeologyTenetRow(ideology_entity_id=creed_id, tenet=tenet))
         for axis, value in IDEOLOGY_VALUES[tenet].items():
             delta[axis.value] = delta.get(axis.value, 0) + value
+    for custom in await own_tenets(ctx, creed_id):
+        if IdeologyTenet(custom.base) not in tenets:
+            await ctx.session.delete(await ctx.session.get(IdeologyCustomTenetRow, (creed_id, custom.id)))
+            continue
+        for key, value in params_of(custom, TenetParams).values.items():
+            delta[str(key)] = delta.get(str(key), 0) + value
     profile.tenets, profile.value_delta, profile.updated_epoch = [tenet.value for tenet in tenets], delta, ctx.epoch
+
+
+async def carry_own_tenets(ctx: TickContext, source_id: int, target_id: int, tenets: list[IdeologyTenet]) -> None:
+    for custom in await own_tenets(ctx, source_id):
+        if IdeologyTenet(custom.base) in tenets and await ctx.session.get(IdeologyCustomTenetRow, (target_id, custom.id)) is None:
+            ctx.session.add(IdeologyCustomTenetRow(ideology_entity_id=target_id, kind_id=custom.id))
+    await ctx.session.flush()
 
 
 async def split_creed(ctx: TickContext, creed_id: int, community_id: int, dropped: IdeologyTenet | None, added: IdeologyTenet | None) -> EntityRow:
@@ -130,6 +147,7 @@ async def split_creed(ctx: TickContext, creed_id: int, community_id: int, droppe
     await ctx.session.flush()
     fresh = await ctx.session.get(IdeologyProfileRow, splinter.id)
     if fresh is not None:
+        await carry_own_tenets(ctx, creed_id, splinter.id, tenets)
         await give_tenets(ctx, splinter.id, fresh, tenets)
     ctx.session.add(
         IdeologyAdherentRow(
@@ -152,6 +170,7 @@ async def merge_creeds(ctx: TickContext, keeper_id: int, absorbed_id: int) -> En
     keeper, profile = await creed_of(ctx, keeper_id)
     absorbed, _ = await creed_of(ctx, absorbed_id)
     tenets = list(dict.fromkeys([*await tenets_held(ctx, keeper_id), *await tenets_held(ctx, absorbed_id)]))[: ctx.rules.ideologies.founding_tenets + 1]
+    await carry_own_tenets(ctx, absorbed_id, keeper_id, tenets)
     await give_tenets(ctx, keeper_id, profile, tenets)
     for row in list(await ctx.session.scalars(select(IdeologyAdherentRow).where(IdeologyAdherentRow.ideology_entity_id == absorbed_id))):
         kept = await ctx.session.get(IdeologyAdherentRow, (keeper_id, row.adherent_entity_id))
@@ -180,6 +199,7 @@ def distance(first: Mapping[ValueAxis, int], second: Mapping[ValueAxis, int], te
 
 async def schisms(ctx: TickContext, creed: EntityRow) -> int:
     table = ctx.rules.ideologies
+    ctx.count("tenets_reshaped", await reshape_tenets(ctx, creed))
     tenets = await tenets_held(ctx, creed.id)
     followers = [
         row
@@ -273,3 +293,58 @@ async def keep_constitutions(ctx: TickContext) -> int:
 
 async def media_factor(ctx: TickContext, mortal: EntityRow) -> float:
     return 1 + await family_level(ctx.session, mortal.id, TechFamily.COMMUNICATION) * ctx.rules.ideologies.media_pct / PERCENT
+
+
+async def reshape_tenets(ctx: TickContext, creed: EntityRow) -> int:
+    table = ctx.rules.ideologies
+    profile = await ctx.session.get(IdeologyProfileRow, creed.id)
+    if profile is None or held(creed.id) or "value_delta" in (profile.locked or []):
+        return 0
+    followers = [
+        place
+        for place in [
+            await living_entity(ctx.session, adherent)
+            for adherent in await ctx.session.scalars(
+                select(IdeologyAdherentRow.adherent_entity_id)
+                .where(IdeologyAdherentRow.ideology_entity_id == creed.id)
+                .order_by(IdeologyAdherentRow.adherent_entity_id)
+            )
+        ]
+        if place is not None and place.entity_type in COMMUNITY_TYPES
+    ]
+    if not followers:
+        return 0
+    held_values = [await values_for(ctx.session, place.id) for place in followers]
+    reshaped = {IdeologyTenet(custom.base) for custom in await own_tenets(ctx, creed.id)}
+    tenets = list(
+        await ctx.session.scalars(select(IdeologyTenetRow.tenet).where(IdeologyTenetRow.ideology_entity_id == creed.id).order_by(IdeologyTenetRow.tenet))
+    )
+    made = 0
+    for tenet in tenets:
+        asked = IDEOLOGY_VALUES[tenet]
+        if tenet in reshaped or not asked:
+            continue
+        stood = {axis: round(sum(values.get(axis, 0) for values in held_values) / len(held_values)) for axis in asked}
+        if sum(abs(stood[axis] - wanted) for axis, wanted in asked.items()) < table.reshape_distance:
+            continue
+        if not ctx.rng(seed_of("reshape.tenet", creed.id, tenet.value, ctx.epoch)).chance(table.reshape_chance):
+            continue
+        shift = {axis.value: (stood[axis] - wanted) // 2 for axis, wanted in asked.items() if (stood[axis] - wanted) // 2}
+        if not shift:
+            continue
+        name = await own_name(ctx, followers[0], seed_of("reshape.tenet.name", creed.id, tenet.value))
+        if name is None:
+            continue
+        kind = await create_kind(
+            ctx,
+            CustomCatalog.TENET,
+            tenet.value,
+            name,
+            description=f"{spoken(tenet).capitalize()} as the followers of {creed.name} came to hold it.",
+            params={"values": shift},
+            world_id=creed.world_id,
+        )
+        await apply_custom_tenet(ctx, profile, kind, held=True)
+        await record(ctx, "lore.tenet_reshaped", roles={IncidentRole.SUBJECT: creed.id}, facts={"name": name, "base": tenet})
+        made += 1
+    return made

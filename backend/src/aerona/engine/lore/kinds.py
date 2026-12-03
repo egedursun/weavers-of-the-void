@@ -10,7 +10,7 @@ from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import an, spoken
 from aerona.db.read_memo import memoized
 from aerona.db.tables.celestial import WorldRow
-from aerona.db.tables.culture import CustomKindRow, HolderCustomTechniqueRow
+from aerona.db.tables.culture import CustomKindRow, HolderCustomTechniqueRow, IdeologyCustomTenetRow, IdeologyProfileRow, IdeologyTenetRow
 from aerona.domain.enums.body import DamageType
 from aerona.domain.enums.culture import (
     CustomCatalog,
@@ -199,5 +199,36 @@ async def delete_kind(ctx: TickContext, kind_id: int) -> CustomKindRow:
     if row is None:
         raise NotFoundError("No such kind.")
     await ctx.session.delete(row)
+    await ctx.session.flush()
+    return row
+
+
+async def own_tenets(ctx: TickContext, creed_id: int) -> list[CustomKindRow]:
+    kinds = select(IdeologyCustomTenetRow.kind_id).where(IdeologyCustomTenetRow.ideology_entity_id == creed_id)
+    return list(await ctx.session.scalars(select(CustomKindRow).where(CustomKindRow.id.in_(kinds)).order_by(CustomKindRow.id)))
+
+
+async def apply_custom_tenet(ctx: TickContext, profile: IdeologyProfileRow, custom: CustomKindRow, *, held: bool) -> IdeologyCustomTenetRow | None:
+    ideology_id, kind_id = profile.ideology_entity_id, custom.id
+    params = params_of(custom, TenetParams)
+    row = await ctx.session.get(IdeologyCustomTenetRow, (ideology_id, kind_id))
+    sign = 1 if held else -1
+    if held == (row is not None):
+        return row
+    for axis, value in params.values.items():
+        key = str(axis)
+        profile.value_delta = {**profile.value_delta, key: profile.value_delta.get(key, 0) + sign * value}
+    for social_class, value in params.appeal.items():
+        key = str(social_class)
+        profile.appeal = {**profile.appeal, key: max(0, profile.appeal.get(key, 0) + sign * value)}
+    base = IdeologyTenet(custom.base)
+    if held:
+        row = IdeologyCustomTenetRow(ideology_entity_id=ideology_id, kind_id=kind_id)
+        ctx.session.add(row)
+        if await ctx.session.get(IdeologyTenetRow, (ideology_id, base)) is None:
+            ctx.session.add(IdeologyTenetRow(ideology_entity_id=ideology_id, tenet=base))
+    elif row is not None:
+        await ctx.session.delete(row)
+        row = None
     await ctx.session.flush()
     return row

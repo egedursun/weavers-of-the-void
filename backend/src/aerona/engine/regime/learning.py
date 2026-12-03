@@ -7,11 +7,13 @@ from aerona.catalog.life.regime import EXAMINED
 from aerona.catalog.mind import CAREER_SKILLS
 from aerona.catalog.structures import RESEARCH_HOUSES
 from aerona.constants.units import PERCENT
+from aerona.core.grammar import spoken
 from aerona.db.record_context import Term
 from aerona.db.tables.culture import IdeologyAdherentRow
 from aerona.db.tables.cycles import PolityStressRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import SkillRow
+from aerona.db.tables.mortal import KindVariantRow
 from aerona.db.tables.regime import (
     AcademicFreedomRow,
     CredentialRow,
@@ -25,7 +27,7 @@ from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.faith import TenetKind
 from aerona.domain.enums.gathering import AttendanceReason, GatheringKind, GuestRole
-from aerona.domain.enums.mind import MemoryKind, SkillKind, ValueAxis, ValueHolder
+from aerona.domain.enums.mind import KindFamily, MemoryKind, SkillKind, ValueAxis, ValueHolder
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.regime import CredentialKind
@@ -339,6 +341,7 @@ async def found_school(ctx: TickContext, host_id: int, members: set[int], tally:
         )
         members.add(disciple.id)
     members.add(master.id)
+    await found_way(ctx, school, master, ranked[0][0], members)
     tally.schools += 1
     await record_incident(
         ctx,
@@ -349,6 +352,43 @@ async def found_school(ctx: TickContext, host_id: int, members: set[int], tally:
     )
     await ctx.session.flush()
     return school
+
+
+async def found_way(ctx: TickContext, school: SchoolLineageRow, master: EntityRow, level: int, members: set[int]) -> KindVariantRow | None:
+    best = await best_skill(ctx, master.id, SCHOLARLY)
+    if best is None or level <= 0:
+        return None
+    skill = best[0]
+    way = KindVariantRow(
+        world_id=master.world_id,
+        family=KindFamily.SKILL,
+        base=skill.value,
+        name=f"{spoken(skill).capitalize()} of {school.name}",
+        description=f"{spoken(skill).capitalize()} as {master.name} taught it in {school.name}.",
+        strength_pct=PERCENT,
+        learning_pct=ctx.rules.school_lineages.way_learning_pct,
+        created_epoch=ctx.epoch,
+        locked=[],
+    )
+    ctx.session.add(way)
+    await ctx.session.flush()
+    for member in sorted(members):
+        await take_way(ctx, member, skill, way.id)
+    return way
+
+
+async def take_way(ctx: TickContext, mortal_id: int, skill: SkillKind, way_id: int) -> None:
+    row = await ctx.session.scalar(select(SkillRow).where(SkillRow.holder_node_id == mortal_id, SkillRow.skill == skill).order_by(SkillRow.id).limit(1))
+    if row is not None and row.variant_id is None and not held(mortal_id):
+        row.variant_id = way_id
+
+
+async def pass_way(ctx: TickContext, master_id: int | None, learner_id: int, skill: SkillKind) -> None:
+    if master_id is None:
+        return
+    taught = await ctx.session.scalar(select(SkillRow).where(SkillRow.holder_node_id == master_id, SkillRow.skill == skill).order_by(SkillRow.id).limit(1))
+    if taught is not None and taught.variant_id is not None:
+        await take_way(ctx, learner_id, skill, taught.variant_id)
 
 
 async def teach(ctx: TickContext, school: SchoolLineageRow, tally: LearningTally) -> None:
@@ -375,6 +415,7 @@ async def teach(ctx: TickContext, school: SchoolLineageRow, tally: LearningTally
         best = await best_skill(ctx, master, SCHOLARLY) if master is not None else None
         if best is not None:
             await practise(ctx.session, ctx.rules, row.mortal_entity_id, best[0], table.teach_xp, epoch=ctx.epoch)
+            await pass_way(ctx, master, row.mortal_entity_id, best[0])
             tally.taught += 1
 
 

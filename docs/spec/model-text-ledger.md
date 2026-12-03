@@ -191,9 +191,9 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/catalog/incident_kinds/g06_exchange.py` | 141 | 2026-12-03 | `4b99c149528a5fd5` |
 | `backend/src/aerona/catalog/incident_kinds/g07_law.py` | 156 | 2026-12-03 | `9103605b617839a4` |
 | `backend/src/aerona/catalog/incident_kinds/g08_diplomacy.py` | 74 | 2026-11-27 | `bc55fa3860d808dd` |
-| `backend/src/aerona/catalog/incident_kinds/g09_faith.py` | 136 | 2026-12-03 | `9c93f2bb9e5bece7` |
+| `backend/src/aerona/catalog/incident_kinds/g09_faith.py` | 137 | 2026-12-03 | `87cab5020b8e7946` |
 | `backend/src/aerona/catalog/incident_kinds/g10_movement.py` | 96 | 2026-12-03 | `0cb6a6b48cf115e2` |
-| `backend/src/aerona/catalog/incident_kinds/g11_social.py` | 137 | 2026-12-03 | `2ffe055aa7e7a622` |
+| `backend/src/aerona/catalog/incident_kinds/g11_social.py` | 139 | 2026-12-03 | `fa28d677ee368ac6` |
 | `backend/src/aerona/catalog/incident_kinds/g12_knowledge.py` | 181 | 2026-12-03 | `849323f469561206` |
 | `backend/src/aerona/catalog/incident_kinds/g15_gods.py` | 511 | 2026-12-03 | `5a06c8c06884f680` |
 | `backend/src/aerona/catalog/incident_kinds/g16_peoples.py` | 102 | 2026-12-03 | `f2f7dc0fa118b2e7` |
@@ -571,6 +571,7 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/engine/factions/trading_posts.py` | 1 | 2026-11-17 | `92bec8e1f6ec9748` |
 | `backend/src/aerona/engine/faith/control.py` | 62 | 2026-11-29 | `bdafd690f1d6e9d0` |
 | `backend/src/aerona/engine/faith/judgement.py` | 2 | 2026-11-16 | `b62096c530483260` |
+| `backend/src/aerona/engine/faith/realms.py` | 3 | 2026-12-03 | `db52d389012c83e8` |
 | `backend/src/aerona/engine/faith/recruits.py` | 1 | 2026-12-03 | `5f6fb97fa5f00644` |
 | `backend/src/aerona/engine/faith/souls.py` | 6 | 2026-11-23 | `a2bd5e4d42148c12` |
 | `backend/src/aerona/engine/faith/strata_life.py` | 1 | 2026-11-16 | `11a3a75a45d4e307` |
@@ -756,7 +757,7 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/engine/lore/calendar_slots.py` | 14 | 2026-11-23 | `d8d8df0595bb455e` |
 | `backend/src/aerona/engine/lore/control.py` | 33 | 2026-11-16 | `c2cfc263c508dedf` |
 | `backend/src/aerona/engine/lore/creation.py` | 12 | 2026-11-24 | `27aa4a639a23f30b` |
-| `backend/src/aerona/engine/lore/creed_change.py` | 5 | 2026-11-17 | `0440767c2fe88c0e` |
+| `backend/src/aerona/engine/lore/creed_change.py` | 7 | 2026-12-03 | `090677768b656f56` |
 | `backend/src/aerona/engine/lore/culture_control.py` | 9 | 2026-11-16 | `d696ea2697066236` |
 | `backend/src/aerona/engine/lore/curse_kinds.py` | 1 | 2026-11-16 | `8fb242c8562f331a` |
 | `backend/src/aerona/engine/lore/dangers.py` | 2 | 2026-11-17 | `4821ec011025bd65` |
@@ -773,7 +774,7 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/engine/lore/names.py` | 3 | 2026-11-17 | `8ea9e15166ea4edc` |
 | `backend/src/aerona/engine/lore/prophecy.py` | 15 | 2026-11-27 | `ba8d5ddc9f76b722` |
 | `backend/src/aerona/engine/lore/prophecy_tales.py` | 2 | 2026-11-17 | `44825b34461b7717` |
-| `backend/src/aerona/engine/lore/research.py` | 1 | 2026-11-16 | `f6608d37097d0647` |
+| `backend/src/aerona/engine/lore/research.py` | 2 | 2026-12-03 | `735bdfa72bd93c8c` |
 | `backend/src/aerona/engine/lore/research_control.py` | 8 | 2026-11-16 | `5899afcb71b896ab` |
 | `backend/src/aerona/engine/lore/rites.py` | 58 | 2026-11-23 | `413fdbb090436fd7` |
 | `backend/src/aerona/engine/lore/rumours.py` | 17 | 2026-12-03 | `f1bda468ffde69ad` |
@@ -990,6 +991,7 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/engine/referendums/outcomes.py` | 3 | 2026-11-21 | `2719bd3e86a51969` |
 | `backend/src/aerona/engine/referendums/voting.py` | 1 | 2026-11-21 | `bad29387a42ae02a` |
 | `backend/src/aerona/engine/regime/control.py` | 10 | 2026-11-19 | `0a98ce35087f53c3` |
+| `backend/src/aerona/engine/regime/learning.py` | 1 | 2026-12-03 | `c7b882e917755e26` |
 | `backend/src/aerona/engine/regime/lineages.py` | 3 | 2026-11-22 | `dd3aaa47c09e2201` |
 | `backend/src/aerona/engine/regime/patronage.py` | 8 | 2026-11-17 | `7aa43f53fdc85388` |
 | `backend/src/aerona/engine/regime/rule.py` | 2 | 2026-11-17 | `de98d429fa94d7a6` |
@@ -1088,7 +1090,7 @@ so any change to it after the read date fails the gate until the file is read ag
 | `backend/src/aerona/prompts/schemas/descriptions.py` | 3 | 2026-11-16 | `a5672d236d907895` |
 | `backend/src/aerona/prompts/schemas/divine_will.py` | 1 | 2026-11-25 | `ecb48a304d57dac7` |
 | `backend/src/aerona/prompts/schemas/fate.py` | 41 | 2026-11-20 | `1756453dee964e2a` |
-| `backend/src/aerona/prompts/schemas/genesis.py` | 50 | 2026-12-03 | `4b2a546500199082` |
+| `backend/src/aerona/prompts/schemas/genesis.py` | 51 | 2026-12-03 | `a331217eeb43d76c` |
 | `backend/src/aerona/prompts/schemas/localisation.py` | 3 | 2026-11-16 | `8bcbd5d8f807ff94` |
 | `backend/src/aerona/prompts/schemas/narrative.py` | 44 | 2026-11-27 | `050dba836a155f7b` |
 | `backend/src/aerona/prompts/schemas/presence.py` | 3 | 2026-11-25 | `4b49baf68a72b37b` |

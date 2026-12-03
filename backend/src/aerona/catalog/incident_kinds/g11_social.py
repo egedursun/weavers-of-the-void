@@ -21,7 +21,7 @@ from aerona.domain.enums.collective import (
 )
 from aerona.domain.enums.concealment import SeekerAim
 from aerona.domain.enums.cuisine import CookingMethod, DishCourse
-from aerona.domain.enums.culture import CustomCatalog, LanguageRegister
+from aerona.domain.enums.culture import CustomCatalog, IdeologyTenet, LanguageRegister, Technique
 from aerona.domain.enums.customs import AgeGrade, CoopPurpose, RevivalGoal, RevivalWay
 from aerona.domain.enums.cycles import LegacyKind, ManumissionPath
 from aerona.domain.enums.ecology import AnimalRole
@@ -1168,6 +1168,26 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CULTURE,
         place=PlaceRule.NONE,
         clock=C.INSTANT,
+    ),
+    IncidentKindSpec(
+        "lore.technique_devised",
+        G.SOCIAL,
+        "{subject} worked out {name}, a way of {base} of its own.",
+        roles=(RoleSpec(R.SUBJECT),),
+        facts=(FactSpec("name", FactValue.NAME), FactSpec("base", FactValue.ENUM, enum=Technique)),
+        chronicle_kind=K.CIVILIZATION,
+        place=PlaceRule.WHEN_KNOWN,
+        clock=C.YEAR,
+    ),
+    IncidentKindSpec(
+        "lore.tenet_reshaped",
+        G.SOCIAL,
+        "The followers of {subject} came to hold {base} in their own way, as {name}.",
+        roles=(RoleSpec(R.SUBJECT),),
+        facts=(FactSpec("name", FactValue.NAME), FactSpec("base", FactValue.ENUM, enum=IdeologyTenet)),
+        chronicle_kind=K.CIVILIZATION,
+        place=PlaceRule.NONE,
+        clock=C.YEAR,
     ),
     IncidentKindSpec(
         "tools.mortal.devise_custom",

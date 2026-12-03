@@ -98,11 +98,16 @@ async def copy_stack(ctx: TickContext, source_id: int, copy_id: int, fidelity: i
                     xp=0,
                     last_used_epoch=ctx.epoch,
                     source=skill.source,
+                    variant_id=skill.variant_id,
                 )
             )
     for trait in await ctx.session.scalars(select(TraitRow).where(TraitRow.node_id == source_id)):
         if rng.chance(fidelity):
-            ctx.session.add(TraitRow(node_id=copy_id, trait=trait.trait, source=trait.source, epoch=ctx.epoch, source_node_id=trait.source_node_id))
+            ctx.session.add(
+                TraitRow(
+                    node_id=copy_id, trait=trait.trait, source=trait.source, epoch=ctx.epoch, source_node_id=trait.source_node_id, variant_id=trait.variant_id
+                )
+            )
     for memory in await ctx.session.scalars(select(MemoryRow).where(MemoryRow.holder_node_id == source_id)):
         if rng.chance(fidelity):
             ctx.session.add(
