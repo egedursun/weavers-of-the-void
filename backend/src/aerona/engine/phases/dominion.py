@@ -11,7 +11,8 @@ from aerona.engine.primitives.distance import RegionAtlas
 
 def count(ctx: TickContext, prefix: str, tally: object) -> None:
     for key, value in vars(tally).items():
-        ctx.count(f"{prefix}_{key}", value)
+        if isinstance(value, int):
+            ctx.count(f"{prefix}_{key}", value)
 
 
 @reads(
@@ -126,6 +127,7 @@ async def magic_sites(ctx: TickContext) -> None:
     "table.mortal_profiles",
     "table.node_births",
     "table.nodes",
+    "table.people_biology",
     "table.place_profiles",
     "table.region_dominion",
     "table.sons",

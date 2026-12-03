@@ -10,7 +10,7 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.fossil import FossilSource
 from aerona.engine.context import TickContext
 from aerona.engine.divine.control import apply
-from aerona.engine.ecology.fossils import FossilTally, finder_in, is_frozen, keep_fossils, reveal
+from aerona.engine.ecology.fossils import FossilTally, finder_in, is_frozen, keep_fossils, reveal, tell_trade
 from aerona.engine.gatherings.control import allowed
 
 
@@ -61,7 +61,9 @@ async def reveal_bed(ctx: TickContext, bed_id: int) -> FossilBedRow:
     bed = await require_bed(ctx, bed_id)
     if bed.found_epoch is not None:
         raise ValidationFailedError("That bed has already been found.")
-    await reveal(ctx, bed, await finder_in(ctx, bed.region_entity_id), FossilTally())
+    tally = FossilTally()
+    await reveal(ctx, bed, await finder_in(ctx, bed.region_entity_id), tally)
+    await tell_trade(ctx, tally)
     return bed
 
 
