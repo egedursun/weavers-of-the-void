@@ -387,6 +387,22 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         chronicle_kind=K.CIVILIZATION,
     ),
     IncidentKindSpec(
+        "mortal.rehoused",
+        G.PEOPLES,
+        "{subject} left the ended {origin} and made a home in {destination}.",
+        roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ORIGIN), RoleSpec(R.DESTINATION)),
+        place=PlaceRule.REQUIRED,
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
+        "faction.moved",
+        G.PEOPLES,
+        "{actor} moved its seat from {origin} to {destination}.",
+        roles=(RoleSpec(R.ACTOR), RoleSpec(R.ORIGIN), RoleSpec(R.DESTINATION)),
+        place=PlaceRule.REQUIRED,
+        chronicle_kind=K.CIVILIZATION,
+    ),
+    IncidentKindSpec(
         "faction.founded",
         G.PEOPLES,
         "{product}, {kind:an}, was founded in {place}.",

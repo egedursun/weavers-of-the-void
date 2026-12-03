@@ -1,5 +1,6 @@
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.world_ends import EndingTally, keep_world_ends
+from aerona.engine.factions.homes import rehome_factions, rehouse_mortals
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.lifecycle.affairs import AffairTally, close_affairs
 from aerona.engine.lifecycle.ends import EndTally, keep_ends
@@ -336,6 +337,8 @@ async def affairs_of_the_ended(ctx: TickContext) -> None:
     await close_affairs(ctx, closed)
     ctx.count("thrones_held", await fill_empty_thrones(ctx))
     ctx.count("house_stats_settled", await settle_house_stats(ctx))
+    ctx.count("factions_rehomed", await rehome_factions(ctx))
+    ctx.count("mortals_rehoused", await rehouse_mortals(ctx))
     ctx.count("affairs_closed", closed.affairs)
     ctx.count("ties_closed", closed.ties)
 
