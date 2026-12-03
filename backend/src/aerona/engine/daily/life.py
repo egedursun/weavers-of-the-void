@@ -224,11 +224,18 @@ async def take_help(ctx: TickContext, household: HouseholdRow, load: int, tally:
 
 
 async def hand_on_duties(ctx: TickContext, rows: list[HouseworkRow], head: EntityRow, present: set[int], tally: DailyTally) -> None:
-    for row in rows:
+    for row in list(rows):
         if row.doer_node_id in present or row.doer_role is HouseholdRole.SERVANT:
             continue
         if DOER not in (row.locked or []):
-            row.doer_node_id = head.id if head.id in present else min(present)
+            heir = head.id if head.id in present else min(present)
+            kept = next((other for other in rows if other is not row and other.duty is row.duty and other.doer_node_id == heir), None)
+            if kept is None:
+                row.doer_node_id = heir
+                continue
+            kept.load = clamp_int(kept.load + row.load, 0, PERCENT)
+            rows.remove(row)
+            await ctx.session.delete(row)
             continue
         await record(ctx, "daily.duty_breached", roles={IncidentRole.TARGET: head.id}, facts={"duty": row.duty})
         tally.breached_duties += 1

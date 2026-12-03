@@ -215,3 +215,25 @@ async def test_a_gone_doer_hands_the_duty_on_and_the_household_of_the_dead_tells
     await keep_daily_life(ctx)
     assert handed.doer_node_id == head
     assert "daily.duty_breached" not in await kinds_of(session, "daily.")
+
+
+async def test_a_duty_of_one_who_left_folds_into_the_head_who_already_keeps_it(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    town = await folk_town(session, world)
+    head = await folk_mortal(session, world, town, "Oru")
+    gone = await folk_mortal(session, world, town, "Tavi")
+    household = HouseholdRow(name="House of Oru", head_node_id=head, settlement_node_id=town, wealth=0, locked=[])
+    session.add(household)
+    await session.flush()
+    duty = next(iter(HouseDuty))
+    session.add_all(
+        [
+            HouseholdMemberRow(member_node_id=head, household_id=household.id, role=HouseholdRole.HEAD),
+            HouseworkRow(household_id=household.id, duty=duty, doer_node_id=head, doer_role=HouseholdRole.HEAD, load=10, locked=[]),
+            HouseworkRow(household_id=household.id, duty=duty, doer_node_id=gone, doer_role=HouseholdRole.DEPENDENT, load=15, locked=[]),
+        ]
+    )
+    await session.flush()
+    await keep_daily_life(ctx)
+    await session.flush()
+    rows = list(await session.scalars(select(HouseworkRow).where(HouseworkRow.household_id == household.id, HouseworkRow.duty == duty)))
+    assert [(row.doer_node_id, row.load) for row in rows] == [(head, 25)]
