@@ -25,6 +25,7 @@ from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.tongues import LanguageStage
+from aerona.engine.arcana.mage_laws import mages_enchant
 from aerona.engine.body.customs import folk_culture
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
@@ -661,6 +662,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
+    "table.ideology_adherents",
     "table.immunities",
     "table.impurity_sources",
     "table.incident_participants",
@@ -720,6 +722,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.theory_adherents",
     "table.theory_anomalies",
     "table.theory_profiles",
+    "table.thoughts",
     "table.treaty_clauses",
     "table.treaty_parties",
     "table.treaty_profiles",
@@ -751,6 +754,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.art_form_practitioners",
     "table.art_form_profiles",
     "table.artifact_studies",
+    "table.banned_works",
     "table.blueprints",
     "table.bodies",
     "table.body_customs",
@@ -770,6 +774,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.event_casualties",
     "table.event_footprints",
     "table.event_profiles",
+    "table.great_people",
     "table.great_person_points",
     "table.holder_levels",
     "table.holder_techniques",
@@ -778,6 +783,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.incident_terms",
     "table.incidents",
     "table.injuries",
+    "table.institutions",
     "table.item_history",
     "table.item_profiles",
     "table.mortal_profiles",
@@ -795,9 +801,13 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.research_incidents",
     "table.research_progress",
     "table.ruler_currencies",
+    "table.skills",
+    "table.structure_profiles",
     "table.theory_adherents",
     "table.theory_anomalies",
     "table.theory_profiles",
+    "table.thoughts",
+    "table.treaty_clauses",
     "table.world_eras",
     "theory.adherents",
     "theory.explanatory",
@@ -866,6 +876,7 @@ async def research_cycles(ctx: TickContext) -> None:
     "table.node_births",
     "table.node_materials",
     "table.nodes",
+    "table.offices",
     "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
@@ -950,8 +961,11 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.cosmic_offices",
     "table.cosmos",
     "table.council_rulings",
+    "table.culture_ethics",
     "table.culture_values",
     "table.custom_kinds",
+    "table.deed_claims",
+    "table.deeds",
     "table.deep_passages",
     "table.dimensional_events",
     "table.dimensions",
@@ -973,9 +987,11 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.ley_lines",
     "table.magic_sites",
     "table.material_affinities",
+    "table.minds",
     "table.natural_law_profiles",
     "table.nodes",
     "table.offices",
+    "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
     "table.polity_territories",
@@ -983,6 +999,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.power_sources",
     "table.professions_of_value",
     "table.region_pollution",
+    "table.reputations",
     "table.resource_profiles",
     "table.rite_components",
     "table.rite_effects",
@@ -997,6 +1014,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.theory_adherents",
     "table.theory_profiles",
     "table.tradition_profiles",
+    "table.traits",
     "table.vassalages",
     "table.vis_stocks",
     "table.war_sides",
@@ -1017,6 +1035,8 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.castings",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.deed_claims",
+    "table.deeds",
     "table.entities",
     "table.entity_flags",
     "table.forced_weather",
@@ -1028,6 +1048,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.modifiers",
     "table.professions_of_value",
     "table.region_pollution",
+    "table.reputations",
     "table.rite_effects",
     "table.rite_profiles",
     "table.skills",
@@ -1041,6 +1062,7 @@ async def rite_cycles(ctx: TickContext) -> None:
     ctx.count("cult_rites", await rites.cult_rites(ctx, realms))
     ctx.count("war_mage_rites", await rites.war_mages(ctx, realms))
     ctx.count("enchantments", await rites.enchantments(ctx))
+    ctx.count("mage_enchantments", await mages_enchant(ctx))
     ctx.count("rites_branded", await rites.heresies(ctx))
 
 

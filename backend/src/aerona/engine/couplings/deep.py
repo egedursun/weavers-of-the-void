@@ -11,6 +11,7 @@ from aerona.db.tables.culture import RiteProfileRow
 from aerona.db.tables.ecology import SpeciesRangeRow
 from aerona.db.tables.economy import ResourceProfileRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.geology import DeepPassageRow
 from aerona.db.tables.living import LivingLineRow
 from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.polity import OathRow
@@ -19,6 +20,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.couplings import SealKind, SealLink
 from aerona.domain.enums.culture import MagicSchool
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.geology import DeepPassageState
 from aerona.domain.enums.life_traits import PowerStateTrait
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.minds import MindPurpose
@@ -215,4 +217,46 @@ async def living_change(ctx: TickContext, row: DeepSealRow) -> int:
 async def deep_seals(ctx: TickContext) -> None:
     for row in list(await ctx.session.scalars(select(DeepSealRow).where(DeepSealRow.broken_epoch.is_(None)).order_by(DeepSealRow.id))):
         await test_seal(ctx, row)
+    ctx.count("passages_sealed", await seal_passages(ctx))
     await ctx.session.flush()
+
+
+async def seal_passages(ctx: TickContext) -> int:
+    table = ctx.rules.deep_seals
+    kept = select(DeepSealRow.passage_id).where(DeepSealRow.passage_id.is_not(None), DeepSealRow.broken_epoch.is_(None))
+    passages = await ctx.session.scalars(
+        select(DeepPassageRow).where(DeepPassageRow.state == DeepPassageState.OPEN, DeepPassageRow.id.not_in(kept)).order_by(DeepPassageRow.id)
+    )
+    sealed = 0
+    for passage in list(passages):
+        for here, there in (
+            (passage.first_region_entity_id, passage.second_region_entity_id),
+            (passage.second_region_entity_id, passage.first_region_entity_id),
+        ):
+            if held(here, there) or await danger_below(ctx, there) < table.beast_danger:
+                continue
+            if not ctx.rng(f"seal.passage.{passage.id}.{here}").chance(table.passage_seal_pct):
+                continue
+            row = await seal_from(ctx, passage, here)
+            if row is not None:
+                sealed += 1
+                break
+    return sealed
+
+
+async def seal_from(ctx: TickContext, passage: DeepPassageRow, region_id: int) -> DeepSealRow | None:
+    towns = await ctx.session.scalars(
+        select(EntityRow)
+        .where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON, EntityRow.location_id == region_id)
+        .order_by(EntityRow.id)
+    )
+    for town in list(towns):
+        means = None if held(town.id) else await sealing_means(ctx, town)
+        if means is None:
+            continue
+        kind, links = means
+        row = await seal_deep(ctx, town.id, kind, town.id, links=links)
+        row.passage_id = passage.id
+        await record(ctx, "seal.made", roles={IncidentRole.SUBJECT: [town.id, region_id]}, place=town.id)
+        return row
+    return None
