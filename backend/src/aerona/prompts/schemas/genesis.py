@@ -7,6 +7,7 @@ from aerona.domain.enums.cosmography import DimensionKind, WorldAge
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.fortune import FortuneLaw
 from aerona.domain.enums.kinds import KindConcept
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.society import CreatureTrait, KnowledgeBranch, NaturalLaw, ResourceMechanic
@@ -111,6 +112,10 @@ class GenesisOutput(OutputModel):
     age_cycle: AgeCycle | None = Field(
         default=None,
         description="Whether the end of this cosmos is final (linear), turns a new age (cyclic) or turns a new age that comes back changed (spiral), as the seed gives it",
+    )
+    fortune_law: FortuneLaw | None = Field(
+        default=None,
+        description="How luck works in the first world, as the seed gives it: causes_only (only causes, no luck), personal (each being carries its own luck), divine (luck is the gods' gift) or belief_shaped (luck follows what the people believe)",
     )
 
 

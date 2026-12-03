@@ -22,6 +22,7 @@ from aerona.db.repositories.names import NameRepository, normalize_name
 from aerona.db.repositories.sons import SonRepository
 from aerona.db.repositories.worlds import WorldDraft, WorldRepository
 from aerona.db.tables.celestial import StarRow, WorldRow
+from aerona.db.tables.fortune import FortuneLawRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.storyteller import StorytellerRow
 from aerona.domain.enums.ages import AgeCycle
@@ -227,6 +228,8 @@ async def write_genesis(session: AsyncSession, rules: Rules, request: GenesisReq
         )
     )
     begin_world(world, shape, first_climate_epochs(rules, request.rng_seed))
+    if output.fortune_law is not None:
+        session.add(FortuneLawRow(world_id=world.id, law=output.fortune_law, locked=[]))
     cosmos.primary_world_id = world.id
     await ensure_ladder(session, rules)
     session.add(

@@ -15,10 +15,12 @@ from aerona.db.tables.celestial import StarRow, WorldRow
 from aerona.db.tables.cosmography import DimensionRow, GalaxyRow
 from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.fortune import FortuneLawRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.domain.enums.ages import AgeCycle
 from aerona.domain.enums.cosmography import DimensionKind, WorldAge
 from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.fortune import FortuneLaw
 from aerona.domain.enums.world import ClimateEra, CosmosShape, CosmosSize, Gravity, LoreLanguage, StarType, WorldType
 from aerona.domain.models.genesis import GenesisOutcome, GenesisSettings
 from aerona.prompts import PromptId, output_model
@@ -176,3 +178,12 @@ async def test_the_seed_chooses_how_the_cosmos_ends_unless_the_player_did(tmp_pa
         chosen = await session.scalar(select(CosmosRow.age_cycle))
     await fixed.dispose()
     assert (seeded, chosen) == (AgeCycle.SPIRAL, AgeCycle.LINEAR)
+
+
+async def test_the_seed_sets_how_luck_works_in_the_first_world(tmp_path: Path, rules: Rules, open_database: OpenDatabase) -> None:
+    database = open_database(tmp_path / "luck.db")
+    outcome = await create(database, rules, scripted({"fortune_law": "divine"}), GenesisSettings(magic=50, danger=50, peoples=2))
+    async with database.read() as session:
+        law = await session.get(FortuneLawRow, outcome.world_id)
+    await database.dispose()
+    assert law is not None and law.law is FortuneLaw.DIVINE
