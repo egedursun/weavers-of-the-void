@@ -89,6 +89,8 @@ async def test_old_mournings_no_longer_count_the_dead_among_those_who_came(ctx: 
     guest = await session.get(GatheringGuestRow, (row.id, dead.id))
     assert guest is not None and guest.attended is None
     assert await unattend_the_mourned(ctx) == 0
+    mourned.locked, mourned.attended = True, True
+    assert await unattend_the_mourned(ctx) == 0 and mourned.attended is True
 
 
 async def test_every_kind_of_node_the_gods_summon_comes(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:

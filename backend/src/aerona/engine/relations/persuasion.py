@@ -204,7 +204,7 @@ async def council_lift(ctx: TickContext, speaker_id: int, polity_id: int) -> flo
         .order_by(func.coalesce(standing, COURT_FLOOR), OfficeRow.id)
         .limit(scaled_cap(COUNCIL_VOICES, ctx.rules.scale.council_offices_per_voice, offices))
     )
-    councillors = [holder for holder in await ctx.session.scalars(query) if holder is not None]
+    councillors = list(dict.fromkeys(holder for holder in await ctx.session.scalars(query) if holder is not None))
     if not councillors:
         return 1.0
     lifts = [

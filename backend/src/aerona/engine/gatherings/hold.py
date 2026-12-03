@@ -23,7 +23,6 @@ from aerona.core.dispatch import Handlers
 from aerona.core.grammar import spoken
 from aerona.core.random import SeededRandom
 from aerona.core.total import total
-from aerona.db.fixups import fixup_due, settle
 from aerona.db.repositories.chronicle import scoped_cause
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import CommemorationRow
@@ -912,12 +911,7 @@ async def gather_all(ctx: TickContext, occasions: list[Occasion], atlas: RegionA
         await hold(ctx, row, atlas, tally)
 
 
-MOURNED_ABSENT = "gatherings.mourned_absent"
-
-
 async def unattend_the_mourned(ctx: TickContext) -> int:
-    if not await fixup_due(ctx.session, MOURNED_ABSENT):
-        return 0
     rows = list(
         await ctx.session.scalars(
             select(GatheringGuestRow)
@@ -925,9 +919,8 @@ async def unattend_the_mourned(ctx: TickContext) -> int:
             .order_by(GatheringGuestRow.gathering_id, GatheringGuestRow.node_id)
         )
     )
-    for row in rows:
-        if not held(row.node_id) and not row.locked:
-            row.attended = None
-    await settle(ctx.session, MOURNED_ABSENT, {"guests": len(rows)})
+    cleared = [row for row in rows if not held(row.node_id) and not row.locked]
+    for row in cleared:
+        row.attended = None
     await ctx.session.flush()
-    return len(rows)
+    return len(cleared)

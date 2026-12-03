@@ -1,5 +1,5 @@
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -66,6 +66,7 @@ class FossilTally:
     found: int = 0
     read: int = 0
     rereleased: int = 0
+    traded: dict[tuple[int, int], tuple[int, int]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -354,13 +355,8 @@ async def reveal(ctx: TickContext, bed: FossilBedRow, finder: EntityRow | None, 
         luxuries = max(0, units)
         if units > 0:
             await goods_of(ctx.session, ctx.epoch).add(finder.id, CommodityKind.LUXURIES, units, GoodsFlow.EXTRACTION)
-            await record(
-                ctx,
-                "land.fossil_traded",
-                roles={IncidentRole.PLACE: bed.region_entity_id, IncidentRole.ACTOR: finder.id},
-                facts={"units": units},
-                place=bed.region_entity_id,
-            )
+            taken, beds = tally.traded.get((finder.id, bed.region_entity_id), (0, 0))
+            tally.traded[(finder.id, bed.region_entity_id)] = (taken + units, beds + 1)
         fuel_kind = PRESERVATIONS[bed.preservation].fuel
         fuel = round_half_up(bed.richness / 10 * table.fuel_per_10) if fuel_kind is not None else 0
         if fuel > 0 and fuel_kind is not None:
@@ -402,8 +398,20 @@ async def find_beds(ctx: TickContext, atlas: RegionAtlas, tally: FossilTally) ->
             await reveal(ctx, bed, await finder_in(ctx, bed.region_entity_id), tally)
 
 
+async def tell_trade(ctx: TickContext, tally: FossilTally) -> None:
+    for (finder, region), (units, beds) in sorted(tally.traded.items()):
+        await record(
+            ctx,
+            "land.fossil_traded",
+            roles={IncidentRole.PLACE: region, IncidentRole.ACTOR: finder},
+            facts={"units": units, "beds": beds},
+            place=region,
+        )
+
+
 async def keep_fossils(ctx: TickContext, tally: FossilTally) -> None:
     atlas = await RegionAtlas.load(ctx.session)
     await lay_beds(ctx, atlas, tally)
     await find_beds(ctx, atlas, tally)
+    await tell_trade(ctx, tally)
     await ctx.session.flush()

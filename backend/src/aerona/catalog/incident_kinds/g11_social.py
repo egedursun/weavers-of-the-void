@@ -522,7 +522,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "gathering.",
             G.SOCIAL,
-            "{host} held {gathering:an}{subject:? for #}, and {guests:guest|guests} came.",
+            "{host} held {gathering:an}{subject:? for #}{spouse:? for #}{successor:? for #}, and {guests:guest|guests} came.",
             roles=(
                 RoleSpec(R.HOST),
                 RoleSpec(R.PLACE, required=False),
@@ -895,7 +895,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "revivals.begun",
         G.SOCIAL,
-        "Pressed{opponent:? by #}, {actor} began a movement to {goal}.",
+        "Pressed{opponent:? by #}, {actor} began a movement to {goal}{leader:?, led by #}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.OPPONENT, required=False), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("way", FactValue.ENUM, enum=RevivalWay), FactSpec("goal", FactValue.ENUM, enum=RevivalGoal)),
         steps=frozenset({A.BEGIN}),

@@ -88,7 +88,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "affairs.mandate_failed",
         G.LAW,
-        "The {mandate} mandate of {authority} failed{subject:? in #}.",
+        "The {mandate} mandate of {authority}{actor:?, carried by #,} failed{subject:? in #}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.SUBJECT, required=False), RoleSpec(R.ACTOR, required=False)),
         facts=(
             FactSpec("mandate", FactValue.ENUM, enum=MandateKind),
@@ -588,7 +588,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "polity.law_enacted",
         G.LAW,
-        "{authority} passed {product} by its {rule} rule.",
+        "{authority} passed {product} by its {rule} rule{actor:?, at the word of #}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, required=False), RoleSpec(R.PRODUCT)),
         facts=(
             FactSpec("law", FactValue.ENUM, enum=LawKind),
@@ -1490,7 +1490,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "enactment.obstruction",
         G.LAW,
-        "The estates of {authority}{member:?, #,} used their seats to stall the {law}.",
+        "The estates of {authority}{member:?, #,} used their seats to stall the {law}{actor:? at the urging of #}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, required=False), RoleSpec(R.MEMBER, required=False, many=True)),
         facts=(
             FactSpec("law", FactValue.ENUM, enum=LawKind),

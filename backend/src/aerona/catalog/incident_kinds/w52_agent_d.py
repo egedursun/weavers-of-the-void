@@ -58,7 +58,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "revival.way_chosen",
         G.SOCIAL,
-        "The movement of {actor} took the way of {way} to {goal}.",
+        "The movement of {actor}{leader:?, led by #,} took the way of {way} to {goal}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("way", FactValue.ENUM, enum=RevivalWay), FactSpec("goal", FactValue.ENUM, enum=RevivalGoal)),
         place=PlaceRule.WHEN_KNOWN,

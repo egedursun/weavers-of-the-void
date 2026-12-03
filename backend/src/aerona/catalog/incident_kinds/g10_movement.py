@@ -356,7 +356,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "exploration.land_found",
         G.MOVEMENT,
-        "{product} was found{actor:? by #}, unknown until that day.",
+        "{product} was found{actor:? by #}{leader:?, led by #}, unknown until that day.",
         roles=(RoleSpec(R.ACTOR, required=False), RoleSpec(R.LEADER, required=False), RoleSpec(R.PRODUCT), RoleSpec(R.PLACE, required=False)),
         facts=(
             FactSpec("land_kind", FactValue.ENUM, enum=E),

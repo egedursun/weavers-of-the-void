@@ -9,6 +9,7 @@ from aerona.db.tables.economy import CommunityStockRow
 from aerona.db.tables.entities import EntityFlagRow
 from aerona.db.tables.fossils import FossilBedRow
 from aerona.db.tables.gardens import GardenRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lifecycle_ends import LifecycleStateRow
 from aerona.db.tables.museums import MuseumCollectionRow, MuseumPieceRow
 from aerona.db.tables.structures import StructureProfileRow
@@ -26,6 +27,7 @@ from aerona.engine.ecology.fossils import FossilTally, keep_fossils
 from aerona.engine.museums.gardens import GardenTally, keep_gardens
 from aerona.engine.museums.hoards import HoardTally, keep_hoards, loot, restitute
 from aerona.engine.museums.reading import collection_factor, gardens_kept, grandeur, physic_share, refuges
+from aerona.engine.phases.fossils import fossils
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.renown.currencies import amends
 from tests.engine.core.factories import CoreWorld, entity, settlement, tuned_rules
@@ -62,6 +64,9 @@ async def test_a_kind_that_died_out_leaves_a_bed_that_is_found_yields_luxuries_a
     )
     assert luxuries is not None and luxuries > 0
     assert await session.scalar(select(OutbreakRow.id).where(OutbreakRow.disease_entity_id == sickness.id)) is not None
+    traded = list(await session.scalars(select(IncidentRow).where(IncidentRow.kind == "land.fossil_traded", IncidentRow.epoch == 3)))
+    assert len(traded) == 1
+    await fossils(await at(session, 4, fossils={"find_pct": 100}))
 
 
 async def test_a_museum_gathers_works_gives_grandeur_and_research_and_its_pieces_are_looted_and_given_back(session: AsyncSession, world: CoreWorld) -> None:

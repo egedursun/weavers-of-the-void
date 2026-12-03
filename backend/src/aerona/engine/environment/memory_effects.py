@@ -16,6 +16,7 @@ from aerona.domain.enums.region import RegionMemoryKind
 from aerona.engine.context import TickContext
 from aerona.engine.mind.memories import remember
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 
 LINEAL = frozenset({RegionMemoryKind.FOUNDING, RegionMemoryKind.ACCESSION, RegionMemoryKind.UNION})
@@ -72,7 +73,7 @@ async def strengthen_line(ctx: TickContext, line: list[int]) -> int:
     )
     raised = 0
     for claim in claims:
-        if "strength" in (claim.locked or []) or held(claim.claimant_entity_id):
+        if "strength" in (claim.locked or []) or held(claim.claimant_entity_id) or not await still_standing(ctx.session, claim.claimant_entity_id):
             continue
         claim.strength = clamp_int(claim.strength + ctx.rules.land_memory.founding_claim, 0, PERCENT)
         raised += 1

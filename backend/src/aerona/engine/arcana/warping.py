@@ -9,7 +9,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import LeyLineRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.affliction import PackageKind, Transmission
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityType
 from aerona.engine.body.afflictions import afflict, enter_stage
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.distance import RegionAtlas
@@ -100,7 +100,7 @@ async def warp_world(ctx: TickContext, tally: WarpTally) -> None:
         tally.exposed += int(await expose(ctx, mortal.id, ctx.rules.warping.ley) > 0)
     for row in list(await ctx.session.scalars(select(WarpingRow).where(WarpingRow.value > 0).order_by(WarpingRow.node_id))):
         bearer = await ctx.session.get(EntityRow, row.node_id)
-        if bearer is None or held(bearer.id):
+        if bearer is None or held(bearer.id) or bearer.status in ENDED_STATUSES:
             continue
         tally.faded += int(fade(ctx, row))
         tally.staged += int(await settle_stage(ctx, bearer, row))

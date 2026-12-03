@@ -76,3 +76,15 @@ async def test_one_unconvinced_ruler_sinks_the_envoy(realm: Realm) -> None:
     await seat(realm, proposer.id, OfficeKind.CHANCELLOR, "Chancellor")
     await seat(realm, other.id, OfficeKind.RULER, "Stubborn")
     assert not await envoy_sways(ctx, proposer.id, [other.id], treaty.id)
+
+
+async def test_a_councillor_holding_two_seats_is_argued_with_once(realm: Realm) -> None:
+    ctx = context(realm.session, CERTAIN)
+    polity = await make(realm.session, "Twin Crown", EntityType.POLITY, PolityStats(), world_id=realm.world.id)
+    ruler = await seat(realm, polity.id, OfficeKind.RULER, "Speaker")
+    twice = await seat(realm, polity.id, OfficeKind.CHANCELLOR, "Doubled")
+    realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.MARSHAL, holder_entity_id=twice, powers=[], locked=[]))
+    await realm.session.flush()
+    await council_lift(ctx, ruler, polity.id)
+    rows = list(await realm.session.scalars(select(PersuasionRow).where(PersuasionRow.speaker_node_id == ruler, PersuasionRow.target_node_id == twice)))
+    assert len(rows) == 1

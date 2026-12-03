@@ -280,9 +280,9 @@ FOSSILS: tuple[IncidentKindSpec, ...] = (
     happening(
         "land.fossil_traded",
         G.EXCHANGE,
-        "{actor} took {units} of remains from a bed in {place} to trade as luxuries.",
+        "{actor} took {units} of remains from {beds:bed|beds} in {place} to trade as luxuries.",
         roles=(one(R.ACTOR), one(R.PLACE)),
-        facts=(amount("units", U.COUNT),),
+        facts=(amount("units", U.COUNT), amount("beds", U.COUNT)),
         steps=(A.GATHER,),
         place=P.REQUIRED,
         clock=C.SEASON,

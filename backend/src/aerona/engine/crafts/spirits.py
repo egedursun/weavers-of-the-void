@@ -10,7 +10,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import ThoughtRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityFlag, EntityType
 from aerona.domain.enums.mind import Emotion
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
@@ -64,7 +64,9 @@ async def birth(ctx: TickContext, atlas: RegionAtlas, tally: SpiritTally) -> Non
 async def amplify(ctx: TickContext, row: EmotionSpiritRow, tally: SpiritTally) -> None:
     table = ctx.rules.emotion_spirits
     towns = select(EntityRow.id).where(EntityRow.location_id == row.region_entity_id, EntityRow.entity_type == EntityType.SETTLEMENT)
-    present = select(EntityRow.id).where(or_(EntityRow.location_id == row.region_entity_id, EntityRow.location_id.in_(towns)))
+    present = select(EntityRow.id).where(
+        or_(EntityRow.location_id == row.region_entity_id, EntityRow.location_id.in_(towns)), EntityRow.status.not_in(sorted(ENDED_STATUSES))
+    )
     thoughts = await ctx.session.scalars(
         select(ThoughtRow).where(ThoughtRow.epoch == ctx.epoch, ThoughtRow.emotion == row.emotion, ThoughtRow.holder_node_id.in_(present))
     )
