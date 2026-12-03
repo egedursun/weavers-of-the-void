@@ -88,7 +88,7 @@ class PlanetaryClimateRules:
     thaw_kelvin: int = rule(293, 1, 2000, E, "Surface temperature above which a world holds no lasting ice")
     ice_per_kelvin: int = rule(2, 0, 50, E, "Ice a world holds for each kelvin below its thaw")
     ice_step: int = rule(2, 0, 50, E, "Ice a world gains or loses each epoch toward what its warmth holds")
-    albedo_per_ice_pct: int = rule(40, 0, 300, E, "Brightness a world's surface gains for each point of ice (%)")
+    albedo_per_ice_pct: int = rule(25, 0, 300, E, "Brightness a world's surface gains for each point of ice (%)")
     volcanic_co2_pct: int = rule(5, 0, 100, E, "Chance full volcanism raises a world's carbon dioxide by a point in an epoch (%)")
     burning_co2_pct: int = rule(3, 0, 100, E, "Chance a world whose land is all cleared raises its carbon dioxide by a point in an epoch (%)")
     weathering_pct: int = rule(5, 0, 100, E, "Chance rock and sea take a point of carbon dioxide back from a world in an epoch (%)")
