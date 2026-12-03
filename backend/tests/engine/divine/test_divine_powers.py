@@ -5,6 +5,7 @@ from aerona.db.fixups import BORN_CURRENT, settle
 from aerona.db.repositories.cosmos import CosmosRepository, CreatorDraft
 from aerona.db.tables.celestial import WorldRow
 from aerona.db.tables.cosmos import CreatorRow
+from aerona.db.tables.council_order import CouncilViolationRow
 from aerona.db.tables.divine import BreachPointRow, CouncilRulingRow, CreatorTabooRow, GodGoalRow, NaturalLawProfileRow, OuterBeingProfileRow, WorldAttentionRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import CultTenetRow
@@ -37,6 +38,7 @@ from aerona.domain.models.profiles import GodDepth
 from aerona.engine.cosmos.actions import BargainTerms, bargain_with_outer
 from aerona.engine.cosmos.duels import son_duel
 from aerona.engine.divine import control
+from aerona.engine.divine.council_order import enforce_ladder
 from aerona.engine.divine.creator import autonomy, target_for, tend_attention, type_taboos
 from aerona.engine.divine.decrees import outlawed_schools, truce_in_force
 from aerona.engine.divine.foreign import old_god_doctrine, pact_between, pantheon_leagues, seal_pact
@@ -294,3 +296,15 @@ async def test_every_aim_reads_as_a_plain_purpose(realm: Realm) -> None:
         assert "(" not in bare + aimed and bare[0].islower() and aimed[0].islower()
     spread = await aim_text(realm.session, GodGoalRow(kind=GodGoalKind.SPREAD_DOMAIN, domain=Domain.TRADE, world_id=realm.world.id))
     assert spread == f"spread the domain of trade across {realm.world.name}"
+
+
+async def test_a_chained_son_that_stays_a_rebel_breaks_the_ruling(realm: Realm) -> None:
+    await god(realm, "Ondra", Domain.SEA, Domain.STORM)
+    rebel = await god(realm, "Varr", Domain.LIES, Domain.SHADOW)
+    ctx = context(realm.session)
+    await control.decree(ctx, CouncilMotion.PUNISH_SON, target_id=rebel.id, punishment=SonPunishment.CHAIN)
+    rebel.rebel = True
+    await realm.session.flush()
+    assert await enforce_ladder(ctx) == 1
+    breach = await realm.session.scalar(select(CouncilViolationRow).where(CouncilViolationRow.violator_node_id == rebel.id))
+    assert breach is not None
