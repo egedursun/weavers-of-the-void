@@ -219,7 +219,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "collective.mob_",
             G.SOCIAL,
-            "The crowd of {size:person|people} in {place} broke up through {end}.",
+            "The crowd of {size:person|people} in {place}{leader:? led by #} broke up through {end}.",
             roles=(RoleSpec(R.PLACE), RoleSpec(R.LEADER, required=False)),
             facts=(
                 FactSpec("end", FactValue.ENUM, enum=MobEnd),
@@ -604,7 +604,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
             IncidentKindSpec(
                 "households.",
                 G.SOCIAL,
-                "{household} chose to {decision}.",
+                "{household}{actor:?, kept by #,} chose to {decision}.",
                 roles=(RoleSpec(R.ACTOR, required=False), RoleSpec(R.TARGET, required=False, many=True), RoleSpec(R.DESTINATION, required=False)),
                 facts=(
                     FactSpec("household", FactValue.NAME),

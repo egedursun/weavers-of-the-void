@@ -23,6 +23,7 @@ from aerona.core.dispatch import Handlers
 from aerona.core.grammar import spoken
 from aerona.core.random import SeededRandom
 from aerona.core.total import total
+from aerona.db.fixups import fixup_due, settle
 from aerona.db.repositories.chronicle import scoped_cause
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.collective import CommemorationRow
@@ -262,7 +263,8 @@ async def attend(ctx: TickContext, holding: Holding, atlas: RegionAtlas) -> None
                 holding.attendees.append(guest.node_id)
             continue
         if node is None or node.status is not EntityStatus.CANON:
-            guest.attended = False
+            if guest.role is not GuestRole.MOURNED:
+                guest.attended = False
             continue
         if await unclean(ctx.session, guest.node_id) or (row.kind in HOSTED_FEASTS and await apart_at_table(ctx.session, guest.node_id, row.host_node_id)):
             guest.attended = False
@@ -841,6 +843,9 @@ async def chronicle(ctx: TickContext, holding: Holding) -> None:
             continue
         guest = holding.guests.get(node)
         guests.setdefault(GUEST_INCIDENT_ROLES[guest.role] if guest is not None else IncidentRole.GUEST, []).append(node)
+    for node, guest in sorted(holding.guests.items()):
+        if guest.role is GuestRole.MOURNED and node not in holding.attendees:
+            guests.setdefault(GUEST_INCIDENT_ROLES[guest.role], []).append(node)
     if "year" not in row.locked:
         row.year = moment.year
     await record(
@@ -905,3 +910,24 @@ async def gather_all(ctx: TickContext, occasions: list[Occasion], atlas: RegionA
     )
     for row in list(due):
         await hold(ctx, row, atlas, tally)
+
+
+MOURNED_ABSENT = "gatherings.mourned_absent"
+
+
+async def unattend_the_mourned(ctx: TickContext) -> int:
+    if not await fixup_due(ctx.session, MOURNED_ABSENT):
+        return 0
+    rows = list(
+        await ctx.session.scalars(
+            select(GatheringGuestRow)
+            .where(GatheringGuestRow.role == GuestRole.MOURNED, GatheringGuestRow.attended.is_(True))
+            .order_by(GatheringGuestRow.gathering_id, GatheringGuestRow.node_id)
+        )
+    )
+    for row in rows:
+        if not held(row.node_id) and not row.locked:
+            row.attended = None
+    await settle(ctx.session, MOURNED_ABSENT, {"guests": len(rows)})
+    await ctx.session.flush()
+    return len(rows)

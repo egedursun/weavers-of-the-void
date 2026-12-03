@@ -281,7 +281,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     ),
     kind(
         "casualties.disaster_dead",
-        "{subject} took {dead:named life|named lives}.",
+        "{subject} took {dead:named life|named lives}{victim:?: #}.",
         roles=(role(R.SUBJECT), role(R.VICTIM, many=True)),
         facts=(chosen("disaster", Disaster), number("dead", U.PEOPLE), number("severity", U.PERCENT)),
         feed=F.DISASTER,

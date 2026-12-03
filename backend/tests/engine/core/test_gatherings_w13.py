@@ -7,6 +7,7 @@ from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.cosmic_state import VesselProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.gatherings import CollectionMemberRow, CollectionPlaceRow, CollectionRow, GatheringGuestRow
+from aerona.db.tables.interconnect import IncidentParticipantRow
 from aerona.db.tables.mind import CultureEthicRow, SkillRow
 from aerona.db.tables.place import PlaceProfileRow
 from aerona.db.tables.sites import BattlefieldFeatureRow, ExcavationStageRow, SiteHolderRow, SiteRoomRow
@@ -17,6 +18,7 @@ from aerona.domain.enums.environment import TerrainKind
 from aerona.domain.enums.gathering import CollectionKind, CollectionRole, GatheringKind, GatheringStatus, GuestRole, Milestone
 from aerona.domain.enums.military import VesselStatus
 from aerona.domain.enums.mind import ActKind, EthicalStance, MemoryKind, SkillKind, SkillSource
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.place import PlaceKind
 from aerona.domain.enums.site import BattlefieldFeature, ExcavationStage, ExcavationStatus, SiteChallenge, SiteRoomKind
 from aerona.domain.enums.storyteller import StorytellerProfile, TensionBand
@@ -27,7 +29,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.cosmos.features import add_stock
 from aerona.engine.economy.stocks import holding
 from aerona.engine.gatherings import control
-from aerona.engine.gatherings.hold import massacre_chance
+from aerona.engine.gatherings.hold import massacre_chance, unattend_the_mourned
 from aerona.engine.military.engineering import earthworks_of
 from aerona.engine.mind.memories import memories_about
 from aerona.engine.phases.vendettas import walk_raided
@@ -68,7 +70,25 @@ async def test_the_dead_are_mourned_at_their_funeral_but_do_not_attend_it(ctx: T
     row = await control.convene(ctx, host.id, GatheringKind.FUNERAL, place_id=None, honoured_id=dead.id, milestone=None, guests=[], hold_now=True)
     guests = {item.node_id: item for item in await session.scalars(select(GatheringGuestRow).where(GatheringGuestRow.gathering_id == row.id))}
     assert guests[dead.id].role is GuestRole.MOURNED
-    assert guests[dead.id].attended is False
+    assert not guests[dead.id].attended
+    told = await session.scalar(
+        select(IncidentParticipantRow.node_id).where(IncidentParticipantRow.node_id == dead.id, IncidentParticipantRow.role == IncidentRole.SUBJECT)
+    )
+    assert told == dead.id
+
+
+async def test_old_mournings_no_longer_count_the_dead_among_those_who_came(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
+    host = await mortal(session, "Aben", world, world.regions[0].id)
+    dead = await mortal(session, "Corra", world, world.regions[0].id)
+    row = await control.convene(ctx, host.id, GatheringKind.FUNERAL, place_id=None, honoured_id=dead.id, milestone=None, guests=[], hold_now=False)
+    mourned = await session.get(GatheringGuestRow, (row.id, dead.id))
+    assert mourned is not None and mourned.role is GuestRole.MOURNED
+    mourned.attended = True
+    await session.flush()
+    assert await unattend_the_mourned(ctx) == 1
+    guest = await session.get(GatheringGuestRow, (row.id, dead.id))
+    assert guest is not None and guest.attended is None
+    assert await unattend_the_mourned(ctx) == 0
 
 
 async def test_every_kind_of_node_the_gods_summon_comes(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:

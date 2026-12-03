@@ -7,7 +7,7 @@ from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.storyteller import RecoveryKind, TensionBand
 from aerona.engine.context import TickContext
-from aerona.engine.gatherings.hold import GatheringTally, gather_all
+from aerona.engine.gatherings.hold import GatheringTally, gather_all, unattend_the_mourned
 from aerona.engine.gatherings.occasions import occasions
 from aerona.engine.gatherings.wider_occasions import wider_occasions
 from aerona.engine.history.collections import CollectionTally, close_quiet, from_occupations, from_purges, from_schemes, gather_incidents
@@ -71,6 +71,8 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.cult_tenets",
     "table.culture_ethics",
     "table.culture_values",
+    "table.deed_claims",
+    "table.deeds",
     "table.dimensions",
     "table.entities",
     "table.entity_flags",
@@ -80,6 +82,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.galaxy_clusters",
     "table.gathering_guests",
     "table.gatherings",
+    "table.geasa",
     "table.goods_flows",
     "table.holder_levels",
     "table.hooks",
@@ -112,6 +115,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.professions_of_value",
     "table.prostheses",
     "table.purity",
+    "table.reputations",
     "table.schemes",
     "table.secrets",
     "table.settlement_profiles",
@@ -149,6 +153,8 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.commemorations",
     "table.community_stocks",
     "table.crowd_feelings",
+    "table.deed_claims",
+    "table.deeds",
     "table.entities",
     "table.gathering_guests",
     "table.gatherings",
@@ -168,13 +174,16 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.personality_values",
     "table.polity_profiles",
     "table.relationships",
+    "table.reputations",
     "table.schemes",
     "table.secrets",
     "table.settlement_profiles",
     "table.thoughts",
+    "table.traits",
 )
 async def gatherings(ctx: TickContext) -> None:
     tally = GatheringTally()
+    ctx.count("mourned_unattended", await unattend_the_mourned(ctx))
     atlas = await RegionAtlas.load(ctx.session)
     await gather_all(ctx, [*await occasions(ctx, atlas), *[found for found in await wider_occasions(ctx) if not held(found.host_id)]], atlas, tally)
     count(ctx, "gathering", tally)

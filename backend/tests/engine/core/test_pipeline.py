@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from sqlalchemy import select
 
@@ -8,7 +10,7 @@ from aerona.db.tables.lore import ChronicleRow
 from aerona.domain.enums.chronicle import ChronicleKind
 from aerona.domain.enums.epoch import EpochPhase
 from aerona.domain.models.calendar import epoch_start_year
-from aerona.engine.context import TickContext, phase_window
+from aerona.engine.context import AgingState, TickContext, phase_window
 from aerona.engine.phase import Phase
 from aerona.engine.pipeline import (
     POST_TRANSITION_ORDER,
@@ -123,3 +125,5 @@ async def test_tick_lines_fall_inside_the_phase_year_window(database: Database) 
     base = epoch_start_year(environment.epoch, environment.rules.time.years_per_epoch)
     assert years and all(base + window.start <= year <= base + window.end for year in years)
     assert after_transition(environment).window == phase_window(environment.rules, EpochPhase.NOT_STARTED)
+    aged = replace(environment, phase=EpochPhase.ENGINE, aging=AgingState(done=True))
+    assert after_transition(aged).phase is EpochPhase.NOT_STARTED and after_transition(aged).aging is None

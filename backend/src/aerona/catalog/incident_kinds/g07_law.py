@@ -951,7 +951,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "sanctuary.violated",
         G.LAW,
-        "{actor} broke the sanctuary of {host} and took{victim:? #}.",
+        "{actor} broke the sanctuary of {host} and took{victim:? #}{leader:?, led by #}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.HOST), RoleSpec(R.VICTIM, required=False), RoleSpec(R.LEADER, required=False)),
         facts=(
             FactSpec("refuge", FactValue.ENUM, enum=SanctuaryKind),
@@ -1520,7 +1520,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "enactment.riot",
         G.LAW,
-        "Crowds rioted in the streets of {authority} against the {law}.",
+        "Crowds{actor:? of #} rioted in the streets of {authority} against the {law}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, required=False), RoleSpec(R.MEMBER, required=False, many=True)),
         facts=(
             FactSpec("law", FactValue.ENUM, enum=LawKind),

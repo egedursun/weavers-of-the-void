@@ -971,7 +971,13 @@ def disabled_by_rules(rules: Rules) -> frozenset[str]:
 
 
 def after_transition(tick_environment: TickEnvironment) -> TickEnvironment:
-    return replace(tick_environment, epoch=tick_environment.epoch + 1, window=phase_window(tick_environment.rules, EpochPhase.NOT_STARTED))
+    return replace(
+        tick_environment,
+        epoch=tick_environment.epoch + 1,
+        window=phase_window(tick_environment.rules, EpochPhase.NOT_STARTED),
+        phase=EpochPhase.NOT_STARTED,
+        aging=None,
+    )
 
 
 class EnginePhaseError(AeronaError):

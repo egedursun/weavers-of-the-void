@@ -42,6 +42,7 @@ from aerona.db.tables.entities import EntityRow, EntityTagRow
 from aerona.db.tables.epochs import EpochRow, EpochStatsRow, EpochWorldNarrativeRow
 from aerona.db.tables.faith import AfterlifeStratumRow
 from aerona.db.tables.foreign_gods import ForeignGodPowerRow, ForeignGodRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.ledger import LedgerChangeRow, LedgerEntryRow
 from aerona.db.tables.lore import CanonFactRow, ChronicleEntityRow, ChronicleRow, CouncilRow, FolkBeliefRow, HistorianViewRow, LexemeRow, MessageRow, ThreadRow
 from aerona.db.tables.mortal import MarriageRow
@@ -52,6 +53,7 @@ from aerona.db.tables.warfare import BattleRow, SiegeRow, WarRow, WarSideRow
 from aerona.domain.enums.bond import KIN_BOND_KINDS, SYMMETRIC_BOND_KINDS, BondKind, BondState
 from aerona.domain.enums.chronicle import ChronicleKind, ThreadStatus
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.son import Passion, SonStatus, Stat
 from aerona.domain.enums.war import BattleOutcome, WarSide, WarStatus
 from aerona.domain.enums.world import CosmosShape
@@ -146,6 +148,7 @@ CREATED_BY_GOD = "the god created"
 WORLD_COURSE = "from the world's course"
 LIFESPAN_WITH_CARE = "Lifespan with medicine and care"
 YEARS_SINCE_BIRTH = "Years since birth, where the body has aged at another pace"
+DEATH_KINDS = "mortal.death."
 AGE_TOLERANCE = 2
 ROMAN_STEPS = (
     (1000, "M"),
@@ -526,12 +529,17 @@ class BookBuilder:
 
     async def years_since_birth(self, entity: EntityRow) -> Labelled | None:
         age = stat(entity, "age")
-        if entity.entity_type is not EntityType.MORTAL or entity.status is not EntityStatus.CANON or age is None:
+        if entity.entity_type is not EntityType.MORTAL or age is None:
             return None
         born = await birth_year(self.session, entity.id)
-        if born is None:
+        until = (
+            epoch_start_year(await self.current_epoch(), self.rules.time.years_per_epoch)
+            if entity.status is EntityStatus.CANON
+            else await died_in(self.session, entity.id)
+        )
+        if born is None or until is None:
             return None
-        years = epoch_start_year(await self.current_epoch(), self.rules.time.years_per_epoch) - born
+        years = until - born
         return Labelled(YEARS_SINCE_BIRTH, str(years)) if abs(years - age) > AGE_TOLERANCE else None
 
     async def current_epoch(self) -> int:
@@ -1308,3 +1316,14 @@ async def entry_chronicle(session: AsyncSession, *, son_id: int | None, entity_i
 def aspect_words(rows: list[DimensionAspectRow]) -> str:
     named = [(ELEMENT_LABELS[row.element] if row.element is not None else (row.form.value if row.form is not None else "")).replace("_", " ") for row in rows]
     return ", ".join(f"{name.lower()} {row.strength}/100" for name, row in zip(named, rows, strict=True))
+
+
+async def died_in(session: AsyncSession, mortal_id: int) -> int | None:
+    year: int | None = await session.scalar(
+        select(IncidentRow.year)
+        .join(IncidentParticipantRow, IncidentParticipantRow.incident_id == IncidentRow.id)
+        .where(IncidentParticipantRow.node_id == mortal_id, IncidentParticipantRow.role == IncidentRole.VICTIM, IncidentRow.kind.startswith(DEATH_KINDS))
+        .order_by(IncidentRow.id.desc())
+        .limit(1)
+    )
+    return year

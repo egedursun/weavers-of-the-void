@@ -924,7 +924,7 @@ DISASTER_FACTS = (
 def disaster_line(disaster: Disaster) -> str:
     return (
         f"{DISASTERS[disaster].label} struck {{place}} with severity {{severity}}; "
-        "{lost:no one|one|#} of its common folk and {dead:no one|one|#} of those named in this chronicle died."
+        "{lost:no one|one|#} of its common folk and {dead:no one|one|#} of those named in this chronicle died{victim:?: #}."
     )
 
 
