@@ -111,6 +111,7 @@ class BeastTemperRules(Spanned):
 class BeastActsRules:
     vengeance_reach: int = rule(5, 0, 50, E, "Lands a vengeful beast crosses to reach the house or people it holds a grudge against")
     grudge_fade: int = rule(2, 0, 50, E, "Strength a beast's grudge loses in an epoch with no new harm")
+    defence_wound_pct: int = rule(40, 0, 200, E, "Share of a raiding beast's strength a town's defenders wound at full defence (%)")
     acquisitive_raid_pct: int = rule(20, 0, 100, E, "Chance in an epoch that an acquisitive beast raids the richest town in its reach (%)")
     protective_strike_pct: int = rule(30, 0, 100, E, "Share of an army in its land a protective beast strikes down in an epoch (%)")
     area_targets: int = rule(10, 1, 100, E, "Folk one attack of a beast that strikes a whole area at once can reach in a town")

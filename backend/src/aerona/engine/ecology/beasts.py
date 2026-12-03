@@ -298,6 +298,17 @@ async def seize_treasure(ctx: TickContext, beast: EntityRow, town: EntityRow) ->
     return chosen
 
 
+async def defended(ctx: TickContext, beast: EntityRow, row: BeastProfileRow, town: EntityRow) -> None:
+    defence = stat_or(town, "defense", 0)
+    full = max(1, row.endurance * 4)
+    wound = min(stat_or(beast, "hp", full) - 1, round_half_up(full * defence * ctx.rules.beast_acts.defence_wound_pct / PERCENT / PERCENT))
+    if wound <= 0 or held(town.id):
+        return
+    if "hp" not in (row.locked or []):
+        shift_stat(beast, "hp", -wound, full)
+    await remember(ctx.session, ctx.rules, holder_id=beast.id, subject_id=town.id, kind=MemoryKind.HARMED_ME, magnitude=-min(PERCENT, wound), epoch=ctx.epoch)
+
+
 async def raid(ctx: TickContext, beast: EntityRow, row: BeastProfileRow, town: EntityRow) -> None:
     table = ctx.rules.beasts
     anatomy = await anatomy_of(ctx.session, beast.id)
@@ -325,6 +336,7 @@ async def raid(ctx: TickContext, beast: EntityRow, row: BeastProfileRow, town: E
     for attack in attacks:
         await strike(ctx, beast, row, town, attack)
     treasure = await seize_treasure(ctx, beast, town)
+    await defended(ctx, beast, row, town)
     row.raids += 1
     set_stats(
         beast,

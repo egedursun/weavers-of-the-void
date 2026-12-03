@@ -16,9 +16,10 @@ from aerona.domain.models.entity_stats import ArmyStats, BeastStats
 from aerona.engine.context import TickContext
 from aerona.engine.ecology.anatomy import anatomy_of
 from aerona.engine.ecology.beast_ways import GRUDGES_FIXUP, backfill_grudges, gathers, grudge_town, guard_land, keep_grudges
+from aerona.engine.ecology.beasts import raid
 from aerona.engine.mind.memories import remember
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.stats import stat_or
+from aerona.engine.primitives.stats import set_stats, stat_or
 from tests.engine.core.factories import CoreWorld, entity, mortal, settlement
 
 
@@ -132,3 +133,17 @@ async def test_a_beast_without_a_body_of_its_own_bears_the_temperament_of_its_ki
     await session.flush()
     found = await anatomy_of(session, beast.id)
     assert found is not None and found.temperament is Temperament.PROUD
+
+
+async def test_a_town_that_holds_off_a_raid_wounds_the_beast_and_a_vengeful_one_holds_it_against_the_town(
+    session: AsyncSession, world: CoreWorld, ctx: TickContext
+) -> None:
+    beast, row, anatomy = await beast_of(session, world, Temperament.VENGEFUL, "Wall Biter")
+    town = await settlement(session, "Stoutwall", world, world.regions[0])
+    set_stats(town, defense=80, population=2000)
+    await session.flush()
+    before = stat_or(beast, "hp", 0)
+    await raid(ctx, beast, row, town)
+    await session.flush()
+    grudges = await keep_grudges(ctx, beast, anatomy)
+    assert stat_or(beast, "hp", 0) < before and grudges and grudges[0].target_node_id is not None
