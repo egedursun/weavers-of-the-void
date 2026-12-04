@@ -16,6 +16,7 @@ from aerona.db.tables.sons import SonRow
 from aerona.db.tables.warfare import ArmyRow, BattleRow, HeroQuestRow, WarRow
 from aerona.domain.enums.bond import VISIBLE_BOND_STATES, BondKind, BondRole
 from aerona.domain.enums.entity import LIVING_STATUSES
+from aerona.engine.lifecycle.mortal_death import SOUL_DESCENT
 from aerona.services.integrity.pair_index import PairIndex
 
 DIED_THERE = "died there"
@@ -34,7 +35,6 @@ INCITED = "incited it"
 DUELED = "dueled"
 REVERES = "reveres this god"
 AWAITS_RETURN = "awaits their return"
-SOUL_DESCENDED = "its soul descended there"
 ITS_SOUL = "the soul it was"
 BOUND_HERE = "bound here"
 KEPT_IN_ARCHIVE = "kept in its archive"
@@ -164,7 +164,7 @@ class StructuralLinks:
         for order in await self.session.scalars(select(ResurrectionOrderRow)):
             await self.link(order.cult_entity_id, order.son_id, BondKind.WORSHIPS, AWAITS_RETURN)
         for soul in await self.session.scalars(select(SoulRow)):
-            await self.link(soul.mortal_entity_id, soul.realm_entity_id, BondKind.SOUL_DESCENDED_TO, SOUL_DESCENDED, epoch=soul.descended_epoch)
+            await self.link(soul.mortal_entity_id, soul.realm_entity_id, BondKind.SOUL_DESCENDED_TO, SOUL_DESCENT, epoch=soul.descended_epoch)
             await self.link(soul.spirit_entity_id, soul.mortal_entity_id, BondKind.DESCENDS_FROM, ITS_SOUL, epoch=soul.descended_epoch)
             await self.link(soul.spirit_entity_id, soul.bound_to_entity_id, BondKind.INSIDE, BOUND_HERE, role=BondRole.SPIRIT_BINDING)
             await self.link(soul.harvested_by_entity_id, soul.spirit_entity_id, BondKind.RELATED, HARVESTED)

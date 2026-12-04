@@ -11,6 +11,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.mind import MemoryRow
+from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OathRow, PolityMemberRow
 from aerona.db.tables.settlement import SettlementProfileRow, SettlementTreasuryRow
 from aerona.domain.enums.bond import BondKind
@@ -18,7 +19,7 @@ from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.justice import CaseStage
 from aerona.domain.enums.mind import MemoryKind, ValueAxis
-from aerona.domain.enums.mortal import CrimeKind, PunishmentKind
+from aerona.domain.enums.mortal import CrimeKind, LifeStage, PunishmentKind
 from aerona.domain.enums.polity import DecisionRule, HouseEnd, LawKind, OathBreach, OathKind, OathStatus, OfficeKind
 from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
@@ -36,7 +37,7 @@ from aerona.engine.polity.justice import offenders
 from aerona.engine.polity.laws import LawBook, enact
 from aerona.engine.polity.oaths import break_oath, lapse, swear
 from aerona.engine.polity.standing import legitimacy, secede
-from aerona.engine.polity.trials import report_crime
+from aerona.engine.polity.trials import accuse_case, report_crime
 from aerona.engine.primitives.queries import connect, has_flag
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.services.war import WarBlock, can_open_war
@@ -366,5 +367,17 @@ async def test_a_second_report_of_the_same_crime_joins_the_case_already_open(rea
     first = await report_crime(ctx, town.id, thief.id, CrimeKind.THEFT)
     second = await report_crime(ctx, town.id, thief.id, CrimeKind.THEFT)
     assert first is not None and second is not None and first.id == second.id
+    accuser = await mortal(realm, "Loud Neighbour", location_id=town.id)
+    accused = await accuse_case(ctx, accuser, thief, CrimeKind.THEFT)
+    assert accused is not None and accused.id == first.id
     other = await report_crime(ctx, town.id, thief.id, CrimeKind.MURDER)
     assert other is not None and other.id != first.id
+
+
+async def test_no_child_is_brought_to_court_for_a_crime(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await town_with_purse(realm, "Youngford")
+    child = await mortal(realm, "Small Thief", location_id=town.id)
+    realm.session.add(MortalProfileRow(entity_id=child.id, life_stage=LifeStage.CHILD, locked=[]))
+    await realm.session.flush()
+    assert await report_crime(ctx, town.id, child.id, CrimeKind.THEFT) is None

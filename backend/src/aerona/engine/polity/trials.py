@@ -288,6 +288,8 @@ async def open_case(ctx: TickContext, town: Town, laws: LawBook, *, judge: Entit
     rng = ctx.rng(f"culprit.{town.entity.id}")
     crime = rng.pick(sorted(found, key=lambda kind: list(CrimeKind).index(kind)))
     culprit = rng.pick(found[crime])
+    if await case_against(ctx, town.entity.id, crime, culprit.id) is not None:
+        return None
     polity = laws.member_of.get(town.entity.id)
     investigator = await investigator_for(ctx, polity, town.entity.id)
     case = CrimeCaseRow(
@@ -308,13 +310,10 @@ async def open_case(ctx: TickContext, town: Town, laws: LawBook, *, judge: Entit
     return case
 
 
-async def case_against(ctx: TickContext, town_id: int, crime: CrimeKind, *, culprit: int | None = None, accused: int | None = None) -> CrimeCaseRow | None:
+async def case_against(ctx: TickContext, town_id: int, crime: CrimeKind, person: int) -> CrimeCaseRow | None:
     current = or_(CrimeCaseRow.closed_epoch.is_(None), CrimeCaseRow.closed_epoch == ctx.epoch)
-    query = select(CrimeCaseRow).where(CrimeCaseRow.settlement_entity_id == town_id, CrimeCaseRow.crime == crime, current)
-    if accused is not None:
-        query = query.where(CrimeCaseRow.accused_entity_id == accused)
-    elif culprit is not None:
-        query = query.where(CrimeCaseRow.culprit_entity_id == culprit)
+    named = or_(CrimeCaseRow.culprit_entity_id == person, CrimeCaseRow.accused_entity_id == person)
+    query = select(CrimeCaseRow).where(CrimeCaseRow.settlement_entity_id == town_id, CrimeCaseRow.crime == crime, current, named)
     found: CrimeCaseRow | None = await ctx.session.scalar(query.order_by(CrimeCaseRow.id).limit(1))
     return found
 
@@ -322,8 +321,11 @@ async def case_against(ctx: TickContext, town_id: int, crime: CrimeKind, *, culp
 async def report_crime(ctx: TickContext, town_id: int, culprit_id: int, crime: CrimeKind) -> CrimeCaseRow | None:
     if held(town_id) or not await is_city(ctx, town_id):
         return None
-    if (already := await case_against(ctx, town_id, crime, culprit=culprit_id)) is not None:
+    if (already := await case_against(ctx, town_id, crime, culprit_id)) is not None:
         return already
+    culprit = await ctx.session.get(EntityRow, culprit_id)
+    if culprit is not None and culprit.entity_type is EntityType.MORTAL and not await of_age_only(ctx.session, [culprit]):
+        return None
     laws = await LawBook.load(ctx.session)
     polity = laws.member_of.get(town_id)
     investigator = await investigator_for(ctx, polity, town_id)
@@ -366,6 +368,8 @@ async def frame_case(ctx: TickContext, target: EntityRow, framer_id: int, crime:
         return None
     if not await is_city(ctx, target.location_id):
         return None
+    if (already := await case_against(ctx, target.location_id, crime, target.id)) is not None:
+        return already
     laws = await LawBook.load(ctx.session)
     polity = laws.member_of.get(target.location_id)
     investigator = await investigator_for(ctx, polity, target.location_id)
@@ -751,8 +755,10 @@ async def accuse_case(ctx: TickContext, accuser: EntityRow, accused: EntityRow, 
     town_id = accused.location_id
     if town_id is None or held(accused.id) or not await is_city(ctx, town_id):
         return None
-    if (already := await case_against(ctx, town_id, crime, accused=accused.id)) is not None:
+    if (already := await case_against(ctx, town_id, crime, accused.id)) is not None:
         return already
+    if not await of_age_only(ctx.session, [accused]):
+        return None
     laws = await LawBook.load(ctx.session)
     guilty = any(row.id == accused.id for row in (await offenders(ctx, town_id, laws))[crime])
     polity = laws.member_of.get(town_id)

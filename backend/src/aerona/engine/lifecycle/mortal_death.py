@@ -98,6 +98,9 @@ class DeathResult:
     text: str
 
 
+SOUL_DESCENT = "the soul's descent"
+
+
 async def mourned_deaths(session: AsyncSession, mortal_id: int, epoch: int) -> Moment | None:
     grieved = select(GriefRow.deceased_node_id).where(GriefRow.mourner_node_id == mortal_id, GriefRow.started_epoch == epoch)
     years = await session.scalars(select(EntityRow.stats).where(EntityRow.id.in_(grieved), EntityRow.status != EntityStatus.CANON).order_by(EntityRow.id))
@@ -529,7 +532,7 @@ async def leave_the_living(ctx: TickContext, mortal: EntityRow) -> None:
 async def after_death(ctx: TickContext, mortal: EntityRow) -> None:
     underworld = await underworld_of(ctx.session, mortal)
     if underworld is not None:
-        await connect(ctx.session, mortal.id, underworld.id, BondKind.SOUL_DESCENDED_TO, ctx.epoch, description="the soul descended there")
+        await connect(ctx.session, mortal.id, underworld.id, BondKind.SOUL_DESCENDED_TO, ctx.epoch, description=SOUL_DESCENT)
     await _reward_death_domains(ctx)
     grave = await furnish_grave(ctx, mortal)
     await _bequeath(ctx, mortal, frozenset(grave.items or []) if grave is not None else frozenset())

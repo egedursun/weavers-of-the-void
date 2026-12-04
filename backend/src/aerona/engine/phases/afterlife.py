@@ -39,6 +39,7 @@ from aerona.engine.faith.judgement import judge
 from aerona.engine.faith.realms import rebirth_tenets, taught_realms
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interconnect.flows import FlowCategory, flowing
+from aerona.engine.lifecycle.mortal_death import SOUL_DESCENT
 from aerona.engine.phase import Phase
 from aerona.engine.phases.disasters import apply_disaster
 from aerona.engine.primitives.distance import RegionAtlas
@@ -179,7 +180,7 @@ async def descend_soul(ctx: TickContext, dead: EntityRow, region: EntityRow) -> 
     ctx.session.add(
         SoulRow(spirit_entity_id=soul.id, mortal_entity_id=dead.id, origin_world_id=dead.world_id, realm_entity_id=region.id, descended_epoch=ctx.epoch)
     )
-    await BondRepository(ctx.session).connect(BondDraft(dead.id, region.id, BondKind.SOUL_DESCENDED_TO, ctx.epoch, "the soul's descent"))
+    await BondRepository(ctx.session).connect(BondDraft(dead.id, region.id, BondKind.SOUL_DESCENDED_TO, ctx.epoch, SOUL_DESCENT))
     verdict = await judge(ctx, soul, dead, region)
     ctx.count("souls_judged")
     if verdict.stratum is None:
