@@ -2,7 +2,7 @@ from collections import Counter
 
 from aerona.catalog.crimes import PUNISHMENTS
 from aerona.catalog.methods import METHODS
-from aerona.catalog.structures import BRANCH_LEVELS
+from aerona.catalog.structures import ACTS_AS, BRANCH_LEVELS, SUCCESSORS
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.domain.enums.culture import Technique
@@ -18,7 +18,7 @@ from aerona.domain.models.entity_stats import PeopleStats
 from aerona.engine.industry.methods import founded_past
 from aerona.engine.polity.governance import humane_code
 from aerona.engine.primitives.knowledge import KnowledgeMap
-from aerona.engine.structures.needs import SiteFacts, founding_order, wanted
+from aerona.engine.structures.needs import SiteFacts, founding_order, modern_form, wanted
 from aerona.prompts.schemas.order import order_for, unordered
 from aerona.rules.registry import Rules
 
@@ -89,3 +89,11 @@ def test_a_village_with_a_market_wants_a_tavern_among_its_first_works() -> None:
     village.present = Counter({StructureKind.MARKET: 1})
     kinds = wanted(Rules(), village)
     assert StructureKind.TAVERN in kinds[:3]
+
+
+def test_every_old_work_rises_in_its_modern_form_only_where_the_site_knows_it() -> None:
+    for kind, successor in SUCCESSORS.items():
+        assert ACTS_AS[successor] is kind
+        assert modern_form(facts(10, frozenset(Technique)), kind) is successor
+        assert modern_form(facts(0, frozenset()), kind) is kind
+        assert modern_form(facts(10, frozenset()), kind) is kind

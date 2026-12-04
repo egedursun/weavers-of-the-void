@@ -93,7 +93,7 @@ class SiteFacts:
 
     def reaches(self, kind: StructureKind) -> bool:
         branch = STRUCTURES[kind].branch
-        return branch is not None and self.knowledge.level(self.site.id, branch) >= BRANCH_LEVELS.get(kind, 0)
+        return branch is not None and self.knowledge.level(self.site.id, branch) >= max(1, BRANCH_LEVELS.get(kind, 0))
 
 
 Need = tuple[StructureKind, Callable[[Rules, SiteFacts], bool]]
@@ -210,6 +210,9 @@ NEEDS: tuple[Need, ...] = (
 )
 KIND_TECHNIQUES = {
     K.POWER_PLANT: Technique.ELECTRICITY,
+    K.LABORATORY: Technique.EMPIRICISM,
+    K.SILO: Technique.STEAM_POWER,
+    K.SIGNAL_TOWER: Technique.TELEGRAPH,
     K.REFINERY: Technique.COMBUSTION_ENGINE,
     K.FACTORY: Technique.FACTORY_PRODUCTION,
     K.DATA_CENTRE: Technique.COMPUTATION,
@@ -316,7 +319,11 @@ def founding_order(kinds: list[StructureKind]) -> list[StructureKind]:
 
 def modern_form(facts: SiteFacts, kind: StructureKind) -> StructureKind:
     successor = SUCCESSORS.get(kind)
-    return successor if successor is not None and facts.reaches(successor) else kind
+    if successor is None:
+        return kind
+    technique = KIND_TECHNIQUES.get(successor)
+    known = facts.reaches(successor) if technique is None else technique in facts.techniques
+    return successor if known else kind
 
 
 def wanted(rules: Rules, facts: SiteFacts) -> list[StructureKind]:

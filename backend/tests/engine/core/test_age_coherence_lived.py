@@ -3,8 +3,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.life.domain import LENDER_KINDS
 from aerona.catalog.methods import METHODS, PROCESS_METHODS
+from aerona.catalog.structures import SUCCESSORS
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.session import Database
+from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.city_rules import MunicipalServiceRow
 from aerona.db.tables.competition import MarketStructureRow
 from aerona.db.tables.economy import CurrencyRow
@@ -16,10 +18,12 @@ from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mortal import MarriageRow
 from aerona.db.tables.records import IncidentFactRow
+from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.economy import CommodityKind, MoneyForm
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.industry import EnergyKind
+from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.world import TechnologyEra
 from aerona.domain.models.entity_stats import PeopleStats, SettlementStats
@@ -29,6 +33,7 @@ from aerona.engine.industry.methods import blocked_by, method_era
 from aerona.engine.pipeline import simulate
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.structures.needs import KIND_TECHNIQUES
 from tests.engine.core.factories import bond, entity
 from tests.engine.integration.factories import Frontier, seed_rich_cosmos
 
@@ -105,6 +110,24 @@ async def lagging_methods(session: AsyncSession) -> list[str]:
     return lagging
 
 
+async def old_works_raised(session: AsyncSession) -> list[str]:
+    raised = set(
+        await session.scalars(
+            select(StateChangeRow.node_id).where(
+                StateChangeRow.table_name == StructureProfileRow.__tablename__, StateChangeRow.operation == LedgerOperation.INSERT, StateChangeRow.epoch > 1
+            )
+        )
+    )
+    found: list[str] = []
+    for row in await session.scalars(
+        select(StructureProfileRow).where(StructureProfileRow.kind.in_(sorted(SUCCESSORS))).order_by(StructureProfileRow.structure_entity_id)
+    ):
+        technique = KIND_TECHNIQUES.get(SUCCESSORS[row.kind])
+        if row.structure_entity_id in raised and row.host_entity_id is not None and technique in await era_techniques(session, row.host_entity_id):
+            found.append(f"{row.kind.value} at {row.host_entity_id}")
+    return found
+
+
 async def test_a_world_that_begins_in_the_information_age_lives_like_one(database: Database) -> None:
     async with database.write() as session:
         rich = await seed_rich_cosmos(session)
@@ -115,6 +138,7 @@ async def test_a_world_that_begins_in_the_information_age_lives_like_one(databas
     await simulate(database, EPOCHS)
     async with database.read() as session:
         lagging = await lagging_methods(session)
+        old_works = await old_works_raised(session)
         old_shortages = [
             f"{facts['output']} for want of {facts['missing']}"
             for _, facts in await facts_of(session, "refining.bottleneck")
@@ -124,8 +148,8 @@ async def test_a_world_that_begins_in_the_information_age_lives_like_one(databas
         for incident_id, _ in await facts_of(session, "consumption.cold_deaths"):
             victim = await subject_of(session, incident_id, IncidentRole.VICTIM)
             industry = await session.get(CommunityIndustryRow, victim) if victim is not None else None
-            struck = await session.scalar(select(IncidentRow.epoch).where(IncidentRow.id == incident_id))
-            if industry is not None and industry.epoch == struck and industry.electric - industry.spent.get(EnergyKind.ELECTRIC.value, 0) > 0:
+            struck_in = await session.scalar(select(IncidentRow.epoch).where(IncidentRow.id == incident_id))
+            if industry is not None and industry.epoch == struck_in and industry.electric - industry.spent.get(EnergyKind.ELECTRIC.value, 0) > 0:
                 cold.append(victim or 0)
         dark = [
             facts
@@ -138,6 +162,14 @@ async def test_a_world_that_begins_in_the_information_age_lives_like_one(databas
         struck = [row.name for row in await session.scalars(select(CurrencyRow).where(CurrencyRow.minted_epoch > 0, CurrencyRow.form == MoneyForm.COIN))]
         idle = [table.__tablename__ for table in LIVED_RECORDS if await session.scalar(select(func.count()).select_from(table)) == 0]
         lenders = await session.scalar(select(func.count()).select_from(FactionProfileRow).where(FactionProfileRow.kind.in_(sorted(LENDER_KINDS))))
-    found = {"lagging methods": lagging, "old shortages": old_shortages, "cold with power": cold, "dark works": dark, "old words": lines, "new coin": struck}
-    assert found == {"lagging methods": [], "old shortages": [], "cold with power": [], "dark works": [], "old words": [], "new coin": []}
+    found = {
+        "lagging methods": lagging,
+        "old shortages": old_shortages,
+        "cold with power": cold,
+        "dark works": dark,
+        "old words": lines,
+        "new coin": struck,
+        "old works": old_works,
+    }
+    assert found == {"lagging methods": [], "old shortages": [], "cold with power": [], "dark works": [], "old words": [], "new coin": [], "old works": []}
     assert idle == [] and lenders
