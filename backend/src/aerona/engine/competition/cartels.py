@@ -17,6 +17,7 @@ from aerona.engine.economy.purse import coin_of, give_coin, held_coin, take_coin
 from aerona.engine.factions.companies import realm_of
 from aerona.engine.loops.delay import lagged
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 
 DISCIPLINE_LOCK = "discipline"
@@ -69,7 +70,7 @@ async def maybe_form(ctx: TickContext, structure: MarketStructureRow) -> CartelR
     if structure.form is not MarketForm.FEW_SELLERS or await cartel_over(ctx, structure.market_entity_id, structure.commodity) is not None:
         return None
     sellers = sorted(((int(node), share) for node, share in (structure.sellers or {}).items()), key=lambda item: (-item[1], item[0]))[:LEAGUE]
-    members = [node for node, _share in sellers if not held(node)]
+    members = [node for node, _share in sellers if not held(node) and await still_standing(ctx.session, node)]
     if len(members) < 2 or not ctx.rng(f"competition.cartel.{structure.id}.{ctx.epoch}").chance(ctx.rules.competition.cartel_form_chance_pct):
         return None
     return await form_cartel(ctx, members, structure.commodity, markets=[structure.market_entity_id], aim=CartelAim.PRICE, terms=0, leader=None)
@@ -87,7 +88,7 @@ async def maybe_form_across(ctx: TickContext, structures: list[MarketStructureRo
             continue
         top = max(structure.sellers, key=lambda node: (structure.sellers[node], node))
         market = await ctx.session.get(EntityRow, structure.market_entity_id)
-        if market is None or held(int(top)):
+        if market is None or held(int(top)) or not await still_standing(ctx.session, int(top)):
             continue
         grouped.setdefault((structure.commodity, f"world.{market.world_id}"), []).append((structure.market_entity_id, int(top)))
     formed = 0

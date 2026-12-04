@@ -266,6 +266,8 @@ async def test_plantings_bear_after_epochs_pay_their_owner_and_fall_to_war(sessi
     army = await mortal(session, "Burner", world, owner.id)
     assert await fell_plantings(ctx, world.regions[0], ctx.rules.perennials.felling_pct, by=army.id) == 1
     assert row.maturity == 50 and row.felled_epoch == ctx.epoch and row.condition < 100
+    assert await fell_plantings(ctx, world.regions[0], ctx.rules.perennials.felling_pct, by=army.id) == 0
+    assert row.maturity == 50
     felled = (
         select(IncidentParticipantRow.node_id)
         .join(IncidentRow)

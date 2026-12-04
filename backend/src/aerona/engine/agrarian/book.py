@@ -244,7 +244,7 @@ async def fell_plantings(ctx: TickContext, region: EntityRow, share_pct: int, *,
         return 0
     felled = 0
     for row in await ctx.session.scalars(select(PerennialRow).where(PerennialRow.region_entity_id == region.id).order_by(PerennialRow.id)):
-        if row.maturity <= 0 or "maturity" in row.locked:
+        if row.maturity <= 0 or "maturity" in row.locked or (row.felled_epoch == ctx.epoch and share_pct < PERCENT):
             continue
         row.maturity = clamp_int(row.maturity * (PERCENT - share_pct) / PERCENT, 0, PERCENT)
         if "condition" not in row.locked:

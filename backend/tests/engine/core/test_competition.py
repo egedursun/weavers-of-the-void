@@ -85,6 +85,15 @@ async def test_few_sellers_form_a_compact_that_raises_prices_decays_and_is_expos
     assert cartel.exposed and cartel.broken_epoch == ctx.epoch
 
 
+async def test_no_compact_is_formed_with_a_seller_that_has_ended(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "ended_cartel", tuned_rules(competition={"cartel_form_chance_pct": 100}))
+    market, sellers = await market_with_sellers(session, world, 60, 40)
+    row = await survey_market(ctx, market, GRAIN)
+    sellers[0].status, sellers[0].end_epoch = EntityStatus.DEAD, ctx.epoch
+    await tend_cartels(ctx, [row])
+    assert await session.scalar(select(CartelRow)) is None
+
+
 async def test_a_compact_breaks_when_its_discipline_falls_under_the_gain_of_cheating(session: AsyncSession, world: CoreWorld) -> None:
     ctx = await manual_context(session, "cheat", tuned_rules(competition={"cartel_form_chance_pct": 100, "cheat_gain_threshold": 65}))
     market, _sellers = await market_with_sellers(session, world, 55, 45)

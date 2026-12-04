@@ -26,7 +26,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "ethics.act_judged",
         G.SOCIAL,
-        "{actor} committed {act}, which their own people hold {stance}.",
+        "{actor} committed {act}{victim:? against #}, which their own people hold {stance}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.VICTIM, required=False)),
         facts=(FactSpec("act", FactValue.ENUM, enum=ActKind), FactSpec("stance", FactValue.ENUM, enum=EthicalStance)),
         place=PlaceRule.NONE,

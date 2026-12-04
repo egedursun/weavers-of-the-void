@@ -632,7 +632,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "polity.secession",
         G.LAW,
-        "{actor}, far from the seat of rule and long left to itself, broke away from {predecessor}.",
+        "{actor}, far from the seat of rule and long left to itself,{leader:? under #,} broke away from {predecessor}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.PREDECESSOR), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("autonomy", FactValue.NUMBER, unit=FactUnit.PERCENT, required=False),),
         place=PlaceRule.WHEN_KNOWN,
@@ -1041,7 +1041,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "titles.restored",
         G.LAW,
-        "{actor} restored the old {title}.",
+        "{actor}, under {leader}, restored a lapsed title: {title}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.LEADER)),
         facts=(
             FactSpec("title", FactValue.NODE),
@@ -1535,7 +1535,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "enactment.compromise",
         G.LAW,
-        "The backers of the {law} softened its terms to win over {authority}.",
+        "The backers of the {law}{actor:?, led by #,} softened its terms to win over {authority}.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, required=False), RoleSpec(R.MEMBER, required=False, many=True)),
         facts=(
             FactSpec("law", FactValue.ENUM, enum=LawKind),

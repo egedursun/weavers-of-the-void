@@ -207,10 +207,11 @@ def own_row(row_key: str, node_id: int | None) -> bool:
     return row_parts(row_key, node_id) == {}
 
 
-def kind_phrase(kind: str) -> str:
+def kind_phrase(kind: str, of: str = "") -> str:
     spec = INCIDENT_KINDS.get(kind)
     head = words(kind.rsplit(".", 1)[-1])
-    return f"{head} ({spoken(spec.group)})" if spec is not None else head
+    named = f"The {head.lower()} of {of}" if of else head
+    return f"{named} ({spoken(spec.group)})" if spec is not None else named
 
 
 def counted_moment(when: str, times: int) -> str:
@@ -658,7 +659,10 @@ class Ledger:
 
     def line_of(self, incident: IncidentRow) -> str:
         found = self.lines.get(incident.chronicle_id) if incident.chronicle_id is not None else None
-        return found or incident.note or kind_phrase(incident.kind)
+        if found or incident.note:
+            return found or incident.note or ""
+        first = next(iter(self.participants.get(incident.id, [])), None)
+        return kind_phrase(incident.kind, self.name(first.node_id) if first is not None else "")
 
     def when(self, incident: IncidentRow) -> str:
         return moment_text(incident.epoch, incident.year, incident.season, incident.day, incident.hour)

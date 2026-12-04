@@ -13,6 +13,7 @@ from aerona.engine.kin_dynamics.book import KinTally, rivalry_between
 from aerona.engine.polity.houses import HouseBook, found_house
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
 
@@ -67,6 +68,8 @@ async def disown(ctx: TickContext, dynamic: KinDynamicRow, parent: int, member: 
 
 async def reconcile(ctx: TickContext, row: KinDisowningRow, tally: KinTally) -> bool:
     if not row.reversible or row.reconciled_epoch is not None or "reconciled_epoch" in (row.locked or []):
+        return False
+    if not await still_standing(ctx.session, row.disowner_node_id) or not await still_standing(ctx.session, row.disowned_node_id):
         return False
     row.reconciled_epoch = ctx.epoch
     dynamic = await ctx.session.get(KinDynamicRow, row.dynamic_id)

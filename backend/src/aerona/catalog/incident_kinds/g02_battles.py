@@ -492,7 +492,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     ),
     kind(
         "war.fought_on",
-        "{actor} refused the terms of the victor in {war} and fought on.",
+        "{actor} refused the terms of the victor in {war} and fought on, its weariness at {weariness} percent.",
         (role(R.ACTOR),),
         (node("war"), number("weariness", U.PERCENT)),
         terms=True,

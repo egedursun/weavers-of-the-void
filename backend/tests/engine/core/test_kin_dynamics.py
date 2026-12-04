@@ -10,7 +10,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, SentenceRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import InheritanceCustom, MartialStyle
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.kin_dynamics import DisownReason, RivalryCause
 from aerona.domain.enums.military import FeudParty, FeudStatus
 from aerona.domain.enums.mind import MemoryKind
@@ -90,7 +90,11 @@ async def test_the_disowned_lose_the_inheritance_until_they_are_taken_back(ctx: 
     assert heir is not None and heir.id == children[2].id
     assert not criminal.reversible and not await reconcile(ctx, criminal, tally)
     cast = await session.scalar(select(KinDisowningRow).where(KinDisowningRow.disowned_node_id == children[0].id))
-    assert cast is not None and await reconcile(ctx, cast, tally)
+    assert cast is not None
+    head.status, head.end_epoch = EntityStatus.DEAD, ctx.epoch
+    assert not await reconcile(ctx, cast, tally) and cast.reconciled_epoch is None
+    head.status, head.end_epoch = EntityStatus.CANON, None
+    assert await reconcile(ctx, cast, tally)
     assert await session.get(HouseMemberRow, (house.id, children[0].id)) is not None and tally.reconciled == 1
 
 

@@ -33,3 +33,4 @@ def test_a_kind_beside_its_kind_record_reads_once() -> None:
 
 def test_a_happening_with_no_line_is_told_by_its_kind() -> None:
     assert kind_phrase("disasters.flood") == "Flood (nature)"
+    assert kind_phrase("expedition.delve", "Misrhal") == "The delve of Misrhal (movement)"
