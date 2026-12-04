@@ -6,7 +6,7 @@ from aerona.db.repositories.chronicle import ChronicleDraft, ChronicleRepository
 from aerona.db.repositories.names import NameRepository
 from aerona.db.tables.polity import TreatyPartyRow
 from aerona.domain.enums.chronicle import ChronicleKind
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.polity import PartyRole
 from aerona.domain.models.entity_stats import TreatyStats
 from aerona.engine.primitives.renames import name_in_text, rename_everywhere
@@ -102,3 +102,14 @@ async def test_a_free_rename_keeps_a_name_the_record_already_holds_out_of_the_co
     second = await make_entity(session, "Weavers Hall II", EntityType.SETTLEMENT, world_id=world.world.id, location_id=world.region.id)
     assert await NameRepository(session).rename(second.id, first.name, free=True) == "Weavers Hall II"
     assert first.name == "Weavers Hall"
+
+
+async def test_an_in_world_rename_leaves_the_lives_of_the_dead_as_they_were_told(session: AsyncSession, world: Cosmos) -> None:
+    gone = await make_entity(session, "Old Steward", EntityType.MORTAL, world_id=world.world.id, location_id=world.region.id)
+    gone.description = "Served Amberreach all their life."
+    gone.status, gone.end_epoch = EntityStatus.DEAD, 1
+    world.people.description = "They live in Amberreach."
+    await session.flush()
+    await rename_everywhere(session, world.region.id, "Goldreach", from_epoch=2)
+    assert gone.description == "Served Amberreach all their life."
+    assert world.people.description == "They live in Goldreach."

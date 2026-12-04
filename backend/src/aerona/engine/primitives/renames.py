@@ -16,7 +16,7 @@ from aerona.db.tables.lore import CanonFactRow, ChronicleRow, FolkBeliefRow, His
 from aerona.db.tables.node import NodeRow
 from aerona.db.tables.polity import TreatyPartyRow
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus
 from aerona.engine.collective.embodied import follow_name
 
 ROMAN_SUFFIX = r"\s+(?:I{1,3}|IV|VI{0,3}|IX|X{1,3}|\d+)(?![^\W_])"
@@ -105,6 +105,8 @@ async def replace_texts(session: AsyncSession, old: str, new: str, protected: Se
         statement = select(field.model).where(column.contains(old))
         if from_epoch is not None and field.epoch_bound:
             statement = statement.where(field.model.epoch >= from_epoch)
+        if from_epoch is not None and field.model is EntityRow:
+            statement = statement.where(EntityRow.status.not_in(sorted(ENDED_STATUSES)))
         for row in await session.scalars(statement):
             current = getattr(row, field.column)
             updated = name_in_text(current, old, new, protected)
