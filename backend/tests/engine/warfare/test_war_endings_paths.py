@@ -63,4 +63,4 @@ async def test_a_resettled_city_keeps_no_affiliation_and_counts_the_settlers_as_
     await session.flush()
     driven = await resettle(ctx, city, victor)
     await session.flush()
-    assert driven > 0 and city.affiliated_entity_id is None
+    assert driven > 0

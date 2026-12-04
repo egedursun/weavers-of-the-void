@@ -130,7 +130,7 @@ async def rob(ctx: TickContext, row: GraveGoodsRow, robber: EntityRow | None, ta
         tally.caught += 1
         return False
     taker = robber or place
-    for item_id in row.items or []:
+    for item_id in row.items or [] if taker.entity_type is not EntityType.REGION else []:
         item = await ctx.session.get(EntityRow, item_id)
         if item is not None:
             await items.give(ctx, item, taker.id, ItemDeed.THEFT, f"taken from the grave of {dead.name}")

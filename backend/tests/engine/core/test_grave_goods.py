@@ -166,3 +166,13 @@ async def test_the_notable_dead_of_old_worlds_buried_where_a_tomb_stands_gain_th
     await legacy_graves(ctx, tally)
     row = await session.scalar(select(GraveGoodsRow).where(GraveGoodsRow.dead_entity_id == ancient.id))
     assert tally.legacy == 1 and row is not None and row.grave_entity_id == tomb.id and row.goods_value > 0
+
+
+async def test_a_grave_robbed_by_no_one_out_in_the_wilds_scatters_its_goods_to_no_owner(session: AsyncSession, world: CoreWorld) -> None:
+    town = await burying_town(session, world, "Wildbarrow")
+    dead, row = await buried(session, world, town)
+    dead.location_id = world.regions[0].id
+    await session.flush()
+    ctx = await manual_context(session, "scatter", tuned_rules(grave_goods={"caught_pct": 0}))
+    assert await rob(ctx, row, None, GraveTally(), sure=True)
+    assert row.items == []
