@@ -45,6 +45,15 @@ MOVEMENT_CAUSES: Mapping[MovementCause, CauseSpec] = total(
     },
 )
 CAUSE_LABELS: Mapping[MovementCause, str] = MappingProxyType({cause: spec.label for cause, spec in MOVEMENT_CAUSES.items()})
+ARTICLES = ("a ", "an ", "the ")
+
+
+def without_article(label: str) -> str:
+    lowered = label.lower()
+    return next((lowered[len(article) :] for article in ARTICLES if lowered.startswith(article)), lowered)
+
+
+CAUSE_WORDS: Mapping[MovementCause, str] = MappingProxyType({cause: without_article(spec.label) for cause, spec in MOVEMENT_CAUSES.items()})
 GOALS: Mapping[MovementCause, FactionGoalKind] = MappingProxyType({cause: spec.goal for cause, spec in MOVEMENT_CAUSES.items()})
 LAW_TARGETS: Mapping[MovementCause, LawKind] = MappingProxyType(
     {cause: spec.law for cause, spec in MOVEMENT_CAUSES.items() if spec.law is not None and spec.goal is G.ABOLISH_LAW}

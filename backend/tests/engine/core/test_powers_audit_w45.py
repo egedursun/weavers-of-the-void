@@ -27,7 +27,7 @@ from aerona.engine.concealment.truths import breach, passing_trade, reveal_or_fa
 from aerona.engine.minds.profiles import profile_of
 from aerona.engine.polity.laws import enact
 from aerona.engine.powers.backfill import built_in_source, state_lived
-from aerona.engine.powers.society import keep_apart, power_castes, train_in_bands
+from aerona.engine.powers.society import given_name, keep_apart, power_castes, train_in_bands
 from aerona.engine.powers.sources import density_row, rite_draw
 from aerona.engine.powers.use import use
 from aerona.engine.primitives.manual import manual_context
@@ -65,7 +65,12 @@ async def test_the_gifted_of_a_hunting_realm_keep_their_names_apart_from_their_p
     await enact(ctx, town, LawKind.POWER_LAW, {"level": "hunted", "mind_powers": "banned"})
     assert await keep_apart(ctx) == 1
     identity = await session.get(IdentityRow, gifted.id)
-    assert identity is not None and identity.reason is IdentityReason.HIDDEN_POWER
+    assert identity is not None and identity.reason is IdentityReason.HIDDEN_POWER and identity.false_name == "Brand of no note"
+
+
+def test_a_false_name_is_never_an_article() -> None:
+    assert given_name("The Grey Warden") == "Grey"
+    assert given_name("Ollo") == "Ollo"
 
 
 async def test_a_band_trains_its_members_and_wakes_their_latent_gifts(session: AsyncSession, world: CoreWorld) -> None:

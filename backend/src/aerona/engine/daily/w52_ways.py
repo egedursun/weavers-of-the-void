@@ -35,6 +35,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -76,6 +77,8 @@ async def tend_sick(ctx: TickContext, members: list[HouseholdMemberRow], tally: 
     for member in members:
         profile = await ctx.session.get(MortalProfileRow, member.member_node_id)
         if profile is None or profile.health >= AILING or "health" in (profile.locked or []) or held(member.member_node_id):
+            continue
+        if not await still_standing(ctx.session, member.member_node_id):
             continue
         gain = round_half_up((PERCENT - profile.health) * share / PERCENT)
         if gain:

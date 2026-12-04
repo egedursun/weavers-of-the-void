@@ -434,11 +434,18 @@ async def keep_apart(ctx: TickContext) -> int:
         feared = home is not None and home.attitude in KEEP_APART_GIFTED_ATTITUDES
         if level not in HUNTING_LAWS and not feared:
             continue
-        found = await assume(ctx, holder, IdentityReason.HIDDEN_POWER, f"{holder.name.split()[0]} of no note", community_id=holder.location_id)
+        found = await assume(ctx, holder, IdentityReason.HIDDEN_POWER, f"{given_name(holder.name)} of no note", community_id=holder.location_id)
         if found is not None:
             await go_quiet(ctx, holder.id)
         hidden += int(found is not None)
     return hidden
+
+
+ARTICLES = frozenset({"a", "an", "the"})
+
+
+def given_name(name: str) -> str:
+    return next((word for word in name.split() if word.lower() not in ARTICLES), name)
 
 
 async def train_in_bands(ctx: TickContext) -> int:
@@ -515,6 +522,8 @@ async def broken_vows(ctx: TickContext) -> int:
 
 @reads(
     "cult.zeal",
+    "law.rigidity",
+    "settlement.prosperity",
     "table.armies",
     "table.bonds",
     "table.cult_doctrines",
@@ -528,6 +537,9 @@ async def broken_vows(ctx: TickContext) -> int:
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.memories",
+    "table.mortal_profiles",
+    "table.name_registry",
+    "table.node_births",
     "table.nodes",
     "table.personality_values",
     "table.polity_members",
@@ -538,14 +550,25 @@ async def broken_vows(ctx: TickContext) -> int:
     "table.purity_ranks",
     "table.secrets",
     "table.source_laws",
+    "table.state_changes",
 )
 @writes(
+    "settlement.prosperity",
     "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.crime_cases",
     "table.entities",
     "table.gifted_attitudes",
     "table.identities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.law_jurisdictions",
     "table.law_profiles",
+    "table.mortal_profiles",
+    "table.name_registry",
+    "table.node_births",
     "table.power_registry",
     "table.power_restrictions",
     "table.powers",

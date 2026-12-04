@@ -317,7 +317,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "divine.wound_",
             G.GODS,
-            "{subject} suffered a divine wound: {wound_label}{tail}, dealt by {cause_label}.",
+            "{subject} suffered a divine wound: {wound_label}{tail}, dealt by {cause_label}{actor:?, through #}.",
             roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ACTOR, required=False)),
             facts=(
                 FactSpec("wound", FactValue.ENUM, enum=DivineWoundKind),
@@ -4992,7 +4992,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "transform.local_god",
         G.GODS,
-        "The spirit {subject_name} was worshipped until it stood as the local god {result_name}.",
+        "{subject_name} was worshipped until it stood as the local god {result_name}.",
         roles=(RoleSpec(R.SUBJECT, required=False), RoleSpec(R.PRODUCT, required=False)),
         facts=(FactSpec("subject_name", FactValue.NAME), FactSpec("result_name", FactValue.NAME)),
         place=PlaceRule.WHEN_KNOWN,
@@ -5062,7 +5062,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "transform.possession",
         G.GODS,
-        "The spirit {subject_name} took {result_name} as its host.",
+        "{subject_name} took {result_name} as its host.",
         roles=(RoleSpec(R.SUBJECT, required=False), RoleSpec(R.PRODUCT, required=False)),
         facts=(FactSpec("subject_name", FactValue.NAME), FactSpec("result_name", FactValue.NAME)),
         place=PlaceRule.WHEN_KNOWN,
@@ -5092,7 +5092,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "transform.reincarnation",
         G.GODS,
-        "The spirit {subject_name} was born again as {result_name}.",
+        "{subject_name} was born again as {result_name}.",
         roles=(RoleSpec(R.SUBJECT, required=False), RoleSpec(R.PRODUCT, required=False)),
         facts=(FactSpec("subject_name", FactValue.NAME), FactSpec("result_name", FactValue.NAME)),
         place=PlaceRule.WHEN_KNOWN,

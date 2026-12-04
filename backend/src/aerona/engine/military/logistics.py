@@ -525,7 +525,7 @@ async def campaign_season(
     if log.plundered and region is not None:
         land = await ctx.session.get(EntityRow, region.entity_id)
         if land is not None:
-            await fell_plantings(ctx, land, ctx.rules.perennials.raid_felling_pct)
+            await fell_plantings(ctx, land, ctx.rules.perennials.raid_felling_pct, by=march.army.id)
     dead += wandering.dead + peril.dead + await terrain_toll(ctx, march)
     log.unfed_mounts = not feed_mounts(ctx.rules, profile, rows, log.foraged)
     await rearm(ctx, march.army, march.owner, rows)

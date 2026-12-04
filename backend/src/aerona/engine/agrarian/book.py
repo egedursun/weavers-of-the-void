@@ -239,7 +239,7 @@ async def deposit(ctx: TickContext, region_id: int, nutrient: NutrientKind, amou
         row.stock = clamp_int(row.stock + amount, 0, PERCENT)
 
 
-async def fell_plantings(ctx: TickContext, region: EntityRow, share_pct: int) -> int:
+async def fell_plantings(ctx: TickContext, region: EntityRow, share_pct: int, *, by: int | None = None) -> int:
     if held(region.id) or share_pct <= 0:
         return 0
     felled = 0
@@ -252,5 +252,11 @@ async def fell_plantings(ctx: TickContext, region: EntityRow, share_pct: int) ->
         row.felled_epoch = ctx.epoch
         felled += 1
     if felled:
-        await record(ctx, "perennials.felled", roles={IncidentRole.PLACE: region.id}, facts={"felled": felled, "share": share_pct}, place=region.id)
+        await record(
+            ctx,
+            "perennials.felled",
+            roles={IncidentRole.PLACE: region.id, IncidentRole.ACTOR: by},
+            facts={"felled": felled, "share": share_pct},
+            place=region.id,
+        )
     return felled

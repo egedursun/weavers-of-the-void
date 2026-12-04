@@ -110,9 +110,11 @@ async def confront(ctx: TickContext, challenger_id: int, holder_id: int) -> None
     await interact(scene, challenger_id, holder_id, kind, rng=rng, tally=SocialTally())
 
 
-async def challenge(ctx: TickContext, upper: GroupRankRow, lower: GroupRankRow, tally: PeckingTally) -> None:
+async def challenge(ctx: TickContext, upper: GroupRankRow, lower: GroupRankRow, tally: PeckingTally, confronted: set[tuple[int, int]]) -> None:
     tally.challenges += 1
-    await confront(ctx, lower.member_node_id, upper.member_node_id)
+    if (lower.member_node_id, upper.member_node_id) not in confronted:
+        confronted.add((lower.member_node_id, upper.member_node_id))
+        await confront(ctx, lower.member_node_id, upper.member_node_id)
     rng = ctx.rng(seed_of("pecking", upper.group_node_id, lower.member_node_id, ctx.epoch))
     odds = PERCENT // 2 + (lower.dominance - upper.dominance)
     for holder, other in ((upper.member_node_id, lower.member_node_id), (lower.member_node_id, upper.member_node_id)):
@@ -153,7 +155,7 @@ async def contested(ctx: TickContext, group_id: int, upper: GroupRankRow, lower:
     return ctx.rng(seed_of("challenge", group_id, lower.member_node_id, ctx.epoch)).chance(ctx.rules.pecking.challenge_pct)
 
 
-async def order(ctx: TickContext, group_id: int, kind: GroupKind, members: set[int], tally: PeckingTally) -> None:
+async def order(ctx: TickContext, group_id: int, kind: GroupKind, members: set[int], tally: PeckingTally, *, confronted: set[tuple[int, int]]) -> None:
     rows = {row.member_node_id: row for row in await ctx.session.scalars(select(GroupRankRow).where(GroupRankRow.group_node_id == group_id))}
     for member, row in list(rows.items()):
         if member not in members and "rank" not in row.locked:
@@ -174,7 +176,7 @@ async def order(ctx: TickContext, group_id: int, kind: GroupKind, members: set[i
         row.rank = place
     for upper, lower in pairwise(ordered):
         if await contested(ctx, group_id, upper, lower):
-            await challenge(ctx, upper, lower, tally)
+            await challenge(ctx, upper, lower, tally, confronted)
     ordered = sorted(rows.values(), key=lambda row: (row.rank, row.member_node_id))
     if kind in LEADING and ordered:
         await lead(ctx, group_id, ordered[0].member_node_id)
@@ -185,9 +187,10 @@ async def order(ctx: TickContext, group_id: int, kind: GroupKind, members: set[i
 
 async def tend_pecking(ctx: TickContext, tally: PeckingTally) -> None:
     table = ctx.rules.pecking
+    confronted: set[tuple[int, int]] = set()
     for (group_id, kind), members in sorted((await groups(ctx.session)).items(), key=lambda item: (item[0][0], item[0][1].value)):
         living = await living_ids(ctx.session, members)
         if held(group_id) or len(living) < table.min_members:
             continue
         tally.groups += 1
-        await order(ctx, group_id, kind, living, tally)
+        await order(ctx, group_id, kind, living, tally, confronted=confronted)

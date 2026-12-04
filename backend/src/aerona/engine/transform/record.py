@@ -32,18 +32,22 @@ async def record_transformation(
     *,
     trigger: TransformTrigger = TransformTrigger.ENGINE,
     ledger: Ledger | None = None,
+    told: int | None = None,
 ) -> TransformationRow:
     subject = await name_of(ctx, subject_id) or ""
     result = await name_of(ctx, result_id)
     ids = [node for node in (subject_id, result_id) if node is not None]
     sons = [node for node in ids if await ctx.session.get(SonRow, node) is not None]
-    write = await record(
-        ctx,
-        f"transform.{kind.value}",
-        roles={IncidentRole.SUBJECT: subject_id, IncidentRole.PRODUCT: result_id},
-        facts={"subject_name": subject or spoken(TRANSFORMS[kind].source), "result_name": result or spoken(TRANSFORMS[kind].target)},
-        son_id=sons[0] if sons else None,
-    )
+    incident = told
+    if incident is None:
+        write = await record(
+            ctx,
+            f"transform.{kind.value}",
+            roles={IncidentRole.SUBJECT: subject_id, IncidentRole.PRODUCT: result_id},
+            facts={"subject_name": subject or spoken(TRANSFORMS[kind].source), "result_name": result or spoken(TRANSFORMS[kind].target)},
+            son_id=sons[0] if sons else None,
+        )
+        incident = write.incident_id
     row = TransformationRow(
         kind=kind,
         epoch=ctx.epoch,
@@ -52,7 +56,7 @@ async def record_transformation(
         result_node_id=result_id,
         subject_name=subject,
         result_name=result,
-        incident_id=write.incident_id,
+        incident_id=incident,
         undo=list(ledger.steps) if ledger is not None else [],
         locked=[],
     )

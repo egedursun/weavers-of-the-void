@@ -223,7 +223,8 @@ async def test_a_founders_death_brings_a_crisis_then_turns_charisma(session: Asy
     ctx = await at_epoch(session, 5, charisma_routinisation={"schism_pct": 0})
     tally = RegimeTally()
     await keep_regimes(ctx, tally)
-    assert row.routinisation is Routinisation.DYNASTY and tally.routinised == 1
+    routed: Routinisation = row.routinisation
+    assert routed is Routinisation.DYNASTY and tally.routinised == 1
     parts = await legitimacy_kinds(session, ctx.rules, realm.id)
     assert parts
 
@@ -302,6 +303,13 @@ async def test_an_indebted_realm_sells_a_seat_that_repays_its_buyer(session: Asy
     assert await corruption_pull(session, ctx.rules, realm.id) > 0
     await keep_patronage(ctx, PatronageTally())
     assert venal.recouped > 0
+    office = await session.scalar(select(OfficeRow).where(OfficeRow.polity_entity_id == realm.id, OfficeRow.kind == OfficeKind.TREASURER))
+    assert office is not None
+    office.holder_entity_id = (await mortal(session, "Successor", world, town.id)).id
+    await session.flush()
+    repaid = venal.recouped
+    await keep_patronage(ctx, PatronageTally())
+    assert venal.recouped == repaid
 
 
 async def test_a_great_subject_plots_and_leads_the_coup(session: AsyncSession, world: CoreWorld) -> None:
@@ -352,7 +360,7 @@ async def test_a_big_mans_following_breaks_apart_at_the_death(session: AsyncSess
 async def test_lines_take_sides_in_a_feud_by_their_kinship(session: AsyncSession, world: CoreWorld) -> None:
     town = await town_of(session, world, "Ashby")
     founder = await mortal(session, "Elder", world, town.id)
-    houses = []
+    houses: list[EntityRow] = []
     for name, parent in (("Root", None), ("Elder Branch", 0), ("Younger Branch", 0), ("Cadet", 1)):
         house = await entity(session, f"House {name}", EntityType.HOUSE, HouseStats(), world_id=world.world.id)
         session.add(

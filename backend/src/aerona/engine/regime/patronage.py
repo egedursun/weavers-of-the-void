@@ -291,6 +291,8 @@ async def recoup(ctx: TickContext, realm: Realm, tally: PatronageTally) -> None:
         venal = await ctx.session.get(VenalOfficeRow, office.id)
         if venal is None or venal.sinecure or office.holder_entity_id is None or held(office.holder_entity_id):
             continue
+        if office.holder_entity_id != venal.buyer_entity_id:
+            continue
         cap = venal.price * table.recoup_cap_pct // PERCENT
         if venal.recouped >= cap or "recouped" in venal.locked:
             continue

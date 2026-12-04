@@ -10,6 +10,7 @@ from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.kin import KinGroupMemberRow, KinGroupRow, KinRoleDutyRow
 from aerona.db.tables.mind import PersonalityValueRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow
 from aerona.db.tables.titles import TitleHolderRow, TitleProfileRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.cycles import DescentGroup, KinshipDescent
@@ -19,7 +20,7 @@ from aerona.domain.enums.kin import KinDuty, KinGroupForm, KinRole
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.titles import TitleTenure, TitleTier
-from aerona.domain.models.entity_stats import TitleStats
+from aerona.domain.models.entity_stats import HouseStats, TitleStats
 from aerona.engine.context import TickContext
 from aerona.engine.kin.duties import KinTally, keep_duties
 from aerona.engine.kin.groups import GroupTally, keep_groups, kin_group_bars, split_group
@@ -130,6 +131,22 @@ async def test_duties_and_descent_groups_are_seeded_from_the_kinship_system(sess
     assert clan is not None and clan.exogamy == ctx.rules.kin.group_exogamy_strength
     assert await session.get(KinGroupMemberRow, (clan.id, member)) is not None
     assert "kin.group_founded" in await kinds_of(session)
+
+
+async def test_a_house_s_kin_group_is_founded_among_its_living_members(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    living = await kinsman(session, world, "Hale")
+    dead = await kinsman(session, world, "Wend")
+    dead_row = await session.get(EntityRow, dead)
+    assert dead_row is not None
+    dead_row.status, dead_row.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
+    house = await entity(session, "House Hale", EntityType.HOUSE, HouseStats(), world_id=world.world.id)
+    session.add(HouseProfileRow(house_entity_id=house.id, founder_entity_id=living, head_entity_id=living, emblem={}, traits=[], seats=[], locked=[]))
+    session.add_all([HouseMemberRow(house_entity_id=house.id, mortal_entity_id=member, joined_epoch=0, by_marriage=False) for member in (living, dead)])
+    await session.flush()
+    await seed_kin(ctx)
+    group = await session.scalar(select(KinGroupRow).where(KinGroupRow.house_entity_id == house.id))
+    assert group is not None
+    assert set(await session.scalars(select(KinGroupMemberRow.member_node_id).where(KinGroupMemberRow.group_id == group.id))) == {living}
 
 
 async def test_one_who_leaves_no_descendants_leaves_the_estate_to_a_member_of_the_kin_group(session: AsyncSession, world: CoreWorld) -> None:

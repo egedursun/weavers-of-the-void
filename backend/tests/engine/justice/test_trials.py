@@ -1,6 +1,7 @@
 from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.intrigue import HookRow
 from aerona.db.tables.justice import CaseWitnessRow, CrimeCaseRow
 from aerona.db.tables.mortal import MortalProfileRow
@@ -9,6 +10,7 @@ from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementP
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.intrigue import HookSource, HookStrength
 from aerona.domain.enums.justice import CaseStage, Deposition, TrialKind, Verdict
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import CrimeKind, LifeStage
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, LawKind, OfficeKind
 from aerona.domain.enums.settlement import SizeTier
@@ -68,6 +70,12 @@ async def test_a_crime_becomes_a_case_that_witnesses_carry_to_a_verdict_and_a_se
     assert case.verdict is Verdict.GUILTY and not case.wrongful
     sentence = await realm.session.scalar(select(SentenceRow).where(SentenceRow.case_id == case.id))
     assert sentence is not None and sentence.mortal_entity_id == culprit.id
+    accuser = (
+        select(IncidentParticipantRow.node_id)
+        .join(IncidentRow)
+        .where(IncidentRow.kind.startswith("trials."), IncidentParticipantRow.role == IncidentRole.ACCUSER)
+    )
+    assert await realm.session.scalar(accuser) == case.investigator_entity_id
 
 
 async def test_weak_evidence_blames_a_scapegoat_and_the_wrongful_conviction_breeds_grievance(realm: Realm) -> None:

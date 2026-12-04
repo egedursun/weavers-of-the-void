@@ -8,6 +8,7 @@ from aerona.catalog.incident_kinds.sequence import RITE_YEARS
 from aerona.db.record_context import RecordScope, scoped
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.cosmos import CosmosRepository
+from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.gatherings import CollectionMemberRow, CollectionRow, GatheringRow
 from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
@@ -29,6 +30,7 @@ from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.domain.models.moment import Moment
 from aerona.engine.context import AgingState, TickContext
+from aerona.engine.body.book import ensure_body
 from aerona.engine.cycles.lineage import breeds
 from aerona.engine.gatherings.hold import rite_floor, rites_already_kept
 from aerona.engine.lifecycle.mortal_death import AgeTrack, age_at_death, death_moment, die
@@ -277,6 +279,36 @@ async def test_a_mortal_never_dies_before_a_change_it_lived_through_this_epoch(c
     for _ in range(DEATH_DRAWS):
         moment = await death_moment(ctx, elder, None, None, None)
         assert moment.year >= lived
+
+
+async def test_a_change_not_yet_written_still_keeps_the_death_after_it(ctx: TickContext, world: CoreWorld) -> None:
+    elder = await mortal(ctx.session, "Bleeding Elder", world, world.regions[0].id, age=60)
+    body = await ensure_body(ctx.session, ctx.rules, elder, ctx.epoch)
+    await ctx.session.flush()
+    lived = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch) - LIVED_BEFORE_END
+    with scoped(RecordScope(key="test.lived", epoch=ctx.epoch, moment=Moment(lived))):
+        body.blood -= 1
+    for _ in range(DEATH_DRAWS):
+        moment = await death_moment(ctx, elder, None, None, None)
+        assert moment.year >= lived
+
+
+async def test_what_a_death_writes_of_the_dead_is_dated_at_the_death(ctx: TickContext, world: CoreWorld) -> None:
+    elder = await mortal(ctx.session, "Early Dead Elder", world, world.regions[0].id, age=60)
+    start = epoch_start_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    late = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch) - LIVED_BEFORE_END
+    with scoped(RecordScope(key="test.late_step", epoch=ctx.epoch, moment=Moment(late))):
+        result = await die(ctx, elder, year=start + LIVED_BEFORE_END)
+        await ctx.session.flush()
+    assert result is not None
+    died = stat(elder, "death_year")
+    assert died == start + LIVED_BEFORE_END
+    years = set(
+        await ctx.session.scalars(
+            select(StateChangeRow.year).where(StateChangeRow.node_id == elder.id, StateChangeRow.field.in_(["stats", "status", "end_epoch"]))
+        )
+    )
+    assert years == {died}
 
 
 async def test_a_mortal_made_too_old_and_rejuvenated_is_born_as_much_later_as_it_was_made_younger(ctx: TickContext, world: CoreWorld) -> None:

@@ -397,7 +397,7 @@ async def scorch(ctx: TickContext, owner: EntityRow, army_row: ArmyRow, region: 
     add_scar(region, ScarKind.BURNED, ctx.rules.campaign_depth.plunder_depth)
     land = await ctx.session.get(EntityRow, region.entity_id)
     if land is not None:
-        await fell_plantings(ctx, land, ctx.rules.perennials.felling_pct)
+        await fell_plantings(ctx, land, ctx.rules.perennials.felling_pct, by=army_row.entity_id)
     return True
 
 

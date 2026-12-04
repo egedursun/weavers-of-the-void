@@ -196,6 +196,10 @@ async def test_two_networks_meeting_in_one_town_open_a_gateway_that_carries_mess
         for town in towns:
             await control.join_network(ctx, network.network_entity_id, town.id, NetworkRole.HUB)
     rows = list(await session.scalars(select(NetworkNodeRow).where(NetworkNodeRow.network_entity_id == first.network_entity_id)))
+    middle.status, middle.end_epoch = EntityStatus.DEAD, 1
+    await join_gateways(ctx, rows)
+    assert await session.scalar(select(NetworkGatewayRow)) is None
+    middle.status, middle.end_epoch = EntityStatus.CANON, None
     await join_gateways(ctx, rows)
     await join_gateways(ctx, rows)
     gateways = list(await session.scalars(select(NetworkGatewayRow)))

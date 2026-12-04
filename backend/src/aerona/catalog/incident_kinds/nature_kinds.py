@@ -76,8 +76,8 @@ AGRARIAN: tuple[IncidentKindSpec, ...] = (
     happening(
         "perennials.felled",
         N,
-        "In {place}, {share} percent of the growth of {felled:planting|plantings} was cut back.",
-        roles=(one(R.PLACE),),
+        "In {place}, {share} percent of the growth of {felled:planting|plantings} was cut back{actor:? by #}.",
+        roles=(one(R.PLACE), maybe(R.ACTOR)),
         facts=(amount("felled", U.COUNT), amount("share", U.PERCENT)),
         place=P.REQUIRED,
         terms=True,
@@ -103,9 +103,10 @@ AGRARIAN: tuple[IncidentKindSpec, ...] = (
     happening(
         "perennials.replanted",
         N,
-        "The old {perennial} of {place} was worn out and planted anew; it will bear again in {epochs:epoch|epochs}.",
+        "In {place}, {plots:no worn-out planting|one worn-out planting|# worn-out plantings} of the {perennial} kind "
+        "{plots:were|was|were} planted anew; {plots:they|it|they} will bear again in {epochs:epoch|epochs}.",
         roles=(one(R.PLACE),),
-        facts=(chosen("perennial", PerennialKind), amount("epochs", U.COUNT)),
+        facts=(chosen("perennial", PerennialKind), amount("plots", U.COUNT), amount("epochs", U.COUNT)),
         place=P.REQUIRED,
     ),
     happening(
@@ -658,8 +659,8 @@ LAND: tuple[IncidentKindSpec, ...] = (
     happening(
         "hazard.struck",
         N,
-        "{hazard:An} struck {place} in {season}; {deaths:no one died|one died|# died}, {injured:no one was hurt|one was hurt|# were hurt}, "
-        "and armies there lost {soldiers:soldier|soldiers}.",
+        "{hazard:An} struck {place} in {season}; {deaths:no one died|one died|# died}, {injured:no one was hurt|one was hurt|# were hurt}"
+        "{victim:?, # among them}, and armies there lost {soldiers:soldier|soldiers}.",
         roles=(one(R.PLACE), some(R.VICTIM, required=False)),
         facts=(chosen("hazard", TerrainHazard), named("season"), amount("deaths", U.PEOPLE), amount("injured", U.PEOPLE), amount("soldiers", U.PEOPLE)),
         place=P.REQUIRED,

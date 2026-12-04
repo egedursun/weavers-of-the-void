@@ -28,11 +28,12 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import NotableYearRow, RegionEnvironmentRow
 from aerona.db.tables.flora import RegionCropRow
 from aerona.db.tables.households import HouseholdRow
-from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.intrigue import FavourRow
 from aerona.db.tables.justice import CrimeCaseRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseProfileRow, LawJurisdictionRow, LawProfileRow, OfficeRow, PolityMemberRow, PolityProfileRow, PolityTerritoryRow
+from aerona.db.tables.records import IncidentFactRow
 from aerona.db.tables.regime import RegimeRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.domain.enums.agrarian import (
@@ -58,6 +59,7 @@ from aerona.domain.enums.environment import NotableYearKind, RiverClass
 from aerona.domain.enums.intervention import Disaster
 from aerona.domain.enums.intrigue import FavourOrigin
 from aerona.domain.enums.mind import MemoryKind
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import CrimeKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, Jurisdiction, LawArea, LawKind, OfficeKind
 from aerona.domain.enums.settlement import SizeTier
@@ -261,8 +263,15 @@ async def test_plantings_bear_after_epochs_pay_their_owner_and_fall_to_war(sessi
     for _ in range(3):
         await grow(ctx, lands, tally)
     assert row.maturity == 100 and tally.bearing >= 1
-    assert await fell_plantings(ctx, world.regions[0], ctx.rules.perennials.felling_pct) == 1
+    army = await mortal(session, "Burner", world, owner.id)
+    assert await fell_plantings(ctx, world.regions[0], ctx.rules.perennials.felling_pct, by=army.id) == 1
     assert row.maturity == 50 and row.felled_epoch == ctx.epoch and row.condition < 100
+    felled = (
+        select(IncidentParticipantRow.node_id)
+        .join(IncidentRow)
+        .where(IncidentRow.kind == "perennials.felled", IncidentParticipantRow.role == IncidentRole.ACTOR)
+    )
+    assert await session.scalar(felled) == army.id
 
 
 async def test_an_overused_common_wears_down_and_its_enclosure_fills_the_city(session: AsyncSession, world: CoreWorld) -> None:
@@ -724,13 +733,20 @@ async def test_an_old_planting_wears_out_and_is_planted_anew(session: AsyncSessi
     world.cosmos.epoch = 30
     await session.flush()
     ctx = await surveyed(session)
-    row = PerennialRow(
-        region_entity_id=world.regions[0].id, kind=PerennialKind.GROVE, area=5, maturity=100, mature_epochs=1, condition=5, planted_epoch=0, locked=[]
-    )
-    session.add(row)
+    rows = [
+        PerennialRow(
+            region_entity_id=world.regions[0].id, kind=PerennialKind.GROVE, area=5, maturity=100, mature_epochs=1, condition=5, planted_epoch=0, locked=[]
+        )
+        for _ in range(2)
+    ]
+    session.add_all(rows)
     await session.flush()
     await grow(ctx, await holdings(ctx), LandsTally())
-    assert row.maturity == 0 and row.condition == 100 and row.planted_epoch == ctx.epoch
+    assert all(row.maturity == 0 and row.condition == 100 and row.planted_epoch == ctx.epoch for row in rows)
+    told = list(await session.scalars(select(IncidentRow.id).where(IncidentRow.kind == "perennials.replanted")))
+    assert len(told) == 1
+    plots = await session.scalar(select(IncidentFactRow.number).where(IncidentFactRow.incident_id == told[0], IncidentFactRow.key == "plots"))
+    assert plots == len(rows)
 
 
 async def test_strictly_kept_game_brings_a_poacher_to_trial(session: AsyncSession, world: CoreWorld) -> None:

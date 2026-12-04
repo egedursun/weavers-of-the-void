@@ -10,6 +10,7 @@ from aerona.db.tables.economy import LoanRow, MarketPriceRow, TradeRouteProfileR
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.records import IncidentFactRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.structures import StructureProfileRow
 from aerona.domain.enums.bond import BondKind
@@ -217,6 +218,23 @@ async def test_a_keeper_in_a_hall_the_town_built_rents_it_from_the_town(session:
     await lease_shops(ctx, DealingsTally())
     lease = await session.scalar(select(LeaseRow).where(LeaseRow.lessee_node_id == weaver.id))
     assert lease is not None and lease.owner_node_id == home.id and lease.thing_node_id == hall.id
+
+
+async def test_a_ruined_town_lets_no_hall_and_its_shops_close_for_its_ruin(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
+    home = await town(session, world)
+    weaver = await trader(session, world, "Brannoc", home.id)
+    hall = await entity(session, "Ruined Hall", EntityType.STRUCTURE, StructureStats(), world_id=world.world.id, location_id=home.id)
+    session.add(StructureProfileRow(structure_entity_id=hall.id, kind=StructureKind.MARKET, builder_entity_id=home.id, locked=[]))
+    session.add(
+        ShopRow(settlement_entity_id=home.id, structure_entity_id=hall.id, keeper_node_id=weaver.id, form=ShopForm.HOUSE_TRADE, margin=20, stock=10, locked=[])
+    )
+    home.status, home.end_epoch = EntityStatus.DEAD, ctx.epoch - 1
+    await session.flush()
+    await lease_shops(ctx, DealingsTally())
+    assert await session.scalar(select(LeaseRow).where(LeaseRow.lessee_node_id == weaver.id)) is None
+    assert (await keep_commerce(ctx)).closed == 1
+    why = await session.scalar(select(IncidentFactRow.name).join(IncidentRow).where(IncidentRow.kind == "commerce.shop_closed", IncidentFactRow.key == "why"))
+    assert why is not None and "ruin" in why
 
 
 async def test_a_keeper_without_premises_takes_a_stall_in_the_town_market(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:

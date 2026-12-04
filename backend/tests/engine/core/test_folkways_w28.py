@@ -156,6 +156,10 @@ async def test_biases_come_from_character_and_lean_the_decisions_they_touch(sess
     assert sunk is not None and sunk.weight == 100
     leaning = await lean(ctx, ruler.id, BiasedDecision.PEACE)
     assert leaning < 1 and sunk.last_decision is BiasedDecision.PEACE and sunk.last_shift < 0
+    ruler.status, ruler.end_epoch = EntityStatus.DEAD, 3
+    sunk.last_epoch = 2
+    assert await lean(ctx, ruler.id, BiasedDecision.PEACE) == 1
+    assert sunk.last_epoch == 2
 
 
 async def test_a_culture_of_purity_shuts_the_impure_out_of_unions_until_they_purify(session: AsyncSession, world: CoreWorld) -> None:

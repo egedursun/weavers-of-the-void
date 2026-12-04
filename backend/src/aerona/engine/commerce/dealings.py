@@ -21,6 +21,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import points_of
 from aerona.engine.lore.research import techniques_of
 from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.recording.record import record
 
 REACH_COST = 10
@@ -110,8 +111,11 @@ async def lease_shops(ctx: TickContext, tally: DealingsTally) -> None:
         if shop.structure_entity_id is None or held(shop.keeper_node_id) or held(shop.structure_entity_id):
             continue
         owners = await premises_owners(ctx.session, shop.structure_entity_id)
-        owner_id = min((owner for owner in owners if owner != shop.keeper_node_id), default=None)
-        if owner_id is None or shop.keeper_node_id in owners or held(owner_id) or (owner_id, shop.keeper_node_id, shop.structure_entity_id) in leased:
+        standing = [owner for owner in sorted(owners) if owner != shop.keeper_node_id and await still_standing(ctx.session, owner)]
+        owner_id = standing[0] if standing else None
+        if owner_id is None or not await still_standing(ctx.session, shop.keeper_node_id):
+            continue
+        if shop.keeper_node_id in owners or held(owner_id) or (owner_id, shop.keeper_node_id, shop.structure_entity_id) in leased:
             continue
         rent = ctx.rules.commerce.shop_rent
         row = LeaseRow(

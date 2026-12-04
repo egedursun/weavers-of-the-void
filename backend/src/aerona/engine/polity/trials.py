@@ -684,6 +684,7 @@ async def try_case(ctx: TickContext, case: CrimeCaseRow, laws: LawBook, tally: T
         f"trials.{'condemned' if guilty else 'acquitted'}_{trial.value}",
         roles={
             IncidentRole.ACCUSED: accused.id,
+            IncidentRole.ACCUSER: case.investigator_entity_id if case.investigator_entity_id != accused.id else None,
             IncidentRole.JUDGE: case.judge_entity_id,
             IncidentRole.ADVOCATE: case.advocate_entity_id,
             IncidentRole.WITNESS: [row.witness_entity_id for row in witnesses],

@@ -1,9 +1,10 @@
 from dataclasses import replace
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.mind import GriefRow, MemoryRow, SkillRow, ThoughtRow
 from aerona.db.tables.relations import ContestRow, GroupRankRow, PassionRow, PersuasionRow, RelationshipRow, SocialCircleRow
 from aerona.domain.enums.bond import BondKind
@@ -187,9 +188,15 @@ async def test_a_judge_who_loves_the_art_form_weighs_merit_and_a_challenge_is_fo
     realm.session.add_all([upper, lower])
     await realm.session.flush()
     tally = PeckingTally()
-    await challenge(ctx, upper, lower, tally)
+    confronted: set[tuple[int, int]] = set()
+    await challenge(ctx, upper, lower, tally, confronted)
     met = await relation(realm.session, rival.id, poet.id)
     assert tally.challenges == 1 and met is not None and met.familiarity > 0
+    told = select(func.count(IncidentRow.id)).where(IncidentRow.kind == "social.interaction")
+    once = await realm.session.scalar(told)
+    upper.rank, lower.rank = 1, 2
+    await challenge(ctx, upper, lower, tally, confronted)
+    assert tally.challenges == 2 and await realm.session.scalar(told) == once
 
 
 async def test_two_unwed_grown_mortals_who_know_and_are_drawn_to_each_other_fall_in_love(realm: Realm) -> None:

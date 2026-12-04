@@ -30,6 +30,7 @@ from aerona.engine.networks.energy import starved
 from aerona.engine.networks.kinds import ACCESS_REACH
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent, round_half_up
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import set_stats, shift_stat
 from aerona.engine.recording.record import StepDraft
 from aerona.engine.recording.record import record as record_incident
@@ -101,7 +102,7 @@ async def open_gateway(ctx: TickContext, first_id: int, second_id: int, keeper_i
         )
         .limit(1)
     )
-    if known is not None or held(low, high, keeper_id):
+    if known is not None or held(low, high, keeper_id) or not await still_standing(ctx.session, keeper_id):
         return False
     sides = [await ctx.session.get(NetworkProfileRow, network_id) for network_id in (low, high)]
     strictest = max((side.censorship for side in sides if side is not None), default=0)
@@ -348,12 +349,15 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
 
 
 @reads(
+    "settlement.prosperity",
     "table.bonds",
+    "table.community_relations",
     "table.community_societies",
     "table.currencies",
     "table.custom_kinds",
     "table.deep_passages",
     "table.entities",
+    "table.held_identities",
     "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
@@ -363,11 +367,16 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
     "table.network_profiles",
     "table.node_births",
     "table.nodes",
+    "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
+    "table.relationships",
+    "table.reputations",
+    "table.settlement_profiles",
     "table.sieges",
     "table.signal_links",
     "table.state_changes",
+    "table.traits",
 )
 @writes(
     "network.reach",
@@ -382,6 +391,7 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
+    "table.memories",
     "table.name_registry",
     "table.network_gateways",
     "table.network_nodes",

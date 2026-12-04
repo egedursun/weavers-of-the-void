@@ -67,7 +67,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "spirit.offended",
         G.FAITH,
-        "The spirit {subject} was offended by {offence}; its contentment stands at {contentment}.",
+        "{subject} was offended by {offence}; its contentment stands at {contentment}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.PLACE, required=False)),
         facts=(FactSpec("offence", FactValue.ENUM, enum=SpiritOffence), FactSpec("contentment", FactValue.NUMBER, FactUnit.PERCENT)),
         place=PlaceRule.NONE,
@@ -107,7 +107,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "omen.read",
         G.FAITH,
-        "The diviners of {subject} read {method} on {question}, and read it {verdict}.",
+        "The diviners of {subject}{actor:?, led by #,} read {method} on {question}, and read it {verdict}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.ACTOR, required=False)),
         facts=(
             FactSpec("method", FactValue.ENUM, enum=DivinationKind),

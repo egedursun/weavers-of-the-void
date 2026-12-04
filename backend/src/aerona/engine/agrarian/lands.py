@@ -192,6 +192,7 @@ async def plant(ctx: TickContext, lands: Holdings, tally: LandsTally) -> None:
 async def grow(ctx: TickContext, lands: Holdings, tally: LandsTally) -> None:
     table = ctx.rules.perennials
     bearing: dict[int, int] = defaultdict(int)
+    renewed: dict[tuple[int, PerennialKind, int], int] = defaultdict(int)
     for row in await ctx.session.scalars(select(PerennialRow).order_by(PerennialRow.id)):
         if held(row.region_entity_id):
             continue
@@ -201,7 +202,8 @@ async def grow(ctx: TickContext, lands: Holdings, tally: LandsTally) -> None:
         traits = await traits_of(ctx.session, row.line_id)
         shift(row, "condition", -eased(table.ageing, traits.get(LineTrait.HARDINESS, 0)) if old else table.recover)
         if old and row.condition <= 0:
-            await replant(ctx, row)
+            if replant(row, ctx.epoch):
+                renewed[(row.region_entity_id, row.kind, row.mature_epochs)] += 1
             continue
         if row.maturity < PERCENT:
             continue
@@ -224,22 +226,28 @@ async def grow(ctx: TickContext, lands: Holdings, tally: LandsTally) -> None:
         for town in lands.towns.get(region_id, []):
             if not held(town.id):
                 shift_stat(town, "prosperity", min(table.prosperity_cap, count))
+    await tell_renewed(ctx, renewed)
 
 
-async def replant(ctx: TickContext, row: PerennialRow) -> None:
+async def tell_renewed(ctx: TickContext, renewed: dict[tuple[int, PerennialKind, int], int]) -> None:
+    for (region_id, kind, epochs), plots in sorted(renewed.items()):
+        await record(
+            ctx,
+            "perennials.replanted",
+            roles={IncidentRole.PLACE: region_id},
+            facts={"perennial": kind, "plots": plots, "epochs": epochs},
+            place=region_id,
+        )
+
+
+def replant(row: PerennialRow, epoch: int) -> bool:
     if "maturity" in row.locked:
-        return
+        return False
     row.maturity = 0
-    row.planted_epoch = ctx.epoch
+    row.planted_epoch = epoch
     if "condition" not in row.locked:
         row.condition = PERCENT
-    await record(
-        ctx,
-        "perennials.replanted",
-        roles={IncidentRole.PLACE: row.region_entity_id},
-        facts={"perennial": row.kind, "epochs": row.mature_epochs},
-        place=row.region_entity_id,
-    )
+    return True
 
 
 async def commons_kinds(ctx: TickContext, land: RegionEnvironmentRow, towns: list[EntityRow]) -> list[CommonsKind]:

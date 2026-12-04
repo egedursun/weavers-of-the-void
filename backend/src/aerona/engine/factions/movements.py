@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from sqlalchemy import func, select
 
-from aerona.catalog.movement_causes import CARRIED_LAWS, CAUSE_LABELS, ENACTED, GOALS, LAW_TARGETS, MOVEMENT_CAUSES, CarriedLaw
+from aerona.catalog.movement_causes import CARRIED_LAWS, CAUSE_LABELS, CAUSE_WORDS, ENACTED, GOALS, LAW_TARGETS, MOVEMENT_CAUSES, CarriedLaw
 from aerona.constants.units import PERCENT
 from aerona.core.dispatch import Handlers
 from aerona.db.repositories.bonds import BondRepository
@@ -283,7 +283,7 @@ async def found_movement(ctx: TickContext, realm: Realm, cause: MovementCause, h
         ctx,
         RecordSpec(
             entity_type=EntityType.FACTION,
-            name=f"the {CAUSE_LABELS[cause]} movement of {home.name}",
+            name=f"the {CAUSE_WORDS[cause]} movement of {home.name}",
             body=f"A movement for {CAUSE_LABELS[cause].lower()} that rose in {home.name}.",
             stats=FactionStats(strength=PERCENT // 5, wealth=PERCENT // 10, sway=PERCENT // 4),
             power=POWER,
@@ -467,7 +467,7 @@ async def rise(ctx: TickContext, realm: Realm, row: MovementProfileRow, stronges
             ctx,
             row.faction_entity_id,
             core,
-            f"the {CAUSE_LABELS[row.cause].lower()} movement rose against {realm.entity.name}",
+            f"the {CAUSE_WORDS[row.cause]} movement rose against {realm.entity.name}",
             cause=WarCause.UPRISING,
             world_cap=False,
         )

@@ -30,6 +30,7 @@ from aerona.engine.mind.book import load_holder, values_for
 from aerona.engine.mind.drives import rulers_of
 from aerona.engine.mind.split import culture_mean, facets_of, has_facets
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import still_standing
 
 MIDDLE = 50
 WEIGHTS_MEMO = "bias_weights"
@@ -262,7 +263,7 @@ async def damping(ctx: TickContext, node_id: int) -> float:
 
 
 async def lean(ctx: TickContext, node_id: int | None, decision: BiasedDecision) -> float:
-    if node_id is None:
+    if node_id is None or not await still_standing(ctx.session, node_id):
         return 1.0
     rows = await weights_of(ctx, node_id)
     if not rows:

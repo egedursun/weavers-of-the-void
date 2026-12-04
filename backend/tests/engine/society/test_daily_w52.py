@@ -64,6 +64,17 @@ async def test_care_of_the_sick_mends_them(realm: Realm) -> None:
     assert profile.health > 20 and tally.tended == 1
 
 
+async def test_the_dead_of_a_household_are_not_nursed(realm: Realm) -> None:
+    dead = await mortal(realm, "Dead Kin")
+    dead.status, dead.end_epoch = EntityStatus.DEAD, 3
+    profile = MortalProfileRow(entity_id=dead.id, health=0, locked=[])
+    realm.session.add(profile)
+    await realm.session.flush()
+    tally = WaysTally()
+    await tend_sick(context(realm.session), [HouseholdMemberRow(household_id=1, member_node_id=dead.id)], tally)
+    assert profile.health == 0 and tally.tended == 0
+
+
 async def test_a_household_whose_head_died_lets_no_duty_lapse(realm: Realm) -> None:
     living = await mortal(realm, "Living Head")
     dead = await mortal(realm, "Dead Head")

@@ -108,6 +108,7 @@ async def mourned_deaths(session: AsyncSession, mortal_id: int, epoch: int) -> M
 
 
 async def lived_until(session: AsyncSession, mortal_id: int, epoch: int) -> Moment | None:
+    await session.flush()
     found = (
         await session.execute(
             select(StateChangeRow.year, StateChangeRow.season, StateChangeRow.day, StateChangeRow.hour)
@@ -267,9 +268,9 @@ async def die(
     cause_id = None if natural or killer_id is None or CAUSE_SCOPE.get() is not None else await killing_incident(ctx.session, mortal.id, killer_id)
     moment = await death_moment(ctx, mortal, killer_id, cause_id, year)
     death_year = moment.year
-    age = await dated_death(ctx, mortal, death_year, track)
-    years = await years_since_birth(session, mortal, death_year)
     with dated_to(ctx, moment):
+        age = await dated_death(ctx, mortal, death_year, track)
+        years = await years_since_birth(session, mortal, death_year)
         await mark_dead(ctx, mortal, told_age(age, years), death_year, cause, natural=natural)
         if event_id is not None:
             mortal.death_event_entity_id = event_id
@@ -303,13 +304,14 @@ async def die(
     )
     written = await record_happening(ctx, key, roles=roles, facts=facts, steps=steps, son_id=son_id, cause=cause_id, place=mortal.location_id, at_moment=moment)
     text = written.text
-    with caused_by(written.incident_id):
-        await after_death(ctx, mortal)
-    await leave_the_living(ctx, mortal)
-    await fallen_body_died(ctx, mortal)
-    await sweep_dead_bonds(session, ctx.epoch, mortal.id)
-    if await raise_lifespan_to_death_age(session, ctx.rules, mortal, dying=await escaped_judgement(session, ctx.epoch, mortal.id)):
-        ctx.count("lifespans_raised")
+    with dated_to(ctx, moment):
+        with caused_by(written.incident_id):
+            await after_death(ctx, mortal)
+        await leave_the_living(ctx, mortal)
+        await fallen_body_died(ctx, mortal)
+        await sweep_dead_bonds(session, ctx.epoch, mortal.id)
+        if await raise_lifespan_to_death_age(session, ctx.rules, mortal, dying=await escaped_judgement(session, ctx.epoch, mortal.id)):
+            ctx.count("lifespans_raised")
     ctx.count("deaths")
     return DeathResult(mortal, heir, text)
 

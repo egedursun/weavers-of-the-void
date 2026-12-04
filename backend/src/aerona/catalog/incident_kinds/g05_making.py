@@ -526,7 +526,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             "mining.",
             G.MAKING,
-            "{hazard} at {subject} killed {killed:worker|workers} of {owner} and maimed {maimed:no one|one|#}.",
+            "{hazard} at {subject} killed {killed:worker|workers} of {owner} and maimed {maimed:no one|one|#}{victim:?; # took hurt}.",
             roles=(RoleSpec(R.SUBJECT), RoleSpec(R.OWNER), RoleSpec(R.VICTIM, required=False, many=True), RoleSpec(R.PRODUCT, required=False)),
             facts=(
                 FactSpec("hazard", FactValue.ENUM, enum=HazardKind),

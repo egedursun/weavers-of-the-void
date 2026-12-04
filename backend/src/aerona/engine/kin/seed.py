@@ -18,7 +18,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.mind.book import stored_values
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.standing import still_standing
+from aerona.engine.primitives.standing import ended_ids, still_standing
 from aerona.engine.recording.record import record
 
 R = KinRole
@@ -140,7 +140,9 @@ async def seed_houses(ctx: TickContext, tally: KinSeedTally) -> None:
         head = profile.head_entity_id if await still_standing(ctx.session, profile.head_entity_id) else None
         group = await found_group(ctx, folk.id, house.name, KinGroupForm.HOUSE, house_id=house.id, head_id=head)
         for member in await ctx.session.scalars(
-            select(HouseMemberRow).where(HouseMemberRow.house_entity_id == house.id).order_by(HouseMemberRow.mortal_entity_id)
+            select(HouseMemberRow)
+            .where(HouseMemberRow.house_entity_id == house.id, HouseMemberRow.mortal_entity_id.not_in(ended_ids()))
+            .order_by(HouseMemberRow.mortal_entity_id)
         ):
             ctx.session.add(
                 KinGroupMemberRow(

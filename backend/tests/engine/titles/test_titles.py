@@ -1,12 +1,15 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from aerona.db.tables.entities import EntityRow
+from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.polity import ClaimRow, OfficeRow, PolityProfileRow, PolityTerritoryRow
 from aerona.db.tables.renown import RulerCurrencyRow
 from aerona.db.tables.titles import DeJureLinkRow, TitleHolderRow, TitleProfileRow
+from aerona.db.tables.transform import TransformationRow
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.polity import ClaimBasis, DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.enums.titles import TitleTenure, TitleTier
+from aerona.domain.enums.transform import TransformKind
 from aerona.domain.models.entity_stats import PolityStats
 from aerona.engine.polity.book import RealmBook
 from aerona.engine.polity.titles import TitleTally, drift_lands, follow_rulers, press_claims, primary_title, seed_titles, usurp_and_create
@@ -96,3 +99,8 @@ async def test_creating_a_higher_title_costs_its_holder_prestige(realm: Realm) -
     await usurp_and_create(ctx, await RealmBook.load(realm.session), tally)
     purse = await realm.session.get(RulerCurrencyRow, king.id)
     assert tally.created == 1 and purse is not None and purse.prestige == 25
+    created = await realm.session.scalar(select(IncidentRow).where(IncidentRow.kind == "titles.created"))
+    raised_rows = select(TransformationRow).where(TransformationRow.kind == TransformKind.TITLE_RAISED)
+    raised = list(await realm.session.scalars(raised_rows.order_by(TransformationRow.id)))
+    assert created is not None and raised[-1].incident_id == created.id
+    assert await realm.session.scalar(select(func.count(IncidentRow.id)).where(IncidentRow.kind == "transform.title_raised")) == len(raised) - 1

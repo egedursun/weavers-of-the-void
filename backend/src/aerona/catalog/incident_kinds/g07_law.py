@@ -866,7 +866,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "regime.proofed",
         G.LAW,
-        "{subject} guarded its rule against the army by {measure}.",
+        "{subject}{leader:?, under #,} guarded its rule against the army by {measure}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.LEADER, required=False)),
         facts=(
             FactSpec("measure", FactValue.ENUM, enum=CoupProofing),
@@ -1013,7 +1013,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "titles.created",
         G.LAW,
-        "The rulers of {subject} took up a higher title: {product}, of the rank of {rank}.",
+        "The rulers of {subject}{leader:?, led by #,} took up a higher title: {product}, of the rank of {rank}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.LEADER), RoleSpec(R.PRODUCT)),
         facts=(
             FactSpec("rank", FactValue.ENUM, enum=TitleTier),
@@ -1674,7 +1674,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "sanctuary.law_levied",
         G.LAW,
-        "{authority} took a share of {levy} in a hundred of what its refuges are paid.",
+        "{authority}{leader:?, under #,} took a share of {levy} in a hundred of what its refuges are paid.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.LEADER, required=False)),
         facts=(
             FactSpec("law_value", FactValue.NUMBER, unit=FactUnit.STANDING),
@@ -1800,9 +1800,10 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             f"trials.{verdict}_{trial.value}",
             G.LAW,
-            f"{{accused}} was tried {TRIALS[trial].text} for {{crime}} and {verdict}.",
+            f"{{accused}} was tried {TRIALS[trial].text} for {{crime}}{{accuser:? on the word of #}}, with proof at {{evidence}} percent, and {verdict}.",
             roles=(
                 RoleSpec(R.ACCUSED),
+                RoleSpec(R.ACCUSER, required=False),
                 RoleSpec(R.JUDGE, required=False),
                 RoleSpec(R.ADVOCATE, required=False),
                 RoleSpec(R.WITNESS, required=False, many=True),

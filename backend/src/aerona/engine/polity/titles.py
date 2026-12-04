@@ -120,7 +120,7 @@ async def regalia_of(ctx: TickContext, realm_id: int) -> list[int]:
     )
 
 
-async def found_title(ctx: TickContext, realm: Realm, rank: TitleTier, tenure: TitleTenure, lands: set[int]) -> TitleProfileRow:
+async def found_title(ctx: TickContext, realm: Realm, rank: TitleTier, tenure: TitleTenure, lands: set[int], *, told: bool = True) -> TitleProfileRow:
     entity = await create_record(
         ctx,
         RecordSpec(
@@ -150,7 +150,8 @@ async def found_title(ctx: TickContext, realm: Realm, rank: TitleTier, tenure: T
         ctx.session.add(DeJureLinkRow(title_entity_id=entity.id, member_entity_id=land, since_epoch=ctx.epoch))
     await record_holder(ctx, row, realm.ruler_id, tenure)
     await ctx.session.flush()
-    await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, entity.id)
+    if told:
+        await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, entity.id)
     return row
 
 
@@ -319,18 +320,19 @@ async def usurp_and_create(ctx: TickContext, book: RealmBook, tally: TitleTally)
         wanted = rank_of(realm.profile.tier)
         if rank_index(wanted) > rank_index(own.rank) and RANK not in (own.locked or []) and not await blocked(ctx, TransformKind.TITLE_RAISED, realm.entity.id):
             lands = await de_jure_lands(ctx, own.title_entity_id) | set(realm.territory)
-            higher = await found_title(ctx, realm, wanted, TitleTenure.CREATED, lands - await de_jure_lands(ctx, own.title_entity_id))
+            higher = await found_title(ctx, realm, wanted, TitleTenure.CREATED, lands - await de_jure_lands(ctx, own.title_entity_id), told=False)
             purse = await purse_of(ctx.session, ruler, ctx.epoch)
             if purse is not None:
                 bump(purse, Currency.PRESTIGE, -table.creation_prestige)
             own.polity_entity_id, own.de_jure_liege_entity_id = None, higher.title_entity_id
-            await record(
+            created = await record(
                 ctx,
                 "titles.created",
                 roles={IncidentRole.SUBJECT: realm.entity.id, IncidentRole.LEADER: ruler, IncidentRole.PRODUCT: higher.title_entity_id},
                 facts={"rank": wanted, "prestige": table.creation_prestige},
                 place=realm.profile.capital_entity_id,
             )
+            await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, higher.title_entity_id, told=created.incident_id)
             tally.created += 1
             continue
         lieges = await ctx.session.scalars(

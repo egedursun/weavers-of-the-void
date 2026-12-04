@@ -23,6 +23,7 @@ from aerona.engine.economy.household import Wear
 from aerona.engine.economy.purse import give_coin, points_of, shift_points
 from aerona.engine.polity.laws import ruling_law
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -76,6 +77,9 @@ async def close_shop(ctx: TickContext, shop: ShopRow, why: str, tally: CommerceT
 
 async def keep_shop(ctx: TickContext, shop: ShopRow, tally: CommerceTally) -> None:
     table = ctx.rules.commerce
+    if not await still_standing(ctx.session, shop.settlement_entity_id):
+        await close_shop(ctx, shop, "its town was left in ruin", tally)
+        return
     keeper = await living(ctx.session, shop.keeper_node_id)
     if keeper is None:
         await close_shop(ctx, shop, "its keeper is gone", tally)
