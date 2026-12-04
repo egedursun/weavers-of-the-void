@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from aerona.catalog.life.domain import GUILD_KINDS
-from aerona.catalog.titles import FAITH_RANKS, RANK_WORDS, SEAT_RANKS
+from aerona.catalog.titles import FAITH_RANKS, RANK_WORDS, SEAT_RANKS, title_name
 from aerona.constants.units import PERCENT
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
@@ -153,7 +153,7 @@ async def create_title_record(ctx: TickContext, seat: Seat) -> EntityRow:
         ctx,
         RecordSpec(
             entity_type=EntityType.TITLE,
-            name=f"the {words} of {seat.institution.name.removeprefix('the ')}",
+            name=title_name(seat.rank, seat.institution.name.removeprefix("the ")),
             body=f"The {words.lower()} of {seat.institution.name.removeprefix('the ')}, held by whoever leads it.",
             stats=TitleStats(prestige=seat_prestige(ctx, seat.rank), territory=0),
             power=POWER,

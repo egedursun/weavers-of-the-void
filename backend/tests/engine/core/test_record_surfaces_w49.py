@@ -380,3 +380,14 @@ async def test_a_happening_with_a_crowd_of_victims_counts_them_in_each_entry_and
     assert f"{CROWD_NAMED_UP_TO + 2} victims" in line and not any(names[victim] in line for victim in victims[1:])
     rows = [row for table in await record_tables(session, book) for row in table.rows if len(row) > 2 and row[2] == "Arem fought Bessa for honour."]
     assert rows and all(names[victim] in " ".join(rows[0]) for victim in victims)
+
+
+async def test_a_happening_told_by_its_steps_only_is_named_by_its_first_party(session: AsyncSession, world: CoreWorld) -> None:
+    leader = await mortal(session, "Delver", world, world.regions[0].id)
+    incident = IncidentRow(kind="expedition.delve", epoch=1, year=12, world_id=world.world.id, magnitude=1, locked=[])
+    session.add(incident)
+    await session.flush()
+    session.add(IncidentParticipantRow(incident_id=incident.id, node_id=leader.id, role=IncidentRole.LEADER, position=0))
+    await session.flush()
+    bindings = await ledger_parts.bindings_of(session, {leader.id: leader.name})
+    assert bindings.line(incident.id) == "The delve of Delver (movement)"

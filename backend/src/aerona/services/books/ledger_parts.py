@@ -511,6 +511,7 @@ async def bindings_of(session: AsyncSession, names: dict[int, str]) -> Bindings:
     await ledger.load_incidents(session)
     await ledger.load_tellings(session, 0, max(ledger.incidents, default=0))
     await ledger.load_former_names(session)
+    await ledger.load_first_parties_of_untold(session)
     return Bindings(
         names,
         {incident_id: ledger.line_of(incident) for incident_id, incident in ledger.incidents.items()},

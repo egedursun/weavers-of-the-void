@@ -508,6 +508,12 @@ class Ledger:
         for chronicle_id, text in await session.execute(select(ChronicleRow.id, ChronicleRow.text).order_by(ChronicleRow.id)):
             self.lines[chronicle_id] = text
 
+    async def load_first_parties_of_untold(self, session: AsyncSession) -> None:
+        untold = select(IncidentRow.id).where(IncidentRow.chronicle_id.is_(None), IncidentRow.note.is_(None))
+        firsts = select(IncidentParticipantRow).where(IncidentParticipantRow.incident_id.in_(untold), IncidentParticipantRow.position == 0)
+        for participant in await session.scalars(firsts.order_by(IncidentParticipantRow.incident_id)):
+            self.participants[participant.incident_id].append(participant)
+
     async def load_incidents_between(self, session: AsyncSession, first: int, last: int) -> None:
         for row in await session.scalars(
             select(IncidentRow).where(IncidentRow.id >= first, IncidentRow.id <= last).order_by(IncidentRow.epoch, IncidentRow.id)

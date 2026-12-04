@@ -1013,7 +1013,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "titles.created",
         G.LAW,
-        "The rulers of {subject}{leader:?, led by #,} took up a higher title: {product}, of the rank of {rank}.",
+        "The rulers of {subject}{leader:?, led by #,} took up a higher title: {product}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.LEADER), RoleSpec(R.PRODUCT)),
         facts=(
             FactSpec("rank", FactValue.ENUM, enum=TitleTier),
@@ -1055,7 +1055,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "titles.seat_founded",
         G.LAW,
-        "{subject} raised a seat: {product}, of the rank of {rank}.",
+        "{subject}{leader:?, under #,} raised a seat: {product}.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.PRODUCT), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("rank", FactValue.ENUM, enum=TitleTier),),
         place=PlaceRule.WHEN_KNOWN,

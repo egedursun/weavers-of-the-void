@@ -1,3 +1,4 @@
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.renown import RulerCurrencyRow
 from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
@@ -32,6 +33,10 @@ async def test_faiths_companies_and_guilds_raise_seats_held_by_their_leaders(rea
     ranks = {cult.id: (await seat_of(ctx, cult.id)) for cult in (great, lesser, small)}
     assert [row.rank if row else None for row in ranks.values()] == [TitleTier.FAITH_SUPREME, TitleTier.FAITH_HIGH, TitleTier.FAITH_LOCAL]
     assert all(row is not None and row.holder_node_id == cleric.id for row in ranks.values())
+    small_seat = ranks[small.id]
+    assert small_seat is not None
+    named = await realm.session.get(EntityRow, small_seat.title_entity_id)
+    assert named is not None and named.name == "the local seat of Choir of Noon"
     captaincy = await seat_of(ctx, company.id)
     mastership = await seat_of(ctx, guild.id)
     assert captaincy is not None and captaincy.rank is TitleTier.MILITARY and captaincy.holder_node_id == captain.id
