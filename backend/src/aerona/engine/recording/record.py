@@ -316,7 +316,7 @@ async def grown_floor(ctx: TickContext, spec: IncidentKindSpec, participants: Se
         if born is not None and mortal is not None and mortal.entity_type is EntityType.MORTAL:
             grown.append(Moment(born.year + life_years(ctx.rules, mortal, ctx.rules.succession.regency_age)))
     floor = latest(*grown)
-    return floor if floor is not None and floor.year <= epoch_end_year(ctx.epoch, years) else None
+    return floor if floor is not None and floor.year < epoch_end_year(ctx.epoch, years) else None
 
 
 def filling_scope(spec: IncidentKindSpec) -> bool:

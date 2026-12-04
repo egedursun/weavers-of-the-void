@@ -8,6 +8,7 @@ from aerona.engine.phases.dominion import count
 
 @reads(
     "table.bonds",
+    "table.deep_passages",
     "table.entities",
     "table.fossil_beds",
     "table.item_profiles",
@@ -32,6 +33,7 @@ async def collections(ctx: TickContext) -> None:
     "table.bonds",
     "table.divine_standing",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.game_reserves",
     "table.gardens",

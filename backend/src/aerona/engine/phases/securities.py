@@ -13,6 +13,7 @@ from aerona.engine.securities.tend import tend_securities
     "table.credit_profiles",
     "table.currencies",
     "table.entities",
+    "table.entity_flags",
     "table.hidden_truths",
     "table.holder_techniques",
     "table.incident_participants",

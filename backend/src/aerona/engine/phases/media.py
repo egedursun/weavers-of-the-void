@@ -8,7 +8,9 @@ from aerona.engine.phase import Phase
 @reads(
     "table.bonds",
     "table.entities",
+    "table.entity_flags",
     "table.holder_levels",
+    "table.incident_participants",
     "table.incidents",
     "table.language_profiles",
     "table.law_jurisdictions",

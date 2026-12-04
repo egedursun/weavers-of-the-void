@@ -320,8 +320,10 @@ async def desolation(ctx: TickContext, atlas: RegionAtlas) -> int:
     "settlement.population",
     "settlement.prosperity",
     "structure.durability",
+    "structure.function",
     "table.battles",
     "table.bonds",
+    "table.community_cohorts",
     "table.community_societies",
     "table.community_stocks",
     "table.currencies",
@@ -334,6 +336,9 @@ async def desolation(ctx: TickContext, atlas: RegionAtlas) -> int:
     "table.nodes",
     "table.routes",
     "table.sieges",
+    "table.structure_design_sections",
+    "table.structure_sections",
+    "table.structure_staff",
     "table.tributes",
     "table.wars",
     "table.world_maps",
@@ -352,6 +357,9 @@ async def desolation(ctx: TickContext, atlas: RegionAtlas) -> int:
     "table.goods_flows",
     "table.incident_participants",
     "table.incidents",
+    "table.structure_profiles",
+    "table.structure_sections",
+    "table.structure_staff",
 )
 async def settlement_cycles(ctx: TickContext) -> None:
     history = await population_history(ctx)

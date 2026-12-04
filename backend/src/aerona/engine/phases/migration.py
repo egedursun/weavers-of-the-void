@@ -194,6 +194,7 @@ async def migrate(ctx: TickContext, atlas: RegionAtlas, source: EntityRow, targe
     "table.deep_passages",
     "table.endemic_diseases",
     "table.entities",
+    "table.entity_flags",
     "table.forced_weather",
     "table.held_identities",
     "table.immunities",

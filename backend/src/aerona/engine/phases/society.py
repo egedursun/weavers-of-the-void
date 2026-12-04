@@ -290,6 +290,7 @@ async def uprisings(ctx: TickContext) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

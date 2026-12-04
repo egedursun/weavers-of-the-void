@@ -10,6 +10,7 @@ from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.justice import CrimeCaseRow
+from aerona.db.tables.military import OccupationRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OathRow, PolityMemberRow
@@ -25,6 +26,7 @@ from aerona.domain.enums.settlement import SizeTier, TreasuryEntry
 from aerona.domain.enums.society import SocialClass
 from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.context import TickContext
+from aerona.engine.military.aims import cede
 from aerona.engine.mortal.justice import code_punishment
 from aerona.engine.phases.warfare import incite_uprising
 from aerona.engine.polity import governance
@@ -381,3 +383,17 @@ async def test_no_child_is_brought_to_court_for_a_crime(realm: Realm) -> None:
     realm.session.add(MortalProfileRow(entity_id=child.id, life_stage=LifeStage.CHILD, locked=[]))
     await realm.session.flush()
     assert await report_crime(ctx, town.id, child.id, CrimeKind.THEFT) is None
+
+
+async def test_a_region_ceded_twice_in_one_peace_is_left_unoccupied_once(realm: Realm) -> None:
+    ctx = context(realm.session)
+    winner = await town_with_purse(realm, "Wonhold")
+    loser = await town_with_purse(realm, "Losford")
+    realm.session.add(OccupationRow(region_entity_id=realm.region.id, occupier_entity_id=winner.id, since_epoch=ctx.epoch, locked=[]))
+    await realm.session.flush()
+    beaten = SimpleNamespace(entity=loser)
+    book = cast(RealmBook, SimpleNamespace(realm_of=lambda node: beaten if node == loser.id else None))
+    await cede(ctx, book, winner, loser, realm.region.id)
+    await cede(ctx, book, winner, loser, realm.region.id)
+    await realm.session.flush()
+    assert await realm.session.get(OccupationRow, realm.region.id) is None

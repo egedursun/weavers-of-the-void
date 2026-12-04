@@ -80,7 +80,7 @@ async def dead_bonds_before(ctx: TickContext) -> None:
     await sweep_bonds_of_the_dead(ctx)
 
 
-@reads("table.bonds", "table.entities", "table.nodes", "table.routes")
+@reads("table.bonds", "table.entities", "table.kin_disownings", "table.kin_group_members", "table.nodes", "table.relationships", "table.routes")
 @writes("table.bonds")
 async def dead_bonds_after(ctx: TickContext) -> None:
     await sweep_bonds_of_the_dead(ctx)

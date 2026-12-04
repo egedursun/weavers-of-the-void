@@ -40,6 +40,7 @@ from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, living_entity, partners_of
 from aerona.engine.primitives.records import RecordSpec, create_record, retire
+from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import shift_stat, stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.transform.lore import remember_artwork
@@ -281,7 +282,7 @@ async def forgotten(ctx: TickContext, artwork: EntityRow, row: ArtworkProfileRow
     await record(
         ctx,
         "art.forgotten",
-        roles={IncidentRole.SUBJECT: artwork.id, IncidentRole.MAKER: row.author_entity_id},
+        roles={IncidentRole.SUBJECT: artwork.id, IncidentRole.MAKER: row.author_entity_id if await still_standing(ctx.session, row.author_entity_id) else None},
         facts={"medium": row.medium},
         place=artwork.location_id,
     )

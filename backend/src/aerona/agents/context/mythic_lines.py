@@ -64,9 +64,7 @@ async def myth_lines(scope: Scope, son: SonRow) -> list[str]:
     if questing:
         found.append(f"{several(len(questing), 'mortal', 'mortals')} {agree(len(questing), 'walks', 'walk')} your myths in heroquests")
     for row in await session.scalars(select(MantlingRow).where(MantlingRow.god_node_id == son.id, MantlingRow.state == MantlingState.WALKING)):
-        found.append(
-            f"{await place_name(scope, row.mortal_entity_id)} #{row.mortal_entity_id} walks your path toward godhood ({row.progress}%)"
-        )
+        found.append(f"{await place_name(scope, row.mortal_entity_id)} #{row.mortal_entity_id} walks your path toward godhood ({row.progress}%)")
     return found
 
 

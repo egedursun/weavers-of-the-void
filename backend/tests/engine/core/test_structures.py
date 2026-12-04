@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.production import CRAFT_WORKSHOPS
+from aerona.catalog.production import CHAIN_STEPS, CRAFT_WORKSHOPS
 from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.demography import CohortRow, LabourRow
@@ -464,6 +464,9 @@ async def test_a_master_whose_town_lacks_a_workshop_of_the_craft_founds_one(ctx:
     await set_skill(ctx.session, smith.id, SkillKind.SMITHING, 45, epoch=ctx.epoch, source=SkillSource.PRACTICE)
     hauled = await manual_context(ctx.session, "found", tuned_rules(construction={"unpaid_work_pct": 100}))
     book = await EconomyBook.load(hauled)
+    assert not await master_workshop(hauled, book, town, RefiningTally())
+    for commodity in (CommodityKind.ORE, CommodityKind.FUEL):
+        await goods_of(ctx.session, ctx.epoch).add(town.id, commodity, 5, GoodsFlow.EXTRACTION)
     assert await master_workshop(hauled, book, town, RefiningTally())
     assert book.workshop(town.id, CRAFT_WORKSHOPS[SkillKind.SMITHING]) is not None
     assert not await master_workshop(hauled, book, town, RefiningTally())
@@ -478,5 +481,8 @@ async def test_a_town_short_of_many_workshops_may_build_each_of_them_in_one_age(
     busy = await manual_context(ctx.session, "busy", tuned_rules(construction={"unpaid_work_pct": 100}, refining={"build_chance": 100}))
     book = await EconomyBook.load(busy)
     wanted = missing_workshops(book, town, structures_of(book, town.id))
+    inputs = {commodity for step in CHAIN_STEPS if step.workshop in wanted for commodity, _ in step.inputs}
+    for commodity in sorted(inputs, key=lambda item: item.value):
+        await goods_of(ctx.session, ctx.epoch).add(town.id, commodity, 50, GoodsFlow.EXTRACTION)
     await build_workshops(busy, book, town, RefiningTally())
     assert len(wanted) > 1 and all(book.workshop(town.id, kind) is not None for kind in wanted)

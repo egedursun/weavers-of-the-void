@@ -31,8 +31,6 @@ def letters_of(word: str) -> str:
     return "".join(fold_letter(character) for character in word.casefold())
 
 
-
-
 def dialect_letters(root: str, phonology: Phonology) -> list[str]:
     vowels = {fold_letter(vowel.casefold()) for vowel in phonology.vowels}
     consonants = {fold_letter(letter.casefold()) for consonant in phonology.consonants for letter in consonant}

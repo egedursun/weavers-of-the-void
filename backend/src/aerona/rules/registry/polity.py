@@ -10,7 +10,9 @@ H = RuleGroup.HOUSES
 @dataclass(frozen=True)
 class GovernmentRules(Spanned):
     theocracy_piety: int = rule(50, -100, 100, P, "Piety value at which a realm ruled by a priest becomes a theocracy")
-    theocracy_clergy_piety: int = rule(75, -100, 100, P, "Piety value at which a realm that knows an organised clergy is ruled through it, whoever sits the throne")
+    theocracy_clergy_piety: int = rule(
+        75, -100, 100, P, "Piety value at which a realm that knows an organised clergy is ruled through it, whoever sits the throne"
+    )
     republic_hierarchy: int = rule(-25, -100, 100, P, "Hierarchy value below which a merchant realm becomes a republic")
     oligarchy_merchant_pct: int = rule(20, 0, 100, P, "Merchant share at which a realm is ruled by its merchants (%)")
     empire_members: int = rule(6, 1, 1000, P, "Communities a realm must hold to count as an empire")

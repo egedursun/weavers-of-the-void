@@ -34,6 +34,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "beast.strength",
     "cult.followers",
     "cult.zeal",
+    "item.protection",
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
@@ -76,6 +77,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.dimensions",
     "table.entities",
     "table.entity_flags",
+    "table.entity_tags",
     "table.foreign_gods",
     "table.fugitives",
     "table.galaxies",
@@ -130,6 +132,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.tradition_participation",
     "table.tradition_profiles",
     "table.traits",
+    "table.world_materials",
     "table.world_seasons",
     "table.worlds",
 )
@@ -260,6 +263,7 @@ async def recover(ctx: TickContext, world_id: int, boost: int, atlas: RegionAtla
     "table.dimensions",
     "table.dominions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -387,9 +391,11 @@ async def excavations(ctx: TickContext) -> None:
     "table.battles",
     "table.bonds",
     "table.entities",
+    "table.entity_flags",
     "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.state_changes",
     "table.war_remnants",
 )
 @writes(
@@ -398,11 +404,14 @@ async def excavations(ctx: TickContext) -> None:
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_stocks",
     "table.entities",
+    "table.goods_flows",
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
     "table.name_registry",
+    "table.node_births",
     "table.spirit_profiles",
 )
 async def battlefields(ctx: TickContext) -> None:

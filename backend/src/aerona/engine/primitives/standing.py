@@ -1,4 +1,4 @@
-from sqlalchemy import Select, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.db.tables.entities import EntityRow
@@ -11,6 +11,11 @@ async def still_standing(session: AsyncSession, node_id: int | None) -> bool:
         return False
     entity = await session.get(EntityRow, node_id)
     return entity is None or entity.status not in ENDED_STATUSES
+
+
+def alive_in_year(year: int) -> ColumnElement[bool]:
+    died_later = and_(EntityRow.status.in_(sorted(ENDED_STATUSES)), func.json_extract(EntityRow.stats, "$.death_year") >= year)
+    return or_(EntityRow.status.not_in(sorted(ENDED_STATUSES)), died_later)
 
 
 def ended_ids() -> Select[int]:

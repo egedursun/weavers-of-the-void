@@ -1214,6 +1214,7 @@ async def _arrival_note(ctx: TickContext, arrival: Arrival, result: EntityRow | 
     "table.tradition_effects",
     "table.tradition_profiles",
     "table.traits",
+    "table.treaty_profiles",
     "table.war_sides",
     "table.wars",
     "table.world_biochemistries",

@@ -30,6 +30,7 @@ from aerona.engine.phase import Phase
     "table.cult_tenets",
     "table.culture_values",
     "table.entities",
+    "table.entity_flags",
     "table.entity_tags",
     "table.folk_knowledge",
     "table.holder_levels",

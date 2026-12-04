@@ -15,6 +15,7 @@ from aerona.engine.phase import Phase
 @reads(
     "faction.wealth",
     "house.wealth",
+    "people.population",
     "people.wealth",
     "settlement.population",
     "settlement.wealth",
@@ -23,13 +24,16 @@ from aerona.engine.phase import Phase
     "table.company_profiles",
     "table.economic_orders",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.holder_techniques",
+    "table.incidents",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.market_structures",
     "table.network_nodes",
     "table.network_profiles",
+    "table.node_births",
     "table.nodes",
     "table.org_governance",
     "table.polity_members",
@@ -37,10 +41,25 @@ from aerona.engine.phase import Phase
     "table.production_runs",
     "table.shop_goods",
     "table.shops",
+    "table.state_changes",
     "table.supply_tiers",
     "table.workshops",
 )
-@writes("table.market_structures")
+@writes(
+    "house.wealth",
+    "settlement.wealth",
+    "table.cartels",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.market_structures",
+    "table.mortal_profiles",
+    "table.polity_profiles",
+    "table.price_wars",
+)
 async def competition(ctx: TickContext) -> None:
     ctx.count("competition_markets", await survey_markets(ctx))
     structures = [row for row in await ctx.session.scalars(select(MarketStructureRow).order_by(MarketStructureRow.id)) if not held(row.market_entity_id)]

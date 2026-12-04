@@ -78,7 +78,7 @@ SOCIETY_MECHANICS = (
         subsystem=Subsystem.DEMOGRAPHY,
         phases=("epidemics", "natural_disasters"),
         surface=Surface(drawer=DISEASE_SECTION, layer=OUTBREAK_LAYER),
-        backfill="disease.plague_history: past plague events become named diseases, ended outbreaks, faded immunity and endemic disease",
+        backfill="epidemics: past plague events become named diseases, ended outbreaks, faded immunity and endemic disease",
         templates=("disease.emerged", "disease.loosed", "tools.son.loose_disease"),
         fields=("primary_route", "target_functions", "host_species", "origin_incident", "incubation", "unseen"),
         tables=(DiseaseProfileRow.__tablename__, SpeciesHostRow.__tablename__),

@@ -9,11 +9,13 @@ from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import an, spoken
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.culture import LegendProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.bond import BondKind, BondState
+from aerona.domain.enums.culture import LegendArchetype
 from aerona.domain.enums.domain import DEATH_DOMAINS, Domain
 from aerona.domain.enums.entity import COMMUNITY_TYPES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.mind import MemoryKind
@@ -385,6 +387,15 @@ def is_hero(mortal: EntityRow, flags: set[EntityFlag]) -> bool:
     return mortal.mortal_role in HERO_ROLES or mortal.mortal_role is MortalRole.RULER or bool(flags & HERO_FLAGS)
 
 
+async def has_legend(ctx: TickContext, subject_id: int) -> bool:
+    told = (
+        select(LegendProfileRow.legend_entity_id)
+        .join(EntityRow, EntityRow.id == LegendProfileRow.legend_entity_id)
+        .where(LegendProfileRow.subject_node_id == subject_id, EntityRow.status == EntityStatus.CANON)
+    )
+    return await ctx.session.scalar(told.limit(1)) is not None
+
+
 async def remember_dead(ctx: TickContext, mortal: EntityRow, form: MemorialForm | None = None) -> list[int]:
     settings = ctx.rules.remembrance
     found = await home_of(ctx, mortal)
@@ -396,7 +407,7 @@ async def remember_dead(ctx: TickContext, mortal: EntityRow, form: MemorialForm 
         if is_rich(ctx, home) and seat_of(home) is not None and rng.chance(settings.hero_monument_chance):
             choice = MemorialForm.MONUMENT
         else:
-            choice = MemorialForm.LAMENT if killed else MemorialForm.TALE
+            choice = MemorialForm.LAMENT if killed or await has_legend(ctx, mortal.id) else MemorialForm.TALE
     if choice is MemorialForm.MONUMENT and home is not None and seat_of(home) is not None:
         entry = await memorial(
             ctx,
@@ -434,6 +445,9 @@ async def remember_dead(ctx: TickContext, mortal: EntityRow, form: MemorialForm 
         )
         if home is not None:
             await connect(ctx.session, home.id, entry.id, BondKind.TELLS_OF, ctx.epoch, description="tells the saga")
+        if await ctx.session.get(LegendProfileRow, entry.id) is None:
+            ctx.session.add(LegendProfileRow(legend_entity_id=entry.id, archetype=LegendArchetype.HERO_QUEST, subject_node_id=mortal.id, moral={}, locked=[]))
+            await ctx.session.flush()
     await _tell(ctx, entry, [mortal.id], "marks")
     return [entry.id]
 
@@ -658,6 +672,7 @@ async def plague_faith(ctx: TickContext) -> int:
     "table.incident_participants",
     "table.incidents",
     "table.item_profiles",
+    "table.legend_profiles",
     "table.memories",
     "table.minds",
     "table.name_registry",
@@ -674,6 +689,7 @@ async def plague_faith(ctx: TickContext) -> int:
     "table.reputations",
     "table.resource_profiles",
     "table.sons",
+    "table.speaker_cohorts",
     "table.stars",
     "table.state_changes",
     "table.structure_profiles",
@@ -698,6 +714,7 @@ async def plague_faith(ctx: TickContext) -> int:
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
+    "table.legend_profiles",
     "table.memories",
     "table.name_registry",
     "table.node_births",

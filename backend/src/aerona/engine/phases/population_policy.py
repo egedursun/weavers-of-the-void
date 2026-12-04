@@ -7,6 +7,7 @@ from aerona.engine.phase import Phase
 @reads(
     "settlement.population",
     "table.entities",
+    "table.entity_flags",
     "table.mind_profiles",
     "table.mortal_profiles",
     "table.node_births",

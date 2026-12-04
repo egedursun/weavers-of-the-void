@@ -50,6 +50,13 @@ def current_category(phase: str) -> FlowCategory:
 
 C = FlowCategory
 PHASE_FLOWS: dict[str, FlowCategory] = {
+    "wizards": C.DEATH,
+    "crowds": C.CASUALTY,
+    "creator_mood": C.DIVINE,
+    "ruins": C.MIGRATION,
+    "fossils": C.CONVERSION,
+    "rite_cycles": C.DEATH,
+    "mass_weapons": C.CASUALTY,
     "diplomacy": C.LEVY,
     "settle_modes": C.DEATH,
     "war_upkeep": C.LEVY,

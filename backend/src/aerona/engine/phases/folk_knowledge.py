@@ -16,6 +16,7 @@ from aerona.engine.phase import Phase
     "table.dimensions",
     "table.disease_profiles",
     "table.entities",
+    "table.entity_flags",
     "table.folk_classes",
     "table.folk_knowledge",
     "table.foreign_gods",

@@ -18,7 +18,7 @@ from aerona.domain.enums.orders import AllocationMode, OrderLabour, OwnershipReg
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
 from aerona.domain.enums.society import Commodity, SocialClass
 from aerona.domain.models.entity_stats import FactionStats, IdeologyStats, PolityStats
-from aerona.engine.orders.economy import OrderTally, advance, run_flows
+from aerona.engine.orders.economy import OrderTally, advance, collapse, run_flows
 from aerona.engine.orders.pressures import demand_of, press_orders
 from aerona.engine.primitives.manual import manual_context
 from aerona.engine.primitives.society import shift_stock, stock
@@ -143,3 +143,11 @@ async def test_most_realms_pressed_through_an_epoch_begin_their_change_in_it(ses
         realm, _order, town = await ordered_realm(session, world, f"Pressford {index}", allocation=AllocationMode.COMMAND)
         await record(ctx, "economy.plan_shortfall", roles={IncidentRole.SUBJECT: realm.id, IncidentRole.VICTIM: [town.id]}, facts={"planning": 10, "floor": 30})
     assert await press_orders(ctx, OrderTally()) >= PRESSED_FLOOR
+
+
+async def test_a_centre_that_gives_out_to_no_town_tells_no_collapse(session: AsyncSession, world: CoreWorld) -> None:
+    ctx = await manual_context(session, "empty_collapse", tuned_rules())
+    tally = OrderTally()
+    await collapse(ctx, world.people, [], tally)
+    assert tally.collapses == 0
+    assert await session.scalar(select(IncidentRow.id).where(IncidentRow.kind == "economy.centre_collapsed")) is None

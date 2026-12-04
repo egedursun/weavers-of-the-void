@@ -224,6 +224,8 @@ async def centre_fallen(ctx: TickContext, realm: PolityProfileRow) -> bool:
 
 
 async def collapse(ctx: TickContext, realm: EntityRow, towns: list[int], tally: OrderTally) -> None:
+    if not towns:
+        return
     for town_id in towns:
         town = await ctx.session.get(EntityRow, town_id)
         if town is not None and not held(town_id):

@@ -123,7 +123,7 @@ ENTITY_FLAG = total(
                 "tools.mortal.creatures.RUIN_FLAGS",
             ),
         ),
-        EntityFlag.REBUILT: Defined("Rebuilt", checked_by=(), used_by=("engine.phases.settlements.restore_ruin",)),
+        EntityFlag.REBUILT: Defined("Rebuilt", checked_by=("engine.recording.deaths.rebuilt_floor",), used_by=("engine.phases.settlements.restore_ruin",)),
         EntityFlag.REMNANT: Defined(
             "Remnant", checked_by=("services.wiki.event_markers",), used_by=("services.wiki.event_markers", "tools.mortal.creatures.RUIN_FLAGS")
         ),
@@ -650,6 +650,7 @@ ENTITY_FLAG = total(
         EntityFlag.WIZARD: Defined(
             "Wizard",
             checked_by=(
+                "engine.arcana.mage_laws.mages_enchant",
                 "engine.couplings.rite_body.casters_held",
                 "engine.crafts.sympathy.casters",
                 "engine.divine.outer_agency.ward_off",

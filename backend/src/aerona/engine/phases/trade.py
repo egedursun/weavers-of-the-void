@@ -1,6 +1,8 @@
 from collections import defaultdict
 from collections.abc import Mapping
 
+from sqlalchemy import or_, select
+
 from aerona.catalog.commodities import STRATEGIC_KINDS
 from aerona.catalog.goods_tables import STRATEGIC_INPUTS
 from aerona.catalog.goods_traits import materials_with
@@ -11,11 +13,13 @@ from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import spoken
 from aerona.db.record_context import Term
 from aerona.db.repositories.bonds import BondDraft, BondRepository
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.economy import CurrencyRow, ResourceProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow, WorldSeasonRow
+from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.economy import CommodityKind
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.folkways import BiasedDecision
@@ -24,7 +28,7 @@ from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.modifier import IncidentRole, ModifierOp
 from aerona.domain.enums.records import StepAction
 from aerona.domain.enums.society import KnowledgeBranch
-from aerona.domain.enums.war import WarCause
+from aerona.domain.enums.war import WarCause, WarStatus
 from aerona.engine.context import TickContext
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.money import MINTERS, MoneyTally, adopt, coin_metal, found_currency, issued_by, mint, tend_currencies
@@ -176,8 +180,24 @@ async def _yields(ctx: TickContext, resource_ids: set[int], wanted: list[Commodi
     return None
 
 
+async def fought_over(ctx: TickContext, cause: str) -> bool:
+    live = or_(WarRow.status == WarStatus.ONGOING, WarRow.started_epoch == ctx.epoch)
+    if await ctx.session.scalar(select(WarRow.id).where(WarRow.cause_text == cause, live).limit(1)) is not None:
+        return True
+    declared = select(BondRow.id).where(BondRow.kind == BondKind.ENEMY, BondRow.state == BondState.ACTIVE, BondRow.description == cause)
+    return await ctx.session.scalar(declared.limit(1)) is not None
+
+
+async def at_war(ctx: TickContext, side_id: int) -> bool:
+    fighting = select(WarSideRow.war_id).join(WarRow, WarRow.id == WarSideRow.war_id).where(WarSideRow.entity_id == side_id, WarRow.status == WarStatus.ONGOING)
+    declared = select(BondRow.id).where(
+        BondRow.kind == BondKind.ENEMY, BondRow.state == BondState.ACTIVE, BondRow.source_node_id == side_id, BondRow.epoch == ctx.epoch
+    )
+    return await ctx.session.scalar(fighting.limit(1)) is not None or await ctx.session.scalar(declared.limit(1)) is not None
+
+
 async def _seize(ctx: TickContext, hungry: EntityRow, holder: EntityRow, resource: EntityRow) -> bool:
-    if held(hungry.id, holder.id, resource.id):
+    if held(hungry.id, holder.id, resource.id) or await fought_over(ctx, f"to seize {resource.name}") or await at_war(ctx, hungry.id):
         return False
     pressed = 1 + await owners_starved(ctx.session, hungry.id) * ctx.rules.ownership.war_owner_pct / PERCENT
     leaning = await lean_community(ctx, hungry.id, BiasedDecision.WAR)
@@ -239,8 +259,7 @@ async def _seize_from_neighbours(
         target = await _yields(ctx, holdings[second.id], wanted, first.world_id)
         if target is None or await strength_of(ctx, first, strengths) <= await strength_of(ctx, second, strengths):
             continue
-        if await _seize(ctx, first, second, target):
-            return 1
+        return int(await _seize(ctx, first, second, target))
     return 0
 
 
@@ -266,6 +285,7 @@ async def _seize_from_neighbours(
     "table.dimensional_events",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.entity_traits",
     "table.feeling_spread",
     "table.galactic_structures",
@@ -280,6 +300,7 @@ async def _seize_from_neighbours(
     "table.personality_values",
     "table.polity_members",
     "table.polity_profiles",
+    "table.polity_regard",
     "table.polity_territories",
     "table.relationships",
     "table.resource_profiles",
@@ -288,6 +309,8 @@ async def _seize_from_neighbours(
     "table.spy_networks",
     "table.stars",
     "table.vassalages",
+    "table.war_sides",
+    "table.wars",
     "table.workshops",
     "table.world_maps",
     "table.world_seasons",
@@ -300,6 +323,7 @@ async def _seize_from_neighbours(
     "table.chronicle_entities",
     "table.incident_facts",
     "table.incident_participants",
+    "table.incident_steps",
     "table.incident_terms",
     "table.incidents",
     "table.messages",
@@ -336,6 +360,7 @@ async def barter_and_rivalry(ctx: TickContext) -> None:
 
 @reads(
     "faction.wealth",
+    "people.population",
     "people.prosperity",
     "people.wealth",
     "settlement.population",
@@ -353,6 +378,7 @@ async def barter_and_rivalry(ctx: TickContext) -> None:
     "table.currencies",
     "table.deep_passages",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.forced_weather",
     "table.herds",

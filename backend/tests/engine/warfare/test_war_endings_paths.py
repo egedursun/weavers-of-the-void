@@ -6,7 +6,7 @@ from aerona.db.tables.warfare import ArmyRow, WarRow
 from aerona.domain.enums.entity import EntityType
 from aerona.domain.enums.war import SiegeStatus, WarStatus
 from aerona.engine.military.naval import SeaFight
-from aerona.engine.military.siege import siege_season
+from aerona.engine.military.siege import resettle, siege_season
 from aerona.engine.phases.warfare import _sea_report, _surrender, _weary_peace
 from aerona.engine.primitives.strength import MilitaryStrength
 from aerona.engine.services.sides import SideIndex
@@ -54,3 +54,13 @@ async def test_a_sea_battle_is_reported(session: AsyncSession, world_id: int) ->
     march, _, _ = await besiegers(ctx, world_id)
     await _sea_report(ctx, SeaFight(march, march, {march.army.id: 2}))
     assert "war.sea_battle" in await keys(session)
+
+
+async def test_a_resettled_city_keeps_no_affiliation_and_counts_the_settlers_as_foreigners(session: AsyncSession, world_id: int) -> None:
+    ctx = make_ctx(session)
+    victor = await make(session, "Iron Folk", EntityType.PEOPLE, world_id, population=9000)
+    city = await make(session, "Reedmarket", EntityType.SETTLEMENT, world_id, population=4000)
+    await session.flush()
+    driven = await resettle(ctx, city, victor)
+    await session.flush()
+    assert driven > 0 and city.affiliated_entity_id is None

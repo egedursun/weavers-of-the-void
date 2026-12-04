@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import select
 
 from aerona.core.errors import ValidationFailedError
+from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.economy import CurrencyRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.society import CommunitySocietyRow
@@ -12,11 +13,13 @@ from aerona.domain.enums.entity import EngineKind, EntityType
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.society import KnowledgeBranch
 from aerona.domain.models.entity_stats import FactionStats, ResourceStats
+from aerona.engine.context import TickContext
 from aerona.engine.economy.resources import set_resource_yield
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.lore.control import set_technique
+from aerona.engine.phases import trade
 from aerona.engine.phases.society_economy import default_society, save_society
-from aerona.engine.phases.trade import barter_and_rivalry, currency, impose_trade, order_minting, trade_income
+from aerona.engine.phases.trade import at_war, barter_and_rivalry, currency, impose_trade, order_minting, trade_income
 from aerona.engine.primitives.stats import stat
 from aerona.rules.registry import Rules
 from tests.engine.society.factories import Realm, bonded, chronicle_keys, context, knowledge, link, make, people, settlement, trade_route, tuned
@@ -64,6 +67,12 @@ async def test_a_scarce_community_seizes_a_weaker_neighbours_ore(realm: Realm) -
     await barter_and_rivalry(ctx)
     assert await bonded(realm.session, hungry.id, holder.id, BondKind.ENEMY)
     assert "trade.seize_resource" in await chronicle_keys(realm.session)
+    rival = await settlement(realm, "Northwell")
+    await link(realm.session, rival.id, (await knowledge(realm, "Spearcraft II", KnowledgeBranch.WARFARE)).id, BondKind.KNOWS)
+    await barter_and_rivalry(ctx)
+    declared = select(BondRow).where(BondRow.kind == BondKind.ENEMY, BondRow.description == "to seize Iron Hill")
+    assert len(list(await realm.session.scalars(declared))) == 1
+    assert await at_war(ctx, hungry.id) and not await at_war(ctx, rival.id)
 
 
 async def test_minting_adoption_and_shared_coin(realm: Realm) -> None:
@@ -117,3 +126,22 @@ async def test_a_town_without_coin_metal_issues_the_money_its_age_knows(realm: R
     assert money is not None and money.form is MoneyForm.LEDGER and money.metal is None and money.backing is MoneyBacking.DECREE
     assert "money.issued" in await chronicle_keys(realm.session)
     assert await realm.session.scalar(select(CurrencyRow).where(CurrencyRow.issuer_entity_id == plain.id)) is None
+
+
+async def test_a_scarce_community_casts_its_lot_for_war_once_however_many_weak_neighbours_it_has(realm: Realm, monkeypatch: pytest.MonkeyPatch) -> None:
+    hungry = await settlement(realm, "Southwell")
+    await link(realm.session, hungry.id, (await knowledge(realm, "Spearcraft III", KnowledgeBranch.WARFARE)).id, BondKind.KNOWS)
+    for name in ("Copper Rise", "Tin Rise"):
+        holder = await settlement(realm, f"{name} Hold")
+        hill = await make(realm.session, name, EntityType.RESOURCE, ResourceStats(abundance=50), world_id=realm.world.id, location_id=realm.region.id)
+        await set_resource_yield(realm.session, Rules(), hill.id, CommodityKind.ORE, MaterialKind.IRON)
+        await link(realm.session, holder.id, hill.id, BondKind.OWNS)
+    tries: list[int] = []
+
+    async def refused(ctx: TickContext, first: EntityRow, second: EntityRow, resource: EntityRow) -> bool:
+        tries.append(first.id)
+        return False
+
+    monkeypatch.setattr(trade, "_seize", refused)
+    await barter_and_rivalry(context(realm.session, tuned(trade={"rivalry_war_chance": 100})))
+    assert tries.count(hungry.id) == 1

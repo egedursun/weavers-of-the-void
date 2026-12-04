@@ -52,6 +52,7 @@ async def domain_economy(ctx: TickContext) -> None:
     "table.dimensions",
     "table.divine_wounds",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -73,6 +74,7 @@ async def domain_economy(ctx: TickContext) -> None:
     "table.sons",
     "table.spy_networks",
     "table.stars",
+    "table.state_changes",
     "table.thrones",
     "table.war_sides",
     "table.wars",
@@ -124,6 +126,7 @@ async def divine_standing(ctx: TickContext) -> None:
     "table.divine_standing",
     "table.divine_wounds",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_god_powers",
     "table.foreign_gods",
     "table.incident_participants",
@@ -177,7 +180,7 @@ async def avatars(ctx: TickContext) -> None:
     ctx.count("converted", await avatar_cycles(ctx))
 
 
-@reads("table.applied_fixups", "table.creator", "table.nodes")
+@reads("table.applied_fixups", "table.creator", "table.creator_taboos", "table.nodes")
 @writes("table.applied_fixups", "table.creator_taboos")
 async def creator_taboos(ctx: TickContext) -> None:
     ctx.count("taboos", await type_taboos(ctx))
@@ -197,6 +200,7 @@ async def creator_taboos(ctx: TickContext) -> None:
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.incidents",
     "table.language_profiles",
     "table.lexemes",
     "table.name_registry",

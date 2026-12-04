@@ -72,6 +72,7 @@ async def trade_policy(ctx: TickContext) -> None:
 
 @reads(
     "faction.wealth",
+    "people.population",
     "settlement.population",
     "table.bonds",
     "table.community_societies",
@@ -80,6 +81,7 @@ async def trade_policy(ctx: TickContext) -> None:
     "table.cult_doctrines",
     "table.currencies",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.issued_securities",
     "table.loans",

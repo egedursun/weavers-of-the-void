@@ -2,6 +2,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from aerona.core.total import total
+from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.world import ClimateEra, WorldType
 from aerona.rules.registry import Rules
 
@@ -229,3 +230,13 @@ def climate_weight(rules: Rules, world_type: WorldType, era: ClimateEra) -> floa
 
 def climate_weights(rules: Rules, world_type: WorldType) -> dict[ClimateEra, float]:
     return {era: climate_weight(rules, world_type, era) for era in ClimateEra}
+
+
+CLIMATE_DOMAINS: Mapping[Domain, ClimateEra] = {
+    Domain.ICE: ClimateEra.ICE_AGE,
+    Domain.FIRE: ClimateEra.SCORCHING,
+    Domain.SUN: ClimateEra.WARMING,
+    Domain.STORM: ClimateEra.RAIN,
+    Domain.SKY: ClimateEra.VARIABLE,
+    Domain.HUNGER: ClimateEra.DROUGHT,
+}

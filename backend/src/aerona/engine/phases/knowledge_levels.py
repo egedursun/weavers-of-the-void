@@ -431,6 +431,7 @@ async def decline_round(ctx: TickContext, scene: KnowledgeScene) -> int:
 @reads(
     "knowledge.spread",
     "people.prosperity",
+    "region.magic",
     "settlement.prosperity",
     "table.academic_freedom",
     "table.bodies",
@@ -438,6 +439,7 @@ async def decline_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     "table.chemical_works",
     "table.community_societies",
     "table.creator",
+    "table.custom_kinds",
     "table.deep_passages",
     "table.dimensions",
     "table.disease_profiles",
@@ -447,6 +449,7 @@ async def decline_round(ctx: TickContext, scene: KnowledgeScene) -> int:
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
     "table.immunities",

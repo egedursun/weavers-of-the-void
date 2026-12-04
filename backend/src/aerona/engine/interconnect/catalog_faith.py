@@ -140,7 +140,7 @@ FAITH_MECHANICS = (
         subsystem=Subsystem.FAITH,
         phases=FAITH,
         surface=Surface(drawer=AFTERLIFE),
-        backfill="faith.spirit_profiles: spirits and souls from before souls were judged gain profiles, strata are recounted and dead saints canonised",
+        backfill="faith_cycles: spirits and souls from before souls were judged gain profiles, strata are recounted and dead saints canonised",
         fields=("spirit_profiles", "criteria", "population", "relics", "funeral_rite", "liturgical_language", "rebirth_path"),
         tables=(SpiritProfileRow.__tablename__, AfterlifeStratumRow.__tablename__, RelicRow.__tablename__),
         targets=(SP, C, "mortal", "region", "tradition"),
@@ -208,7 +208,7 @@ FAITH_MECHANICS = (
         tools=("open_rebirth_gate",),
         levers=("soul:reincarnate",),
         targets=(SP, C, "house", "son"),
-        couplings=(Coupling(Subsystem.GODS, "a god opens the gate of rebirth", EdgeKind.TRIGGER, "necromancy.rebirth_gate_cost"),),
+        couplings=(Coupling(Subsystem.GODS, "a god has a soul born again", EdgeKind.TRIGGER, "necromancy.rebirth_gate_cost"),),
     ),
     Mechanic(
         key="realm_population",

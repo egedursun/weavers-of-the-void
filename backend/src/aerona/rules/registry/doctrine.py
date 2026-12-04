@@ -215,4 +215,4 @@ class NecromancyRules:
     outer_seal_chance: int = rule(20, 0, 100, D, "An outer being gnaws a soul it does not devour and seals it (%)")
     outer_seal: int = rule(80, 0, 100, D, "Seal an outer being's gnawing lays on a soul")
     consumption_loss: int = rule(1, 0, 100, D, "Essence a god loses for each soul of its own that is eaten")
-    rebirth_gate_cost: int = rule(20, 0, 1000, D, "Essence a god spends to open the gate of rebirth for a soul")
+    rebirth_gate_cost: int = rule(20, 0, 1000, D, "Essence a god spends to have a soul born again")

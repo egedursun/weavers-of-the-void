@@ -143,7 +143,6 @@ DEFINITIONS: dict[str, Mapping[Any, Defined]] = {
     "crafts.CatchMedium": crafts.CATCH_MEDIUM,
     "crafts.CatchRight": crafts.CATCH_RIGHT,
     "creator.CreatorHeresy": creator.CREATOR_HERESY,
-    "creator.CreatorPassion": creator.CREATOR_PASSION,
     "creature_groups.DriveMeans": creature_groups.DRIVE_MEANS,
     "creature_groups.GroupAim": creature_groups.GROUP_AIM,
     "culture.ItemCategory": culture.ITEM_CATEGORY,

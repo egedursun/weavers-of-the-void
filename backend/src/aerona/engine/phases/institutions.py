@@ -598,6 +598,7 @@ async def swallowed_places(ctx: TickContext) -> int:
     "table.incidents",
     "table.node_births",
     "table.nodes",
+    "table.powers",
     "table.routes",
 )
 @writes(

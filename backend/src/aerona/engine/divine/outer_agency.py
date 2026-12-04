@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable, Mapping
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, or_, select
 
 from aerona.catalog.life.divine import HUNGER_TECHNIQUE
 from aerona.constants.units import PERCENT
@@ -32,6 +32,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import canon, connect
+from aerona.engine.primitives.standing import alive_in_year
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import FactInput, record
@@ -276,9 +277,7 @@ def stage_for(ctx: TickContext, strength: int) -> IncursionStage:
 
 
 def alive_at_the_step(ctx: TickContext) -> ColumnElement[bool]:
-    year = phase_moment(ctx.environment).year
-    fated_later = and_(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch, func.json_extract(EntityRow.stats, "$.death_year") >= year)
-    return or_(EntityRow.status == EntityStatus.CANON, fated_later)
+    return alive_in_year(phase_moment(ctx.environment).year)
 
 
 async def ward_off(ctx: TickContext, row: OuterIncursionRow, world_id: int) -> tuple[int, list[int]]:

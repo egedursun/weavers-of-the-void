@@ -95,9 +95,7 @@ async def own_lines(scope: Scope, me: EntityRow) -> list[str]:
         .order_by(StoryletRunRow.id)
     ):
         options = "; ".join(f"{index}: {text}" for index, text in enumerate(await choice_texts(session, run)))
-        found.append(
-            f"storylet {run.id} waits for your choice by epoch {run.due_epoch}: {await situation(session, run)} Choices: {options}"
-        )
+        found.append(f"storylet {run.id} waits for your choice by epoch {run.due_epoch}: {await situation(session, run)} Choices: {options}")
     ruler = await session.scalar(select(OfficeRow.id).where(OfficeRow.holder_entity_id == me.id, OfficeRow.kind == OfficeKind.RULER).limit(1))
     if ruler is not None:
         found.append("as ruler you may commission your realm's account of an event or strike a figure from its records")

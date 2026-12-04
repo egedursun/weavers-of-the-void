@@ -14,6 +14,7 @@ from aerona.engine.polity.titles import TitleTally, tend_titles
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.faction_memberships",
     "table.faction_profiles",
     "table.foreign_gods",
@@ -62,6 +63,7 @@ from aerona.engine.polity.titles import TitleTally, tend_titles
     "table.title_holders",
     "table.title_profiles",
     "table.transformations",
+    "table.vassalages",
     "title.territory",
 )
 async def titles(ctx: TickContext) -> None:

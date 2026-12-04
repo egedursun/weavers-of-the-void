@@ -10,6 +10,7 @@ CRITICALITY = total(
             checked_by=(
                 "engine.structures.integrity.broken",
                 "engine.structures.integrity.strike_rows",
+                "engine.structures.lessons.failings",
                 "engine.vehicles.sections.land_hit",
                 "engine.vehicles.sections.strike_vessel",
             ),
@@ -56,6 +57,7 @@ CRITICALITY = total(
                 "catalog.structure_sections.WORKS",
                 "catalog.structure_sections.YARD",
                 "catalog.vehicles.LAYOUTS",
+                "engine.structures.lessons.section_row",
             ),
         ),
         Criticality.MAJOR: Defined(

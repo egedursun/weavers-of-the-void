@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from aerona.catalog.climate import CLIMATES, ClimateProfile, climate_profile, climate_weights
+from aerona.catalog.climate import CLIMATE_DOMAINS, CLIMATES, ClimateProfile, climate_profile, climate_weights
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.db.repositories.cosmos import CosmosRepository
@@ -10,9 +11,12 @@ from aerona.db.repositories.worlds import WorldRepository
 from aerona.db.tables.celestial import StarRow, WorldRow
 from aerona.db.tables.climate import ClimateOrderRow
 from aerona.db.tables.physics import WorldPhysicsRow
+from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.entity import SOCIETY_TYPES, EntityType
 from aerona.domain.enums.modifier import IncidentRole, ModifierOp, ModifierSource
 from aerona.domain.enums.society import NaturalLaw
+from aerona.domain.enums.son import SonStatus
 from aerona.domain.enums.world import ClimateEra
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.eras import emergent_era
@@ -23,10 +27,12 @@ from aerona.engine.phase import Phase
 from aerona.engine.phases.society_economy import population_bounds
 from aerona.engine.primitives.derivation import Origin, replace_derived, shaped_draft
 from aerona.engine.primitives.modifiers import ModifierDraft
+from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, fraction
 from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.record import record
+from aerona.engine.recording.terms import explaining, term
 from aerona.rules.registry import Rules
 
 LAND_TYPES = (EntityType.REGION, EntityType.PLACE)
@@ -153,6 +159,7 @@ async def advance_world(ctx: TickContext, world: WorldRow) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -174,7 +181,50 @@ async def advance_world(ctx: TickContext, world: WorldRow) -> None:
     "table.incidents",
     "table.worlds",
 )
+async def sons_set_climate(ctx: TickContext) -> int:
+    table = ctx.rules.world_life
+    sons = await ctx.session.scalars(select(SonRow).where(SonRow.status == SonStatus.ACTIVE, SonRow.current_world_id.is_not(None)).order_by(SonRow.id))
+    decreed = 0
+    for son in list(sons):
+        era = CLIMATE_DOMAINS.get(son.domain_primary)
+        world = await ctx.session.get(WorldRow, son.current_world_id) if era is not None else None
+        if era is None or world is None or held(son.id, world.id) or son.essence < table.son_era_essence or world.climate_imposed_by_son_id is not None:
+            continue
+        if not ctx.rng(seed_of("son.climate_age", son.id, ctx.epoch)).chance(table.son_era_pct):
+            continue
+        await impose_climate(ctx, world.id, era, table.son_era_epochs, son_id=son.id)
+        with explaining():
+            term("world_life.son_era_essence", -table.son_era_essence, source_node_id=son.id)
+            son.essence = max(0, son.essence - table.son_era_essence)
+        decreed += 1
+    return decreed
+
+
+@reads(
+    "people.population",
+    "settlement.population",
+    "table.climate_orders",
+    "table.entities",
+    "table.entity_flags",
+    "table.node_births",
+    "table.nodes",
+    "table.sons",
+    "table.world_physics",
+    "table.world_seasons",
+    "table.worlds",
+)
+@writes(
+    "people.population",
+    "settlement.population",
+    "table.chronicle",
+    "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.worlds",
+)
 async def climate_transition(ctx: TickContext) -> None:
+    ctx.count("son_climate_ages", await sons_set_climate(ctx))
     worlds = await WorldRepository(ctx.session).reachable_worlds()
     for world in worlds:
         await advance_world(ctx, world)

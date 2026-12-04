@@ -37,6 +37,7 @@ async def stock_left(ctx: TickContext, ground: CatchGroundRow) -> int | None:
     "table.bonds",
     "table.catch_grounds",
     "table.entities",
+    "table.entity_flags",
     "table.law_profiles",
     "table.name_registry",
     "table.node_births",

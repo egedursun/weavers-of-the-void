@@ -17,6 +17,7 @@ from aerona.engine.phases.dominion import count
     "table.deeds",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.foreign_gods",
     "table.galaxies",

@@ -11,9 +11,11 @@ from aerona.engine.phases.dominion import count
 
 
 @reads(
+    "table.entities",
     "table.hoards",
     "table.households",
     "table.mind_attributes",
+    "table.nodes",
     "table.polity_members",
     "table.polity_profiles",
     "table.pressures",
@@ -29,6 +31,10 @@ async def saving(ctx: TickContext) -> None:
 
 
 @reads(
+    "people.population",
+    "people.wealth",
+    "settlement.population",
+    "settlement.wealth",
     "table.bills_of_exchange",
     "table.community_societies",
     "table.currencies",
@@ -36,9 +42,10 @@ async def saving(ctx: TickContext) -> None:
     "table.goods_flows",
     "table.loans",
     "table.polity_members",
+    "table.polity_profiles",
     "table.trade_route_profiles",
 )
-@writes("table.bills_of_exchange", "table.exchange_rates", "table.loans")
+@writes("people.wealth", "settlement.wealth", "table.bills_of_exchange", "table.entities", "table.exchange_rates", "table.loans", "table.polity_profiles")
 async def money_changing(ctx: TickContext) -> None:
     tally = ExchangeTally()
     await keep_exchange(ctx, tally)
@@ -46,25 +53,57 @@ async def money_changing(ctx: TickContext) -> None:
 
 
 @reads(
+    "faction.wealth",
+    "people.population",
+    "people.prosperity",
+    "settlement.population",
+    "settlement.prosperity",
+    "settlement.wealth",
     "table.bonds",
     "table.community_societies",
     "table.economic_order_kinds",
     "table.economic_orders",
     "table.entities",
+    "table.entity_flags",
     "table.holder_levels",
     "table.ideology_adherents",
     "table.ideology_tenets",
+    "table.incident_participants",
+    "table.incidents",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.movement_profiles",
+    "table.node_births",
     "table.nodes",
     "table.offices",
     "table.order_transitions",
     "table.polity_members",
     "table.polity_profiles",
+    "table.resource_profiles",
+    "table.sieges",
     "table.structure_profiles",
 )
-@writes("table.bonds", "table.community_societies", "table.economic_order_kinds", "table.economic_orders", "table.order_transitions")
+@writes(
+    "faction.wealth",
+    "people.prosperity",
+    "settlement.prosperity",
+    "settlement.wealth",
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.community_societies",
+    "table.community_stocks",
+    "table.economic_order_kinds",
+    "table.economic_orders",
+    "table.entities",
+    "table.goods_flows",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
+    "table.order_transitions",
+    "table.polity_profiles",
+)
 async def economic_orders(ctx: TickContext) -> None:
     tally = OrderTally()
     await keep_economy(ctx, tally)
@@ -79,6 +118,7 @@ async def economic_orders(ctx: TickContext) -> None:
     "table.chain_holdings",
     "table.community_stocks",
     "table.entities",
+    "table.entity_flags",
     "table.node_births",
     "table.nodes",
     "table.production_runs",
@@ -111,10 +151,14 @@ async def putting_out(ctx: TickContext) -> None:
 @reads(
     "settlement.population",
     "settlement.prosperity",
+    "structure.splendor",
     "table.battlefield_features",
     "table.community_cohorts",
+    "table.deep_passages",
     "table.disease_cures",
     "table.disease_profiles",
+    "table.disease_routes",
+    "table.districts",
     "table.drink_kinds",
     "table.endemic_diseases",
     "table.entities",
@@ -129,6 +173,8 @@ async def putting_out(ctx: TickContext) -> None:
     "table.nodes",
     "table.outbreaks",
     "table.plague_responses",
+    "table.polity_members",
+    "table.polity_profiles",
     "table.quarantines",
     "table.settlement_profiles",
     "table.sons",
@@ -140,7 +186,7 @@ async def putting_out(ctx: TickContext) -> None:
     "table.theory_profiles",
     "table.tourist_flows",
 )
-@writes("table.tourist_flows")
+@writes("table.polity_profiles", "table.tourist_flows")
 async def tourism(ctx: TickContext) -> None:
     tally = TourismTally()
     await keep_tourism(ctx, tally)

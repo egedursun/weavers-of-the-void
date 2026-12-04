@@ -15,13 +15,16 @@ from aerona.engine.living.world import clone_peoples, designed_sapience, shape_l
     "table.bonds",
     "table.breeding_plans",
     "table.community_methods",
+    "table.community_stocks",
     "table.cult_doctrines",
     "table.culture_values",
+    "table.deep_passages",
     "table.disease_profiles",
     "table.dishes",
     "table.entities",
     "table.entity_flags",
     "table.gene_banks",
+    "table.holder_techniques",
     "table.house_members",
     "table.living_line_traits",
     "table.living_lines",
@@ -34,7 +37,17 @@ from aerona.engine.living.world import clone_peoples, designed_sapience, shape_l
     "table.symbionts",
     "table.vessel_profiles",
 )
-@writes("table.applied_fixups", "table.cult_doctrines", "table.living_line_sources", "table.living_line_traits", "table.living_lines", "table.living_profiles")
+@writes(
+    "table.applied_fixups",
+    "table.community_stocks",
+    "table.cult_doctrines",
+    "table.goods_flows",
+    "table.living_line_sources",
+    "table.living_line_traits",
+    "table.living_lines",
+    "table.living_profiles",
+    "table.structure_profiles",
+)
 async def keep_living(ctx: TickContext) -> None:
     ctx.count("living_backfilled", await legacy_backfill(ctx))
     ctx.count("living_things_kept", await keep_profiles(ctx))

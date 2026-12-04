@@ -39,6 +39,7 @@ from aerona.db.tables.cycles import ManumissionRow
 from aerona.db.tables.daily_life import HouseworkRow, LeisurePursuitRow
 from aerona.db.tables.death_work import DeathWorkRow
 from aerona.db.tables.departures import DepartureRow
+from aerona.db.tables.dominion import MagicSiteRow
 from aerona.db.tables.ecology import SpeciesRangeRow
 from aerona.db.tables.economy import CurrencyRow, WorkshopRow
 from aerona.db.tables.endowments import EndowmentRow
@@ -48,7 +49,7 @@ from aerona.db.tables.epochs import DeferredStepRow, EpochRow
 from aerona.db.tables.estates import CompanyProfileRow
 from aerona.db.tables.facets import FacetPracticeRow
 from aerona.db.tables.factions import FactionProfileRow
-from aerona.db.tables.faith import CultDoctrineRow
+from aerona.db.tables.faith import CultDoctrineRow, SpiritProfileRow
 from aerona.db.tables.feeling_spread import FeelingSpreadRow
 from aerona.db.tables.fertility_means import FertilityUseRow
 from aerona.db.tables.flora import PlantProfileRow
@@ -97,6 +98,7 @@ from aerona.db.tables.sacred import DivinationSystemRow, DoctrineSacramentRow, G
 from aerona.db.tables.sea_waves import SeaWaveCoastRow, SeaWaveRow, WaveWarningRow
 from aerona.db.tables.securities import IssuedSecurityRow, SecurityHoldingRow, SecurityPriceRow, StockExchangeRow
 from aerona.db.tables.settlement import DistrictRow, SettlementProfileRow
+from aerona.db.tables.society import SoulRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.space_weather import SpaceWeatherEventRow
 from aerona.db.tables.speech import SpeechRow
@@ -122,9 +124,11 @@ from aerona.domain.enums.cosmography import (
     PhenomenonKind,
     RiftCause,
 )
+from aerona.domain.enums.culture import MagicSchool
 from aerona.domain.enums.cycles import ManumissionPath
 from aerona.domain.enums.death_work import DeathRole
 from aerona.domain.enums.domain import Domain
+from aerona.domain.enums.dominion import MagicSiteKind
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType
 from aerona.domain.enums.epoch import DeferredStepStatus
@@ -1199,6 +1203,27 @@ FINISHED = ("structure:finish", {"structure_id": Newest(EntityType.STRUCTURE)})
 RITE = ("rite:devise", {"inventor_id": Pick(MORTAL)})
 WAR = ("war:open", {"attacker_id": Pick(TOWN), "defender_id": Pick(TOWN, 1)})
 DEAD = Where("entities", "id", {"status": EntityStatus.DEAD, "entity_type": EntityType.MORTAL})
+
+
+@dataclass(frozen=True)
+class Unsouled(Selector):
+    async def read(self, session: AsyncSession) -> Any:
+        spirited = select(SpiritProfileRow.origin_mortal_id).where(SpiritProfileRow.origin_mortal_id.is_not(None))
+        descended = select(SoulRow.mortal_entity_id)
+        dead = (EntityRow.status == EntityStatus.DEAD, EntityRow.entity_type == EntityType.MORTAL)
+        statement = select(EntityRow.id).where(*dead, EntityRow.id.not_in(spirited), EntityRow.id.not_in(descended))
+        return await session.scalar(statement.order_by(EntityRow.id).limit(1))
+
+
+SOULLESS = Unsouled()
+
+
+@dataclass(frozen=True)
+class UnfoundSite(Selector):
+    async def read(self, session: AsyncSession) -> Any:
+        return await session.scalar(select(MagicSiteRow.id).where(MagicSiteRow.found_epoch.is_(None)).order_by(MagicSiteRow.id.desc()).limit(1))
+
+
 THEORY = ("lore:create", {"entity_type": "theory", "name": "The Turning Sky", "world_id": Pick("world"), "values": {"domain": "cosmology"}})
 VARIANT = ("variant:create", {"family": "skill", "base": "blade", "name": "Long Blade"})
 CASE = ("case:open", {"settlement_id": Pick(TOWN), "crime": "theft", "accused_id": Pick(MORTAL)})
@@ -1752,9 +1777,13 @@ LEVERS: dict[str, Lever] = {
     "son:relation": given(first_id=Pick("son"), second_id=Pick("son", 1), value=10),
     "son:send_essence": given(son_id=Pick("son"), amount=3),
     "son:god_war": setup_then(foreign_god, god_id=Pick("foreign_god")),
-    "soul:raise": given(mortal_id=DEAD),
-    **{name: after(("soul:raise", {"mortal_id": DEAD}), spirit_id=Newest(EntityType.SPIRIT)) for name in ("soul:reread_deeds",)},
-    "soul:reincarnate": after(("soul:raise", {"mortal_id": DEAD}), spirit_id=Newest(EntityType.SPIRIT), community_id=Pick(TOWN)),
+    "soul:raise": given(mortal_id=SOULLESS),
+    "magic_site:reveal": after(
+        ("magic_site:create", {"place_id": Pick(EntityType.REGION), "kind": next(iter(MagicSiteKind)).value, "school": next(iter(MagicSchool)).value}),
+        site_id=UnfoundSite(),
+    ),
+    **{name: after(("soul:raise", {"mortal_id": SOULLESS}), spirit_id=Newest(EntityType.SPIRIT)) for name in ("soul:reread_deeds",)},
+    "soul:reincarnate": after(("soul:raise", {"mortal_id": SOULLESS}), spirit_id=Newest(EntityType.SPIRIT), community_id=Pick(TOWN)),
     "soul:possess": given(host_id=Pick(MORTAL)),
     "soul:possession": after(("soul:possess", {"spirit_id": Pick(EntityType.SPIRIT), "host_id": Pick(MORTAL)}), host_id=Pick(MORTAL)),
     "soul:exorcise": after(("soul:possess", {"spirit_id": Pick(EntityType.SPIRIT), "host_id": Pick(MORTAL)}), host_id=Pick(MORTAL)),
@@ -1930,7 +1959,7 @@ LEVERS: dict[str, Lever] = {
         ("cosmic:extinguish_star", {"star_id": Pick("star")}), aim="restore", target_kind="star", obstacle="riddle", reward="peace"
     ),
     "cosmic:sky_event": given(world_id=Pick("world")),
-    "cosmic:soul_bind": after(("soul:raise", {"mortal_id": DEAD}), soul_id=Newest(EntityType.SPIRIT), target_id=Pick(EntityType.ITEM)),
+    "cosmic:soul_bind": after(("soul:raise", {"mortal_id": SOULLESS}), soul_id=Newest(EntityType.SPIRIT), target_id=Pick(EntityType.ITEM)),
     "cosmos:deposit": after(("cosmos:resource", {"name": "Starsalt"}), place_id=Pick(EntityType.PLACE)),
     "deposit:owner": after(
         ("cosmos:resource", {"name": "Starsalt"}),
@@ -2068,11 +2097,11 @@ LEVERS: dict[str, Lever] = {
     "world:guardian": given(son_id=Pick("son", 1)),
     "world:planet_stirs": Lever(values={"world_id": Pick("world")}, setup=living_planet),
     "star:delete": after(("cosmic:hang_star", {"name": "Pale Lamp", "star_type": "yellow_dwarf"}), star_id=Newest("star")),
-    "soul:descend": Lever(values={"mortal_id": DEAD}, setup=underworld),
+    "soul:descend": Lever(values={"mortal_id": SOULLESS}, setup=underworld),
     "soul:mirror": Lever(values={"mortal_id": DEAD}, setup=mirrored),
-    "soul:harvest": after(("soul:raise", {"mortal_id": DEAD}), cult_id=Pick(EntityType.CULT), soul_id=Newest(EntityType.SPIRIT)),
+    "soul:harvest": after(("soul:raise", {"mortal_id": SOULLESS}), cult_id=Pick(EntityType.CULT), soul_id=Newest(EntityType.SPIRIT)),
     "soul:judge": after(
-        ("soul:raise", {"mortal_id": DEAD}),
+        ("soul:raise", {"mortal_id": SOULLESS}),
         ("afterlife:stratum", {"realm_id": Pick(REALM), "kind": "common", "name": "The Grey Field"}),
         spirit_id=Newest(EntityType.SPIRIT),
         stratum_id=Newest("afterlife_strata"),
@@ -2203,7 +2232,7 @@ LEVERS: dict[str, Lever] = {
         side_id=Computed(allied_side),
     ),
     "species:feed": Lever(
-        values={"species_id": Pick(EntityType.SPECIES)}, before=(("soul:raise", {"mortal_id": DEAD, "place_id": Computed(soul_range)}),), setup=soul_eating
+        values={"species_id": Pick(EntityType.SPECIES)}, before=(("soul:raise", {"mortal_id": SOULLESS, "place_id": Computed(soul_range)}),), setup=soul_eating
     ),
     **{name: after(PROPHECY, prophecy_id=Newest(EntityType.PROPHECY)) for name in ("prophecy:forget", "prophecy:fulfil", "prophecy:resolve")},
     "dimension:create": Lever(values={"name": "Shadow Deep", "kind": "shadow", "element": "shadow", "form": "image"}, setup=rich_creator),

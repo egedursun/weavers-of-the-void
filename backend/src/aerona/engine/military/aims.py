@@ -1,4 +1,4 @@
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, inspect, or_, select
 
 from aerona.catalog.life.military import CAUSE_AIMS
 from aerona.constants.units import PERCENT
@@ -148,7 +148,7 @@ async def cede(ctx: TickContext, book: RealmBook, victor: EntityRow, loser: Enti
         await remember_loss(ctx, lost.entity.id, region_id)
     if realm is not None and await ctx.session.get(PolityTerritoryRow, (realm.entity.id, region_id)) is None:
         ctx.session.add(PolityTerritoryRow(polity_entity_id=realm.entity.id, region_entity_id=region_id, control=control))
-    if occupation is not None:
+    if occupation is not None and inspect(occupation).persistent:
         await ctx.session.delete(occupation)
     if realm is not None and lost is not None:
         await on_conquest(ctx, realm.entity.id)

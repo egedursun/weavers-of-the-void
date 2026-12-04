@@ -6,6 +6,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.db.tables.climate import ClimateOrderRow
 from aerona.db.tables.entities import EntityFlagRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.environment import RiverClass
 from aerona.domain.enums.intervention import Disaster
@@ -13,12 +14,13 @@ from aerona.domain.enums.society import Commodity, KnowledgeBranch, NaturalLaw
 from aerona.domain.enums.world import ClimateEra, WorldType
 from aerona.domain.models.entity_stats import CultStats, PlaceStats, StructureStats
 from aerona.engine.environment.profile import Geography, Surroundings, rainfall_of, temperature_of
-from aerona.engine.phases.climate import climate_of, climate_transition, impose_climate, law_fertility
+from aerona.engine.phases.climate import climate_of, climate_transition, impose_climate, law_fertility, sons_set_climate
 from aerona.engine.phases.disasters import apply_disaster, joined_names, natural_disasters, record_disaster_event, send_disaster
 from aerona.engine.phases.society_economy import set_stores
 from aerona.engine.primitives.modifiers import ModifierIndex, live_modifiers
 from aerona.engine.primitives.stats import stat
 from aerona.rules.registry import Rules
+from tests.engine.gods.factories import make_son
 from tests.engine.society.factories import (
     Realm,
     bonded,
@@ -190,3 +192,14 @@ async def test_manual_disaster_validates_target(realm: Realm) -> None:
         await send_disaster(ctx, lore.id, Disaster.FLOOD)
     events = list(await realm.session.scalars(select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.DISASTER)))
     assert len(events) == 2
+
+
+async def test_a_son_of_a_climate_domain_left_to_the_engine_sets_the_age_of_its_world(realm: Realm) -> None:
+    ctx = context(realm.session, tuned(world_life={"son_era_pct": 100, "son_era_essence": 10, "son_era_epochs": 2}))
+    son = await make_son(realm.session, "Rimewarden", realm.world.id, essence=50)
+    son.domain_primary, son.current_world_id = Domain.ICE, realm.world.id
+    await realm.session.flush()
+    assert await sons_set_climate(ctx) == 1
+    order = await realm.session.get(ClimateOrderRow, realm.world.id)
+    assert order is not None and order.era is ClimateEra.ICE_AGE and order.son_id == son.id and son.essence == 40
+    assert await sons_set_climate(ctx) == 0

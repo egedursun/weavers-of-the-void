@@ -180,6 +180,7 @@ async def salvage(ctx: TickContext) -> int:
     "table.cult_doctrines",
     "table.culture_values",
     "table.entities",
+    "table.entity_flags",
     "table.holder_levels",
     "table.holder_techniques",
     "table.law_jurisdictions",

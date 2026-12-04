@@ -21,6 +21,7 @@ from aerona.engine.phase import Phase
     "table.dishes",
     "table.drink_kinds",
     "table.entities",
+    "table.entity_flags",
     "table.equipment_models",
     "table.foreign_gods",
     "table.galaxies",

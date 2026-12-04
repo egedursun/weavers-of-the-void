@@ -13,6 +13,7 @@ from aerona.engine.polity.trials import TrialTally, tend_cases
     "table.culture_values",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.estate_privileges",
     "table.estate_profiles",
     "table.faction_goals",

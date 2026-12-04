@@ -12,6 +12,7 @@ from aerona.engine.phase import Phase
     "table.conurbations",
     "table.districts",
     "table.entities",
+    "table.entity_flags",
     "table.incident_participants",
     "table.incidents",
     "table.land_use_rules",

@@ -323,7 +323,7 @@ async def _announce(ctx: TickContext, bearer: Bearer, rows: list[InjuryRow]) -> 
 
 
 def wound_sentence(name: str, kind: InjuryKind, part: str) -> str:
-    return fill(injury_line(kind), patient=name, part=part).rstrip(".")
+    return fill(injury_line(kind), patient=name, part=part, actor=None).rstrip(".")
 
 
 async def _hp_loss(ctx: TickContext, bearer: Bearer, harm: Harm, hits: list[Hit], lethal: bool) -> tuple[int, bool]:

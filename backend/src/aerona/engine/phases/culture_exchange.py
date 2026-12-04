@@ -197,6 +197,46 @@ def seated_orders(entities: Mapping[int, EntityRow]) -> list[tuple[EntityRow, En
     return sorted(found, key=lambda pair: pair[0].id)
 
 
+@reads(
+    "knowledge.spread",
+    "table.bodies",
+    "table.bonds",
+    "table.book_contents",
+    "table.cosmos",
+    "table.dimensional_events",
+    "table.dimensions",
+    "table.entities",
+    "table.entity_flags",
+    "table.galactic_structures",
+    "table.galaxies",
+    "table.galaxy_clusters",
+    "table.holder_levels",
+    "table.natural_law_profiles",
+    "table.node_births",
+    "table.nodes",
+    "table.skills",
+    "table.speaker_cohorts",
+    "table.stars",
+    "table.state_changes",
+    "table.trade_flows",
+    "table.trade_route_profiles",
+    "table.trade_route_regions",
+    "table.trade_route_tolls",
+    "table.worlds",
+    "trade_route.culture",
+)
+@writes(
+    "knowledge.spread",
+    "table.bonds",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_terms",
+    "table.incidents",
+    "table.node_births",
+)
 async def knowledge_diffusion(ctx: TickContext) -> None:
     session = ctx.session
     entities = {entity.id: entity for entity in await canon(session)}

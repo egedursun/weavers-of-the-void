@@ -256,6 +256,7 @@ async def mourn_cost(ctx: TickContext, region_id: int) -> None:
     "table.dimensions",
     "table.ecosystem_services",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.fossil_beds",
     "table.galaxies",

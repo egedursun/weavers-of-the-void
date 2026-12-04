@@ -33,6 +33,7 @@ from aerona.engine.phase import Phase
     "table.entity_tags",
     "table.garment_kinds",
     "table.holder_levels",
+    "table.incident_participants",
     "table.incidents",
     "table.incubating_ideas",
     "table.injuries",

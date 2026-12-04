@@ -1,7 +1,7 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import select, update
 
 from aerona.catalog.production import WORKSHOP_CRAFTS
 from aerona.constants.units import PERCENT
@@ -17,9 +17,11 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.primitives.standing import alive_in_year
 from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.moments import epoch_span
 from aerona.engine.recording.record import record
+from aerona.engine.recording.scope import phase_moment
 
 DESIGN_SKILLS = WORKSHOP_CRAFTS
 DESIGN_FIELDS = ("output_pct", "capacity_pct", "store_pct", "quality_bonus")
@@ -143,7 +145,7 @@ async def devise_designs(ctx: TickContext) -> int:
         ):
             continue
         here = await present_among(ctx.session, [community.id])
-        lived_here = or_(EntityRow.status == EntityStatus.CANON, and_(EntityRow.status == EntityStatus.DEAD, EntityRow.end_epoch == ctx.epoch))
+        lived_here = alive_in_year(phase_moment(ctx.environment).year)
         master = await ctx.session.scalar(
             select(EntityRow)
             .join(SkillRow, SkillRow.holder_node_id == EntityRow.id)

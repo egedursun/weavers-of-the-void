@@ -9,6 +9,7 @@ from aerona.engine.plants.bodies import PlantTally, keep_plants
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.forced_weather",
     "table.foreign_gods",
     "table.galaxies",

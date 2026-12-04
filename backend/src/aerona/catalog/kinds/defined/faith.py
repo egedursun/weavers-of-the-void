@@ -143,7 +143,7 @@ REBIRTH_PATH = total(
 REINCARNATION_GATE = total(
     ReincarnationGate,
     {
-        ReincarnationGate.TENET: Defined("Tenet", checked_by=(), used_by=("engine.faith.souls.gates",)),
+        ReincarnationGate.TENET: Defined("Tenet", checked_by=("engine.faith.souls.reincarnate",), used_by=("engine.faith.souls.gates",)),
         ReincarnationGate.NATURAL_LAW: Defined("Natural law", checked_by=(), used_by=("engine.faith.souls.gates",)),
         ReincarnationGate.RITE: Defined("Rite", checked_by=(), used_by=("engine.faith.souls.gates",)),
         ReincarnationGate.GOD: Defined("God", checked_by=(), used_by=("engine.faith.control.reincarnate_soul", "tools.son.faith.open_rebirth_gate")),

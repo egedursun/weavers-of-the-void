@@ -432,9 +432,16 @@ async def master_workshop(ctx: TickContext, book: EconomyBook, community: Entity
     )
     for skill, maker_id in rows.all():
         kind = CRAFT_WORKSHOPS[skill]
-        if held(maker_id) or book.workshop(community.id, kind) is not None:
+        if held(maker_id) or book.workshop(community.id, kind) is not None or not await stuff_at_hand(ctx, community.id, kind):
             continue
         return await found_workshop(ctx, book, community, kind, tally)
+    return False
+
+
+async def stuff_at_hand(ctx: TickContext, community_id: int, kind: WorkshopKind) -> bool:
+    for step in (step for step in CHAIN_STEPS if step.workshop is kind):
+        if all([await holding(ctx.session, community_id, commodity) >= per_batch for commodity, per_batch in step.inputs]):
+            return True
     return False
 
 
@@ -451,7 +458,7 @@ async def build_workshops(ctx: TickContext, book: EconomyBook, community: Entity
         if has_inputs and rng.chance(table.build_chance):
             await found_workshop(ctx, book, community, kind, tally)
     for kind in rng.shuffled(missing_workshops(book, community, structures_of(book, community.id))):
-        if rng.chance(table.build_chance):
+        if rng.chance(table.build_chance) and await stuff_at_hand(ctx, community.id, kind):
             await found_workshop(ctx, book, community, kind, tally)
 
 

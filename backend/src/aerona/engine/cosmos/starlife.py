@@ -248,7 +248,7 @@ async def star_cults(ctx: TickContext, cosmography: Cosmography, dimmed: dict[in
     "table.stars",
     "table.worlds",
 )
-@writes("table.entity_flags", "table.star_physics", "table.stars")
+@writes("table.entity_flags", "table.star_modifiers", "table.star_physics", "table.stars")
 async def star_lives(ctx: TickContext) -> None:
     table = ctx.rules.star_life
     cosmography = await Cosmography.load(ctx.session)

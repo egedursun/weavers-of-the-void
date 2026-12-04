@@ -29,7 +29,16 @@ class BandTally:
     bands: int = 0
 
 
-@reads("table.entities", "table.holder_techniques", "table.legal_systems", "table.nodes", "table.polity_profiles", "table.precedents")
+@reads(
+    "table.entities",
+    "table.holder_techniques",
+    "table.legal_systems",
+    "table.nodes",
+    "table.offices",
+    "table.personality_values",
+    "table.polity_profiles",
+    "table.precedents",
+)
 @writes("table.legal_systems", "table.precedents")
 async def legal_systems(ctx: TickContext) -> None:
     tally = SystemTally()
@@ -38,7 +47,7 @@ async def legal_systems(ctx: TickContext) -> None:
     count(ctx, "legal_system", tally)
 
 
-@reads("table.appeals", "table.crime_cases", "table.node_births")
+@reads("table.appeals", "table.crime_cases", "table.entities", "table.entity_flags", "table.node_births", "table.nodes", "table.skills")
 @writes(
     "table.appeals",
     "table.chronicle",
@@ -101,6 +110,7 @@ async def jurisdictions(ctx: TickContext) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -170,6 +180,7 @@ async def prisons(ctx: TickContext) -> None:
     "mortal.age",
     "mortal.lifespan",
     "table.defections",
+    "table.entity_flags",
     "table.mind_facets",
     "table.mortal_profiles",
     "table.node_births",
@@ -179,6 +190,7 @@ async def prisons(ctx: TickContext) -> None:
     "table.spy_cells",
     "table.spy_networks",
     "table.state_changes",
+    "table.structure_profiles",
     "table.thoughts",
 )
 @writes(
@@ -203,7 +215,17 @@ async def spy_cells(ctx: TickContext) -> None:
     count(ctx, "spy_cell", tally)
 
 
-@reads("table.mole_hunts", "table.offices")
+@reads(
+    "table.entities",
+    "table.mole_hunts",
+    "table.nodes",
+    "table.offices",
+    "table.polity_members",
+    "table.skills",
+    "table.spy_agents",
+    "table.spy_networks",
+    "table.traits",
+)
 @writes("table.mole_hunts")
 async def mole_hunts(ctx: TickContext) -> None:
     tally = MoleTally()

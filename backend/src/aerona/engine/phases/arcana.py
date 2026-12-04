@@ -11,8 +11,8 @@ from aerona.engine.phase import Phase
 from aerona.engine.phases.dominion import count
 
 
-@reads("table.castings", "table.lab_texts", "table.rite_grammar", "table.rite_profiles", "table.skills")
-@writes("table.rite_grammar")
+@reads("table.bonds", "table.castings", "table.lab_texts", "table.rite_grammar", "table.rite_profiles", "table.skills")
+@writes("table.rite_grammar", "table.skills")
 async def spell_grammar(ctx: TickContext) -> None:
     ctx.count("grammar_shaped", await ensure_all(ctx))
     endings = EndingTally()
@@ -43,7 +43,44 @@ async def warping(ctx: TickContext) -> None:
     count(ctx, "warp", tally)
 
 
-@reads("table.longevity")
+@reads(
+    "item.protection",
+    "mortal.age",
+    "mortal.agility",
+    "mortal.charisma",
+    "mortal.endurance",
+    "mortal.hp",
+    "mortal.intellect",
+    "mortal.lifespan",
+    "mortal.strength",
+    "mortal.willpower",
+    "table.afflictions",
+    "table.augment_effects",
+    "table.augments",
+    "table.bonds",
+    "table.conditions",
+    "table.cult_tenets",
+    "table.entities",
+    "table.entity_tags",
+    "table.holder_levels",
+    "table.injuries",
+    "table.item_profiles",
+    "table.longevity",
+    "table.nodes",
+    "table.people_biology",
+    "table.prostheses",
+    "table.traits",
+)
+@writes(
+    "mortal.lifespan",
+    "table.afflictions",
+    "table.bodies",
+    "table.body_customs",
+    "table.conditions",
+    "table.entities",
+    "table.longevity",
+    "table.mortal_profiles",
+)
 async def longevity(ctx: TickContext) -> None:
     tally = LongevityTally()
     await tend_longevity(ctx, tally)

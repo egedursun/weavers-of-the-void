@@ -10,6 +10,7 @@ from aerona.engine.phase import Phase
     "table.body_systems",
     "table.bonds",
     "table.entities",
+    "table.entity_flags",
     "table.fertility_means",
     "table.fertility_uses",
     "table.holder_levels",

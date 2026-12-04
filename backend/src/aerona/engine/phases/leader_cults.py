@@ -6,7 +6,7 @@ from aerona.engine.leader_cults.cults import tend_cults
 from aerona.engine.phase import Phase
 
 
-@reads("table.leader_cults", "table.node_births", "table.offices", "table.satires")
+@reads("table.entity_flags", "table.leader_cults", "table.node_births", "table.offices", "table.satires")
 @writes(
     "table.accounts",
     "table.chronicle",

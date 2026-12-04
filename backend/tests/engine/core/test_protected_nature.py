@@ -208,9 +208,7 @@ async def test_a_conservation_party_in_an_assembly_carries_its_cause_into_law(ct
     assert tally.enacted == 1 and area is not None and area.protector_node_id == realm.id
 
 
-async def test_a_ruler_with_no_assembly_grants_a_supported_movement_its_cause(
-    ctx: TickContext, session: AsyncSession, world: CoreWorld
-) -> None:
+async def test_a_ruler_with_no_assembly_grants_a_supported_movement_its_cause(ctx: TickContext, session: AsyncSession, world: CoreWorld) -> None:
     town = await settlement(session, "Grantmoor", world, world.regions[0])
     movement = await entity(session, "The Grant Movement", EntityType.FACTION, FactionStats(), world_id=world.world.id, location_id=town.id)
     session.add(FactionProfileRow(faction_entity_id=movement.id, kind=FactionKind.MOVEMENT, home_entity_id=town.id, influence_over={}, locked=[]))

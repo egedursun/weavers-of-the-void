@@ -361,7 +361,7 @@ COSMOGRAPHY_MECHANICS = (
         spec_item="S10.9",
         title="A god sets the climate age of a world for some epochs, and its warmth and rain follow that age until it ends",
         subsystem=S.ENVIRONMENT,
-        phases=("climate",),
+        phases=("climate_transition",),
         surface=Surface(drawer="section-world-physics"),
         backfill="computed: the age takes hold from the next epoch",
         templates=("climate.",),
@@ -370,6 +370,10 @@ COSMOGRAPHY_MECHANICS = (
         tools=("decree_climate",),
         levers=("climate",),
         targets=("world",),
+        couplings=(
+            Coupling(S.DEMOGRAPHY, "an ice age a god decrees thins the peoples of its world", EdgeKind.FLOW, "climate_effects.ice_age_population_loss"),
+            Coupling(S.BODY, "a scorching age a god decrees brings plague more often", EdgeKind.MODIFIER, "climate_effects.scorching_age_plague_freq"),
+        ),
     ),
     Mechanic(
         key="life_classes",

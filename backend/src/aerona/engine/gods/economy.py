@@ -307,9 +307,15 @@ async def withdrawal(ctx: TickContext) -> None:
     "table.bonds",
     "table.entities",
     "table.entity_flags",
+    "table.name_registry",
+    "table.node_births",
     "table.nodes",
     "table.resource_mechanics",
     "table.resource_profiles",
+    "table.skills",
+    "table.sons",
+    "table.speaker_cohorts",
+    "table.state_changes",
     "table.treaty_clauses",
     "table.treaty_profiles",
 )
@@ -325,10 +331,16 @@ async def withdrawal(ctx: TickContext) -> None:
     "table.chronicle_entities",
     "table.entities",
     "table.entity_flags",
+    "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.name_registry",
+    "table.node_births",
     "table.resource_profiles",
     "table.sons",
+    "table.treaty_clauses",
+    "table.treaty_parties",
+    "table.treaty_profiles",
 )
 async def resource_mechanics(ctx: TickContext) -> None:
     economy = ctx.rules.economy

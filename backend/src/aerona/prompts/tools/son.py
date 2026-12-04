@@ -1361,7 +1361,7 @@ SON_TOOL_TEXTS: dict[SonToolId, ToolText] = {
         },
     ),
     T.OPEN_REBIRTH_GATE: ToolText(
-        "You open the gate of rebirth for a soul yourself: it is born again as a newborn in a community, carrying some of its old traits and faint memories. "
+        "You have a soul born again yourself: it comes back as a newborn in a community, carrying some of its old traits and faint memories. "
         "Only for souls of your own faith, or any soul if you are a god of death; a sealed soul cannot return. "
         "{{ rules.necromancy.rebirth_gate_cost }} essence, 1 action.",
         {"spirit_id": "The soul (a spirit) to send back", "community_id": "Optional: the community it is born into; otherwise its doctrine decides"},

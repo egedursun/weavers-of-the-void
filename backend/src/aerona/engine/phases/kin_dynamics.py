@@ -35,6 +35,7 @@ from aerona.engine.phase import Phase
     "table.reputations",
     "table.sentences",
     "table.tradition_profiles",
+    "table.traits",
     "table.union_customs",
 )
 @writes(

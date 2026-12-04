@@ -219,8 +219,24 @@ async def living_change(ctx: TickContext, row: DeepSealRow) -> int:
     return row.decay - ctx.rules.deep_seals.living_feed if fed else row.strength
 
 
-@reads("table.bonds", "table.deep_seals", "table.resource_profiles", "table.rite_profiles", "table.species_ranges")
-@writes("table.deep_seals")
+@reads(
+    "beast.danger",
+    "settlement.prosperity",
+    "species.danger",
+    "table.bonds",
+    "table.deep_passages",
+    "table.deep_seals",
+    "table.entities",
+    "table.entity_flags",
+    "table.living_lines",
+    "table.node_births",
+    "table.nodes",
+    "table.powers",
+    "table.resource_profiles",
+    "table.rite_profiles",
+    "table.species_ranges",
+)
+@writes("table.chronicle", "table.chronicle_entities", "table.deep_seals", "table.incident_participants", "table.incidents")
 async def deep_seals(ctx: TickContext) -> None:
     for row in list(await ctx.session.scalars(select(DeepSealRow).where(DeepSealRow.broken_epoch.is_(None)).order_by(DeepSealRow.id))):
         await test_seal(ctx, row)

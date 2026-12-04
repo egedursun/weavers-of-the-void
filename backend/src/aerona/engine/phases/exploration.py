@@ -751,6 +751,7 @@ async def foreign_god_land(ctx: TickContext, god_id: int | None = None) -> list[
     "table.dimensional_events",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galactic_structures",
     "table.galaxies",
@@ -773,6 +774,7 @@ async def foreign_god_land(ctx: TickContext, god_id: int | None = None) -> list[
     "table.state_changes",
     "table.vessel_profiles",
     "table.world_maps",
+    "table.world_materials",
     "table.world_seasons",
     "table.worlds",
 )
@@ -793,6 +795,7 @@ async def foreign_god_land(ctx: TickContext, god_id: int | None = None) -> list[
     "table.language_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.node_materials",
     "table.routes",
     "table.vessel_profiles",
 )

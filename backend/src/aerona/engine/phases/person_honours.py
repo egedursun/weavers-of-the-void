@@ -9,6 +9,7 @@ from aerona.engine.phase import Phase
 @reads(
     "table.deeds",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.honour_kinds",
     "table.honours_held",
@@ -17,6 +18,7 @@ from aerona.engine.phase import Phase
     "table.nodes",
     "table.offices",
     "table.org_governance",
+    "table.polity_members",
     "table.polity_profiles",
     "table.traits",
 )

@@ -14,6 +14,7 @@ from aerona.engine.phase import Phase
     "table.creature_groups",
     "table.deep_passages",
     "table.entities",
+    "table.entity_flags",
     "table.entity_traits",
     "table.incidents",
     "table.node_births",

@@ -9,7 +9,7 @@ from aerona.catalog.affairs import OUTLIVES
 from aerona.db.repositories.bonds import BondRepository
 from aerona.db.tables.affairs import MandateRow
 from aerona.db.tables.bonds import BondRow
-from aerona.db.tables.cycles import GiftRow
+from aerona.db.tables.cycles import GiftRow, IndentureRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.gatherings import GatheringRow
@@ -19,6 +19,7 @@ from aerona.db.tables.lore import MessageRow
 from aerona.db.tables.mind import IdeaRow
 from aerona.db.tables.polity import OfficeRow
 from aerona.db.tables.regime import PatronageTieRow
+from aerona.db.tables.urban import FleetRow
 from aerona.db.tables.warfare import HeroQuestRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondState
@@ -152,3 +153,18 @@ async def close_affairs(ctx: TickContext, tally: AffairTally) -> None:
         tally.ties += len(ties)
         tally.holders += 1
     await ctx.session.flush()
+
+
+async def drop_holdings_of_the_ended(ctx: TickContext) -> int:
+    dropped = 0
+    ended = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
+    for row in list(await ctx.session.scalars(select(IndentureRow).where(IndentureRow.community_entity_id.in_(ended)).order_by(IndentureRow.id))):
+        if not held(row.community_entity_id):
+            await ctx.session.delete(row)
+            dropped += 1
+    fleets = select(FleetRow).where(FleetRow.owner_entity_id.in_(ended)).order_by(FleetRow.owner_entity_id, FleetRow.kind)
+    for fleet in list(await ctx.session.scalars(fleets)):
+        if not held(fleet.owner_entity_id):
+            await ctx.session.delete(fleet)
+            dropped += 1
+    return dropped

@@ -389,6 +389,8 @@ async def ledgers_of(
 
 async def settle(ctx: TickContext, book: EconomyBook, ledger: Ledger, tally: ProfitTally) -> SiteProfitRow:
     table = ctx.rules.ownership
+    if ledger.owner is not None and not await still_standing(ctx.session, ledger.owner):
+        ledger.owner = ledger.community
     settlement = await ctx.session.get(SettlementProfileRow, ledger.community)
     taxes = ledger.revenue * (settlement.tax_rate if settlement is not None else 0) / PERCENT
     profit = round_half_up(ledger.revenue - ledger.inputs - ledger.wages - ledger.upkeep - taxes)

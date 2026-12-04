@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.agents.chronicle import EPOCH_CLOSE, ChroniclePhase, record_line
+from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.catalog.incident_kinds.sequence import RITE_YEARS
 from aerona.db.record_context import RecordScope, scoped
 from aerona.db.repositories.bonds import BondDraft, BondRepository
@@ -29,18 +30,19 @@ from aerona.domain.enums.regime import ClientRole
 from aerona.domain.models.calendar import epoch_end_year, epoch_start_year
 from aerona.domain.models.entity_stats import MortalStats
 from aerona.domain.models.moment import Moment
-from aerona.engine.context import AgingState, TickContext
 from aerona.engine.body.book import ensure_body
+from aerona.engine.context import AgingState, TickContext
 from aerona.engine.cycles.lineage import breeds
 from aerona.engine.gatherings.hold import rite_floor, rites_already_kept
 from aerona.engine.lifecycle.mortal_death import AgeTrack, age_at_death, death_moment, die
 from aerona.engine.phases.births import bear_child
 from aerona.engine.phases.mortals import mortal_aging, years_lived
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.maturity import life_years
 from aerona.engine.primitives.stats import set_stats, stat, stat_or
 from aerona.engine.recording.births import lived_since
 from aerona.engine.recording.last_days import keep_deeds_before
-from aerona.engine.recording.record import record
+from aerona.engine.recording.record import grown_floor, record
 from aerona.engine.recording.rites import near_the_dead
 from aerona.rules.registry import Rules
 from tests.engine.core.factories import CoreWorld, entity, mortal, tuned_rules
@@ -477,3 +479,15 @@ async def test_a_parent_s_close_companion_living_near_stands_as_godparent_at_the
     await session.flush()
     child = await bear_child(ctx, first, second)
     assert await BondRepository(session).exists_between(friend.id, child.id, BondKind.GODPARENT_OF)
+
+
+async def test_one_who_comes_of_age_only_after_the_epoch_pushes_no_deed_past_its_end(ctx: TickContext, world: CoreWorld) -> None:
+    youth = await mortal(ctx.session, "Late Grower", world, world.regions[0].id, age=0)
+    end = epoch_end_year(ctx.epoch, ctx.rules.time.years_per_epoch)
+    birth = await ctx.session.get(NodeBirthRow, youth.id)
+    if birth is None:
+        birth = NodeBirthRow(node_id=youth.id, year=0)
+        ctx.session.add(birth)
+    birth.year = end - life_years(ctx.rules, youth, ctx.rules.succession.regency_age)
+    await ctx.session.flush()
+    assert await grown_floor(ctx, INCIDENT_KINDS["heroes.companions"], [(youth.id, IncidentRole.ACTOR)]) is None

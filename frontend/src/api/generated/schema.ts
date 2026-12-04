@@ -67287,7 +67287,7 @@ export interface components {
       cosmos_shape: components['schemas']['CosmosShape']
       layer_kind?: components['schemas']['DimensionKind'] | null
       storyteller: components['schemas']['StorytellerProfile']
-      age_cycle: components['schemas']['AgeCycle']
+      age_cycle?: components['schemas']['AgeCycle'] | null
       world_type?: components['schemas']['WorldType'] | null
       sea_pct?: number | null
       mountains_pct?: number | null
@@ -90308,6 +90308,7 @@ export interface components {
       | 'wake_spirit'
       | 'lay_affinity'
       | 'stir_monsoon'
+      | 'decree_climate'
       | 'turn_wind'
       | 'shield_world'
       | 'move_ice'
@@ -219237,6 +219238,7 @@ export const sonToolIdValues: ReadonlyArray<
   'wake_spirit',
   'lay_affinity',
   'stir_monsoon',
+  'decree_climate',
   'turn_wind',
   'shield_world',
   'move_ice',

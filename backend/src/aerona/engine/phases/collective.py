@@ -60,6 +60,7 @@ class ArmedTally:
     "table.dimensions",
     "table.districts",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.foreign_gods",
     "table.galaxies",
@@ -110,8 +111,16 @@ async def crowds(ctx: TickContext) -> None:
     count(ctx, "crowd", tally)
 
 
-@reads("table.mobs", "table.polity_members", "table.polity_profiles", "table.settlement_profiles")
-@writes("table.districts", "table.mobs", "table.polity_profiles", "table.settlement_profiles")
+@reads("settlement.population", "table.mobs", "table.polity_members", "table.polity_profiles", "table.settlement_profiles")
+@writes(
+    "table.community_societies",
+    "table.community_stocks",
+    "table.districts",
+    "table.goods_flows",
+    "table.mobs",
+    "table.polity_profiles",
+    "table.settlement_profiles",
+)
 async def mobs(ctx: TickContext) -> None:
     tally = CrowdTally()
     await rage_mobs(ctx, tally)
@@ -158,6 +167,7 @@ async def arm_movements(ctx: TickContext, tally: ArmedTally) -> None:
     "table.crowd_moods",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -235,10 +245,12 @@ async def social_norms(ctx: TickContext) -> None:
     "table.deeds",
     "table.deep_passages",
     "table.entities",
+    "table.entity_flags",
     "table.held_identities",
     "table.house_members",
     "table.incident_collections",
     "table.memory_strikes",
+    "table.mind_profiles",
     "table.mortal_profiles",
     "table.node_births",
     "table.nodes",
@@ -284,6 +296,7 @@ async def historiography(ctx: TickContext) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.founding_myths",
     "table.galaxies",
@@ -326,6 +339,7 @@ async def founding_myths(ctx: TickContext) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -358,8 +372,17 @@ async def commemorations(ctx: TickContext) -> None:
     count(ctx, "commemoration", tally)
 
 
-@reads("table.commemorations", "table.lost_lands", "table.polity_territories")
-@writes("table.casus_belli", "table.lost_lands")
+@reads("table.commemorations", "table.entities", "table.entity_flags", "table.lost_lands", "table.node_births", "table.nodes", "table.polity_territories")
+@writes(
+    "table.casus_belli",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_terms",
+    "table.incidents",
+    "table.lost_lands",
+)
 async def lost_lands(ctx: TickContext) -> None:
     tally = HistoryTally()
     await press_lost_lands(ctx, tally)
@@ -381,6 +404,7 @@ async def lost_lands(ctx: TickContext) -> None:
     "table.crowd_feelings",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -455,6 +479,7 @@ async def social_learning(ctx: TickContext) -> None:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -491,15 +516,30 @@ async def generations(ctx: TickContext) -> None:
     "table.community_cohorts",
     "table.demographic_transitions",
     "table.diasporas",
+    "table.districts",
     "table.entities",
+    "table.entity_flags",
     "table.marriages",
+    "table.node_births",
     "table.nodes",
     "table.people_culture",
     "table.role_norms",
     "table.settlement_profiles",
     "table.sex_ratios",
 )
-@writes("table.demographic_transitions", "table.diasporas", "table.districts", "table.settlement_profiles", "table.sex_ratios")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.demographic_transitions",
+    "table.diasporas",
+    "table.districts",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
+    "table.settlement_profiles",
+    "table.sex_ratios",
+)
 async def demography_depth(ctx: TickContext) -> None:
     tally = DemographyTally()
     await keep_demography(ctx, tally)
@@ -533,6 +573,7 @@ async def role_norms(ctx: TickContext) -> None:
     "table.personality_values",
     "table.relationships",
     "table.reputations",
+    "table.ruler_currencies",
     "table.traits",
 )
 @writes(
@@ -560,6 +601,7 @@ async def dating_systems(ctx: TickContext) -> None:
     "table.culture_values",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.foreign_gods",
     "table.galaxies",
@@ -606,6 +648,7 @@ async def heraldry(ctx: TickContext) -> None:
     "table.designs",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.equipment_models",
     "table.foreign_gods",
     "table.galaxies",

@@ -51,7 +51,7 @@ from aerona.engine.industry.methods import (
     reveres_nature,
     step_method,
 )
-from aerona.engine.industry.owners import ProfitTally, barred_works, buy, pass_commons, pass_from_the_ended, tend_profits
+from aerona.engine.industry.owners import Ledger, ProfitTally, barred_works, buy, pass_commons, pass_from_the_ended, settle, tend_profits
 from aerona.engine.industry.pollution import PollutionTally, disease_extra, fertility_factor, fish_factor, tend_pollution, void_scar
 from aerona.engine.industry.quality import premium, tier_of
 from aerona.engine.industry.stores import StoreTally, kindle, preserve, spoil, wear_tools
@@ -534,3 +534,14 @@ async def test_a_work_whose_owner_has_ended_passes_to_the_heir_or_back_to_the_to
     assert await pass_from_the_ended(ctx, town, lapsed, tally)
     assert not await pass_from_the_ended(ctx, town, inherited, tally)
     assert (inherited.owner_node_id, lapsed.owner_node_id) == (child.id, town.id)
+
+
+async def test_the_profit_of_a_site_whose_owner_has_ended_goes_to_its_town(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Kettleford")
+    owner = await mortal(realm, "Late Owner", location_id=town.id)
+    owner.status, owner.end_epoch = EntityStatus.DEAD, 1
+    await realm.session.flush()
+    book = await EconomyBook.load(ctx)
+    row = await settle(ctx, book, Ledger(owner.id, town.id, None, None, "fields", revenue=100.0), ProfitTally())
+    assert row.owner_node_id == town.id

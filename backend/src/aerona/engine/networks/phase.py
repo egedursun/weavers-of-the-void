@@ -357,6 +357,7 @@ async def converge(ctx: TickContext, profile: NetworkProfileRow, rows: list[Netw
     "table.custom_kinds",
     "table.deep_passages",
     "table.entities",
+    "table.entity_flags",
     "table.held_identities",
     "table.holder_custom_techniques",
     "table.holder_levels",

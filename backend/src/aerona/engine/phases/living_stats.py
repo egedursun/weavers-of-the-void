@@ -160,6 +160,7 @@ async def _hold_piety(session: AsyncSession, rules: Rules, entity_id: int, floor
     "table.rite_profiles",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.world_materials",
     "table.worlds",
 )

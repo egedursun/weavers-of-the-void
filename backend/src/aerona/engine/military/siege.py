@@ -33,6 +33,7 @@ from aerona.engine.body.hits import Harm
 from aerona.engine.body.variants import fear_of
 from aerona.engine.context import TickContext
 from aerona.engine.couplings.field import offer_terms
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.economy.equipment import siege_engines
 from aerona.engine.economy.purse import held_coin, receive_coin, riches_of
 from aerona.engine.environment.book import region_environment, scar_region
@@ -664,7 +665,7 @@ async def resettle(ctx: TickContext, besieged: EntityRow, victor: EntityRow) -> 
         with flowing(FlowCategory.MIGRATION):
             shift_stat(besieged, "population", -driven)
         add_heads(ctx.rules, besieged, driven, FlowCategory.MIGRATION)
-        besieged.affiliated_entity_id = victor.id
+        await take_in(ctx, victor, besieged, driven)
     await change_relation(
         ctx, besieged.id, victor.id, -ctx.rules.campaigns.conquest_relation, MemoryKind.CONQUERED_US, note="settled its own people in the city"
     )

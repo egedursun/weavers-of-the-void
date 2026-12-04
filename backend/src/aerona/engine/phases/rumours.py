@@ -27,6 +27,7 @@ register_profile_table("rumours", "carrier_entity_id")
     "table.dimensions",
     "table.divine_wounds",
     "table.entities",
+    "table.entity_flags",
     "table.feeling_spread",
     "table.foreign_gods",
     "table.galaxies",
@@ -99,6 +100,7 @@ register_profile_table("rumours", "carrier_entity_id")
     "table.relations",
     "table.rumour_distortions",
     "table.rumours",
+    "table.taverns",
 )
 async def rumour_cycles(ctx: TickContext) -> None:
     atlas = await RegionAtlas.load(ctx.session)

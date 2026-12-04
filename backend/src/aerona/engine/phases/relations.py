@@ -99,6 +99,7 @@ def count(ctx: TickContext, prefix: str, tally: object) -> None:
     "table.node_births",
     "table.nodes",
     "table.passions",
+    "table.people_biology",
     "table.personality_values",
     "table.powers",
     "table.prostheses",
@@ -222,6 +223,7 @@ async def relations_social(ctx: TickContext) -> None:
     "table.passions",
     "table.personality_values",
     "table.polity_members",
+    "table.powers",
     "table.preferences",
     "table.relationships",
     "table.reputations",
@@ -327,6 +329,8 @@ async def relations_passions(ctx: TickContext) -> None:
     "table.house_members",
     "table.identities",
     "table.incident_collections",
+    "table.incident_participants",
+    "table.incidents",
     "table.incubating_ideas",
     "table.injuries",
     "table.item_profiles",
@@ -423,6 +427,7 @@ async def relations_pecking(ctx: TickContext) -> None:
     "table.node_births",
     "table.nodes",
     "table.passions",
+    "table.personality_values",
     "table.preferences",
     "table.relationships",
     "table.reputations",
@@ -431,11 +436,13 @@ async def relations_pecking(ctx: TickContext) -> None:
     "table.stars",
     "table.state_changes",
     "table.thoughts",
+    "table.traits",
     "table.worlds",
 )
 @writes(
     "table.artwork_profiles",
     "table.bonds",
+    "table.captives",
     "table.chronicle",
     "table.chronicle_entities",
     "table.contests",
@@ -455,6 +462,7 @@ async def relations_pecking(ctx: TickContext) -> None:
     "table.relationships",
     "table.reputations",
     "table.thoughts",
+    "table.traits",
 )
 async def relations_contests(ctx: TickContext) -> None:
     tally = ContestTally()

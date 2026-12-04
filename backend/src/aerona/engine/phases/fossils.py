@@ -6,6 +6,7 @@ from aerona.engine.phases.dominion import count
 
 
 @reads(
+    "cult.followers",
     "table.constructs",
     "table.creator",
     "table.deep_passages",
@@ -35,6 +36,7 @@ from aerona.engine.phases.dominion import count
     "table.worlds",
 )
 @writes(
+    "cult.followers",
     "table.chronicle",
     "table.chronicle_entities",
     "table.community_stocks",

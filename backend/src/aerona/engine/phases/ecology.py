@@ -242,6 +242,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
 
 
 @reads(
+    "cult.zeal",
     "people.population",
     "place.fertility",
     "region.fertility",
@@ -286,12 +287,14 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.outbreaks",
     "table.plant_anatomy",
     "table.plant_parts",
+    "table.powers",
     "table.protected_areas",
     "table.region_environment",
     "table.region_pollution",
     "table.region_underground",
     "table.reverences",
     "table.sense_profiles",
+    "table.settlement_profiles",
     "table.sons",
     "table.species_hosts",
     "table.species_products",
@@ -302,6 +305,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.species_traits",
     "table.species_uses",
     "table.stars",
+    "table.state_changes",
     "table.tradition_profiles",
     "table.world_biochemistries",
     "table.world_domain_hooks",
@@ -310,6 +314,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.worlds",
 )
 @writes(
+    "cult.zeal",
     "species.abundance",
     "spirit.unrest",
     "table.applied_fixups",
@@ -323,8 +328,11 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.herds",
     "table.incident_facts",
     "table.incident_participants",
+    "table.incident_steps",
     "table.incidents",
+    "table.node_births",
     "table.region_environment",
+    "table.settlement_profiles",
     "table.species_hosts",
     "table.species_products",
     "table.species_profiles",

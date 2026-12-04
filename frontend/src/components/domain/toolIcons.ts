@@ -457,6 +457,7 @@ export const TOOL_ICON: Record<ToolId, LucideIcon> = {
   banish_cosmic_being: Ban,
   contain_phenomenon: ShieldPlus,
   turn_region_climate: ThermometerSun,
+  decree_climate: ThermometerSun,
   claim_galaxy: Crown,
   create_galaxy: Orbit,
   create_cluster: Workflow,

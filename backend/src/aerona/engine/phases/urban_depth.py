@@ -41,6 +41,7 @@ async def district_coverage(ctx: TickContext) -> None:
     "table.entities",
     "table.land_use_rules",
     "table.nodes",
+    "table.purity_ranks",
     "table.region_pollution",
     "table.settlement_infrastructure",
     "table.settlement_profiles",
@@ -58,9 +59,11 @@ async def desirability(ctx: TickContext) -> None:
     "settlement.population",
     "table.bonds",
     "table.community_societies",
+    "table.district_designs",
     "table.district_services",
     "table.districts",
     "table.entities",
+    "table.entity_flags",
     "table.holder_levels",
     "table.land_use_rules",
     "table.node_births",
@@ -105,6 +108,7 @@ async def turf(ctx: TickContext) -> None:
     "table.dimensions",
     "table.districts",
     "table.entities",
+    "table.entity_flags",
     "table.faction_memberships",
     "table.faction_profiles",
     "table.galactic_structures",
@@ -123,6 +127,7 @@ async def turf(ctx: TickContext) -> None:
     "table.settlement_profiles",
     "table.sons",
     "table.stars",
+    "table.state_changes",
     "table.turf",
     "table.worlds",
     "table.youth_groups",
@@ -166,6 +171,7 @@ async def crime_orgs(ctx: TickContext) -> None:
     "table.dishes",
     "table.drink_kinds",
     "table.entities",
+    "table.entity_flags",
     "table.equipment_models",
     "table.faction_profiles",
     "table.holder_levels",
@@ -178,6 +184,7 @@ async def crime_orgs(ctx: TickContext) -> None:
     "table.region_geology",
     "table.resource_profiles",
     "table.secrets",
+    "table.settlement_profiles",
     "table.skills",
     "table.state_changes",
     "table.structure_designs",
@@ -201,6 +208,8 @@ async def crime_orgs(ctx: TickContext) -> None:
     "table.name_registry",
     "table.node_births",
     "table.node_materials",
+    "table.secrets",
+    "table.settlement_profiles",
     "table.structure_designs",
     "table.structure_profiles",
     "table.structure_staff",
@@ -259,6 +268,7 @@ async def magical_orders(ctx: TickContext) -> None:
     "table.drink_kinds",
     "table.endemic_diseases",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.foreign_gods",
     "table.galaxies",
@@ -300,12 +310,15 @@ async def magical_orders(ctx: TickContext) -> None:
     "trade_route.capacity",
 )
 @writes(
+    "people.piety",
     "people.population",
     "settlement.piety",
     "settlement.population",
+    "table.art_form_practitioners",
     "table.beliefs",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_dishes",
     "table.convoys",
     "table.entities",
     "table.incident_facts",
@@ -330,14 +343,23 @@ async def convoys(ctx: TickContext) -> None:
     "table.relationships",
     "table.transport_fleets",
 )
-@writes("people.wealth", "settlement.wealth", "table.entities", "table.transport_fleets")
+@writes("people.wealth", "settlement.wealth", "table.entities", "table.polity_profiles", "table.transport_fleets")
 async def transport_fleets(ctx: TickContext) -> None:
     tally = ConvoyTally()
     await wear_fleets(ctx, tally)
     count(ctx, "fleet", tally)
 
 
-@reads("table.community_stocks", "table.entities", "table.faction_profiles", "table.market_plays", "table.node_births", "table.nodes", "table.trading_posts")
+@reads(
+    "table.community_stocks",
+    "table.entities",
+    "table.entity_flags",
+    "table.faction_profiles",
+    "table.market_plays",
+    "table.node_births",
+    "table.nodes",
+    "table.trading_posts",
+)
 @writes("table.chronicle", "table.chronicle_entities", "table.incident_facts", "table.incident_participants", "table.incidents", "table.market_plays")
 async def market_manipulation(ctx: TickContext) -> None:
     tally = PlayTally()

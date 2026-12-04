@@ -12,7 +12,7 @@ class TradeRules:
     prosperity_cap: int = rule(6, 0, 100, RuleGroup.ECONOMY, "Maximum prosperity trade routes give one community in one epoch (all routes together)")
     wealth_cap: int = rule(6, 0, 100, RuleGroup.ECONOMY, "Maximum wealth trade routes give one community in one epoch (all routes together)")
     rivalry_war_chance: int = rule(
-        15, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "A people short of a strategic good goes to war to seize a weaker neighbour's source of it (%)"
+        10, 0, 100, RuleGroup.WAR_AND_DIPLOMACY, "A people short of a strategic good goes to war to seize a weaker neighbour's source of it (%)"
     )
     barter_chance: int = rule(30, 0, 100, RuleGroup.ECONOMY, "Resource barter between neighbours begins (%)")
     coinage_min_wealth: int = rule(50, 0, 100, RuleGroup.ECONOMY, "Minimum prosperity or wealth of a community able to mint coins")

@@ -37,8 +37,19 @@ async def abandon(ctx: TickContext, settlement: EntityRow, *, tell: bool = True)
     return settlement
 
 
-@reads("settlement.population", "table.bonds", "table.entities", "table.entity_flags", "table.node_births", "table.nodes", "table.routes")
+@reads(
+    "settlement.population",
+    "table.bonds",
+    "table.entities",
+    "table.entity_flags",
+    "table.incidents",
+    "table.node_births",
+    "table.nodes",
+    "table.powers",
+    "table.routes",
+)
 @writes(
+    "settlement.population",
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",

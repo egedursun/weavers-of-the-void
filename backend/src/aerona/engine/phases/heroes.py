@@ -490,6 +490,7 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "table.personality_values",
     "table.place_profiles",
     "table.polity_members",
+    "table.powers",
     "table.professions_of_value",
     "table.prostheses",
     "table.quirks",
@@ -569,6 +570,7 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "table.name_registry",
     "table.node_births",
     "table.personality_values",
+    "table.powers",
     "table.quirks",
     "table.reputations",
     "table.room_contents",
@@ -577,6 +579,7 @@ async def _apprentice_round(ctx: TickContext, world: HeroWorld, counters: HeroCo
     "table.sons",
     "table.spirit_profiles",
     "table.thoughts",
+    "table.threads",
     "table.transformations",
 )
 async def heroes(ctx: TickContext) -> None:
@@ -691,6 +694,7 @@ async def bear_hero(ctx: TickContext, community: EntityRow) -> EntityRow:
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

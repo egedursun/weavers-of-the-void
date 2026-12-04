@@ -7,12 +7,17 @@ from aerona.engine.phase import Phase
 
 
 @reads(
+    "settlement.population",
+    "settlement.prosperity",
     "table.battles",
     "table.deep_passages",
     "table.deterrence_postures",
     "table.entities",
+    "table.entity_flags",
     "table.holder_custom_techniques",
     "table.holder_techniques",
+    "table.incident_participants",
+    "table.incidents",
     "table.league_members",
     "table.mass_weapons",
     "table.node_births",
@@ -24,14 +29,18 @@ from aerona.engine.phase import Phase
     "table.wars",
 )
 @writes(
+    "settlement.population",
+    "settlement.prosperity",
     "table.applied_fixups",
     "table.chronicle",
     "table.chronicle_entities",
     "table.deterrence_postures",
+    "table.entities",
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
     "table.mass_weapons",
+    "table.polity_profiles",
     "table.treaty_clauses",
     "table.treaty_profiles",
     "table.war_remnants",

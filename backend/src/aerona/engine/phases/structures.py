@@ -59,6 +59,7 @@ async def structure_survey(ctx: TickContext) -> None:
 
 
 @reads(
+    "settlement.population",
     "structure.durability",
     "structure.function",
     "table.bonds",
@@ -138,6 +139,7 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.dimensional_events",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -147,6 +149,7 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.node_births",
     "table.nodes",
     "table.people_culture",
+    "table.personality_values",
     "table.polity_members",
     "table.skills",
     "table.sons",
@@ -176,6 +179,7 @@ async def structure_upkeep(ctx: TickContext) -> None:
     "table.people_culture",
     "table.skills",
     "table.sons",
+    "table.traits",
 )
 async def structure_functions(ctx: TickContext) -> None:
     tally = await run_functions(ctx)

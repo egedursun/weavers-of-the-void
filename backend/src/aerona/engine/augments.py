@@ -153,7 +153,7 @@ async def keep_one(ctx: TickContext, being: EntityRow, row: AugmentRow, count: i
         await ctx.session.delete(row)
 
 
-@reads("cult.zeal", "table.augment_effects", "table.augments", "table.cult_doctrines", "table.entities", "table.mortal_profiles", "table.nodes")
+@reads("cult.zeal", "table.augment_effects", "table.augments", "table.cult_doctrines", "table.entities", "table.mortal_profiles", "table.nodes", "table.powers")
 @writes("table.augments", "table.mortal_profiles")
 async def keep_augments(ctx: TickContext) -> None:
     rows = list(await ctx.session.scalars(select(AugmentRow).order_by(AugmentRow.bearer_node_id, AugmentRow.id)))

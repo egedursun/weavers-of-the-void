@@ -125,9 +125,7 @@ async def test_a_people_whose_greatest_town_is_a_city_state_reshapes_air_too_hea
     assert project is not None and project.aim is TerraformAim.THIN_AIR
 
 
-async def test_a_people_that_knows_the_craft_reshapes_air_it_cannot_breathe_from_small_towns(
-    session: AsyncSession, cosmos: Cosmos, rules: Rules
-) -> None:
+async def test_a_people_that_knows_the_craft_reshapes_air_it_cannot_breathe_from_small_towns(session: AsyncSession, cosmos: Cosmos, rules: Rules) -> None:
     people, _founder, colony = await unbreathable(session, rules, cosmos)
     people.civ_tier = 0
     colony.civ_tier = 0

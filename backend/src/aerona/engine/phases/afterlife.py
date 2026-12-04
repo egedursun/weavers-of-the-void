@@ -6,7 +6,7 @@ from aerona.constants.bond_texts import ITS_MIRROR
 from aerona.constants.cosmos import RECENT_DEATH_EPOCHS
 from aerona.constants.units import PERCENT
 from aerona.constants.warfare import MULTI_WORLD_COSMOS
-from aerona.core.errors import NotFoundError, ValidationFailedError
+from aerona.core.errors import ConflictError, NotFoundError, ValidationFailedError
 from aerona.db.record_context import current_scope
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.repositories.entities import EntityRepository
@@ -718,46 +718,81 @@ async def pursuit_of_immortality(ctx: TickContext) -> int:
     "mortal.lifespan",
     "mortal.strength",
     "settlement.population",
+    "spirit.unrest",
+    "table.afterlife_strata",
     "table.archive_holdings",
     "table.bonds",
     "table.cosmos",
+    "table.cult_doctrines",
+    "table.cult_offices",
+    "table.cult_tenets",
+    "table.dimensions",
+    "table.doctrine_afterlives",
+    "table.doctrine_sacraments",
     "table.entities",
     "table.entity_flags",
+    "table.goods_flows",
     "table.holder_levels",
     "table.incidents",
+    "table.injuries",
     "table.journeys",
+    "table.law_jurisdictions",
+    "table.law_profiles",
     "table.legendary_quests",
+    "table.memories",
     "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.outbreaks",
+    "table.personality_values",
+    "table.polity_members",
     "table.polity_profiles",
     "table.powers",
+    "table.region_underground",
     "table.routes",
+    "table.sacraments",
+    "table.sons",
     "table.souls",
+    "table.spirit_profiles",
     "table.stars",
+    "table.state_changes",
+    "table.structure_profiles",
     "table.threads",
+    "table.tradition_profiles",
+    "table.traits",
+    "table.war_sides",
+    "table.wars",
     "table.worlds",
 )
 @writes(
     "cult.followers",
     "cult.influence",
     "settlement.population",
+    "spirit.unrest",
+    "table.afterlife_strata",
     "table.archive_holdings",
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_societies",
+    "table.community_stocks",
     "table.cosmos",
     "table.entities",
     "table.entity_flags",
+    "table.goods_flows",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
     "table.legendary_quests",
     "table.name_registry",
+    "table.node_births",
     "table.routes",
+    "table.sacraments",
     "table.sky_events",
+    "table.soul_judgements",
     "table.souls",
+    "table.spirit_profiles",
     "table.threads",
     "table.worlds",
 )
@@ -782,6 +817,8 @@ async def force_soul_descent(session: AsyncSession, rules: Rules, mortal_id: int
     mortal = await session.get(EntityRow, mortal_id)
     if mortal is None or mortal.entity_type is not EntityType.MORTAL or mortal.status is not EntityStatus.DEAD:
         raise NotFoundError("No such dead mortal.")
+    if await session.scalar(select(SoulRow.spirit_entity_id).where(SoulRow.mortal_entity_id == mortal.id).limit(1)) is not None:
+        raise ConflictError(f"The soul of {mortal.name} has already descended.")
     world = await session.get(WorldRow, mortal.world_id)
     regions = await realm_regions(session, world) if world is not None else []
     if not regions:

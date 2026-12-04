@@ -7,6 +7,7 @@ from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import several, spoken
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow
+from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondRole, BondState
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
@@ -87,7 +88,7 @@ async def shelter_score(ctx: TickContext, bonds: BondIndex, atlas: RegionAtlas, 
 async def shelters(ctx: TickContext, atlas: RegionAtlas, bonds: BondIndex, origin: EntityRow, excluded: set[int]) -> list[EntityRow]:
     scored: list[tuple[float, int, EntityRow]] = []
     for host in await canon(ctx.session, SHELTER_TYPES, origin.world_id):
-        if host.id == origin.id or host.id in excluded or bonds.between(origin.id, host.id, BondKind.ENEMY):
+        if host.id == origin.id or host.id in excluded or held(host.id) or bonds.between(origin.id, host.id, BondKind.ENEMY):
             continue
         if not atlas.adjacent(origin.id, host.id):
             continue
@@ -163,6 +164,7 @@ async def flee(
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -197,7 +199,7 @@ async def refugees(ctx: TickContext) -> None:
     sites = await disaster_sites(ctx)
     for community in await canon(ctx.session, SHELTER_TYPES):
         population = stat(community, "population") or 0
-        if community.status is not EntityStatus.CANON or population < life.refugee_min_population:
+        if community.status is not EntityStatus.CANON or held(community.id) or population < life.refugee_min_population:
             continue
         struck = {community.id, community.location_id, atlas.top_region(community.id)} & sites
         cause = RefugeeCause.WAR if community.id in defeated else RefugeeCause.DISASTER if struck else None

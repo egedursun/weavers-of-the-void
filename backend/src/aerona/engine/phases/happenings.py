@@ -16,6 +16,7 @@ from aerona.engine.primitives.distance import RegionAtlas
     "table.nodes",
     "table.region_environment",
     "table.region_geomorphology",
+    "table.world_physics",
     "table.worlds",
 )
 @writes(
@@ -53,6 +54,7 @@ async def geomorphology(ctx: TickContext) -> None:
     "table.drink_kinds",
     "table.endemic_diseases",
     "table.entities",
+    "table.entity_flags",
     "table.event_casualties",
     "table.event_footprints",
     "table.event_profiles",

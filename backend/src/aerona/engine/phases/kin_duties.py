@@ -13,6 +13,7 @@ from aerona.engine.phase import Phase
     "table.culture_values",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

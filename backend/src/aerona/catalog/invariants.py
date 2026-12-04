@@ -942,6 +942,13 @@ TYPED: tuple[InvariantSpec, ...] = (
         "the birth is dated back to the year their age gives",
     ),
     InvariantSpec(
+        "born_after_the_dawn",
+        "node_births",
+        "no birth stands before the first recorded year of the cosmos",
+        Remedy.REPAIR,
+        "the birth is dated to the first recorded year",
+    ),
+    InvariantSpec(
         "house_kin_of_a_standing_house",
         "kin_groups",
         "a kin group that is a house stands only while its house stands",

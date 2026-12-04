@@ -23,6 +23,7 @@ from aerona.engine.phases.dominion import count
     "table.bonds",
     "table.disease_agents",
     "table.entities",
+    "table.entity_flags",
     "table.entity_traits",
     "table.herds",
     "table.incidents",
@@ -53,6 +54,7 @@ async def trait_evolution(ctx: TickContext) -> None:
 
 @reads(
     "table.creator",
+    "table.deep_passages",
     "table.dimensions",
     "table.entities",
     "table.entity_flags",
@@ -102,7 +104,7 @@ async def trophic_flow(ctx: TickContext) -> None:
     count(ctx, "trophic", tally)
 
 
-@reads("table.ecosystem_services", "table.entity_traits", "table.node_births", "table.species_profiles", "table.species_ranges")
+@reads("table.ecosystem_services", "table.entity_flags", "table.entity_traits", "table.node_births", "table.species_profiles", "table.species_ranges")
 @writes(
     "table.chronicle",
     "table.chronicle_entities",
@@ -137,7 +139,17 @@ async def feral_reversion(ctx: TickContext) -> None:
     count(ctx, "feral", tally)
 
 
-@reads("table.region_environment", "table.species_profiles", "table.species_ranges")
+@reads(
+    "table.entities",
+    "table.entity_flags",
+    "table.lineage_marks",
+    "table.node_births",
+    "table.nodes",
+    "table.region_environment",
+    "table.species_profiles",
+    "table.species_ranges",
+)
+@writes("table.chronicle", "table.chronicle_entities", "table.incident_facts", "table.incident_participants", "table.incidents", "table.lineage_marks")
 async def lineages(ctx: TickContext) -> None:
     tally = LineageTally()
     await mark_lineages(ctx, tally)
@@ -185,26 +197,32 @@ async def pathogen_evolution(ctx: TickContext) -> None:
 
 @reads(
     "settlement.population",
+    "table.bonds",
     "table.community_cohorts",
     "table.disease_carriers",
     "table.disease_cures",
     "table.disease_profiles",
     "table.disease_routes",
     "table.districts",
+    "table.divine_wounds",
     "table.drink_kinds",
     "table.endemic_diseases",
     "table.entities",
+    "table.entity_flags",
+    "table.foreign_gods",
     "table.herds",
     "table.holder_techniques",
     "table.immunities",
     "table.impurity_sources",
     "table.kind_holdings",
     "table.ley_lines",
+    "table.node_births",
     "table.nodes",
     "table.outbreaks",
     "table.plague_responses",
     "table.quarantines",
     "table.settlement_profiles",
+    "table.skills",
     "table.sons",
     "table.species_hosts",
     "table.species_profiles",
@@ -212,8 +230,17 @@ async def pathogen_evolution(ctx: TickContext) -> None:
     "table.structure_profiles",
     "table.theory_adherents",
     "table.theory_profiles",
+    "table.world_domain_hooks",
 )
-@writes("table.disease_carriers")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.disease_carriers",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.outbreaks",
+)
 async def carriers(ctx: TickContext) -> None:
     tally = CarrierTally()
     await keep_carriers(ctx, tally)
@@ -264,6 +291,8 @@ async def spillover(ctx: TickContext) -> None:
     "table.culture_values",
     "table.disease_routes",
     "table.entities",
+    "table.entity_flags",
+    "table.incidents",
     "table.node_births",
     "table.nodes",
     "table.outbreaks",
@@ -288,7 +317,9 @@ async def spillover(ctx: TickContext) -> None:
     "table.incident_participants",
     "table.incidents",
     "table.plague_responses",
+    "table.polity_profiles",
     "table.quarantines",
+    "table.settlement_profiles",
 )
 async def plague_responses(ctx: TickContext) -> None:
     tally = ResponseTally()
@@ -359,7 +390,15 @@ async def biome_succession(ctx: TickContext) -> None:
     count(ctx, "succession", tally)
 
 
-@reads("table.node_births", "table.region_environment", "table.region_pollution", "table.trophic_levels", "table.world_cycles", "table.world_physics")
+@reads(
+    "table.entity_flags",
+    "table.node_births",
+    "table.region_environment",
+    "table.region_pollution",
+    "table.trophic_levels",
+    "table.world_cycles",
+    "table.world_physics",
+)
 @writes("table.chronicle", "table.incident_facts", "table.incident_participants", "table.incidents", "table.world_cycles", "table.world_physics")
 async def world_cycles(ctx: TickContext) -> None:
     tally = CycleTally()

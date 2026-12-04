@@ -171,6 +171,7 @@ async def regenerate_essence(ctx: TickContext, son: SonRow, faith: int, band: Ex
     "table.divine_wounds",
     "table.dominions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -178,6 +179,7 @@ async def regenerate_essence(ctx: TickContext, son: SonRow, faith: int, band: Ex
     "table.god_scales",
     "table.incident_participants",
     "table.incidents",
+    "table.loop_signals",
     "table.node_births",
     "table.nodes",
     "table.region_dominion",
@@ -187,7 +189,16 @@ async def regenerate_essence(ctx: TickContext, son: SonRow, faith: int, band: Ex
     "table.stars",
     "table.worlds",
 )
-@writes("table.bodies", "table.chronicle", "table.incident_facts", "table.incident_participants", "table.incidents", "table.mind_profiles", "table.sons")
+@writes(
+    "table.bodies",
+    "table.chronicle",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.loop_signals",
+    "table.mind_profiles",
+    "table.sons",
+)
 async def sons_renewal(ctx: TickContext) -> None:
     total = 0
     for son in await living_sons(ctx.session):

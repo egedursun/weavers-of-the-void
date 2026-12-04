@@ -388,7 +388,7 @@ from aerona.db.tables.military import (
 )
 from aerona.db.tables.mind import CultureValueRow, MemoryRow, NeedRow, PersonalityValueRow, PressureRow, SkillRow
 from aerona.db.tables.minds import MindArchiveRow, MindLawRow, MindMakingRow, MindProfileRow, MindSeatRow, MindStateRow, MindWillChangeRow, RemoteBodyRow
-from aerona.db.tables.mortal import MarriageRow, MortalEquipmentRow, MortalProfileRow
+from aerona.db.tables.mortal import KindVariantRow, MarriageRow, MortalEquipmentRow, MortalProfileRow
 from aerona.db.tables.museums import MuseumCollectionRow, MuseumPieceRow
 from aerona.db.tables.mythic import CosmicOfficeRow, GeasRow, HeroquestMemberRow, HeroquestRow, MantlingRow, ServitorRow
 from aerona.db.tables.nature import FermentCultureRow, SenseProfileRow, SoilMicrobiotaRow, SpeciesRelationRow
@@ -6109,7 +6109,7 @@ CATALOGUE: tuple[ComplianceRow, ...] = (
     ),
     ComplianceRow(
         "S3.1",
-        (MortalProfileRow.__tablename__, MortalEquipmentRow.__tablename__, MarriageRow.__tablename__),
+        (MortalProfileRow.__tablename__, MortalEquipmentRow.__tablename__, MarriageRow.__tablename__, KindVariantRow.__tablename__),
         ("mortal_survey", "mortal_life_course", "mortal_kin", "mortal_standing", "mortal_minds", "couple_births", "mortal_aging"),
         (
             "mortal:set",

@@ -456,6 +456,7 @@ async def plagued_communities(ctx: TickContext) -> set[int]:
     "table.culture_values",
     "table.drift_impositions",
     "table.entities",
+    "table.entity_flags",
     "table.event_casualties",
     "table.foreign_gods",
     "table.ideology_adherents",
@@ -464,6 +465,7 @@ async def plagued_communities(ctx: TickContext) -> set[int]:
     "table.memories",
     "table.minds",
     "table.mortal_profiles",
+    "table.node_births",
     "table.nodes",
     "table.people_culture",
     "table.personality_values",
@@ -472,7 +474,18 @@ async def plagued_communities(ctx: TickContext) -> set[int]:
     "table.traits",
     "table.war_sides",
 )
-@writes("table.culture_drift_causes", "table.culture_values", "table.drift_impositions", "table.personality_values")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.culture_drift_causes",
+    "table.culture_values",
+    "table.drift_impositions",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_terms",
+    "table.incidents",
+    "table.personality_values",
+)
 async def mind_values(ctx: TickContext) -> None:
     index = await ValueIndex.load(ctx.session)
     plagued = await plagued_communities(ctx)
@@ -997,6 +1010,7 @@ async def mind_ideas(ctx: TickContext) -> None:
     "table.entity_flags",
     "table.forced_weather",
     "table.geasa",
+    "table.incident_participants",
     "table.incidents",
     "table.incubating_ideas",
     "table.irregular_seasons",
@@ -1450,6 +1464,7 @@ SURVEY_PHASES = (Phase("mind_survey", mind_survey),)
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

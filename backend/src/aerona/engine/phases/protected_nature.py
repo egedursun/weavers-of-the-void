@@ -13,6 +13,7 @@ from aerona.engine.protected_nature.tend import tend_nature
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

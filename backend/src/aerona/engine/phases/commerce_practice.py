@@ -6,6 +6,7 @@ from aerona.engine.phase import Phase
 
 
 @reads(
+    "faction.wealth",
     "house.wealth",
     "people.wealth",
     "settlement.wealth",
@@ -14,10 +15,13 @@ from aerona.engine.phase import Phase
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
     "table.holder_techniques",
+    "table.incident_participants",
+    "table.incidents",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.leases",
@@ -40,6 +44,7 @@ from aerona.engine.phase import Phase
     "table.worlds",
 )
 @writes(
+    "faction.wealth",
     "house.wealth",
     "people.wealth",
     "settlement.prosperity",

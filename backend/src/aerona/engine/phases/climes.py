@@ -14,6 +14,7 @@ from aerona.engine.phases.dominion import count
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
@@ -42,6 +43,7 @@ from aerona.engine.phases.dominion import count
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.irregular_seasons",
     "table.monsoon_seasons",
     "table.notable_years",
     "table.region_environment",
@@ -57,7 +59,36 @@ async def climes(ctx: TickContext) -> None:
     count(ctx, "seasons", seasons)
 
 
-@reads("table.cosmopolitan_cultures", "table.journeys", "table.nodes", "table.routes", "table.worlds")
+@reads(
+    "settlement.population",
+    "table.bonds",
+    "table.cosmopolitan_cultures",
+    "table.cosmopolitan_members",
+    "table.culture_values",
+    "table.entities",
+    "table.entity_flags",
+    "table.journeys",
+    "table.lexemes",
+    "table.name_registry",
+    "table.node_births",
+    "table.nodes",
+    "table.routes",
+    "table.worlds",
+)
+@writes(
+    "table.art_form_practitioners",
+    "table.art_form_profiles",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.cosmopolitan_cultures",
+    "table.cosmopolitan_members",
+    "table.culture_values",
+    "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.name_registry",
+)
 async def crossings(ctx: TickContext) -> None:
     tally = CrossingTally()
     await keep_windows(ctx, tally)

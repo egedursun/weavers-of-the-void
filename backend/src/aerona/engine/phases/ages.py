@@ -18,7 +18,17 @@ async def formation_history(ctx: TickContext) -> None:
     count(ctx, "formation", tally)
 
 
-@reads("table.entities", "table.irregular_seasons", "table.natural_law_profiles", "table.nodes", "table.world_physics", "table.worlds")
+@reads(
+    "table.entities",
+    "table.entity_flags",
+    "table.irregular_seasons",
+    "table.natural_law_profiles",
+    "table.nodes",
+    "table.skills",
+    "table.world_physics",
+    "table.worlds",
+)
+@writes("table.chronicle", "table.incident_facts", "table.incident_participants", "table.incidents")
 async def long_seasons(ctx: TickContext) -> None:
     tally = SeasonTally()
     await keep_seasons(ctx, tally)
@@ -51,6 +61,7 @@ async def ages(ctx: TickContext) -> None:
     "table.divinations",
     "table.dreams",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.foresights",
     "table.galaxies",

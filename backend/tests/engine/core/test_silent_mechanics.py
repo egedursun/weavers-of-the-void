@@ -478,9 +478,7 @@ async def test_an_elder_fated_to_die_this_epoch_writes_a_will_first(ctx: TickCon
     assert await ctx.session.scalar(select(WillRow.id).where(WillRow.testator_node_id == elder.id)) is not None
 
 
-async def test_a_community_deepens_by_its_own_level_a_top_record_and_a_branch_it_holds_without_knowing_its_record(
-    ctx: TickContext, world: CoreWorld
-) -> None:
+async def test_a_community_deepens_by_its_own_level_a_top_record_and_a_branch_it_holds_without_knowing_its_record(ctx: TickContext, world: CoreWorld) -> None:
     town = await settlement(ctx.session, "Inkby", world, world.regions[0], population=5000, prosperity=80)
     script = await entity(ctx.session, "Lore of Letters", EntityType.KNOWLEDGE, KnowledgeStats(level=10, spread=20), world_id=world.world.id)
     script.knowledge_branch = KnowledgeBranch.WRITING

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from aerona.catalog.kinds.motifs import MOTIF_SOURCES
 from aerona.catalog.life.divine import MOOD_SIGNS
 from aerona.constants.units import PERCENT
-from aerona.core.total import total
+from aerona.core.total import partial, total
 from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.tables.cosmos import CreatorRow
 from aerona.db.tables.creator_bonds import CovenantRow, CreatorChosenRow, CreatorDepictionRow, CreatorStandingRow
@@ -172,20 +172,24 @@ def aimed(sign: Sign) -> Sign:
     return send
 
 
-WIDER_SIGNS: Mapping[CreatorSignKind, Sign] = {
-    CreatorSignKind.OMEN: aimed(omen),
-    CreatorSignKind.WARNING: aimed(warning),
-    CreatorSignKind.REVELATION: aimed(revelation),
-    CreatorSignKind.VISITATION: aimed(visitation),
-    CreatorSignKind.MARK: aimed(mark),
-    CreatorSignKind.WONDER: aimed(wonder),
-    CreatorSignKind.WITHDRAWAL: aimed(withdrawal),
-    CreatorSignKind.TEST: aimed(test),
-    CreatorSignKind.REWARD: aimed(reward),
-    CreatorSignKind.COVENANT_OFFER: aimed(covenant_offer),
-    CreatorSignKind.REBUKE: aimed(rebuke),
-    CreatorSignKind.INVITATION: aimed(invitation),
-}
+WIDER_SIGNS: Mapping[CreatorSignKind, Sign] = partial(
+    CreatorSignKind,
+    {
+        CreatorSignKind.OMEN: aimed(omen),
+        CreatorSignKind.WARNING: aimed(warning),
+        CreatorSignKind.REVELATION: aimed(revelation),
+        CreatorSignKind.VISITATION: aimed(visitation),
+        CreatorSignKind.MARK: aimed(mark),
+        CreatorSignKind.WONDER: aimed(wonder),
+        CreatorSignKind.WITHDRAWAL: aimed(withdrawal),
+        CreatorSignKind.TEST: aimed(test),
+        CreatorSignKind.REWARD: aimed(reward),
+        CreatorSignKind.COVENANT_OFFER: aimed(covenant_offer),
+        CreatorSignKind.REBUKE: aimed(rebuke),
+        CreatorSignKind.INVITATION: aimed(invitation),
+    },
+    without=(CreatorSignKind.DREAM, CreatorSignKind.GRACE, CreatorSignKind.SILENCE, CreatorSignKind.WRATH),
+)
 
 
 async def mood_sign(ctx: TickContext, creator: CreatorRow) -> CreatorSignKind | None:

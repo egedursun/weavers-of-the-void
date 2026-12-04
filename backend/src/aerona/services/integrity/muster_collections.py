@@ -2,6 +2,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.gatherings import GATHERING_COLLECTIONS, HOST_ROLES, RANKED_GUESTS
+from aerona.core.grammar import spoken
 from aerona.db.tables.gatherings import CollectionMemberRow, CollectionRow, GatheringRow
 from aerona.domain.enums.gathering import CollectionKind, CollectionRole
 
@@ -22,7 +23,7 @@ async def file_muster_as_its_own(session: AsyncSession, collection_id: int) -> N
     if collection is None or gathering is None:
         return
     collection.kind = GATHERING_COLLECTIONS[gathering.kind]
-    collection.name = collection.name.replace("War", collection.kind.value.capitalize(), 1)
+    collection.name = collection.name.replace("War", spoken(collection.kind).capitalize(), 1)
     await session.execute(
         update(CollectionMemberRow)
         .where(CollectionMemberRow.collection_id == collection_id, CollectionMemberRow.role == CollectionRole.GUEST)

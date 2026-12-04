@@ -1231,9 +1231,7 @@ async def spouse_from_the_folk(ctx: TickContext, head: EntityRow, community: Ent
     head_born = await ctx.session.get(NodeBirthRow, head.id)
     if await ctx.session.get(NodeBirthRow, spouse.id) is None:
         born = (
-            Moment(now - spouse_now, head_born.season, head_born.day, head_born.hour)
-            if head_born is not None
-            else Moment(now - spouse_now, None, None, None)
+            Moment(now - spouse_now, head_born.season, head_born.day, head_born.hour) if head_born is not None else Moment(now - spouse_now, None, None, None)
         )
         date_born(ctx.session, spouse.id, born)
     return spouse if await may_wed(ctx.session, ctx.rules, head, spouse) else None
@@ -1343,6 +1341,7 @@ async def wed_within_the_community(ctx: TickContext) -> int:
     "table.galaxies",
     "table.galaxy_clusters",
     "table.gardens",
+    "table.geasa",
     "table.genomes",
     "table.grave_goods",
     "table.griefs",

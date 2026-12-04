@@ -270,6 +270,7 @@ async def settle_heavens(session: AsyncSession, rules: Rules) -> int:
     "table.incubating_ideas",
     "table.injuries",
     "table.item_profiles",
+    "table.loop_signals",
     "table.mind_attributes",
     "table.node_births",
     "table.nodes",
@@ -306,6 +307,7 @@ async def settle_heavens(session: AsyncSession, rules: Rules) -> int:
     "table.incident_terms",
     "table.incidents",
     "table.injuries",
+    "table.loop_signals",
     "table.mortal_profiles",
     "table.reconstructions",
     "table.region_environment",
@@ -371,7 +373,7 @@ async def impacts(ctx: TickContext) -> None:
     await ctx.session.flush()
 
 
-@reads("table.entities", "table.nodes", "table.terraforming", "table.world_physics")
+@reads("table.bonds", "table.entities", "table.holder_levels", "table.nodes", "table.terraforming", "table.world_physics")
 @writes("table.chronicle", "table.incidents", "table.terraforming", "table.world_biochemistries", "table.world_physics", "table.worlds")
 async def terraforming(ctx: TickContext) -> None:
     ctx.count("terraform_steps", await terraform_cycle(ctx))

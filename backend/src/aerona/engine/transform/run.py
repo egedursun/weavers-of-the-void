@@ -165,7 +165,7 @@ async def fade_star_modifiers(ctx: TickContext) -> int:
     "table.transformations",
     "table.worlds",
 )
-@writes("table.transform_prospects", "table.transformations")
+@writes("table.star_modifiers", "table.transform_prospects", "table.transformations")
 async def transformations(ctx: TickContext) -> None:
     ctx.count("fallen_tended", await tend_fallen(ctx))
     ctx.count("star_light", await spread_star_light(ctx))

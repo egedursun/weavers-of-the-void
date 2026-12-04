@@ -528,6 +528,7 @@ async def broken_vows(ctx: TickContext) -> int:
     "table.bonds",
     "table.cult_doctrines",
     "table.entities",
+    "table.entity_flags",
     "table.equipment_models",
     "table.equipment_stores",
     "table.gifted_attitudes",

@@ -10,7 +10,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | enum | 1645 |
 | step | 506 |
 | incident | 5 |
-| tool | 777 |
+| tool | 778 |
 | lever | 2298 |
 | screen | 1556 |
 | text | 206 |
@@ -3716,6 +3716,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | tool | son:declare_chosen | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | tool | son:declare_holy_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | tool | son:declare_impurity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:decree_climate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | tool | son:decree_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | tool | son:decree_natural_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | tool | son:decree_sound | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |

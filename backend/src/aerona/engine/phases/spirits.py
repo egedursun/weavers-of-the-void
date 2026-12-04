@@ -54,6 +54,7 @@ async def lay_to_rest(ctx: TickContext, spirit: EntityRow, reason: str) -> None:
     "table.entity_flags",
     "table.genius_loci",
     "table.nodes",
+    "table.powers",
     "table.routes",
     "table.worlds",
 )
@@ -134,6 +135,7 @@ async def spirits_rest(ctx: TickContext) -> None:
     "table.deep_passages",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

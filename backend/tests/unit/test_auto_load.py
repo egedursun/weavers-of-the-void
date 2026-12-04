@@ -17,9 +17,7 @@ def checker() -> ModuleType:
 
 def test_a_page_loader_with_its_own_observer_or_a_swapped_placeholder_is_caught() -> None:
     source = (
-        "const { fetchNextPage } = pages\n"
-        "const observer = new IntersectionObserver(() => load())\n"
-        "{pages.isFetchingNextPage && <Skeleton className='h-24' />}"
+        "const { fetchNextPage } = pages\nconst observer = new IntersectionObserver(() => load())\n{pages.isFetchingNextPage && <Skeleton className='h-24' />}"
     )
     assert len(checker().problems_in(source)) == 2
 

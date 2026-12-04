@@ -10,6 +10,7 @@ from aerona.engine.sacred.spirits import SpiritTally, keep_place_spirits
 
 
 @reads(
+    "people.piety",
     "settlement.defense",
     "settlement.piety",
     "settlement.population",
@@ -24,6 +25,7 @@ from aerona.engine.sacred.spirits import SpiritTally, keep_place_spirits
     "table.divine_standing",
     "table.divine_wounds",
     "table.entities",
+    "table.entity_flags",
     "table.excavations",
     "table.foreign_gods",
     "table.galaxies",
@@ -278,6 +280,7 @@ async def rites_of_passage(ctx: TickContext) -> None:
     "table.divine_wounds",
     "table.dreams",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.forecast_models",
     "table.foreign_gods",
