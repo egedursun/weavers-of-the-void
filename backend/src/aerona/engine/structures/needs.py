@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from aerona.catalog.life_traits import CONSTRUCTION_STATE_TRAITS, having
-from aerona.catalog.structures import BRANCH_LEVELS, MEGASTRUCTURES, STRUCTURES, WORKSHOP_STRUCTURES
+from aerona.catalog.structures import BRANCH_LEVELS, MEGASTRUCTURES, STRUCTURES, SUCCESSORS, WORKSHOP_STRUCTURES
 from aerona.constants.units import PERCENT
 from aerona.db.tables.demography import PeopleCultureRow
 from aerona.db.tables.disease import OutbreakRow
@@ -314,12 +314,18 @@ def founding_order(kinds: list[StructureKind]) -> list[StructureKind]:
     return sorted((kind for kind in kinds if kind in KIND_TECHNIQUES), key=lambda kind: -BRANCH_LEVELS.get(kind, 0))
 
 
+def modern_form(facts: SiteFacts, kind: StructureKind) -> StructureKind:
+    successor = SUCCESSORS.get(kind)
+    return successor if successor is not None and facts.reaches(successor) else kind
+
+
 def wanted(rules: Rules, facts: SiteFacts) -> list[StructureKind]:
     found: list[StructureKind] = []
-    for kind, test in NEEDS:
+    for need, test in NEEDS:
+        kind = modern_form(facts, need)
         if (
             kind in found
-            or (facts.has(kind) and kind not in GROWING)
+            or ((facts.has(kind) or facts.has(need)) and kind not in GROWING)
             or kind in facts.barred
             or (kind in KIND_TECHNIQUES and KIND_TECHNIQUES[kind] not in facts.techniques)
         ):

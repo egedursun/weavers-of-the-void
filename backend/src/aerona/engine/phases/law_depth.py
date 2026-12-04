@@ -217,7 +217,9 @@ async def spy_cells(ctx: TickContext) -> None:
 
 @reads(
     "table.entities",
+    "table.entity_flags",
     "table.mole_hunts",
+    "table.node_births",
     "table.nodes",
     "table.offices",
     "table.polity_members",
@@ -226,7 +228,16 @@ async def spy_cells(ctx: TickContext) -> None:
     "table.spy_networks",
     "table.traits",
 )
-@writes("table.mole_hunts")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.memories",
+    "table.mole_hunts",
+    "table.offices",
+)
 async def mole_hunts(ctx: TickContext) -> None:
     tally = MoleTally()
     await hunt_moles(ctx, tally)

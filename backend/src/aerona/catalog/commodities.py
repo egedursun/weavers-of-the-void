@@ -4,6 +4,7 @@ from types import MappingProxyType
 
 from aerona.catalog.goods_traits import materials_with
 from aerona.catalog.materials import ARMOUR_MATERIALS, LUXURY_MATERIALS, TOOL_MATERIALS, WEAPON_MATERIALS
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.economy import CommodityFamily, CommodityKind
 from aerona.domain.enums.goods_traits import MaterialTrait
 from aerona.domain.enums.material import MaterialKind
@@ -27,6 +28,7 @@ class CommoditySpec:
     materials: tuple[MaterialKind, ...] = ()
     consumption: Callable[[Rules], int] = lambda rules: 0
     strategic: bool = False
+    superseded_by: Technique | None = None
 
 
 COMMODITIES: MappingProxyType[CommodityKind, CommoditySpec] = MappingProxyType(
@@ -127,6 +129,7 @@ COMMODITIES: MappingProxyType[CommodityKind, CommoditySpec] = MappingProxyType(
                 260,
                 consumption=lambda rules: rules.consumption.mounts_per_1000,
                 strategic=True,
+                superseded_by=Technique.COMBUSTION_ENGINE,
             ),
             CommoditySpec(
                 C.SIEGE_MATERIEL,

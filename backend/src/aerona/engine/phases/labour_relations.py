@@ -51,6 +51,7 @@ from aerona.engine.phase import Phase
     "table.labour_disputes",
     "table.name_registry",
     "table.node_births",
+    "table.polity_profiles",
     "table.worker_bodies",
 )
 async def labour_relations(ctx: TickContext) -> None:

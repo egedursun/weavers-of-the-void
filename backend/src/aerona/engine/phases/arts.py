@@ -229,8 +229,33 @@ async def constructs(ctx: TickContext) -> None:
     count(ctx, "construct_seals", seals)
 
 
-@reads("settlement.population", "table.beast_profiles", "table.deep_passages", "table.entities", "table.monster_contracts", "table.node_births", "table.nodes")
-@writes("table.chronicle", "table.chronicle_entities", "table.incident_facts", "table.incident_participants", "table.incidents", "table.monster_contracts")
+@reads(
+    "beast.danger",
+    "beast.hp",
+    "mortal.hp",
+    "mortal.intellect",
+    "mortal.strength",
+    "settlement.population",
+    "table.beast_profiles",
+    "table.deep_passages",
+    "table.entities",
+    "table.entity_flags",
+    "table.monster_contracts",
+    "table.node_births",
+    "table.nodes",
+    "table.skills",
+)
+@writes(
+    "beast.hp",
+    "mortal.hp",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.monster_contracts",
+)
 async def monster_contracts(ctx: TickContext) -> None:
     tally = ContractTally()
     await keep_contracts(ctx, tally)

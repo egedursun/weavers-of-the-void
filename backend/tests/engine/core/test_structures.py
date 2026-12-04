@@ -11,6 +11,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementProfileRow
 from aerona.db.tables.structures import ConstructionRow, StructureProfileRow, StructureStaffRow
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.demography import AgeBand, CohortCondition, Job, SexKind
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow, WorkshopKind
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityType
@@ -23,16 +24,18 @@ from aerona.domain.models.entity_stats import PeopleStats, StructureStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.hauling import building_stock
-from aerona.engine.economy.refining import RefiningTally, build_workshops, master_workshop, structures_of
+from aerona.engine.economy.refining import RefiningTally, build_workshops, master_workshop, needs_with_inputs, structures_of
 from aerona.engine.economy.stocks import goods_of
 from aerona.engine.economy.survey import missing_workshops
 from aerona.engine.economy.workshop_designs import DESIGN_SKILLS
+from aerona.engine.lore.control import set_technique
 from aerona.engine.mind.book import set_skill
 from aerona.engine.phases import works
 from aerona.engine.phases.works import building_means, can_build, free_slots, site_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.manual import manual_context
+from aerona.engine.primitives.numbers import round_half_up
 from aerona.engine.primitives.queries import has_flag
 from aerona.engine.primitives.stats import stat
 from aerona.engine.settlement.book import town_of
@@ -40,7 +43,7 @@ from aerona.engine.structures.backfill import BACKFILL_FIXUP, FALLBACK, backfill
 from aerona.engine.structures.construction import Commission, abandon, advance, begin, finish
 from aerona.engine.structures.control import commission, create_design
 from aerona.engine.structures.functions import run_functions
-from aerona.engine.structures.needs import plan_weights
+from aerona.engine.structures.needs import facts_for, plan_weights
 from aerona.engine.structures.profiles import effect_of, material_props, refresh, resolved_of
 from aerona.engine.structures.readers import gate_opened, palace_legitimacy, rite_keeping, workshop_output
 from aerona.engine.structures.settlement import serve_town
@@ -107,7 +110,8 @@ async def test_construction_takes_ages_and_progress_follows_workers_engineering_
     assert row.materials_pct == 100 and 0 < profile.progress < 100
     while row.status is ConstructionStatus.ACTIVE:
         await advance(ctx, row, active=1, knowledge=knowledge_map)
-    assert profile.construction_state is ConstructionState.COMPLETE
+    finished: ConstructionState = profile.construction_state
+    assert finished is ConstructionState.COMPLETE
     assert profile.effect_pct > 0 and profile.staff_pct == 100
     assert (stat(work, "splendor") or 0) > 0
 
@@ -390,9 +394,9 @@ async def test_a_town_beset_by_crime_is_far_likelier_to_begin_a_prison_than_its_
     assert profile is not None
     kinds = [StructureKind.GRANARY, StructureKind.MARKET, StructureKind.PRISON]
     profile.crime = 0
-    calm = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
+    calm = plan_weights(ctx.rules, await facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
     profile.crime = ctx.rules.construction.need_prison_crime + 10
-    beset = plan_weights(ctx.rules, await works.facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
+    beset = plan_weights(ctx.rules, await facts_for(ctx, town, await KnowledgeMap.load(ctx.session), await RegionAtlas.load(ctx.session)), kinds)
     floor = len(kinds) * ctx.rules.construction.plan_floor_pct / 100
     assert calm == [3 + floor, 2 + floor, 1 + floor]
     assert beset == [3 + floor, 2 + floor, (1 + floor) * ctx.rules.construction.pressing_weight]
@@ -486,3 +490,12 @@ async def test_a_town_short_of_many_workshops_may_build_each_of_them_in_one_age(
         await goods_of(ctx.session, ctx.epoch).add(town.id, commodity, 50, GoodsFlow.EXTRACTION)
     await build_workshops(busy, book, town, RefiningTally())
     assert len(wanted) > 1 and all(book.workshop(town.id, kind) is not None for kind in wanted)
+
+
+async def test_a_town_that_knows_engines_needs_few_mounts(ctx: TickContext, world: CoreWorld) -> None:
+    town = await staffed_town(ctx.session, world)
+    book = await EconomyBook.load(ctx)
+    before = (await needs_with_inputs(ctx, book, town))[CommodityKind.MOUNTS]
+    await set_technique(ctx, town.id, Technique.COMBUSTION_ENGINE, held=True, secret=False)
+    after = (await needs_with_inputs(ctx, book, town))[CommodityKind.MOUNTS]
+    assert before > 0 and after == round_half_up(before * ctx.rules.consumption.superseded_need_pct / 100)

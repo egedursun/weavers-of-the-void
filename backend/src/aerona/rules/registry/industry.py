@@ -42,6 +42,9 @@ class EnergyRules:
     magic_heat_pct: int = rule(50, 0, 400, G, "Heat each unit of spare magic gives when fuel runs short (%)")
     fuel_engine: int = rule(3, 0, 50, G, "Energy one unit of fuel gives an engine")
     electric_per_level: int = rule(5000, 0, 1000000, G, "Electric energy each level of a power plant, dam or star collector of a place gives each epoch")
+    town_grid_priority: int = rule(
+        2, 1, 50, G, "How many times a town's own folk weigh against the folk of its people around it when the town's power plants share their power"
+    )
     electric_per_1000: int = rule(
         450,
         0,

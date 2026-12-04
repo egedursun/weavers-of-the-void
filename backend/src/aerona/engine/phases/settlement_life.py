@@ -259,6 +259,7 @@ JUSTICE_FULL = 100
     "table.structure_staff",
     "table.thoughts",
     "table.workshops",
+    "table.written_works",
 )
 async def settlement_life(ctx: TickContext) -> None:
     knowledge = await KnowledgeMap.load(ctx.session)

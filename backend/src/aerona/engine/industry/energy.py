@@ -272,7 +272,8 @@ async def power_levels(ctx: TickContext, community: EntityRow, kinds: frozenset[
     for host in hosts:
         if not levels.get(host):
             continue
-        folk = await drawing_folk(ctx.session, host)
+        priority = ctx.rules.energy.town_grid_priority
+        folk = {drawer: count * (priority if drawer == host else 1) for drawer, count in (await drawing_folk(ctx.session, host)).items()}
         whole = sum(folk.values())
         share += levels[host] * (folk.get(community.id, 0.0) / whole if whole > 0 else float(community.id == host))
     return share

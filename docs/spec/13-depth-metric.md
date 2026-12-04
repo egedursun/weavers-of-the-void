@@ -15,9 +15,9 @@ Targets are the latest of J.7, J.10, J.12-J.15 and J.17-J.18; where one is set t
 | species | 277 / 150 met | 251 / 150 met | 220 / 95 met |
 | people | 1757 / 320 met | 1194 / 220 met | 420 / 140 met |
 | mortal | 1508 / 355 met | 1146 / 340 met | 420 / 200 met |
-| item | 151 / 65 met | 131 / 60 met | 240 / 45 met |
+| item | 220 / 65 met | 197 / 60 met | 280 / 45 met |
 | structure | 1514 / 55 met | 958 / 70 met | 420 / 55 met |
-| language | 1621 / 110 met | 1072 / 90 met | 420 / 55 met |
+| language | 1639 / 110 met | 1094 / 90 met | 420 / 55 met |
 | legend | 79 / 30 met | 59 / 40 met | 140 / 35 met |
 | tradition | 71 / 20 met | 63 / 25 met | 100 / 25 met |
 | cult | 960 / 90 met | 715 / 100 met | 420 / 75 met |

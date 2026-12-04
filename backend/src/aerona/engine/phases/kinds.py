@@ -164,6 +164,7 @@ async def crafts_of_life(ctx: TickContext) -> None:
     "species.danger",
     "species.intelligence",
     "species.might",
+    "species.strength",
     "table.applied_fixups",
     "table.divine_office_kinds",
     "table.entity_traits",

@@ -205,6 +205,7 @@ from aerona.engine.phases.dominion import count
     "table.sons",
     "table.spirit_profiles",
     "table.thoughts",
+    "table.traits",
     "table.transformations",
 )
 async def trades(ctx: TickContext) -> None:

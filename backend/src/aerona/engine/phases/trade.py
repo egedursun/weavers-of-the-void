@@ -106,6 +106,7 @@ def route_income(
     "settlement.wealth",
     "table.bonds",
     "table.calendars",
+    "table.deep_passages",
     "table.entities",
     "table.forced_weather",
     "table.holder_levels",

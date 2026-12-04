@@ -597,12 +597,15 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "mortal.age",
     "mortal.agility",
     "mortal.charisma",
+    "mortal.creativity",
     "mortal.endurance",
     "mortal.hp",
     "mortal.intellect",
     "mortal.lifespan",
+    "mortal.perception",
     "mortal.strength",
     "mortal.willpower",
+    "mortal.wisdom",
     "people.population",
     "people.prosperity",
     "people.wealth",
@@ -974,6 +977,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
 
 
 @reads(
+    "item.might",
     "region.magic",
     "rite.castings",
     "rite.power",
@@ -1010,6 +1014,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.geasa",
     "table.holder_techniques",
     "table.injuries",
+    "table.item_enchantments",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.laws",
@@ -1018,6 +1023,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.material_affinities",
     "table.minds",
     "table.natural_law_profiles",
+    "table.node_births",
     "table.nodes",
     "table.offices",
     "table.personality_values",
@@ -1054,6 +1060,7 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.worlds",
 )
 @writes(
+    "item.might",
     "rite.castings",
     "settlement.population",
     "table.applied_fixups",
@@ -1070,7 +1077,9 @@ async def ideology_cycles(ctx: TickContext) -> None:
     "table.entities",
     "table.entity_flags",
     "table.forced_weather",
+    "table.incident_facts",
     "table.incident_participants",
+    "table.incident_steps",
     "table.incidents",
     "table.injuries",
     "table.item_enchantments",

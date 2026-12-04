@@ -398,6 +398,7 @@ ACTS_AS: MappingProxyType[StructureKind, StructureKind] = MappingProxyType(
         K.TELEPORTER: K.COSMIC_GATE,
     }
 )
+SUCCESSORS: MappingProxyType[StructureKind, StructureKind] = MappingProxyType({K.ALCHEMIST_LAB: K.LABORATORY, K.GRANARY: K.SILO, K.WATCHTOWER: K.SIGNAL_TOWER})
 BRANCH_LEVELS: MappingProxyType[StructureKind, int] = MappingProxyType(
     {
         K.POWER_PLANT: 6,

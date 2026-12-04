@@ -428,6 +428,7 @@ async def found_factions(ctx: TickContext) -> int:
     "table.galaxies",
     "table.galaxy_clusters",
     "table.holder_levels",
+    "table.ideology_tenets",
     "table.incident_participants",
     "table.incidents",
     "table.incubating_ideas",

@@ -1472,6 +1472,7 @@ SURVEY_PHASES = (Phase("mind_survey", mind_survey),)
     "table.goods_flows",
     "table.held_identities",
     "table.incident_participants",
+    "table.incidents",
     "table.memories",
     "table.mind_profiles",
     "table.minds",

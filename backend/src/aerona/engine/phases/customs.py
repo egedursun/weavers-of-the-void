@@ -82,6 +82,7 @@ from aerona.engine.phases.dominion import count
     "table.node_births",
     "table.nodes",
     "table.notable_years",
+    "table.offices",
     "table.polity_members",
     "table.prostheses",
     "table.revivals",

@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
+from aerona.catalog.commodities import COMMODITIES
 from aerona.catalog.eras import TECHNIQUE_ERAS
 from aerona.catalog.goods_tables import MATERIAL_TECHNIQUES, PREFERENCE, UPGRADES
 from aerona.catalog.methods import FUEL_FAMILY, FUEL_HEAT, METAL_PROCESSES, STEP_PROCESS, method_labour, method_output, workshop_capacity
@@ -38,6 +39,7 @@ from aerona.engine.factions.guilds import guild_standard
 from aerona.engine.industry.energy import POWER_HEAT, available, scale_by_energy
 from aerona.engine.industry.methods import feed, step_method
 from aerona.engine.lore.blueprints import design_factor
+from aerona.engine.lore.research import techniques_of
 from aerona.engine.military.shipyard import Commission, commission
 from aerona.engine.military.war_lines import war_output
 from aerona.engine.primitives.folk import present_among
@@ -99,8 +101,15 @@ def need_now(ctx: TickContext, book: EconomyBook, community: EntityRow, commodit
     return min(need, unwarmed_fuel(ctx, book, community)) if commodity is CommodityKind.FUEL else need
 
 
+async def superseded_here(ctx: TickContext, community_id: int) -> frozenset[CommodityKind]:
+    known = await techniques_of(ctx.session, community_id)
+    return frozenset(output for output in RECIPES if COMMODITIES[output].superseded_by in known)
+
+
 async def needs_with_inputs(ctx: TickContext, book: EconomyBook, community: EntityRow) -> dict[CommodityKind, int]:
     needs = {output: need_now(ctx, book, community, output) for output in RECIPES}
+    for output in await superseded_here(ctx, community.id):
+        needs[output] = round_half_up(needs[output] * ctx.rules.consumption.superseded_need_pct / PERCENT)
     for output, steps in reversed(list(RECIPES.items())):
         gap = needs[output] - await holding(ctx.session, community.id, output)
         best = next((step for step in ranked(book, community.id, steps) if step.key not in KITCHEN_STEPS), None)
@@ -544,10 +553,13 @@ async def refine_community(ctx: TickContext, book: EconomyBook, community: Entit
     missing: dict[CommodityKind, CommodityKind | None] = {}
     groups = list(RECIPES.items())
     needs = await needs_with_inputs(ctx, book, community)
+    outdated = await superseded_here(ctx, community.id)
     for needs_first in (True, False):
         for index, (output, steps) in enumerate(groups):
             if artisans < ctx.rules.refining.workers_per_batch:
                 break
+            if not needs_first and output in outdated:
+                continue
             share = artisans // (len(groups) - index) if needs_first else artisans
             lead = lead_recipe(book, community.id, steps)
             for step in ranked(book, community.id, steps):
@@ -563,7 +575,7 @@ async def refine_community(ctx: TickContext, book: EconomyBook, community: Entit
     for output, steps in RECIPES.items():
         lead = lead_recipe(book, community.id, steps)
         short = missing.get(output)
-        if made.get(output, 0) == 0 and lead is not None and short is not None:
+        if made.get(output, 0) == 0 and lead is not None and short is not None and output not in outdated:
             await note_bottleneck(ctx, community, lead, short, tally)
     await launch_ships(ctx, book, community, tally)
     await build_workshops(ctx, book, community, tally)

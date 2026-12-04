@@ -22,7 +22,7 @@ from aerona.domain.models.entity_stats import StructureStats
 from aerona.engine.demography.basket import freeze, short_pct
 from aerona.engine.economy.book import EconomyBook
 from aerona.engine.economy.household import Wear, warmed, wear
-from aerona.engine.industry.energy import draw, gauge, industry_row, power_for_heat, survival_heat, unmet_pct
+from aerona.engine.industry.energy import draw, gauge, industry_row, power_for_heat, power_levels, survival_heat, unmet_pct
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.structures.needs import SiteFacts, commission_level, power_drawn_at, power_folk_at, power_levels_at
@@ -191,3 +191,17 @@ async def test_plants_are_planned_with_a_reserve_and_for_the_warmth_their_folk_d
     realm.session.add(CommunityIndustryRow(community_node_id=town.id, spent={}, short={}, heat=0, heat_need=40000, epoch=ctx.epoch, locked=[]))
     await realm.session.flush()
     assert await power_drawn_at(ctx, town.id) == power_for_heat(RULES, 40000)
+
+
+async def test_a_town_short_of_power_lights_its_own_streets_before_the_country_around_it(realm: Realm) -> None:
+    ctx = context(realm.session)
+    town = await settlement(realm, "Lampford", population=10000)
+    throng = await people(realm, "Lampford Throng", population=180000)
+    await BondRepository(realm.session).connect(BondDraft(town.id, throng.id, BondKind.DESCENDS_FROM, 1))
+    plant = await make(realm.session, "Lampford Plant", EntityType.STRUCTURE, StructureStats(), world_id=realm.world.id, location_id=town.id)
+    realm.session.add(StructureProfileRow(structure_entity_id=plant.id, kind=StructureKind.POWER_PLANT, host_entity_id=town.id, level=1))
+    await realm.session.flush()
+    town_share = await power_levels(ctx, town, frozenset({StructureKind.POWER_PLANT}))
+    throng_share = await power_levels(ctx, throng, frozenset({StructureKind.POWER_PLANT}))
+    assert town_share > 10000 / 190000
+    assert abs(town_share + throng_share - 1) < 1e-9

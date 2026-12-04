@@ -24,6 +24,9 @@ class ConsumptionRules:
     weapons_per_1000: int = rule(5, 0, 100000, E, "Units of weapons a thousand people use in an epoch")
     armour_per_1000: int = rule(3, 0, 100000, E, "Units of armour a thousand people use in an epoch")
     mounts_per_1000: int = rule(2, 0, 100000, E, "Units of mounts a thousand people use in an epoch")
+    superseded_need_pct: int = rule(
+        10, 0, 100, E, "Share of its old need a people still has for a good once it knows the technique that replaces it, as engines replace mounts (%)"
+    )
     siege_materiel_per_1000: int = rule(1, 0, 100000, E, "Units of siege materiel a thousand people use in an epoch")
     medicine_per_1000: int = rule(5, 0, 100000, E, "Units of medicine a thousand people use in an epoch")
     luxuries_per_1000: int = rule(10, 0, 100000, E, "Units of luxuries a thousand people use in an epoch")

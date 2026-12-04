@@ -56,6 +56,7 @@ async def deepened_towns(ctx: TickContext) -> None:
 
 
 @reads(
+    "table.appeals",
     "table.bonds",
     "table.claims",
     "table.confederations",
