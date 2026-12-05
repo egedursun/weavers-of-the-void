@@ -3,6 +3,7 @@ from sqlalchemy import select
 from aerona.constants.units import PERCENT
 from aerona.core.errors import ValidationFailedError
 from aerona.core.grammar import spoken
+from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.divine import AvatarRow
 from aerona.db.tables.dominion import GodDesignRow, GodImageRow
 from aerona.db.tables.entities import EntityRow
@@ -67,7 +68,7 @@ async def manifest(ctx: TickContext, god: God, place: EntityRow) -> EntityRow:
     await record(
         ctx,
         "divine.avatar_manifest",
-        roles={IncidentRole.SUBJECT: [place.id, avatar.id]},
+        roles={IncidentRole.SUBJECT: place.id, IncidentRole.PRODUCT: avatar.id},
         facts={"god": str(god.name)},
         son_id=god.id if isinstance(god, SonRow) else None,
     )
@@ -113,5 +114,4 @@ async def withdraw(ctx: TickContext, avatar_id: int) -> None:
         raise ValidationFailedError("No such avatar.")
     await ctx.session.delete(row)
     avatar.end_epoch = ctx.epoch
-    avatar.status = EntityStatus.DESTROYED
-    await ctx.session.flush()
+    await EntityRepository(ctx.session).set_status(avatar, EntityStatus.DESTROYED, ctx.epoch)

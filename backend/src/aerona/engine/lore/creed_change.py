@@ -26,7 +26,7 @@ from aerona.engine.lore.research import own_name
 from aerona.engine.mind.book import values_for
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.recording.record import record
 from aerona.engine.technology.profiles import family_level
@@ -138,7 +138,7 @@ async def split_creed(ctx: TickContext, creed_id: int, community_id: int, droppe
             ideology_entity_id=splinter.id,
             value_delta={},
             tenets=[],
-            founder_entity_id=profile.founder_entity_id,
+            founder_entity_id=None if await ended_node(ctx.session, profile.founder_entity_id) else profile.founder_entity_id,
             appeal=dict(profile.appeal),
             texts=[],
             locked=[],

@@ -37,7 +37,7 @@ from aerona.engine.relations.persuasion import lift, persuade
 from aerona.prompts import MortalToolId
 from aerona.prompts.tools.results import MortalResult, result
 from aerona.tools.framework.call import MortalCall
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, mortal_standard_action, no_cost
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, mortal_standard_action, no_cost
 from aerona.tools.framework.validation import fail
 from aerona.tools.mortal import lines
 from aerona.tools.mortal.inputs import DenyInput, PrayerInput, PreachInput, ProphesyInput, RiteInput, RiteKind, WorshipInput
@@ -286,5 +286,7 @@ def specs() -> list[ToolSpec[MortalCall, Any]]:
         ToolSpec(MortalToolId.PREACH, mortal, PreachInput, ToolMeta(ActionKind.PREACH, standard), preach),
         ToolSpec(MortalToolId.DENY_GOD, mortal, DenyInput, ToolMeta(ActionKind.DENY_GOD, standard), deny_god),
         ToolSpec(MortalToolId.PROPHESY, mortal, ProphesyInput, ToolMeta(ActionKind.PROPHESY, standard), prophesy),
-        ToolSpec(MortalToolId.RESURRECTION_RITE, mortal, RiteInput, ToolMeta(ActionKind.RESURRECTION_RITE, standard), resurrection_rite),
+        ToolSpec(
+            MortalToolId.RESURRECTION_RITE, mortal, RiteInput, ToolMeta(ActionKind.RESURRECTION_RITE, standard), resurrection_rite, tags=TOUCHES_THE_ENDED
+        ),
     ]

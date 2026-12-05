@@ -10,7 +10,7 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.genetics import AllelePoolRow
 from aerona.db.tables.polity import HouseProfileRow, PolityProfileRow
 from aerona.db.tables.regime import BreedingPlanRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.cycles import LongPlanKind, LongPlanStatus, PlanOutcome
 from aerona.domain.enums.entity import EntityStatus, EntityType
@@ -333,12 +333,13 @@ async def advance_plans(ctx: TickContext, tally: PlanTally) -> None:
             plan.status = LongPlanStatus.ABANDONED
             plan.finished_epoch = ctx.epoch
             tally.abandoned += 1
-            await record(
-                ctx,
-                "plans.abandoned",
-                roles={IncidentRole.OWNER: plan.holder_node_id},
-                facts={"plan": plan.name, "plan_kind": plan.kind, "progress": plan.progress, "steps": plan.steps},
-            )
+            with closing_the_ended():
+                await record(
+                    ctx,
+                    "plans.abandoned",
+                    roles={IncidentRole.OWNER: plan.holder_node_id},
+                    facts={"plan": plan.name, "plan_kind": plan.kind, "progress": plan.progress, "steps": plan.steps},
+                )
             continue
         await pass_on(ctx, plan, holder, tally)
         await expose(ctx, plan, holder, tally)

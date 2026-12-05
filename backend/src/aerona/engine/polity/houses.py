@@ -19,7 +19,7 @@ from aerona.db.tables.polity import ClaimRow, HeirloomRow, HouseMemberRow, House
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.unions import UnionCustomRow
 from aerona.db.tables.warfare import WarRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.collective import Tincture
 from aerona.domain.enums.entity import ENDED_STATUSES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
@@ -900,6 +900,7 @@ async def dynasty_backfill(ctx: TickContext, book: HouseBook) -> int:
     if not await fixup_due(ctx.session, DYNASTY_FIXUP):
         return 0
     added = 0
+    ancestors: list[HouseMemberRow] = []
     for house_id, house in list(book.houses.items()):
         root = house.name.removeprefix("House ").removesuffix(" the Younger")
         frontier = set(book.members.get(house_id, set()))
@@ -925,11 +926,13 @@ async def dynasty_backfill(ctx: TickContext, book: HouseBook) -> int:
                     continue
                 if dynasty_root(ancestor.name).split()[-1] != root or ancestor.id in book.house_of:
                     continue
-                ctx.session.add(HouseMemberRow(house_entity_id=house_id, mortal_entity_id=ancestor.id, joined_epoch=ancestor.birth_epoch, by_marriage=False))
+                ancestors.append(HouseMemberRow(house_entity_id=house_id, mortal_entity_id=ancestor.id, joined_epoch=ancestor.birth_epoch, by_marriage=False))
                 book.house_of[ancestor.id] = house_id
                 added += 1
-    ctx.session.add(AppliedFixupRow(key=DYNASTY_FIXUP, result={"ancestors": added}))
-    await ctx.session.flush()
+    with closing_the_ended():
+        ctx.session.add_all(ancestors)
+        ctx.session.add(AppliedFixupRow(key=DYNASTY_FIXUP, result={"ancestors": added}))
+        await ctx.session.flush()
     return added
 
 

@@ -32,7 +32,7 @@ from aerona.domain.enums.culture import ItemClass, Technique
 from aerona.domain.enums.divine import DomainHook
 from aerona.domain.enums.dominion import DivineScale
 from aerona.domain.enums.economy import MaterialSlot
-from aerona.domain.enums.entity import EntityType, MortalRole
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.folk_knowledge import FolkDomain
 from aerona.domain.enums.goods_traits import MaterialTrait
 from aerona.domain.enums.material import MaterialKind
@@ -179,7 +179,9 @@ class HealingWorld:
             healer
             for place, group in self.healers.items()
             for healer in group
-            if healer.mortal.id != bearer.id and (place == region or ((hops := self.atlas.region_hops(region, place)) is not None and hops <= reach))
+            if healer.mortal.id != bearer.id
+            and healer.mortal.status is EntityStatus.CANON
+            and (place == region or ((hops := self.atlas.region_hops(region, place)) is not None and hops <= reach))
         ]
         return max(candidates, key=lambda healer: (healer.skill, -healer.mortal.id), default=None)
 
@@ -323,7 +325,9 @@ async def _fester(ctx: TickContext, bearer: Bearer, body: BodyRow, row: InjuryRo
 async def _succumb(ctx: TickContext, bearer: Bearer, row: InjuryRow, care: Care, rng: SeededRandom) -> Tending:
     if row.state is InjuryState.INFECTED and rng.chance(ctx.rules.injury_states.gangrene_pct):
         row.state = InjuryState.GANGRENOUS
-        if isinstance(bearer, EntityRow):
+        told: set[tuple[int, int, BodyPart]] = ctx.session.info.setdefault(GANGRENE_TOLD, set())
+        if isinstance(bearer, EntityRow) and (ctx.epoch, bearer.id, row.part) not in told:
+            told.add((ctx.epoch, bearer.id, row.part))
             await record(ctx, "body.gangrene", roles={IncidentRole.PATIENT: bearer.id}, facts={"part": row.part, "infected_epochs": row.infected_epochs})
         return Tending(changed=True)
     row.state = InjuryState.LETHAL
@@ -483,12 +487,13 @@ async def tend(ctx: TickContext, bearer: Bearer, world: HealingWorld) -> Tending
     mending = await mending_of(ctx, bearer)
     healer_id = care.healer.mortal.id if care.healer is not None else None
     steps: list[StepDraft] = []
+    told: set[tuple[BodyPart, TreatmentStep]] = set()
     for row in wounds:
         if row.state not in OPEN_INJURY_STATES:
             continue
         key = f"{bearer.id}.{row.id}.{ctx.epoch}"
         rng = ctx.rng(seed_of("heal", key))
-        treated, done = await _treat_wound(ctx, row, care, walking=row.part in walking, key=key, patient=bearer.id)
+        treated, done = await _treat_wound(ctx, row, care, Treating(walking=row.part in walking, key=key, patient=bearer.id, told=told))
         outcome.changed = treated or outcome.changed
         steps.extend(done)
         campaign = row.cause_kind is HarmCause.BATTLE and row.epoch == ctx.epoch
@@ -546,17 +551,32 @@ def mend_chance(table: HealingRules, row: InjuryRow, care: Care, vigour: float, 
     return chance * (1 + table.mind_care_pct / PERCENT if row.kind is InjuryKind.MIND_SCAR and MEDICINE[care.tier].mind_care else 1)
 
 
-async def _treat_wound(ctx: TickContext, row: InjuryRow, care: Care, *, walking: bool, key: str, patient: int) -> tuple[bool, list[StepDraft]]:
+GANGRENE_TOLD = "aerona.engine.gangrene_told"
+
+
+@dataclass(frozen=True)
+class Treating:
+    walking: bool
+    key: str
+    patient: int
+    told: set[tuple[BodyPart, TreatmentStep]]
+
+
+async def _treat_wound(ctx: TickContext, row: InjuryRow, care: Care, treating: Treating) -> tuple[bool, list[StepDraft]]:
     if care.healer is None:
         return False, []
-    rng = ctx.rng(seed_of("treat", key))
-    treatment = await treat(ctx, row, skill=care.healer.skill, medicine=care.medicine, community_id=care.community_id, walking=walking, rng=rng)
+    rng = ctx.rng(seed_of("treat", treating.key))
+    treatment = await treat(ctx, row, skill=care.healer.skill, medicine=care.medicine, community_id=care.community_id, walking=treating.walking, rng=rng)
     for step in treatment.steps:
-        if STEPS[step].noted:
+        if STEPS[step].noted and (row.part, step) not in treating.told:
+            treating.told.add((row.part, step))
             await record(
-                ctx, "body.treated", roles={IncidentRole.PATIENT: patient, IncidentRole.HEALER: care.healer.mortal.id}, facts={"step": step, "part": row.part}
+                ctx,
+                "body.treated",
+                roles={IncidentRole.PATIENT: treating.patient, IncidentRole.HEALER: care.healer.mortal.id},
+                facts={"step": step, "part": row.part},
             )
-    return treatment.changed, treatment_steps(treatment, row, care.healer.mortal.id, patient)
+    return treatment.changed, treatment_steps(treatment, row, care.healer.mortal.id, treating.patient)
 
 
 def wound_step(action: StepAction, row: InjuryRow, actor: int | None, patient: int, outcome: StepOutcome) -> StepDraft:

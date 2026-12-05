@@ -78,6 +78,17 @@ async def plague_site(ctx: TickContext, holder: EntityRow) -> EntityRow | None:
 async def strike(
     ctx: TickContext, holder: EntityRow, kind: ResearchIncident, *, technique: Technique | None = None, branch: KnowledgeBranch | None = None
 ) -> ResearchIncidentRow:
+    struck = await ctx.session.scalar(
+        select(ResearchIncidentRow)
+        .where(ResearchIncidentRow.holder_entity_id == holder.id, ResearchIncidentRow.kind == kind, ResearchIncidentRow.epoch == ctx.epoch)
+        .limit(1)
+    )
+    return struck if struck is not None else await strike_anew(ctx, holder, kind, technique=technique, branch=branch)
+
+
+async def strike_anew(
+    ctx: TickContext, holder: EntityRow, kind: ResearchIncident, *, technique: Technique | None = None, branch: KnowledgeBranch | None = None
+) -> ResearchIncidentRow:
     table = ctx.rules.discovery
     rng = ctx.rng(f"research.incident.{holder.id}.{kind.value}.{ctx.epoch}")
     severity = clamp_int(round_half_up(table.incident_severity * (0.5 + rng.random())), 1, PERCENT)

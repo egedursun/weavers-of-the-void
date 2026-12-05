@@ -7,7 +7,7 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | Axis | Count |
 |---|---|
 | table | 1018 |
-| enum | 1645 |
+| enum | 1646 |
 | step | 506 |
 | incident | 5 |
 | tool | 778 |
@@ -1050,6 +1050,8 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | enum | cartography.model.KnownState | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | cartography.model.PlacementPreference | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | cartography.world_types.TerrainShape | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
+| enum | catalog.ended_columns.EndedRule | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
+| enum | catalog.ended_columns.Settlement | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | catalog.gates.Gate | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | catalog.invariants.GenericCheck | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | catalog.invariants.Remedy | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
@@ -1930,7 +1932,6 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | enum | domain.enums.life_traits.WorldEndTrait | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | domain.enums.life_traits.WorldTypeTrait | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | domain.enums.life_traits.YouthPurposeTrait | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
-| enum | domain.enums.lifecycle_affairs.AffairKind | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | domain.enums.lifecycle_end.DisbandReason | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | domain.enums.lifecycle_end.ForgettingCause | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
 | enum | domain.enums.lifecycle_end.LifecycleCause | check_wiring.py; check_label_maps.py; check_raw_enums.mjs | every value read: 47.7; two layers for content concepts: W48 |
@@ -3191,784 +3192,784 @@ Generated and checked by `scripts/check_inventory.py`; the commit gate fails whe
 | incident | population_policy.child_limit_resistance | check_canned_lines.py | roles, facts, steps, template, place and clock: F58.1 |
 | incident | population_policy.expulsion_grievance | check_canned_lines.py | roles, facts, steps, template, place and clock: F58.1 |
 | incident | population_policy.health_sanitation | check_canned_lines.py | roles, facts, steps, template, place and clock: F58.1 |
-| tool | mortal:abandon_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:accept_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:accuse | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:accuse_of_witchcraft | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:adopt | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:adopt_kind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:answer_gift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:answer_sickness | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:appeal_conviction | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:appoint_commander | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:appoint_court | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:appoint_officer | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:argue_doctrine | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:assign_army_role | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:assign_caste | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:assign_task | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:audit_endowment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:back_crisis | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bank_sample | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bargain_contract | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bargain_with_estate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:barter | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:begin_mass_weapon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:begin_realm_plan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:begin_transition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:begin_works | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bestow_gift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bid_for_org | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bind_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bind_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bind_with_charm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bore | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:break_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:breed_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:bribe_official | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_ponds | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_replicator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_ship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_spy_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:build_structure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:buy_insurance | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:buy_office | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:buy_shares | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:buy_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:buy_workshop | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:call_dispute | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:call_on_kin | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:call_referendum | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:call_tribunal | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:campaign_for_vote | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:cast_org_vote | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:cast_rite | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:censor_outlet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:challenge_god | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:challenge_to_contest | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:challenge_to_duel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:change_gear | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:change_money | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:charter_company | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:choose_method | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:choose_path | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:choose_research | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:choose_storylet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_bounty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_courts | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_deed | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_identity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_resource | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_right | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:claim_turf | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:cleanse_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:clear_passage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:clear_remnants | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:clone | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:coin_words | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:collaborate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:collapse_passage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:command_construct | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:commemorate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:commission_account | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:commission_artwork | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:compose_account | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:confer_honour | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:confine_in_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:construct_language | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:consult_diviner | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:contain_replicator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:contest_orbit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:convene_kin_group | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:copy_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:corner_market | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:cover_up | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:create_culture | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:create_dish | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:create_office | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:cut_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:decide_captives | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:decide_fall | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:decipher_script | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:declare_closure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:declare_neutral | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:declare_posture | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:declare_war | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:defend_siege | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:defend_system | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:delve_site | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:deny_god | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:design_cure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:design_disease | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:design_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:design_rite | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:designate_heir | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:develop_knowledge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:devise_custom | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:devise_use | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:dig_deeper | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:dig_passage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:dig_site | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:diplomacy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:discover_resource | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:dismantle_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:disown | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:divert_river | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:draft_unit_type | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:draw_blueprint | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:draw_design | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:draw_structure_type | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:dredge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:drill_reservoir | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:drill_trait | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:drive_off_group | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:ease_pressure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:enact_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:enclose_commons | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:endow | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:enter_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:escape | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:establish_trade | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:expel_envoy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:explore_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:expose_collaborator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:expose_hypocrisy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:fabricate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:face_fear | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:favour_child | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:file_insolvency | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:find_carrier | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:find_route | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:fix_contest | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:flee | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forbid_kind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forecast | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forecast_seasons | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:foresee | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forge_model | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forge_record | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:forge_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:form_cartel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:foster_child | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_circle | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_club | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_company | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_coop | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_enchantment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_enterprise | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_faction | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_garden | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_honour | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_language | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_league | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_living_works | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_monetary_authority | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_outlet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_school | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_school_method | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_settlement | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_worker_body | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:found_workshop | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:free_bound | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:free_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:fund_research | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:fund_works | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:give_relief | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:give_speech | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:go_on_adventure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grant_pardon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grant_veterans | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grow_gear | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grow_organ | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grow_structure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:grow_vessel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:guard_grave | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:guard_throne | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:hire_servant | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:hold_gathering | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:host_symbiont | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:hunt_fugitive | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:hunt_moles | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:impose_measure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:impose_script | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:improve_soil | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:inspect_entity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:install_augment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:insure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:interpret | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:intrude | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:invent_art_form | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:invent_game | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:invent_kind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:investigate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:issue_demand | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:issue_mandate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:jam_signal | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_cooperative | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_league | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_programme | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_road_folk | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_school | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:join_settlements | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:keep_legacy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:keep_pet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:keep_secret_of | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:launch_campaign | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:launch_expedition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lay_corvee | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lay_geas_on_kin | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lay_trade_policy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lead_expedition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lead_migration | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lead_revival | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lead_youth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:leak_records | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:learn_knowledge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lease_out | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:leave_office | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lend | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:license_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:license_pattern | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lift_affliction | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:link_minds | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:link_to | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:list_security | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:lock_out | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:look_at_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:make_camp | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:make_charm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:make_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:make_offering | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:make_will | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:man_station | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:mark_body | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:mediate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:merge_minds | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:merge_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:mock_the_ruler | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:negotiate_surrender | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:offer_terms | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:offer_to_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:open_district | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:open_ground | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:open_reckoning | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:open_shop | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:open_trading_post | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:order_formation | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:order_siege_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:parley | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:pay_ransom | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:persuade | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:petition_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:pick_lock | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:place_grave_goods | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:plan_rebuilding | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:plant_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:plant_perennial | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:play_market | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:plot_scheme | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:poach_game | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:post_bounty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:pray_to_creator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:preach | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:preach_end_time | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:prepare_town | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:press_claim | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:press_demand | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:press_leverage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:proclaim_age | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:proclaim_tongue | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:produce_item | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:promote | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:promote_cult | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:prophesy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:propose_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:propose_resolution | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:propose_theory | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:propose_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:protect_area | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:protect_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:provide_service | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:publish | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:publish_item | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:purge_circle | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:purify_self | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_army | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_child | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_movement | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_restoration | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:raise_sapience | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:read_the_sky | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rebuild | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reckon_years | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reconcile_kin | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:recount | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:recruit_agent | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:refit_section | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reform_script | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reform_youth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:refuse_gift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:register_deed | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reintroduce | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:release_debt | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:release_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:remove_augment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:remove_symbiont | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:repay_debt | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:replan_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:report_cartel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:repudiate_debts | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reschedule_loan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rescue_captive | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rescue_polity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:reserve_game | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:resist_drift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:restore_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:restore_polity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:resurrection_rite | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:return_to_office | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:review_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:revoke_honour | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rob_grave | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rouse_crowd | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:rule_commons | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:run_operation | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:run_racket | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:run_remote_body | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:sabotage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:sabotage_remaking | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:salvage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:satirise | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:save_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seal_depth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:search_entities | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:search_magic_sites | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:search_ruins | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_citizenship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_cure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_headship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_patron | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_recognition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_sanctuary | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_true_name | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seek_vision | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seize_hoards | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:seize_title | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:sell_loan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:send_aid | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:send_convoy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:send_dispatch | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_army_stance | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_clone_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_commons_rule | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_crime_stance | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_economic_order | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_faction_goal | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_house_duties | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_land_use_rule | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_levy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_monetary_policy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_occupation_rule | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_population_policy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_power_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_provision | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_rights | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_role_custom | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_speech | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_surveillance | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:set_tax | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:shore_up | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:sit_examination | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:socialise | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:speak_for_norm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:speculate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:split_org | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:start_price_war | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:steer_marriages | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:stir_crowd | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:stir_feeling | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:strike_memory | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:study_fossils | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:study_relic | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:suborn_garrison | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:suspend_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:swear_fealty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:swear_geas | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:swear_kinship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:swear_oath | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:swear_vengeance | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:table_league_motion | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_arms | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_care | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_client | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_contract | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_leisure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_longevity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_restraint_vow | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:take_up_want | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:tame_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:teach_honour | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:teach_lore | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:teach_tongue | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:tear_down_cult | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:tend_culture | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:tend_home | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:tend_maimed | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:test_for_gifts | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:test_lore | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:testify | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:trade_lore | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:trade_security | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:train_herd | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:train_power | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:transfer_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:trim_sails | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:try_servant | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:undertake_heroquest | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:use_fertility_means | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:use_mass_weapon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:use_power | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:warn_coast | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:withdraw_people | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:work_weather | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | mortal:worship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:add_season | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:advance_knowledge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:affect_entity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:align_afterlife | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:anoint_founder | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:answer_mystic | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:answer_offerings | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:answer_oracle | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:appoint_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:awaken_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:banish_cosmic_being | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bargain_with_outsider | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:begin_long_plan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_cosmic_being | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_genius_locus | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_law_across_dimension | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_league | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_mortals | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bind_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:birth_child | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:birth_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_bloodline | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_charm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_city | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_fortune | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_host | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_with | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:bless_works | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:break_market | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:break_moon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:build_construct | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:build_structure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_cosmic_being | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_heroquest | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_impact | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_sibling | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_to_step_aside | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:call_up_soul | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:canonise_work | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:carry_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:cast_rite | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:challenge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:choose_anchor | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:claim_galaxy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:claim_star | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:close_the_deep | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:close_the_way | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:close_trade_route | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:coin_words | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:command_servitor | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:commission_artwork | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:commission_structure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:commission_vessel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:confuse_tongues | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:contain_phenomenon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:convene_gathering | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_artwork | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_cluster | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_dimension | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_galaxy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_language | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_mortal | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_people | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_place | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_region | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_resource | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_species | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:create_vessel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:crown_ruler | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:curse | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:curse_fortune | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:curse_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:curse_region | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:curse_with | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:declare_chosen | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:declare_holy_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:declare_impurity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:decree_climate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:decree_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:decree_natural_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:decree_sound | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:deflect_impact | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:design_district | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:design_rite | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:design_unit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:designate_keystone | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:destroy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:disband_host | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:ease_body | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:ease_grief | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:ease_theodicy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:echo_life | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:end_enchantment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:end_long_season | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:end_rebellion | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:expose_forgery | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:extinguish_star | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:feed_on | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:foreshadow | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:forge_item | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:forge_ley_line | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:forge_material | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_cult | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_faction | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_house | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_museum | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_school | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_settlement | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:found_tradition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:free_learning | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:further_plan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:gather_star_system | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:give_gift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:grant_foresight | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:grant_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:grant_power | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:grant_soul | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hallow_wild | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:halt_replicator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hang_celestial | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hang_star | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:harvest_resource | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:heal_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hide_secret | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hide_truth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:hinder_return | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:honour_servant | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:incite_war | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspect_entity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspect_sibling | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspire_knowledge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspire_movement | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspire_relief | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:inspire_school | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:judge_petition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:keep_the_dead | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_affinity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_bare_fossils | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_enchantment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_geas | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_magic_site | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_out_garden | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lay_siege | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lead_creatures | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lengthen_winter | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:lift_geas | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:limit_fleets | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:loose_disease | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:make_bond | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:make_interworld_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:make_servitor | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:mark_birth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:mark_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:mark_lineage | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:mark_quirk | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:mend_wound | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:miracle | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_economic_order | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_fertility | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_hearts | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_ice | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_plague_response | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_population_policy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:move_to_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:my_memory | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:nudge_bias | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:offer_peace | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_breach | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_cosmic_bed | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_rebirth_gate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_rift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_road | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_the_deep | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:open_trade_route | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:order_construct | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:plan_prehistory | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:plant_idea | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:plant_spies | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:pray_to_creator | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:press_tale | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:press_transformation | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:proclaim_right | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:quell_danger | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_beast | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_district | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_divine_creature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_host | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_nexus | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_phenomenon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_sea | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:raise_throne | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:read_dreams | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:rebel | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:recall_event | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:redirect_river | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:rekindle_star | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:release_creature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:release_servitor | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reorder_seasons | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reshape_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reshape_season | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:resign_office | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:resurrect_sibling | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:retell_event | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_nature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_script | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_secret | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_tenet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_tongue | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_true_history | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_true_name | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:reveal_truth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:revoke_power | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:rig_match | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:rule_dimension | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sabotage_programme | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sanctify_place | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sanctify_region | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:scour_streets | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_breach | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_divine_pact | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_gate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_leak | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_rift | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seal_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:search_entities | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seed_life | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:seize_construct | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_disaster | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_dream | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_essence | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_expedition | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_misfortune | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:send_teacher | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_aim | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_beast_bounty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_circuit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_cosmic_feature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_mind_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_natural_law | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:set_storylet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sever_ley | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sever_network | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shake_coin | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_biology | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_blood | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_cycle | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_dish | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_equipment | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_folk | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_galactic_structure | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_image | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_kind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_kinship | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_magic | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_reproduction | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_rule | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_source | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_structure_type | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_trait | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_unions | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_vehicle_type | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shape_weather | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sharpen_sense | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shield_convoy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shield_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:shift_world_nature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sow_crop | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:spread_word | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:start_event | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:steer_theatre | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:still_mind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:still_weapon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_crowd | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_dimension | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_emotion | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_galaxy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_hearts | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_identity | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_kin | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_labour | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_market_mood | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_memory | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_monsoon | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_revival | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stir_witch_hunt | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:stock_depot | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:strike_being | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:summon_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_cult | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_diviner | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_occupation | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_org | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_outlet | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:sway_vote | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:swear_covenant | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:take_life | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:take_mortal_form | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:talk_to_foreign_god | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:teach_creature | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:teach_knowledge | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:teach_sacrament | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:tell_legend | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:tend_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:tend_soil_stock | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:terraform_world | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:touch_mortal | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:transform | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:try_realm | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:turn_hunger | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:turn_region_climate | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:turn_wind | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:unsettle_seasons | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:unveil_truth | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:utter_prophecy | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:veil_name | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:void_treaty | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:wage_war | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:wake_lore | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:wake_spirit | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:war_on_foreign_god | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:ward_against_outer | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:weigh_reckoning | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:wield_power | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:withhold_soul | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:world_summary | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:wound_land | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
-| tool | son:write_plan | test_every_tool.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:abandon_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:accept_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:accuse | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:accuse_of_witchcraft | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:adopt | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:adopt_kind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:answer_gift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:answer_sickness | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:appeal_conviction | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:appoint_commander | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:appoint_court | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:appoint_officer | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:argue_doctrine | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:assign_army_role | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:assign_caste | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:assign_task | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:audit_endowment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:back_crisis | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bank_sample | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bargain_contract | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bargain_with_estate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:barter | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:begin_mass_weapon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:begin_realm_plan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:begin_transition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:begin_works | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bestow_gift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bid_for_org | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bind_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bind_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bind_with_charm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bore | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:break_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:breed_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:bribe_official | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_ponds | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_replicator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_ship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_spy_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:build_structure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:buy_insurance | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:buy_office | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:buy_shares | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:buy_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:buy_workshop | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:call_dispute | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:call_on_kin | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:call_referendum | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:call_tribunal | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:campaign_for_vote | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:cast_org_vote | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:cast_rite | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:censor_outlet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:challenge_god | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:challenge_to_contest | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:challenge_to_duel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:change_gear | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:change_money | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:charter_company | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:choose_method | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:choose_path | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:choose_research | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:choose_storylet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_bounty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_courts | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_deed | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_identity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_resource | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_right | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:claim_turf | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:cleanse_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:clear_passage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:clear_remnants | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:clone | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:coin_words | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:collaborate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:collapse_passage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:command_construct | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:commemorate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:commission_account | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:commission_artwork | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:compose_account | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:confer_honour | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:confine_in_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:construct_language | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:consult_diviner | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:contain_replicator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:contest_orbit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:convene_kin_group | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:copy_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:corner_market | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:cover_up | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:create_culture | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:create_dish | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:create_office | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:cut_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:decide_captives | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:decide_fall | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:decipher_script | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:declare_closure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:declare_neutral | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:declare_posture | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:declare_war | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:defend_siege | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:defend_system | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:delve_site | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:deny_god | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:design_cure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:design_disease | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:design_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:design_rite | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:designate_heir | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:develop_knowledge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:devise_custom | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:devise_use | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:dig_deeper | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:dig_passage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:dig_site | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:diplomacy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:discover_resource | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:dismantle_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:disown | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:divert_river | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:draft_unit_type | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:draw_blueprint | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:draw_design | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:draw_structure_type | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:dredge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:drill_reservoir | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:drill_trait | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:drive_off_group | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:ease_pressure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:enact_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:enclose_commons | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:endow | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:enter_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:escape | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:establish_trade | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:expel_envoy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:explore_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:expose_collaborator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:expose_hypocrisy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:fabricate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:face_fear | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:favour_child | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:file_insolvency | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:find_carrier | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:find_route | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:fix_contest | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:flee | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forbid_kind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forecast | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forecast_seasons | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:foresee | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forge_model | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forge_record | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:forge_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:form_cartel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:foster_child | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_circle | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_club | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_company | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_coop | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_enchantment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_enterprise | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_faction | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_garden | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_honour | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_language | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_league | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_living_works | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_monetary_authority | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_outlet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_school | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_school_method | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_settlement | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_worker_body | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:found_workshop | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:free_bound | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:free_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:fund_research | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:fund_works | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:give_relief | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:give_speech | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:go_on_adventure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grant_pardon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grant_veterans | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grow_gear | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grow_organ | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grow_structure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:grow_vessel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:guard_grave | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:guard_throne | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:hire_servant | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:hold_gathering | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:host_symbiont | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:hunt_fugitive | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:hunt_moles | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:impose_measure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:impose_script | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:improve_soil | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:inspect_entity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:install_augment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:insure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:interpret | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:intrude | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:invent_art_form | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:invent_game | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:invent_kind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:investigate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:issue_demand | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:issue_mandate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:jam_signal | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_cooperative | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_league | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_programme | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_road_folk | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_school | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:join_settlements | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:keep_legacy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:keep_pet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:keep_secret_of | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:launch_campaign | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:launch_expedition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lay_corvee | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lay_geas_on_kin | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lay_trade_policy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lead_expedition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lead_migration | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lead_revival | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lead_youth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:leak_records | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:learn_knowledge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lease_out | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:leave_office | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lend | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:license_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:license_pattern | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lift_affliction | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:link_minds | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:link_to | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:list_security | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:lock_out | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:look_at_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:make_camp | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:make_charm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:make_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:make_offering | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:make_will | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:man_station | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:mark_body | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:mediate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:merge_minds | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:merge_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:mock_the_ruler | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:negotiate_surrender | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:offer_terms | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:offer_to_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:open_district | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:open_ground | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:open_reckoning | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:open_shop | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:open_trading_post | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:order_formation | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:order_siege_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:parley | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:pay_ransom | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:persuade | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:petition_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:pick_lock | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:place_grave_goods | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:plan_rebuilding | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:plant_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:plant_perennial | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:play_market | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:plot_scheme | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:poach_game | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:post_bounty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:pray_to_creator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:preach | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:preach_end_time | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:prepare_town | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:press_claim | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:press_demand | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:press_leverage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:proclaim_age | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:proclaim_tongue | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:produce_item | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:promote | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:promote_cult | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:prophesy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:propose_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:propose_resolution | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:propose_theory | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:propose_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:protect_area | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:protect_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:provide_service | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:publish | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:publish_item | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:purge_circle | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:purify_self | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_army | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_child | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_movement | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_restoration | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:raise_sapience | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:read_the_sky | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rebuild | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reckon_years | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reconcile_kin | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:recount | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:recruit_agent | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:refit_section | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reform_script | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reform_youth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:refuse_gift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:register_deed | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reintroduce | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:release_debt | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:release_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:remove_augment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:remove_symbiont | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:repay_debt | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:replan_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:report_cartel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:repudiate_debts | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reschedule_loan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rescue_captive | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rescue_polity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:reserve_game | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:resist_drift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:restore_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:restore_polity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:resurrection_rite | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:return_to_office | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:review_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:revoke_honour | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rob_grave | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rouse_crowd | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:rule_commons | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:run_operation | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:run_racket | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:run_remote_body | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:sabotage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:sabotage_remaking | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:salvage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:satirise | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:save_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seal_depth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:search_entities | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:search_magic_sites | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:search_ruins | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_citizenship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_cure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_headship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_patron | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_recognition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_sanctuary | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_true_name | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seek_vision | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seize_hoards | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:seize_title | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:sell_loan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:send_aid | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:send_convoy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:send_dispatch | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_army_stance | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_clone_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_commons_rule | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_crime_stance | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_economic_order | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_faction_goal | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_house_duties | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_land_use_rule | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_levy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_monetary_policy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_occupation_rule | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_population_policy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_power_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_provision | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_rights | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_role_custom | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_speech | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_surveillance | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:set_tax | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:shore_up | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:sit_examination | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:socialise | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:speak_for_norm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:speculate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:split_org | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:start_price_war | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:steer_marriages | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:stir_crowd | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:stir_feeling | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:strike_memory | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:study_fossils | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:study_relic | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:suborn_garrison | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:suspend_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:swear_fealty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:swear_geas | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:swear_kinship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:swear_oath | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:swear_vengeance | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:table_league_motion | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_arms | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_care | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_client | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_contract | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_leisure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_longevity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_restraint_vow | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:take_up_want | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:tame_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:teach_honour | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:teach_lore | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:teach_tongue | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:tear_down_cult | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:tend_culture | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:tend_home | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:tend_maimed | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:test_for_gifts | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:test_lore | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:testify | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:trade_lore | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:trade_security | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:train_herd | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:train_power | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:transfer_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:trim_sails | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:try_servant | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:undertake_heroquest | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:use_fertility_means | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:use_mass_weapon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:use_power | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:warn_coast | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:withdraw_people | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:work_weather | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | mortal:worship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:add_season | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:advance_knowledge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:affect_entity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:align_afterlife | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:anoint_founder | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:answer_mystic | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:answer_offerings | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:answer_oracle | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:appoint_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:awaken_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:banish_cosmic_being | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bargain_with_outsider | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:begin_long_plan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_cosmic_being | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_genius_locus | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_law_across_dimension | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_league | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_mortals | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bind_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:birth_child | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:birth_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_bloodline | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_charm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_city | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_fortune | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_host | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_with | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:bless_works | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:break_market | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:break_moon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:build_construct | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:build_structure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_cosmic_being | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_heroquest | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_impact | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_sibling | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_to_step_aside | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:call_up_soul | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:canonise_work | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:carry_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:cast_rite | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:challenge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:choose_anchor | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:claim_galaxy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:claim_star | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:close_the_deep | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:close_the_way | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:close_trade_route | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:coin_words | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:command_servitor | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:commission_artwork | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:commission_structure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:commission_vessel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:confuse_tongues | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:contain_phenomenon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:convene_gathering | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_artwork | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_cluster | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_dimension | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_galaxy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_language | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_mortal | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_people | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_place | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_region | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_resource | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_species | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:create_vessel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:crown_ruler | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:curse | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:curse_fortune | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:curse_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:curse_region | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:curse_with | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:declare_chosen | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:declare_holy_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:declare_impurity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:decree_climate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:decree_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:decree_natural_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:decree_sound | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:deflect_impact | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:design_district | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:design_rite | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:design_unit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:designate_keystone | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:destroy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:disband_host | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:ease_body | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:ease_grief | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:ease_theodicy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:echo_life | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:end_enchantment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:end_long_season | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:end_rebellion | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:expose_forgery | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:extinguish_star | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:feed_on | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:foreshadow | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:forge_item | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:forge_ley_line | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:forge_material | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_cult | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_faction | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_house | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_museum | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_school | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_settlement | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:found_tradition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:free_learning | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:further_plan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:gather_star_system | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:give_gift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:grant_foresight | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:grant_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:grant_power | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:grant_soul | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hallow_wild | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:halt_replicator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hang_celestial | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hang_star | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:harvest_resource | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:heal_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hide_secret | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hide_truth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:hinder_return | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:honour_servant | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:incite_war | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspect_entity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspect_sibling | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspire_knowledge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspire_movement | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspire_relief | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:inspire_school | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:judge_petition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:keep_the_dead | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_affinity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_bare_fossils | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_enchantment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_geas | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_magic_site | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_out_garden | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lay_siege | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lead_creatures | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lengthen_winter | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:lift_geas | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:limit_fleets | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:loose_disease | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:make_bond | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:make_interworld_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:make_servitor | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:mark_birth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:mark_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:mark_lineage | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:mark_quirk | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:mend_wound | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:miracle | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_economic_order | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_fertility | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_hearts | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_ice | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_plague_response | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_population_policy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:move_to_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:my_memory | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:nudge_bias | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:offer_peace | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_breach | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_cosmic_bed | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_rebirth_gate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_rift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_road | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_the_deep | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:open_trade_route | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:order_construct | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:plan_prehistory | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:plant_idea | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:plant_spies | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:pray_to_creator | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:press_tale | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:press_transformation | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:proclaim_right | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:quell_danger | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_beast | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_district | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_divine_creature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_host | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_nexus | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_phenomenon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_sea | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:raise_throne | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:read_dreams | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:rebel | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:recall_event | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:redirect_river | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:rekindle_star | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:release_creature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:release_servitor | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reorder_seasons | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reshape_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reshape_season | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:resign_office | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:resurrect_sibling | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:retell_event | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_nature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_script | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_secret | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_tenet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_tongue | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_true_history | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_true_name | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:reveal_truth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:revoke_power | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:rig_match | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:rule_dimension | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sabotage_programme | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sanctify_place | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sanctify_region | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:scour_streets | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_breach | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_divine_pact | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_gate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_leak | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_rift | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seal_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:search_entities | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seed_life | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:seize_construct | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_disaster | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_dream | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_essence | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_expedition | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_misfortune | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:send_teacher | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_aim | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_beast_bounty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_circuit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_cosmic_feature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_mind_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_natural_law | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:set_storylet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sever_ley | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sever_network | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shake_coin | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_biology | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_blood | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_cycle | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_dish | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_equipment | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_folk | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_galactic_structure | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_image | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_kind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_kinship | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_magic | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_reproduction | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_rule | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_source | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_structure_type | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_trait | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_unions | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_vehicle_type | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shape_weather | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sharpen_sense | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shield_convoy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shield_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:shift_world_nature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sow_crop | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:spread_word | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:start_event | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:steer_theatre | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:still_mind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:still_weapon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_crowd | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_dimension | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_emotion | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_galaxy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_hearts | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_identity | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_kin | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_labour | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_market_mood | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_memory | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_monsoon | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_revival | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stir_witch_hunt | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:stock_depot | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:strike_being | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:summon_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_cult | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_diviner | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_occupation | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_org | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_outlet | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:sway_vote | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:swear_covenant | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:take_life | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:take_mortal_form | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:talk_to_foreign_god | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:teach_creature | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:teach_knowledge | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:teach_sacrament | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:tell_legend | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:tend_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:tend_soil_stock | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:terraform_world | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:touch_mortal | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:transform | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:try_realm | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:turn_hunger | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:turn_region_climate | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:turn_wind | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:unsettle_seasons | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:unveil_truth | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:utter_prophecy | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:veil_name | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:void_treaty | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:wage_war | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:wake_lore | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:wake_spirit | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:war_on_foreign_god | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:ward_against_outer | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:weigh_reckoning | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:wield_power | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:withhold_soul | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:world_summary | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:wound_land | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
+| tool | son:write_plan | test_every_tool.py; test_every_tool_on_the_dead.py; test_catalogue.py; test_tool_enum_lists.py | none |
 | lever | absolute_command | test_every_lever.py; test_unique_levers.py; check_wiring.py | revert of any change: 49.5 |
 | lever | academic_freedom:delete | test_every_lever.py; test_unique_levers.py; check_wiring.py | revert of any change: 49.5 |
 | lever | academic_freedom:edit | test_every_lever.py; test_unique_levers.py; check_wiring.py | revert of any change: 49.5 |

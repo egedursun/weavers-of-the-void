@@ -31,7 +31,7 @@ from aerona.engine.mind.thoughts import think
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -110,7 +110,7 @@ async def offended_under(ctx: TickContext, community_id: int) -> GeniusLocusRow 
 
 async def need_of(ctx: TickContext, community: EntityRow, office: SpiritOfficeRow) -> tuple[PetitionKind, int | None]:
     offended = await offended_under(ctx, community.id)
-    if offended is not None and offended.spirit_entity_id != office.spirit_entity_id:
+    if offended is not None and offended.spirit_entity_id != office.spirit_entity_id and not await ended_node(ctx.session, offended.spirit_entity_id):
         return PetitionKind.SUIT, offended.spirit_entity_id
     food = await stock(ctx.session, ctx.rules, community.id, Commodity.FOOD)
     if food < ctx.rules.needs.hunger_food:
@@ -170,6 +170,8 @@ async def file_petitions(ctx: TickContext, tally: BureauTally) -> None:
             return
         community = await living_entity(ctx.session, office.jurisdiction_entity_id)
         if community is None or community.entity_type is not EntityType.SETTLEMENT or held(community.id) or held(office.spirit_entity_id):
+            continue
+        if await ended_node(ctx.session, office.spirit_entity_id):
             continue
         if not ctx.rng(f"petition.{office.spirit_entity_id}").chance(table.petition_chance):
             continue
@@ -397,6 +399,8 @@ async def watched(ctx: TickContext, office: SpiritOfficeRow) -> bool:
 
 
 async def tend_office(ctx: TickContext, office: SpiritOfficeRow, tally: BureauTally) -> None:
+    if await ended_node(ctx.session, office.spirit_entity_id):
+        return
     table = ctx.rules.celestial_bureaucracy
     if "corruption" not in office.locked:
         step = -table.corruption_mend if await watched(ctx, office) else table.corruption_rate

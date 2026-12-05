@@ -8,6 +8,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.fortune import FortuneSourceKind
 from aerona.engine.context import TickContext
+from aerona.engine.primitives.queries import ended_node
 
 LEGACY_FIXUP = "fortune.legacy_backfill"
 JUDGEMENTS = ((BondKind.BLESSED, FortuneSourceKind.BLESSING, 1), (BondKind.CURSED, FortuneSourceKind.CURSE, -1))
@@ -22,7 +23,7 @@ async def divine_judgements(ctx: TickContext) -> int:
             select(BondRow.source_node_id, BondRow.target_node_id).where(BondRow.kind == bond_kind, BondRow.state == BondState.ACTIVE).order_by(BondRow.id)
         )
         for giver, holder in bonds.all():
-            if held(holder) or (holder, giver, source_kind) in given:
+            if held(holder) or (holder, giver, source_kind) in given or await ended_node(ctx.session, giver) or await ended_node(ctx.session, holder):
                 continue
             ctx.session.add(
                 FortuneSourceRow(

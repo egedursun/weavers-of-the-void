@@ -20,7 +20,7 @@ from aerona.domain.models.entity_stats import FactionStats
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import shift_points
 from aerona.engine.polity.book import RealmBook
-from aerona.engine.polity.formation import found_polity, refresh_realms
+from aerona.engine.polity.formation import found_polity, refresh_realms, tell_founding
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import active_bonds, add_flag, close, living_entity
@@ -195,20 +195,21 @@ async def found_dominion(ctx: TickContext, company: EntityRow, row: CompanyProfi
     for bond in await active_bonds(ctx.session, [BondKind.RULES], targets=[market.id]):
         await close(ctx.session, bond, ctx.epoch, f"ruled now by {company.name}")
     await add_flag(ctx.session, market.id, EntityFlag.INDEPENDENT, ctx.epoch)
-    realm = await found_polity(ctx, book, market)
+    realm = await found_polity(ctx, book, market, told=False)
     await rename_everywhere(ctx.session, realm.entity.id, f"the dominion of {company.name.removeprefix('the ')}", ctx.epoch, free=True)
     realm.profile.government = GovernmentKind.OLIGARCHY
     await refresh_realms(ctx, book)
     await ctx.session.delete(occupation)
     row.region_entity_id = None
     await retire_in(ctx, company, f"the company became {realm.entity.name}", close_bonds=True)
-    await record(
+    dominion = await record(
         ctx,
         "companies.dominion",
         roles={IncidentRole.PREDECESSOR: company.id, IncidentRole.SUCCESSOR: realm.entity.id, IncidentRole.PLACE: market.id},
         facts={"government": realm.profile.government},
         place=market.id,
     )
+    await tell_founding(ctx, market, realm, dominion.incident_id)
     tally.dominions += 1
     return True
 

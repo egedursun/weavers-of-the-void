@@ -632,7 +632,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "polity.secession",
         G.LAW,
-        "{actor}, far from the seat of rule and long left to itself,{leader:? under #,} broke away from {predecessor}.",
+        "{actor}, far from the seat of rule and long left to itself, broke away from {predecessor}{leader:? under #}.",
         roles=(RoleSpec(R.ACTOR), RoleSpec(R.PREDECESSOR), RoleSpec(R.LEADER, required=False)),
         facts=(FactSpec("autonomy", FactValue.NUMBER, unit=FactUnit.PERCENT, required=False),),
         place=PlaceRule.WHEN_KNOWN,
@@ -811,7 +811,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "regime.crisis",
         G.LAW,
-        "The founder of {subject}, {founder}, is dead; the realm must find what will hold it together now.",
+        "The founder of {subject}, {founder}, is dead; the realm{leader:?, under #,} must find what will hold it together now.",
         roles=(RoleSpec(R.SUBJECT), RoleSpec(R.LEADER, required=False)),
         facts=(
             FactSpec("founder", FactValue.NODE),
@@ -1505,7 +1505,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "enactment.debate",
         G.LAW,
-        "{authority} gathered to debate the {law}, and the speeches carried it on.",
+        "{authority} gathered to debate the {law}{actor:? at the call of #}, and the speeches carried it on.",
         roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, required=False), RoleSpec(R.MEMBER, required=False, many=True)),
         facts=(
             FactSpec("law", FactValue.ENUM, enum=LawKind),
@@ -1800,7 +1800,8 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         IncidentKindSpec(
             f"trials.{verdict}_{trial.value}",
             G.LAW,
-            f"{{accused}} was tried {TRIALS[trial].text} for {{crime}}{{accuser:? on the word of #}}, with proof at {{evidence}} percent, and {verdict}.",
+            f"{{accused}} was tried {TRIALS[trial].text} for {{crime}}{{judge:?, with # judging}}{{accuser:? on the word of #}}"
+            f"{{advocate:?, with # speaking for them}}, with proof at {{evidence}} percent, and {verdict}.",
             roles=(
                 RoleSpec(R.ACCUSED),
                 RoleSpec(R.ACCUSER, required=False),

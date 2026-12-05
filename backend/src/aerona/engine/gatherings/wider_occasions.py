@@ -36,12 +36,22 @@ async def mournings(ctx: TickContext) -> list[Occasion]:
 
 async def initiations(ctx: TickContext) -> list[Occasion]:
     found: list[Occasion] = []
-    joined = await ctx.session.scalars(select(BondRow).where(BondRow.kind == BondKind.MEMBER_OF, BondRow.state == BondState.ACTIVE, BondRow.epoch == ctx.epoch))
+    joined = await ctx.session.scalars(
+        select(BondRow).where(BondRow.kind == BondKind.MEMBER_OF, BondRow.state == BondState.ACTIVE, BondRow.epoch == ctx.epoch).order_by(BondRow.id)
+    )
+    initiated: set[tuple[int, int]] = set()
     for bond in list(joined):
         order = await living(ctx, bond.target_node_id)
         newcomer = await living(ctx, bond.source_node_id)
-        if order is None or newcomer is None or order.entity_type not in INITIATING:
+        if (
+            order is None
+            or newcomer is None
+            or newcomer.entity_type is not EntityType.MORTAL
+            or order.entity_type not in INITIATING
+            or (order.id, newcomer.id) in initiated
+        ):
             continue
+        initiated.add((order.id, newcomer.id))
         if chance(ctx, f"initiation.{bond.id}", ctx.rules.gatherings.initiation_pct):
             guests = [Guest(newcomer.id, GuestRole.HONOURED, AttendanceReason.OBLIGATION)]
             found.append(Occasion(G.INITIATION, order.id, order.world_id, order.location_id, newcomer.id, guests=guests))

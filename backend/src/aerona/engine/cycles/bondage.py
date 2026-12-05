@@ -48,7 +48,7 @@ from aerona.engine.mind.hooks import judged
 from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.regard import value_distance
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.primitives.transfers import move_amount
@@ -91,10 +91,11 @@ async def remember_suffering(ctx: TickContext, town: EntityRow, row: CorveeRow, 
         stances[row.polity_entity_id] = AccountStance.VILIFY
     await record(ctx, town, AccountKind.FOLK_MEMORY, fidelity=ctx.rules.historiography.folk_fidelity, stances=stances, subject_id=work.id, structure_id=work.id)
     tally.suffering += 1
+    authority = None if await ended_node(ctx.session, row.polity_entity_id) else row.polity_entity_id
     await record_incident(
         ctx,
         "corvee.suffering",
-        roles={IncidentRole.VICTIM: town.id, IncidentRole.PRODUCT: work.id, IncidentRole.AUTHORITY: row.polity_entity_id},
+        roles={IncidentRole.VICTIM: town.id, IncidentRole.PRODUCT: work.id, IncidentRole.AUTHORITY: authority},
         facts={"laboured_epochs": row.laboured_epochs, "share": row.share_pct},
         place=town.id,
     )

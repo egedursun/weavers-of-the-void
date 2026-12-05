@@ -17,7 +17,7 @@ from aerona.db.write_guard import held, unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import LegendArchetype
 from aerona.domain.enums.domain import DEATH_DOMAINS, Domain
-from aerona.domain.enums.entity import COMMUNITY_TYPES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.entity import COMMUNITY_TYPES, ENDED_STATUSES, HERO_ROLES, EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import StepAction
@@ -468,7 +468,7 @@ async def wars_remembered(ctx: TickContext, budget: int) -> int:
         if not memory.ids:
             continue
         made += 1
-        if memory.victor is not None:
+        if memory.victor is not None and memory.victor.status not in ENDED_STATUSES:
             await record(
                 ctx,
                 "remembrance.war",
@@ -484,13 +484,13 @@ async def wars_remembered(ctx: TickContext, budget: int) -> int:
                     *((StepDraft(StepAction.MOURN, actor=memory.loser.id, target=war.event_entity_id),) if memory.loser is not None else ()),
                 ),
             )
-        else:
+        elif living := [side for side in memory.sides if side.status not in ENDED_STATUSES]:
             await record(
                 ctx,
                 "remembrance.war_peace",
-                roles={IncidentRole.SUBJECT: war.event_entity_id, IncidentRole.MEMBER: [side.id for side in memory.sides], IncidentRole.PRODUCT: memory.ids},
+                roles={IncidentRole.SUBJECT: war.event_entity_id, IncidentRole.MEMBER: [side.id for side in living], IncidentRole.PRODUCT: memory.ids},
                 facts={"battles": war.battles},
-                steps=tuple(StepDraft(StepAction.SWEAR, actor=side.id, target=war.event_entity_id) for side in memory.sides),
+                steps=tuple(StepDraft(StepAction.SWEAR, actor=side.id, target=war.event_entity_id) for side in living),
             )
     return made
 

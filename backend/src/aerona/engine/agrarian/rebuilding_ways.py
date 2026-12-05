@@ -16,7 +16,7 @@ from aerona.engine.demography.foreigners import take_in
 from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.phases.ruins import abandon
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.queries import add_flag
+from aerona.engine.primitives.queries import add_flag, ended_node
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.recording.record import record
@@ -139,7 +139,11 @@ async def learn(ctx: TickContext, row: ReconstructionRow, town: EntityRow) -> No
         ctx.session.add(PreparednessRow(settlement_entity_id=town.id, kind=spec.lesson, level=1, built_epoch=ctx.epoch, locked=[]))
     elif "level" not in work.locked:
         work.level += 1
-    if spec.technique is not None and await ctx.session.get(HolderTechniqueRow, (town.id, spec.technique)) is None:
+    if (
+        spec.technique is not None
+        and await ctx.session.get(HolderTechniqueRow, (town.id, spec.technique)) is None
+        and not await ended_node(ctx.session, town.id)
+    ):
         ctx.session.add(HolderTechniqueRow(holder_entity_id=town.id, technique=spec.technique, since_epoch=ctx.epoch))
     await record(
         ctx,

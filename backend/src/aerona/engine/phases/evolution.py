@@ -104,7 +104,15 @@ async def trophic_flow(ctx: TickContext) -> None:
     count(ctx, "trophic", tally)
 
 
-@reads("table.ecosystem_services", "table.entity_flags", "table.entity_traits", "table.node_births", "table.species_profiles", "table.species_ranges")
+@reads(
+    "table.ecosystem_services",
+    "table.entity_flags",
+    "table.entity_traits",
+    "table.incidents",
+    "table.node_births",
+    "table.species_profiles",
+    "table.species_ranges",
+)
 @writes(
     "table.chronicle",
     "table.chronicle_entities",

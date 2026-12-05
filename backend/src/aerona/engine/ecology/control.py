@@ -24,6 +24,7 @@ from aerona.db.tables.economy import WorldMaterialRow
 from aerona.db.tables.entities import EntityRow, EntityTraitRow
 from aerona.db.tables.kinds import GoodKindRow
 from aerona.db.tables.sons import SonRow
+from aerona.db.write_guard import closing_the_ended
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.culture import ItemDeed
 from aerona.domain.enums.ecology import AnimalRole, BeastTemper, DomesticationStage, FoodLink, RangeTrend, SizeClass
@@ -40,10 +41,11 @@ from aerona.engine.ecology.domestication import offspring
 from aerona.engine.ecology.profiles import SpeciesSpec, profile_of
 from aerona.engine.ecology.totems import drop_totem, found_totem
 from aerona.engine.ecology.uses import give_use
+from aerona.engine.lifecycle.affairs import settle_the_ended
 from aerona.engine.polity.control import lock
 from aerona.engine.primitives.edits import bounds, coerce
 from aerona.engine.primitives.queries import close, connect, directed_bond, living_entity
-from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
+from aerona.engine.primitives.records import RecordSpec, create_record, retire
 from aerona.engine.primitives.stats import stat, stat_or
 
 Values = Mapping[str, Any]
@@ -471,8 +473,11 @@ async def slay_beast(ctx: TickContext, beast_id: int, slayer_id: int | None) -> 
         if slayer is None:
             raise NotFoundError("No such slayer.")
         await connect(ctx.session, slayer.id, beast.id, BondKind.KILLED, ctx.epoch, description="slew the beast")
-    await retire_in(ctx, beast, "slain by the Creator's will" if slayer_id is None else "slain")
-    told = await fall(ctx, beast, row)
+    note = "slain by the Creator's will" if slayer_id is None else "slain"
+    await retire(ctx.session, beast, ctx.epoch, f"Epoch {ctx.epoch}: {note}.", append=True)
+    with closing_the_ended():
+        told = await fall(ctx, beast, row)
+    await settle_the_ended(ctx, beast.id)
     await ctx.session.flush()
     return told
 

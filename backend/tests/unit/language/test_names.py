@@ -122,3 +122,10 @@ def test_a_vowel_rich_tongue_never_gives_a_name_the_name_check_calls_weak() -> N
     names = [generate_name(rich, f"w{index}", NameKind.PERSON, pool, RULES) for index in range(300)]
     assert any(names)
     assert not any(is_weak_name(name, RULES) for name in names if name is not None)
+
+
+def test_a_tongue_of_short_words_still_names_things_by_lengthening_them() -> None:
+    short = voice(["ora", "io", "ea"], key="short")
+    pool = NamePool([], RULES)
+    names = [generate_name(short, f"short{index}", kind, pool, RULES) for index in range(10) for kind in NameKind]
+    assert all(name is not None and not is_weak_name(name, RULES) for name in names)

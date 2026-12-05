@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -20,10 +21,10 @@ from aerona.db.tables.mind import MemoryRow, TraitRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.db.tables.sacred import DivinationSystemRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.disease import OutbreakStatus
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.faith import FanaticismKind
 from aerona.domain.enums.folkways import AccusationOutcome, MishapResponse
 from aerona.domain.enums.justice import CaseStage, TrialKind, Verdict
@@ -45,7 +46,7 @@ from aerona.engine.polity.trials import TrialTally, judge_for, pending_case, tri
 from aerona.engine.primitives.folk import present_in
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import RoleValue, record
@@ -181,6 +182,8 @@ async def accuse(
     hunt: WitchHuntRow | None = None,
     named: EntityRow | None = None,
 ) -> AccusationRow | None:
+    if town.status in ENDED_STATUSES:
+        return None
     besides = {node for node in (accuser.id if accuser else None, mishap.victim_node_id if mishap else None) if node is not None}
     besides |= set(
         await ctx.session.scalars(
@@ -280,7 +283,7 @@ async def stir_hunts(ctx: TickContext, tally: WitchTally) -> None:
         if town_id is None or town_id in burning or held(town_id):
             continue
         town = await ctx.session.get(EntityRow, town_id)
-        if town is None or count < hunt_threshold(ctx, town) or await hunt_stress_of(ctx, town) < table.hunt_stress:
+        if town is None or town.status in ENDED_STATUSES or count < hunt_threshold(ctx, town) or await hunt_stress_of(ctx, town) < table.hunt_stress:
             continue
         fervour = clamp_int(table.hunt_fervour + (table.zealous_fervour if await zealous(ctx, town) else 0), 0, PERCENT)
         ctx.session.add(WitchHuntRow(settlement_entity_id=town_id, fervour=fervour, started_epoch=ctx.epoch, locked=[]))
@@ -357,7 +360,9 @@ async def run_hunts(ctx: TickContext, tally: WitchTally) -> None:
 
 async def told(ctx: TickContext, row: AccusationRow) -> None:
     town = row.settlement_entity_id
-    if town is not None:
+    if town is None:
+        return
+    with closing_the_ended() if await ended_node(ctx.session, row.accused_node_id) else nullcontext():
         await record(
             ctx, "hunt.accusation", roles={IncidentRole.ACCUSED: row.accused_node_id, IncidentRole.PLACE: town}, facts={"outcome": row.outcome}, place=town
         )

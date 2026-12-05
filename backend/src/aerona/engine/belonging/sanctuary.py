@@ -40,7 +40,7 @@ from aerona.engine.mind.hooks import desecrated
 from aerona.engine.mortal.standing import add_infamy
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
@@ -188,7 +188,7 @@ async def shelter(ctx: TickContext, fugitive: Fugitive, host: EntityRow, kind: S
         host_entity_id=host.id,
         kind=kind,
         fugitive_kind=fugitive.kind,
-        pursuer_entity_id=fugitive.pursuer,
+        pursuer_entity_id=None if await ended_node(ctx.session, fugitive.pursuer) else fugitive.pursuer,
         fee=ctx.rules.sanctuary.fee,
         granted_epoch=ctx.epoch,
         locked=[],

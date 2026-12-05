@@ -1,7 +1,8 @@
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import aliased
 
 from aerona.catalog.affairs import OUTLIVES
+from aerona.catalog.ended_columns import HELD_IN_MIND
 from aerona.db.session import Database
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
@@ -11,7 +12,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.domain.enums.bond import BondState
 from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.modifier import IncidentRole
-from aerona.engine.lifecycle.affairs import AFFAIRS, BOUND, SEATS
+from aerona.engine.lifecycle.affairs import settled_columns
 from aerona.engine.pipeline import simulate
 from aerona.rules.registry import Rules
 from tests.engine.core.stirring import eager, stir
@@ -27,27 +28,21 @@ async def test_nothing_the_dead_held_stays_open_after_their_end(database: Databa
     async with database.read() as session:
         gone = select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)))
         left = []
-        for affair in AFFAIRS:
-            count = len(
-                list(
-                    await session.scalars(
-                        select(affair.row).where(getattr(affair.row, affair.holder).in_(gone), getattr(affair.row, affair.state).in_(list(affair.active)))
-                    )
-                )
-            )
+        for settled in settled_columns():
+            statement = select(settled.row).where(getattr(settled.row, settled.column).in_(gone))
+            closing = settled.rule.closing
+            if closing is not None:
+                statement = statement.where(getattr(settled.row, closing.column).in_(sorted(closing.active)))
+            count = len(list(await session.scalars(statement)))
             if count:
-                left.append(f"{affair.row.__tablename__} by {affair.holder}: {count}")
-        for table, column in (*SEATS, *BOUND):
-            count = len(list(await session.scalars(select(table).where(getattr(table, column).in_(gone)))))
-            if count:
-                left.append(f"{table.__tablename__} held by the ended through {column}: {count}")
+                left.append(f"{settled.row.__tablename__} held by the ended through {settled.column}: {count}")
         ending = [kind for kind, outlives in OUTLIVES.items() if not outlives]
         ties = list(
             await session.scalars(
                 select(BondRow.kind).where(
                     BondRow.state == BondState.ACTIVE,
                     BondRow.kind.in_(ending),
-                    or_(BondRow.source_node_id.in_(gone), BondRow.target_node_id.in_(gone)),
+                    or_(BondRow.source_node_id.in_(gone), and_(BondRow.target_node_id.in_(gone), BondRow.kind.not_in(sorted(HELD_IN_MIND)))),
                 )
             )
         )

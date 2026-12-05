@@ -334,9 +334,9 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     ),
     kind(
         "body.maimed",
-        "{subject} took home {count:veteran|veterans} who came back maimed ({maim}).",
+        "{subject} took home {count:veteran|veterans} who came back maimed ({maim}), {total} in all now living there so maimed.",
         roles=(role(R.SUBJECT),),
-        facts=(chosen("maim", MaimedKind), number("count", U.PEOPLE)),
+        facts=(chosen("maim", MaimedKind), number("count", U.PEOPLE), number("total", U.PEOPLE)),
     ),
     kind(
         "body.harmed",
@@ -475,7 +475,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     ),
     kind(
         "healing.tended",
-        "The wounds of {patient} were tended.",
+        "The wounds of {patient} were tended{healer:? by #}.",
         roles=(role(R.PATIENT), role(R.HEALER, required=False)),
         facts=(number("wounds", U.COUNT), chosen("medicine", MedicineTier)),
         steps=frozenset({A.EXAMINE, A.SUTURE, A.SET_BONE, A.TREAT, A.EASE, A.WORSEN, A.RECOVER}),
@@ -657,7 +657,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
         kind(
             f"mortal.death.{ending}",
             template,
-            roles=(role(R.VICTIM), role(R.HEIR, required=False), role(R.ACTOR, required=ending == "slain")),
+            roles=(role(R.VICTIM), role(R.ACTOR, required=ending == "slain")),
             facts=(
                 chosen("manner", DeathCause),
                 number("age", U.YEARS),

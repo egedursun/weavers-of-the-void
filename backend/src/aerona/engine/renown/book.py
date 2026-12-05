@@ -6,8 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from aerona.catalog.renown import GLORIOUS, INFAMOUS
 from aerona.constants.units import PERCENT
 from aerona.db.read_memo import memoized
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.renown import ReputationRow
 from aerona.db.write_guard import write_blocked
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.mind import SkillKind
 from aerona.domain.enums.renown import ReputationAxis
 from aerona.engine.primitives.numbers import clamp_int
@@ -32,6 +34,9 @@ async def acclaim(
         return None
     row = await reputation_row(session, subject_id, community_id, axis, skill)
     if row is None and amount < 0:
+        return None
+    community = await session.get(EntityRow, community_id) if row is None else None
+    if community is not None and community.status in ENDED_STATUSES:
         return None
     if row is None:
         row = ReputationRow(subject_node_id=subject_id, community_node_id=community_id, axis=axis, skill=skill, value=0, heard_epoch=epoch, locked=[])

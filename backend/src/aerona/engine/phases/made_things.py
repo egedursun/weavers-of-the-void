@@ -153,6 +153,7 @@ async def afflict(ctx: TickContext, realms: RealmBook, item: EntityRow) -> str |
     "mortal.strength",
     "mortal.willpower",
     "mortal.wisdom",
+    "people.prosperity",
     "settlement.defense",
     "settlement.prosperity",
     "table.afflictions",
@@ -226,6 +227,7 @@ async def afflict(ctx: TickContext, realms: RealmBook, item: EntityRow) -> str |
 @writes(
     "cult.zeal",
     "mortal.hp",
+    "people.prosperity",
     "settlement.defense",
     "settlement.prosperity",
     "table.afflictions",
@@ -342,4 +344,4 @@ async def artwork_cycles(ctx: TickContext) -> None:
         raised = await art.commission(ctx, realm)
         if raised is not None:
             ctx.count("propaganda_works")
-            await record(ctx, "lore.propaganda", roles={IncidentRole.SUBJECT: [raised.id, realm.polity_entity_id]})
+            await record(ctx, "lore.propaganda", roles={IncidentRole.SUBJECT: raised.id, IncidentRole.AUTHORITY: realm.polity_entity_id})

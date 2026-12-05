@@ -24,11 +24,11 @@ from aerona.engine.context import TickContext
 from aerona.engine.environment.knowledge import charted_share
 from aerona.engine.mortal.kin import children_of
 from aerona.engine.polity.book import Realm, RealmBook
-from aerona.engine.polity.formation import found_polity
+from aerona.engine.polity.formation import found_polity, tell_founding
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import set_stats
 from aerona.engine.recording.record import record
@@ -151,7 +151,7 @@ async def found_title(ctx: TickContext, realm: Realm, rank: TitleTier, tenure: T
     await record_holder(ctx, row, realm.ruler_id, tenure)
     await ctx.session.flush()
     if told:
-        await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, entity.id)
+        await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, entity.id, told=None)
     return row
 
 
@@ -208,7 +208,7 @@ async def partition(ctx: TickContext, book: RealmBook, realm: Realm, late_id: in
         await record_holder(ctx, title, heir, TitleTenure.INHERITED)
         if not towns:
             continue
-        share = await found_polity(ctx, book, towns[0])
+        share = await found_polity(ctx, book, towns[0], told=False)
         for town in towns:
             row = realm.members.pop(town.id, None)
             if row is not None:
@@ -222,13 +222,14 @@ async def partition(ctx: TickContext, book: RealmBook, realm: Realm, late_id: in
         if office is not None:
             office.holder_entity_id = heir
         title.polity_entity_id = share.entity.id
-        await record(
+        partition = await record(
             ctx,
             "titles.partition",
             roles={IncidentRole.PREDECESSOR: realm.entity.id, IncidentRole.PRODUCT: share.entity.id, IncidentRole.HEIR: heir},
             facts={"title": title.title_entity_id, "towns": len(towns), "lands": len(lands & set(share.territory))},
             place=towns[0].id,
         )
+        await tell_founding(ctx, towns[0], share, partition.incident_id)
         split_off += 1
     return split_off
 
@@ -278,10 +279,12 @@ async def press_claims(ctx: TickContext, book: RealmBook, tally: TitleTally) -> 
     titles = list(await ctx.session.scalars(select(TitleProfileRow).where(TitleProfileRow.destroyed_epoch.is_(None)).order_by(TitleProfileRow.title_entity_id)))
     for realm in book.realms.values():
         ruler = realm.ruler_id
-        if ruler is None or held(ruler):
+        if ruler is None or held(ruler) or await ended_node(ctx.session, realm.entity.id) or await ended_node(ctx.session, ruler):
             continue
         for title in titles:
             if title.holder_node_id == ruler or title.polity_entity_id is None or title.polity_entity_id == realm.entity.id:
+                continue
+            if await ended_node(ctx.session, title.polity_entity_id):
                 continue
             if not set(realm.territory) & await de_jure_lands(ctx, title.title_entity_id):
                 continue

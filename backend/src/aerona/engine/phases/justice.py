@@ -83,6 +83,7 @@ async def legislature(ctx: TickContext) -> None:
     "table.crime_cases",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.estate_privileges",
     "table.estate_profiles",
     "table.faction_memberships",

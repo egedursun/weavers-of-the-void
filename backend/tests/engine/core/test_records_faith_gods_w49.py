@@ -52,7 +52,7 @@ def test_every_faith_and_god_kind_is_real_and_told_from_its_roles_and_facts() ->
 
 async def test_a_transformation_is_one_record_with_its_subject_and_product(session: AsyncSession, world: CoreWorld, ctx: TickContext) -> None:
     mortal = await entity(session, "Orel", EntityType.MORTAL, MortalStats(), world_id=world.world.id)
-    row = await record_transformation(ctx, TransformKind.SPIRIT_RISING, mortal.id, world.son.id)
+    row = await record_transformation(ctx, TransformKind.SPIRIT_RISING, mortal.id, world.son.id, told=None)
     incident = await session.get_one(IncidentRow, row.incident_id)
     roles = {
         (item.node_id, item.role) for item in await session.scalars(select(IncidentParticipantRow).where(IncidentParticipantRow.incident_id == incident.id))

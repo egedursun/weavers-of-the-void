@@ -17,6 +17,7 @@ from aerona.domain.enums.agent import MessageIntent
 from aerona.domain.enums.communication import DispatchContent, DispatchState, Medium, SignalKind
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.ecology import AnimalRole
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.life_traits import MediumTrait
 from aerona.domain.enums.modifier import IncidentRole
@@ -28,7 +29,7 @@ from aerona.engine.eras.effects import tech_bonus
 from aerona.engine.lore.civics import holders_know
 from aerona.engine.networks.book import gateway_route, message_epochs, shared_networks
 from aerona.engine.primitives.distance import RegionAtlas
-from aerona.engine.primitives.queries import spoken_language
+from aerona.engine.primitives.queries import ended_node, spoken_language
 from aerona.engine.recording.record import record
 
 INSTANT = having(MEDIUM_TRAITS, MediumTrait.INSTANT)
@@ -181,6 +182,9 @@ async def send(
     atlas: RegionAtlas | None = None,
 ) -> MessageRow | None:
     if held(sender_id) or sender_id == recipient_id:
+        return None
+    sender = await ctx.session.get(EntityRow, sender_id)
+    if (sender is not None and sender.status in ENDED_STATUSES) or await ended_node(ctx.session, recipient_id):
         return None
     atlas = atlas or await RegionAtlas.load(ctx.session)
     medium = await upgraded(ctx, sender_id, recipient_id, medium)

@@ -111,12 +111,28 @@ async def crowds(ctx: TickContext) -> None:
     count(ctx, "crowd", tally)
 
 
-@reads("settlement.population", "table.mobs", "table.polity_members", "table.polity_profiles", "table.settlement_profiles")
+@reads(
+    "settlement.population",
+    "table.entities",
+    "table.entity_flags",
+    "table.mobs",
+    "table.node_births",
+    "table.nodes",
+    "table.polity_members",
+    "table.polity_profiles",
+    "table.settlement_profiles",
+)
 @writes(
+    "table.chronicle",
+    "table.chronicle_entities",
     "table.community_societies",
     "table.community_stocks",
     "table.districts",
     "table.goods_flows",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_steps",
+    "table.incidents",
     "table.mobs",
     "table.polity_profiles",
     "table.settlement_profiles",
@@ -662,6 +678,7 @@ async def heraldry(ctx: TickContext) -> None:
     "table.node_births",
     "table.nodes",
     "table.polity_profiles",
+    "table.powers",
     "table.sons",
     "table.stars",
     "table.state_changes",

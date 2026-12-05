@@ -7,6 +7,7 @@ from aerona.core.errors import ConflictError, NotFoundError
 from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.warfare import CaptiveRow
+from aerona.db.write_guard import closing_the_ended
 from aerona.db.write_guard import held as frozen
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
@@ -23,7 +24,6 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import receive_coin, wealth_points
 from aerona.engine.gods.worship import creator_node_id
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.interconnect.ended import closing_the_ended
 from aerona.engine.intrigue.favours import owe
 from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.lore.taboos import forbidden

@@ -38,7 +38,7 @@ async def keep_secret(
     known_by: tuple[int, ...] = (),
     source: str | None = None,
 ) -> SecretRow | None:
-    if held(holder_id):
+    if held(holder_id) or not await still_standing(ctx.session, holder_id):
         return None
     for row in await secrets_of(ctx.session, holder_id):
         if row.kind is kind and row.about_node_id == about_id and row.exposed_epoch is None:

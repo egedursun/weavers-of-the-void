@@ -29,7 +29,7 @@ from aerona.engine.mind.hooks import judged
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.levies import add_heads, levies_from
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import stat
 from aerona.engine.primitives.strength import patron_bonus
 from aerona.engine.recording.record import RoleValue, record
@@ -221,7 +221,7 @@ async def wring_intel(ctx: TickContext, captor: EntityRow, home: EntityRow) -> N
 
 async def announce(ctx: TickContext, fates: dict[CohortFate, int]) -> None:
     for (captor, origin, fate), count in sorted(fates.items(), key=lambda item: (item[0][0], item[0][1] or 0, item[0][2].value)):
-        if fate is CaptiveFate.HELD or not count:
+        if fate is CaptiveFate.HELD or not count or await ended_node(ctx.session, captor):
             continue
         roles: dict[IncidentRole, RoleValue] = {IncidentRole.ACTOR: captor, IncidentRole.ORIGIN: origin}
         await record(ctx, "captives.fates", roles=roles, facts={"fate": fate, "count": count})

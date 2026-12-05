@@ -182,6 +182,11 @@ async def chain_breaks(database: Database) -> tuple[list[str], list[str]]:
             )
         ).all()
         stamped = set(await session.scalars(select(IncidentFactRow.incident_id).where(IncidentFactRow.key == "year")))
+        cause = aliased(IncidentRow)
+        own_causes = {
+            incident_id: kind
+            for incident_id, kind in await session.execute(select(IncidentRow.id, cause.kind).join(cause, cause.id == IncidentRow.cause_incident_id))
+        }
     seen: dict[tuple[int, int], list[tuple[int, str, Moment]]] = {}
     years_of_kind: dict[tuple[int, str], dict[int, int]] = {}
     for incident_id, epoch, kind, year, season, day, hour, node in told:
@@ -195,7 +200,10 @@ async def chain_breaks(database: Database) -> tuple[list[str], list[str]]:
         for happenings in seen.values()
         for incident_id, kind, moment in happenings
         for prior_id, prior_kind, prior_moment in happenings
-        if prior_id < incident_id and prior_kind in AFTER_KINDS.get(kind, frozenset()) and moment.before(prior_moment)
+        if prior_id < incident_id
+        and prior_kind in AFTER_KINDS.get(kind, frozenset())
+        and own_causes.get(incident_id) not in AFTER_KINDS.get(kind, frozenset())
+        and moment.before(prior_moment)
     ]
     piled = sorted(
         f"{kind} in epoch {epoch}: {len(years)} told, all in year {next(iter(years.values()))}"

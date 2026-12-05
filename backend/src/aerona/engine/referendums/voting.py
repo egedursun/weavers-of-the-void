@@ -14,7 +14,7 @@ from aerona.db.tables.polity import LawJurisdictionRow, LawProfileRow, PolityMem
 from aerona.db.tables.referendums import ReferendumRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import DecisionRule, LawKind, TreatyStatus
 from aerona.domain.enums.referendums import ReferendumCaller, ReferendumResult, ReferendumSubject
@@ -23,7 +23,7 @@ from aerona.engine.lore.theories import faiths_of
 from aerona.engine.polity.laws import ruling_law
 from aerona.engine.polity.signatories import signatories_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.recording.record import record
 from aerona.engine.referendums.book import SALIENCE_PCT, ReferendumTally, enfranchised_pct, franchise_at, realm_of_holder, realm_profile
 from aerona.engine.referendums.outcomes import carry_out
@@ -234,6 +234,8 @@ async def petitions(ctx: TickContext, tally: ReferendumTally) -> None:
         realm = await ctx.session.get(EntityRow, movement.polity_entity_id) if movement.polity_entity_id is not None else None
         subject = PETITIONS[movement.cause]
         if subject is None or realm is None or held(realm.id) or held(movement.faction_entity_id) or await asked(ctx, realm.id, subject):
+            continue
+        if realm.status in ENDED_STATUSES or await ended_node(ctx.session, movement.faction_entity_id):
             continue
         if "target_entity_id" not in (movement.locked or []) and await living_entity(ctx.session, movement.target_entity_id) is None:
             movement.target_entity_id = await petition_target(ctx, movement, realm)

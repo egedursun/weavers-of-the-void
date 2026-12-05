@@ -7,7 +7,7 @@ from aerona.db.tables.ecology import HerdRow, SpeciesProfileRow, SpeciesRangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.ecology import STAGE_ORDER, DomesticationStage
-from aerona.domain.enums.entity import EntityFlag, EntityStatus
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityFlag, EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.distance import RegionAtlas
@@ -29,7 +29,7 @@ async def release_herd(ctx: TickContext, herd: HerdRow, atlas: RegionAtlas | Non
     species = await ctx.session.get(EntityRow, herd.species_entity_id)
     profile = await ctx.session.get(SpeciesProfileRow, herd.species_entity_id)
     await ctx.session.delete(herd)
-    if region_id is None or species is None:
+    if region_id is None or species is None or species.status in ENDED_STATUSES:
         return None
     row = await ctx.session.get(SpeciesRangeRow, (species.id, region_id))
     if row is None:

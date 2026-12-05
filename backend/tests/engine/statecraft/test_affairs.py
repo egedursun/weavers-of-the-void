@@ -7,6 +7,7 @@ from aerona.db.tables.estates import EstateProfileRow
 from aerona.db.tables.factions import FactionProfileRow
 from aerona.db.tables.finance import TradePolicyRow
 from aerona.db.tables.intrigue import SecretRow
+from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.polity import OfficeRow, PolityMemberRow, PolityProfileRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.db.tables.settlement import SettlementProfileRow
@@ -170,7 +171,8 @@ async def test_an_assembly_binds_its_members_to_an_embargo_until_it_lapses(realm
     assert {row.issuer_node_id for row in embargoes} == {first.id, second.id} and all(row.partner_node_id == foe.id for row in embargoes)
     await tend_assemblies(context(realm.session, ctx.rules, epoch=4), tally)
     await realm.session.flush()
-    assert resolution.state is ResolutionState.LAPSED and tally.lapsed == 1
+    ended = await realm.session.get(ResolutionRow, resolution.id)
+    assert ended is not None and ended.state is ResolutionState.LAPSED and tally.lapsed == 1
     assert list(await realm.session.scalars(select(TradePolicyRow).where(TradePolicyRow.kind == TradePolicyKind.EMBARGO))) == []
 
 
@@ -242,3 +244,19 @@ async def test_a_fallen_faction_that_once_bought_sway_wins_no_seat(realm: Realm)
     await tend_elections(ctx, ElectionTally())
     holders = set(await realm.session.scalars(select(CouncilSeatRow.holder_node_id).where(CouncilSeatRow.polity_entity_id == polity.id)))
     assert estate.id in holders and fallen.id not in holders
+
+
+async def test_an_envoy_to_two_realms_tells_each_task_with_its_realm(realm: Realm) -> None:
+    ctx = context(realm.session)
+    polity, town, _ = await realm_of(realm, "Halvane")
+    first, _, _ = await realm_of(realm, "Orsk")
+    second, _, _ = await realm_of(realm, "Tiel")
+    envoy = await mortal(realm, "Ressa", location_id=town.id)
+    for target in (first, second):
+        realm.session.add(OfficeRow(polity_entity_id=polity.id, kind=OfficeKind.AMBASSADOR, holder_entity_id=envoy.id, target_entity_id=target.id, powers=[]))
+    await realm.session.flush()
+    await tend_council(ctx, CouncilTally())
+    lines = list(await realm.session.scalars(select(ChronicleRow.text).where(ChronicleRow.template_key == "council.task")))
+    told = [line for line in lines if envoy.name in line]
+    assert len(told) == 2 and len(set(told)) == 2
+    assert any(first.name in line for line in told) and any(second.name in line for line in told)

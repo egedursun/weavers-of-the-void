@@ -2,7 +2,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.cosmos.world_ends import EndingTally, keep_world_ends
 from aerona.engine.factions.homes import rehome_factions, rehouse_mortals
 from aerona.engine.interconnect.annotations import reads, writes
-from aerona.engine.lifecycle.affairs import AffairTally, close_affairs, drop_holdings_of_the_ended
+from aerona.engine.lifecycle.affairs import AffairTally, close_affairs
 from aerona.engine.lifecycle.ends import EndTally, keep_ends
 from aerona.engine.phase import Phase
 from aerona.engine.phases.dominion import count
@@ -235,7 +235,9 @@ async def world_ends(ctx: TickContext) -> None:
     "table.house_members",
     "table.house_profiles",
     "table.household_members",
+    "table.incident_participants",
     "table.incidents",
+    "table.incorporeal_rights",
     "table.incubating_ideas",
     "table.indentures",
     "table.kin_group_members",
@@ -251,6 +253,7 @@ async def world_ends(ctx: TickContext) -> None:
     "table.memories",
     "table.messages",
     "table.mind_attributes",
+    "table.mobs",
     "table.mortal_profiles",
     "table.name_registry",
     "table.natural_law_profiles",
@@ -276,6 +279,8 @@ async def world_ends(ctx: TickContext) -> None:
     "table.sieges",
     "table.skills",
     "table.sons",
+    "table.species_ranges",
+    "table.spirit_offices",
     "table.stars",
     "table.state_changes",
     "table.traits",
@@ -314,6 +319,7 @@ async def world_ends(ctx: TickContext) -> None:
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.incorporeal_rights",
     "table.incubating_ideas",
     "table.indentures",
     "table.kin_group_members",
@@ -331,13 +337,13 @@ async def world_ends(ctx: TickContext) -> None:
     "table.polity_members",
     "table.sieges",
     "table.sons",
+    "table.species_ranges",
     "table.transport_fleets",
     "table.war_sides",
     "table.wars",
 )
 async def affairs_of_the_ended(ctx: TickContext) -> None:
     closed = AffairTally()
-    ctx.count("holdings_of_the_ended_dropped", await drop_holdings_of_the_ended(ctx))
     ctx.count("houses_died_out", await close_emptied_houses(ctx))
     ctx.count("landless_realms_closed", await close_landless_realms(ctx))
     ctx.count("fallen_wars_closed", await close_fallen_wars(ctx))

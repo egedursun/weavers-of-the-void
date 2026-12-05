@@ -51,6 +51,7 @@ from aerona.engine.mortal.life import biology_of, stage_bounds
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.once import once
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat_or
 
 BURIED_TITLE = "what truly happened"
@@ -310,7 +311,8 @@ async def buried_histories(ctx: TickContext) -> int:
         )
         ctx.session.add(truth)
         await ctx.session.flush()
-        ctx.session.add(TruthKeeperRow(truth_id=truth.id, keeper_node_id=secret.holder_node_id, role=KeeperRole.MEMBER, locked=[]))
+        if not await ended_node(ctx.session, secret.holder_node_id):
+            ctx.session.add(TruthKeeperRow(truth_id=truth.id, keeper_node_id=secret.holder_node_id, role=KeeperRole.MEMBER, locked=[]))
         for knower in sorted(set(secret.known_by) - {secret.holder_node_id}):
             found = await ctx.session.get(EntityRow, knower)
             if found is not None and found.mortal_role in SEEKER_ROLES:

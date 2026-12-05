@@ -146,7 +146,12 @@ async def keep_tier(ctx: TickContext, tier: SupplyTierRow, tally: CommerceTally)
         tally.cornered += 1
     if tier.cornered and not common:
         profile = await ctx.session.get(SettlementProfileRow, tier.market_entity_id)
-        if profile is not None and not held(tier.market_entity_id) and "unrest" not in (profile.locked or []):
+        if (
+            profile is not None
+            and not held(tier.market_entity_id)
+            and "unrest" not in (profile.locked or [])
+            and await living(ctx.session, tier.market_entity_id)
+        ):
             with explaining():
                 term("commerce.corner_unrest", table.corner_unrest, source_node_id=holder.id)
                 profile.unrest = clamp_int(profile.unrest + table.corner_unrest, 0, PERCENT)

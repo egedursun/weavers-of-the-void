@@ -33,6 +33,7 @@ from aerona.engine.forecasting.reading import sky_marks
 from aerona.engine.loops.delay import lagged
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import knows
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import FactInput, StepDraft, record
 from aerona.engine.recording.terms import explaining_alone, term
@@ -184,7 +185,7 @@ async def force(ctx: TickContext, region: EntityRow, aim: WeatherAim) -> None:
 async def work(ctx: TickContext, row: WeatherWorkRow, atlas: RegionAtlas, tally: ForecastTally) -> None:
     table = ctx.rules.forecasting
     region = await ctx.session.get(EntityRow, row.region_entity_id)
-    if region is None or held(region.id):
+    if region is None or held(region.id) or await ended_node(ctx.session, row.holder_node_id):
         return
     await force(ctx, region, row.aim)
     tally.worked += 1

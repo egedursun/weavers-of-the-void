@@ -19,6 +19,7 @@ from aerona.domain.enums.life_traits import KnowledgeBranchTrait
 from aerona.engine.context import TickContext
 from aerona.engine.mind.book import best_skill
 from aerona.engine.primitives.naming import seed_of
+from aerona.engine.primitives.queries import ended_node
 
 CRAFT_BRANCHES = having(KNOWLEDGE_BRANCH_TRAITS, KnowledgeBranchTrait.CRAFT_BRANCHES)
 RANK = "rank"
@@ -63,7 +64,7 @@ async def rank_members(ctx: TickContext, guild: EntityRow, tally: GuildTally) ->
 
 
 async def keep_secrets(ctx: TickContext, guild: EntityRow, profile: FactionProfileRow, tally: GuildTally) -> None:
-    if profile.home_entity_id is None or held(profile.home_entity_id):
+    if profile.home_entity_id is None or held(profile.home_entity_id) or await ended_node(ctx.session, profile.home_entity_id):
         return
     if not ctx.rng(seed_of("guild.secret", guild.id, ctx.epoch)).chance(ctx.rules.guild_ranks.secret_pct):
         return

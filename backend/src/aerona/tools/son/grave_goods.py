@@ -15,7 +15,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, son_standard_action
 from aerona.tools.framework.validation import fail
 from aerona.tools.son.support import ensure_in_reach
 
@@ -44,4 +44,8 @@ async def keep_the_dead(call: SonCall, args: KeepTheDeadInput) -> str:
 
 
 def specs() -> list[ToolSpec[SonCall, Any]]:
-    return [ToolSpec(SonToolId.KEEP_THE_DEAD, AgentKind.SON, KeepTheDeadInput, ToolMeta(ActionKind.INFLUENCE, son_standard_action), keep_the_dead)]
+    return [
+        ToolSpec(
+            SonToolId.KEEP_THE_DEAD, AgentKind.SON, KeepTheDeadInput, ToolMeta(ActionKind.INFLUENCE, son_standard_action), keep_the_dead, tags=TOUCHES_THE_ENDED
+        )
+    ]

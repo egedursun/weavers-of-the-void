@@ -167,7 +167,7 @@ async def fix(ctx: TickContext, row: LegendProfileRow) -> int | None:
     for work_id in works:
         if await living_entity(ctx.session, work_id) is not None and not await blocked(ctx, TransformKind.LEGEND_FIXED, row.legend_entity_id):
             row.fixed_in_entity_id = work_id
-            await record_transformation(ctx, TransformKind.LEGEND_FIXED, row.legend_entity_id, work_id)
+            await record_transformation(ctx, TransformKind.LEGEND_FIXED, row.legend_entity_id, work_id, told=None)
             return work_id
     row.fixed_in_entity_id = None
     return None

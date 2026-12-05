@@ -18,6 +18,7 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.interpretation.work import interpret, slant_of
 from aerona.engine.mind.hooks import judged
 from aerona.engine.mind.memories import remember
+from aerona.engine.primitives.maturity import under_age
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat_or
@@ -84,7 +85,7 @@ async def agree(
 async def parley(ctx: TickContext, war: WarRow, sides: tuple[EntityRow, EntityRow], armies: tuple[int, int]) -> bool:
     table = ctx.rules.field_diplomacy
     first, second = await commander_of(ctx, armies[0]), await commander_of(ctx, armies[1])
-    if first is None or second is None or held(first.id, second.id):
+    if first is None or second is None or held(first.id, second.id) or await under_age(ctx.session, [first.id, second.id]):
         return False
     if await standing(ctx, war.id, first.id, second.id, (FieldAgreementKind.TRUCE,)) is not None:
         return True

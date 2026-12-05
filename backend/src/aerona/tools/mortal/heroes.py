@@ -155,7 +155,7 @@ async def _defeated(call: MortalCall, son: SonRow, args: DefyInput, mine: int, t
         call.died = True
         await call.record(
             "tools.mortal.defier_died",
-            roles={IncidentRole.CO_ACTOR: call.me.id, IncidentRole.ACTOR: son.id},
+            roles={IncidentRole.VICTIM: call.me.id, IncidentRole.ACTOR: son.id},
             facts={"reason": args.reason},
             kind=ChronicleKind.WAR_OF_GODS,
             about=son.id,

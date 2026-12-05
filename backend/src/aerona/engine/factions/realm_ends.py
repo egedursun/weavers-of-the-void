@@ -1,5 +1,5 @@
 from aerona.db.tables.entities import EntityRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.context import TickContext
@@ -15,5 +15,6 @@ async def dissolve_with_realm(ctx: TickContext, faction_id: int, realm_id: int |
     if faction is None or faction.status is not EntityStatus.CANON:
         return False
     await retire_in(ctx, faction, "the realm it stood in had ended, and it dissolved", close_bonds=True)
-    await record(ctx, "faction.ended_with_realm", roles={IncidentRole.SUBJECT: faction.id, IncidentRole.AUTHORITY: realm_id})
+    with closing_the_ended():
+        await record(ctx, "faction.ended_with_realm", roles={IncidentRole.SUBJECT: faction.id, IncidentRole.AUTHORITY: realm_id})
     return True

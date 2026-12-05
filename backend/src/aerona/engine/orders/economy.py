@@ -49,7 +49,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.knowledge import branch_level
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, ended_node
 from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -442,7 +442,7 @@ async def transfer_holdings(ctx: TickContext, row: OrderTransitionRow, realm: En
             break
         owner = await owner_for(ctx, regime, realm.id, town_id)
         loser = await ctx.session.get(EntityRow, bond.source_node_id)
-        if owner is None or owner == bond.source_node_id or loser is None or held(loser.id, bond.target_node_id):
+        if owner is None or owner == bond.source_node_id or loser is None or held(loser.id, bond.target_node_id) or await ended_node(ctx.session, owner):
             continue
         bond.state, bond.closed_epoch, bond.closed_reason = BondState.PAST, ctx.epoch, f"taken in a change of order of {realm.name}"
         await connect(ctx.session, owner, bond.target_node_id, BondKind.OWNS, ctx.epoch, description=f"given in a change of order of {realm.name}")
@@ -617,7 +617,7 @@ async def follow_institutions(ctx: TickContext, tally: OrderTally) -> None:
         if held(order.polity_entity_id) or await open_transition(ctx.session, order.polity_entity_id, None) is not None:
             continue
         realm = await ctx.session.get(PolityProfileRow, order.polity_entity_id)
-        if realm is None:
+        if realm is None or await ended_node(ctx.session, order.polity_entity_id):
             continue
         current = axes_of(order)
         moved = {

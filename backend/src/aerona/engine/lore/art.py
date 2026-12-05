@@ -37,6 +37,7 @@ from aerona.engine.mind.book import stored_values, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.mind.preferences import art_fit, favourite, paint
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, living_entity, partners_of
 from aerona.engine.primitives.records import RecordSpec, create_record, retire
@@ -218,7 +219,12 @@ async def commemorate(ctx: TickContext, row: ArtworkProfileRow) -> str | None:
             son.fame += round_half_up(ctx.rules.art.god_fame * craft_weight(row))
             return "god"
         return None
-    spirits = await ctx.session.scalars(select(SpiritProfileRow).where(SpiritProfileRow.origin_mortal_id == subject.id))
+    spirits = await ctx.session.scalars(
+        select(SpiritProfileRow)
+        .join(EntityRow, EntityRow.id == SpiritProfileRow.spirit_entity_id)
+        .where(SpiritProfileRow.origin_mortal_id == subject.id, EntityRow.status == EntityStatus.CANON)
+        .order_by(SpiritProfileRow.spirit_entity_id)
+    )
     kept = False
     for spirit in spirits:
         spirit.memory_strength = clamp_int(spirit.memory_strength + round_half_up(ctx.rules.art.commemoration_memory * craft_weight(row)), 0, PERCENT)
@@ -275,7 +281,7 @@ async def performers_left(ctx: TickContext, artwork: EntityRow, row: ArtworkProf
 
 
 async def forgotten(ctx: TickContext, artwork: EntityRow, row: ArtworkProfileRow) -> bool:
-    if not row.performed or row.canon or "performed" in row.locked or await performers_left(ctx, artwork, row):
+    if held(artwork.id) or not row.performed or row.canon or "performed" in row.locked or await performers_left(ctx, artwork, row):
         return False
     await retire(ctx.session, artwork, ctx.epoch, f"Epoch {ctx.epoch}: none were left who could perform it.", status=EntityStatus.DESTROYED)
     await remember_artwork(ctx, artwork, row)
@@ -442,7 +448,9 @@ async def make_own_works(ctx: TickContext) -> int:
     table = ctx.rules.art_movements
     made = 0
     holders = select(SkillRow.holder_node_id).where(SkillRow.level >= table.maker_level).distinct()
-    makers = select(EntityRow).where(EntityRow.id.in_(holders), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON)
+    makers = select(EntityRow).where(
+        EntityRow.id.in_(holders), EntityRow.entity_type == EntityType.MORTAL, EntityRow.status == EntityStatus.CANON, of_age_query()
+    )
     for maker in list(await ctx.session.scalars(makers.order_by(EntityRow.id))):
         home = await living_entity(ctx.session, maker.location_id)
         if home is None or held(maker.id, home.id):

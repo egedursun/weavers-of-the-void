@@ -308,13 +308,12 @@ async def read_into(ctx: TickContext, mortal: EntityRow, row: DreamRow) -> None:
     await shift_mind(ctx.session, ctx.rules, mortal.id, beliefs, spec.facets)
     if is_notable(ctx.rules, mortal, await EntityRepository(ctx.session).flags(mortal.id)):
         reader = await ctx.session.get(EntityRow, row.reader_node_id) if row.reader_node_id is not None else None
-        by = f" by {reader.name}" if reader is not None and reader.id != mortal.id else ""
         reading = spoken(row.reading)
         await record(
             ctx,
             "dream.reading",
-            roles={IncidentRole.SUBJECT: [mortal.id, *[mortal.id, *([reader.id] if reader else [])]]},
-            facts={"by": str(by), "reading": str(reading)},
+            roles={IncidentRole.SUBJECT: mortal.id, IncidentRole.ACTOR: reader.id if reader is not None and reader.id != mortal.id else None},
+            facts={"reading": str(reading)},
         )
 
 

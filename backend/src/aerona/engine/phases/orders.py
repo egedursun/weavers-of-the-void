@@ -38,14 +38,32 @@ async def saving(ctx: TickContext) -> None:
     "table.bills_of_exchange",
     "table.community_societies",
     "table.currencies",
+    "table.entities",
+    "table.entity_flags",
     "table.exchange_rates",
     "table.goods_flows",
     "table.loans",
+    "table.nodes",
     "table.polity_members",
     "table.polity_profiles",
+    "table.skills",
     "table.trade_route_profiles",
 )
-@writes("people.wealth", "settlement.wealth", "table.bills_of_exchange", "table.entities", "table.exchange_rates", "table.loans", "table.polity_profiles")
+@writes(
+    "people.wealth",
+    "settlement.wealth",
+    "table.bills_of_exchange",
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.entities",
+    "table.exchange_rates",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incident_terms",
+    "table.incidents",
+    "table.loans",
+    "table.polity_profiles",
+)
 async def money_changing(ctx: TickContext) -> None:
     tally = ExchangeTally()
     await keep_exchange(ctx, tally)

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 
 from aerona.db.fixups import fixup_due
+from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.names import normalize_name
 from aerona.db.tables.cosmos import AppliedFixupRow
 from aerona.db.tables.entities import EntityRow
@@ -70,10 +71,10 @@ async def remembered(ctx: TickContext, written: Written) -> EntityRow:
         ),
     )
     being.birth_epoch = max(1, first - 1)
+    await ctx.session.flush()
     if not living:
         being.end_epoch = last
-        being.status = EntityStatus.DEAD
-    await ctx.session.flush()
+        await EntityRepository(ctx.session).set_status(being, EntityStatus.DEAD, ctx.epoch)
     return being
 
 

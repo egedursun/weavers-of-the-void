@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from aerona.catalog.ended_columns import ROLE_RULES, EndedRule
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
 from aerona.db.tables.demography import CohortRow
@@ -29,7 +30,7 @@ from aerona.engine.environment.seasons import DRY, WET
 from aerona.engine.interconnect.flows import FlowCategory
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import apportion, clamp_int
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import active_bonds, ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.recording.births import mark_born_at
 from aerona.engine.recording.record import StepDraft, record
@@ -290,6 +291,8 @@ async def happen(
     if happening.told:
         cast: dict[IncidentRole, list[int]] = {}
         for node, role in happening.participants.items():
+            if ROLE_RULES[role] is EndedRule.LIVING and await ended_node(ctx.session, node):
+                continue
             cast.setdefault(role, []).append(node)
         written = await record(
             ctx,

@@ -15,6 +15,7 @@ from aerona.domain.enums.nature import Dormancy
 from aerona.engine.context import TickContext
 from aerona.engine.nature.seasons import COLD
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.rules.registry import Rules
 
@@ -77,7 +78,7 @@ async def balance_food_chain(ctx: TickContext, tally: TrophicTally) -> None:
             tally.levels += 1
             if level is not TrophicLevel.PRODUCER and biomass > cap:
                 for row in rows:
-                    if held(row.species_entity_id) or "abundance" in row.locked:
+                    if held(row.species_entity_id) or "abundance" in row.locked or await ended_node(ctx.session, row.species_entity_id):
                         continue
                     loss = round_half_up(
                         table.collapse * row.abundance / max(1, biomass) * len(rows) * enduring(ctx.rules, profiles.get(row.species_entity_id))

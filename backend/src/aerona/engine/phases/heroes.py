@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -12,10 +13,10 @@ from aerona.db.repositories.bonds import BondDraft, BondRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.warfare import HeroQuestRow
-from aerona.db.write_guard import held, unheld
+from aerona.db.write_guard import closing_the_ended, held, unheld
 from aerona.domain.enums.body import Capacity, HarmCause
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import HERO_ROLES, SOCIETY_TYPES, EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.entity import ENDED_STATUSES, HERO_ROLES, SOCIETY_TYPES, EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import DeathCause
 from aerona.domain.enums.quests import QuestAim
@@ -202,7 +203,8 @@ async def _quest_failed(ctx: TickContext, hero: EntityRow, quest: HeroQuestRow, 
         await apply_hits(ctx, hero, Harm(settings.quest_epoch_hp_loss, HarmCause.QUEST, f"died on the road {quest.description}"), lethal=False)
         return
     facts: dict[str, FactInput] = {"aim": quest.aim, "obstacle": quest.obstacle, "epochs": ctx.epoch - quest.started_epoch}
-    await record(ctx, key, roles={IncidentRole.ACTOR: hero.id, IncidentRole.TARGET: quest.target_node_id}, facts=facts, at_moment=when)
+    with closing_the_ended() if hero.status in ENDED_STATUSES else nullcontext():
+        await record(ctx, key, roles={IncidentRole.ACTOR: hero.id, IncidentRole.TARGET: quest.target_node_id}, facts=facts, at_moment=when)
 
 
 async def taken_by_another(ctx: TickContext, quest: HeroQuestRow, target: EntityRow, hero: EntityRow) -> bool:

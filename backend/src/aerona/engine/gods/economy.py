@@ -153,12 +153,11 @@ async def _abandon(ctx: TickContext, resource: EntityRow, owner: EntityRow, dema
     chosen = rng.pick(others) if others else None
     if chosen is not None:
         await bonds.connect(BondDraft(chosen.id, resource.id, BondKind.OWNS, ctx.epoch, god_lines.ECONOMY_SENTIENT_BOND))
-    clause = god_lines.ECONOMY_SENTIENT_CHOSEN.format(owner=chosen.name) if chosen is not None else ""
     await record(
         ctx,
         "gods.economy.sentient_left",
-        roles={IncidentRole.SUBJECT: [resource.id, *[resource.id, owner.id] + ([chosen.id] if chosen is not None else [])], IncidentRole.OWNER: owner.id},
-        facts={"demand": demand, "chosen": str(clause)},
+        roles={IncidentRole.SUBJECT: resource.id, IncidentRole.OWNER: owner.id, IncidentRole.RECEIVER: chosen.id if chosen is not None else None},
+        facts={"demand": demand},
         kind=ChronicleKind.RESOURCE,
     )
 
@@ -183,8 +182,8 @@ async def _sentient(ctx: TickContext, resource: EntityRow, owners: list[EntityRo
         await record(
             ctx,
             "gods.economy.sentient_paid",
-            roles={IncidentRole.SUBJECT: [resource.id, owner.id]},
-            facts={"demand": demand, "owner_detail": str(owner.name)},
+            roles={IncidentRole.SUBJECT: resource.id, IncidentRole.OWNER: owner.id},
+            facts={"demand": demand},
             kind=ChronicleKind.RESOURCE,
         )
         return
@@ -421,8 +420,7 @@ async def _claim_deposits(ctx: TickContext) -> None:
         await record(
             ctx,
             "gods.economy.deposit_claimed",
-            roles={IncidentRole.SUBJECT: [deposit.id, owner.id]},
-            facts={"owner_detail": str(owner.name)},
+            roles={IncidentRole.SUBJECT: deposit.id, IncidentRole.OWNER: owner.id},
             kind=ChronicleKind.RESOURCE,
         )
 

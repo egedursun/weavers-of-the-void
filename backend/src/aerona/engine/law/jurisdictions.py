@@ -24,6 +24,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.law.systems import courts_of
 from aerona.engine.polity.accords import clause_pairs
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
 
@@ -117,6 +118,9 @@ async def press_claims(ctx: TickContext, tally: JurisdictionTally) -> None:
         )
         for row in list(rows):
             if held(row.claimant_entity_id):
+                continue
+            if await ended_node(ctx.session, row.claimant_entity_id):
+                await ctx.session.delete(row)
                 continue
             if STRENGTH not in row.locked:
                 row.strength = clamp_int(row.strength + table.growth, 0, PERCENT)

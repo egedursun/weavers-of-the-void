@@ -62,7 +62,7 @@ from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.offices import KEPT_OFFICES, appoint, seize_throne
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.standing import ended_ids
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.recording.record import StepDraft
@@ -106,7 +106,7 @@ async def plan_goals(ctx: TickContext, factions: FactionBook, realms: RealmBook)
             if kind in held or len(factions.goals[faction_id]) >= table.goal_cap:
                 continue
             target, key = await goal_target(ctx, realms, profile, kind)
-            if target is None and key is None:
+            if (target is None and key is None) or (target is not None and await ended_node(ctx.session, target)):
                 continue
             goal = FactionGoalRow(
                 faction_entity_id=faction_id,
@@ -324,7 +324,12 @@ async def propaganda(move: Move) -> bool:
         select(PublicOpinionRow).where(PublicOpinionRow.community_node_id.in_(list(realm.members)), PublicOpinionRow.subject_node_id == goal.target_node_id)
     )
     for row in list(rows):
-        if "approval" not in (row.locked or []) and not frozen(row.community_node_id):
+        if (
+            "approval" not in (row.locked or [])
+            and not frozen(row.community_node_id)
+            and not await ended_node(ctx.session, row.community_node_id)
+            and not await ended_node(ctx.session, row.subject_node_id)
+        ):
             row.approval = clamp_int(row.approval + shift, APPROVAL_MIN, APPROVAL_MAX)
     log(ctx, profile.faction_entity_id, A.PROPAGANDA, target=goal.target_node_id, goal=goal, amount=shift)
     return True

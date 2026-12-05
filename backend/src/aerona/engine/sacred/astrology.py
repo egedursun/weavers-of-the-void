@@ -145,7 +145,7 @@ async def sign_birth(ctx: TickContext, mortal: EntityRow, tally: SignTally) -> B
     ):
         row.exposed = True
         tally.fostered += 1
-        await record(ctx, "sign.fostered", roles={IncidentRole.SUBJECT: [mortal.id, home.id]}, facts={"home": str(home.name)})
+        await record(ctx, "sign.fostered", roles={IncidentRole.SUBJECT: mortal.id, IncidentRole.ORIGIN: home.id})
     if home is not None and await reads_stars(ctx, await people_id_of(ctx.session, home)):
         await read_by_folk(ctx, mortal, row)
     tally.signed += 1

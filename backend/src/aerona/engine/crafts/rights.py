@@ -43,9 +43,11 @@ class RightsTally:
     techniques: int = 0
 
 
-async def house_of(ctx: TickContext, maker_id: int) -> int:
+async def house_of(ctx: TickContext, maker_id: int) -> int | None:
     house = await ctx.session.scalar(select(HouseMemberRow.house_entity_id).where(HouseMemberRow.mortal_entity_id == maker_id).limit(1))
-    return house if house is not None else maker_id
+    if house is not None and await living_entity(ctx.session, house) is not None:
+        return house
+    return maker_id if await living_entity(ctx.session, maker_id) is not None else None
 
 
 async def claim_works(ctx: TickContext, tally: RightsTally) -> None:
@@ -64,6 +66,8 @@ async def claim_works(ctx: TickContext, tally: RightsTally) -> None:
         if work.id in held_subjects or profile.author_entity_id is None or held(profile.author_entity_id):
             continue
         holder = await house_of(ctx, profile.author_entity_id)
+        if holder is None:
+            continue
         ctx.session.add(
             IncorporealRightRow(
                 holder_node_id=holder,
@@ -89,6 +93,8 @@ async def claim_works(ctx: TickContext, tally: RightsTally) -> None:
         if rite.id in held_subjects or known.inventor_entity_id is None or held(known.inventor_entity_id):
             continue
         holder = await house_of(ctx, known.inventor_entity_id)
+        if holder is None:
+            continue
         ctx.session.add(
             IncorporealRightRow(
                 holder_node_id=holder,
@@ -296,6 +302,8 @@ async def claim_recipes(ctx: TickContext, tally: RightsTally) -> None:
         if not ctx.rng(f"right.recipe.{dish.id}.{ctx.epoch}").chance(ctx.rules.rights.recipe_claim_pct):
             continue
         holder = await house_of(ctx, dish.origin_node_id)
+        if holder is None:
+            continue
         await made(
             ctx,
             IncorporealRightRow(

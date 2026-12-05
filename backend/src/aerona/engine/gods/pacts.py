@@ -89,10 +89,12 @@ async def strike_pact(ctx: TickContext, resource: EntityRow, owner: EntityRow, t
         ctx,
         "gods.economy.sentient_pact",
         roles={
-            IncidentRole.SUBJECT: [resource.id, *[resource.id, owner.id, treaty.id, *([negotiator.id] if negotiator is not None else [])]],
+            IncidentRole.SUBJECT: resource.id,
             IncidentRole.OWNER: owner.id,
+            IncidentRole.ENVOY: negotiator.id if negotiator is not None else owner.id,
+            IncidentRole.PRODUCT: treaty.id,
         },
-        facts={"demand": terms.demand, "negotiator": str(negotiator.name if negotiator is not None else owner.name)},
+        facts={"demand": terms.demand},
         kind=ChronicleKind.RESOURCE,
     )
     return treaty

@@ -505,6 +505,7 @@ async def alliance_lifetimes(ctx: TickContext, communities: int) -> int:
     "table.memories",
     "table.mind_profiles",
     "table.minds",
+    "table.mortal_profiles",
     "table.museum_collections",
     "table.museum_pieces",
     "table.name_registry",

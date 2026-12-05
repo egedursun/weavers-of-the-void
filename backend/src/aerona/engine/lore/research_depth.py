@@ -52,7 +52,7 @@ from aerona.engine.polity.accords import parties_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import partners_of
+from aerona.engine.primitives.queries import ended_node, partners_of
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.recording.record import record as record_incident
@@ -634,7 +634,8 @@ async def adopt_techniques(ctx: TickContext) -> int:
             if not await advanced(ctx, atlas, holder_id, technique):
                 continue
             secret = holder.entity_type in SECRETIVE and rng.chance(table.secret_pct)
-            ctx.session.add(HolderTechniqueRow(holder_entity_id=holder_id, technique=technique, since_epoch=ctx.epoch, secret=secret))
+            if not await ended_node(ctx.session, holder_id):
+                ctx.session.add(HolderTechniqueRow(holder_entity_id=holder_id, technique=technique, since_epoch=ctx.epoch, secret=secret))
             known.add(technique)
             adopted += 1
             taken += 1

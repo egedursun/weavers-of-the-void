@@ -21,6 +21,7 @@ class CommonResult(StrEnum):
     INVALID_FIELD = "{{ field }} is invalid: {{ detail }}."
     NOT_AVAILABLE = "{{ tool }} is not available to you now."
     HELD_FAST = "These fields are held and cannot change: {{ fields }}. Nothing was done."
+    ENDED_FAST = "These would name one who has died or ended as acting or holding: {{ fields }}. Nothing was done."
     MADNESS_LIMIT = "Your mind is too broken for {{ tool }}: a mad god can hold only deeds of at most {{ limit | several('action', 'actions') }}."
     MORTAL_STATUS = "Actions left: {{ remaining }}."
     LIMIT_REACHED = "{{ message }} {{ limit }}"

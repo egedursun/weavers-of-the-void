@@ -42,7 +42,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, son_standard_action
 from aerona.tools.framework.validation import fail
 from aerona.tools.son.support import ensure_in_reach
 
@@ -313,8 +313,8 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
         ToolSpec(SonToolId.AWAKEN_MIND, son, AwakenMindInput, meta, awaken_mind),
         ToolSpec(SonToolId.STILL_MIND, son, MindNodeInput, meta, still_mind),
         ToolSpec(SonToolId.GRANT_MIND, son, GrantMindInput, meta, grant_mind),
-        ToolSpec(SonToolId.GRANT_SOUL, son, SoulInput, meta, grant_soul),
-        ToolSpec(SonToolId.WITHHOLD_SOUL, son, SoulInput, meta, withhold_soul),
+        ToolSpec(SonToolId.GRANT_SOUL, son, SoulInput, meta, grant_soul, tags=TOUCHES_THE_ENDED),
+        ToolSpec(SonToolId.WITHHOLD_SOUL, son, SoulInput, meta, withhold_soul, tags=TOUCHES_THE_ENDED),
         ToolSpec(SonToolId.SET_MIND_LAW, son, MindLawInput, meta, set_mind_law),
         ToolSpec(SonToolId.BLESS_NETWORK, son, NetworkInput, meta, bless_network),
         ToolSpec(SonToolId.SEVER_NETWORK, son, NetworkInput, meta, sever_network),

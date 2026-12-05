@@ -15,7 +15,7 @@ from aerona.db.tables.polity import PolityProfileRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.endowments import EndowmentCapital, EndowmentPurpose, EndowmentState, EndowmentTerms
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.engine.body.customs import people_id_of
 from aerona.engine.context import TickContext
@@ -53,6 +53,10 @@ def parties(row: EndowmentRow, actor: int | None = None) -> dict[IncidentRole, i
         IncidentRole.ACTOR if actor is not None else IncidentRole.MAKER: actor if actor is not None else row.founder_node_id,
         IncidentRole.BENEFICIARY: row.beneficiary_node_id,
     }
+
+
+def after_founding(row: EndowmentRow) -> dict[IncidentRole, int]:
+    return {IncidentRole.SUBJECT: row.founder_node_id, IncidentRole.BENEFICIARY: row.beneficiary_node_id}
 
 
 def editable(row: EndowmentRow | SettlementProfileRow | MortalProfileRow | FolkKnowledgeRow | NumberSystemRow, field: str) -> bool:
@@ -104,7 +108,7 @@ async def raise_renown(ctx: TickContext, node_id: int, amount: int, key: str) ->
 
 
 async def nudge_town(ctx: TickContext, town: EntityRow | None, field: str, amount: int, source: int) -> None:
-    if town is None or held(town.id) or not amount:
+    if town is None or held(town.id) or not amount or town.status in ENDED_STATUSES:
         return
     if field in {"piety", "prosperity"}:
         with explaining():
@@ -179,7 +183,7 @@ async def end_by_terms(ctx: TickContext, row: EndowmentRow, tally: EndowmentTall
     if not over or not editable(row, "state"):
         return False
     row.state = EndowmentState.ENDED
-    await record(ctx, "endowment.ended", roles=parties(row), facts={"terms": row.terms})
+    await record(ctx, "endowment.ended", roles=after_founding(row), facts={"terms": row.terms})
     tally.ended += 1
     return True
 
@@ -240,7 +244,7 @@ async def pay(ctx: TickContext, row: EndowmentRow, tally: EndowmentTally) -> Non
         await record(
             ctx,
             "endowment.paid",
-            roles=parties(row),
+            roles=after_founding(row),
             facts={"amount": income - kept, "purpose": row.purpose},
         )
     tally.paid += 1
@@ -254,7 +258,7 @@ async def outlive(ctx: TickContext, row: EndowmentRow, tally: EndowmentTally) ->
     await record(
         ctx,
         "endowment.outlived_founder",
-        roles=parties(row),
+        roles=after_founding(row),
         facts={"purpose": row.purpose},
     )
     tally.outlived += 1

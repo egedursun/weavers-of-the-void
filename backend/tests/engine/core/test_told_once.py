@@ -48,4 +48,4 @@ async def test_no_happening_is_told_twice_alike_in_one_year(database: Database) 
 
 
 def test_every_kind_said_to_repeat_is_a_kind() -> None:
-    assert sorted(REPEATED_KINDS - set(INCIDENT_KINDS)) == []
+    assert sorted(set(REPEATED_KINDS) - set(INCIDENT_KINDS)) == []

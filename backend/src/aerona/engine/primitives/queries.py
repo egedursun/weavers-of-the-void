@@ -17,7 +17,7 @@ from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.entities import EntityFlagRow, EntityRow
 from aerona.db.tables.sons import SonRow
 from aerona.domain.enums.bond import BondKind, BondState
-from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, SOCIETY_TYPES, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.son import SonStatus
 
 ACTIVE_ONLY = (BondState.ACTIVE,)
@@ -301,3 +301,8 @@ async def top_region(session: AsyncSession, entity: EntityRow | None) -> EntityR
             found = current
         current = await session.get(EntityRow, current.location_id) if current.location_id is not None else None
     return found
+
+
+async def ended_node(session: AsyncSession, node_id: int | None) -> bool:
+    found = await session.get(EntityRow, node_id) if node_id is not None else None
+    return found is not None and found.status in ENDED_STATUSES

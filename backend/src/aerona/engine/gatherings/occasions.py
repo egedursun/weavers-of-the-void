@@ -351,6 +351,8 @@ async def trials(ctx: TickContext) -> list[Occasion]:
             continue
         kind = G.EXECUTION if case.penalty is PunishmentKind.DEATH else G.TRIAL
         accused = case.accused_entity_id
+        if kind is G.TRIAL and accused is not None and await living(ctx, accused) is None:
+            continue
         guests = [Guest(accused, GuestRole.ACCUSED, AttendanceReason.SUMMONED)] if accused is not None and kind is G.TRIAL else []
         found.append(Occasion(kind, host.id, host.world_id, case.settlement_entity_id or host.location_id, accused, guests=guests))
     return found

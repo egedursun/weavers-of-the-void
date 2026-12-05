@@ -339,8 +339,8 @@ async def attract(ctx: TickContext, god: ForeignGodRow, natives: list[EntityRow]
             await record(
                 ctx,
                 "pantheon.attracted",
-                roles={IncidentRole.SUBJECT: [god.id, native.id]},
-                facts={"native": str(native.name), "detail": str(world.name if world else "its world")},
+                roles={IncidentRole.SUBJECT: god.id, IncidentRole.ACTOR: native.id},
+                facts={"detail": str(world.name if world else "its world")},
             )
             drawn += 1
     return drawn

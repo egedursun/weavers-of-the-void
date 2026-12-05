@@ -17,7 +17,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.routes import JourneyRow, RouteRow
 from aerona.db.tables.society import ArchiveHoldingRow, SoulRow
 from aerona.db.tables.sons import SonRow
-from aerona.db.write_guard import held, unheld
+from aerona.db.write_guard import closing_the_ended, held, unheld
 from aerona.domain.enums.bond import BondKind, BondRole
 from aerona.domain.enums.economy import MaterialSlot
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityFlag, EntityStatus, EntityType
@@ -80,8 +80,9 @@ async def soul_bind(ctx: TickContext, soul_id: int, target_id: int, binder_id: i
     target = await _require(ctx.session, target_id, "No such work.")
     if target.entity_type not in BINDABLE_TYPES:
         raise ValidationFailedError("A soul binds only to an item, a vehicle or a work.")
-    await retire(ctx.session, soul, ctx.epoch, f"Epoch {ctx.epoch}: bound to {target.name}.", close_bonds=True)
-    await BondRepository(ctx.session).connect(BondDraft(soul.id, target.id, BondKind.INSIDE, ctx.epoch, "soul binding", role=BondRole.SPIRIT_BINDING))
+    with closing_the_ended():
+        await retire(ctx.session, soul, ctx.epoch, f"Epoch {ctx.epoch}: bound to {target.name}.", close_bonds=True)
+        await BondRepository(ctx.session).connect(BondDraft(soul.id, target.id, BondKind.INSIDE, ctx.epoch, "soul binding", role=BondRole.SPIRIT_BINDING))
     soul_row = await ctx.session.get(SoulRow, soul.id)
     if soul_row is not None:
         soul_row.bound_to_entity_id = target.id

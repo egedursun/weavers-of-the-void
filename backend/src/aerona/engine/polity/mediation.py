@@ -20,7 +20,7 @@ from aerona.engine.intrigue.favours import owe
 from aerona.engine.polity.accords import end_treaty, parties_of
 from aerona.engine.polity.book import Realm, RealmBook
 from aerona.engine.polity.regard import alarm, realm_ids, shift_regard
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import active_bonds, living_entity
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 
@@ -99,7 +99,8 @@ async def tend_suspended(ctx: TickContext, book: RealmBook) -> dict[str, int]:
     live = select(TreatyProfileRow).where(TreatyProfileRow.status == TreatyStatus.IN_FORCE).order_by(TreatyProfileRow.treaty_entity_id)
     for profile in list(await ctx.session.scalars(live)):
         party = leaderless(book, await principals_of(ctx, profile.treaty_entity_id))
-        if party is not None and await suspend_treaty(ctx, profile, party, "a party is without a ruler"):
+        standing = await living_entity(ctx.session, party) if party is not None else None
+        if party is not None and standing is not None and await suspend_treaty(ctx, profile, party, "a party is without a ruler"):
             counts["suspended"] += 1
     paused = select(TreatyProfileRow).where(TreatyProfileRow.status.in_(list(PAUSED_STATES))).order_by(TreatyProfileRow.treaty_entity_id)
     for profile in list(await ctx.session.scalars(paused)):

@@ -30,7 +30,7 @@ from aerona.engine.mortal.standing import add_stress
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.modifiers import GROWTH_KEY, ModifierDraft, add_modifier
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, ended_node
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 
@@ -171,6 +171,14 @@ def contest(ctx: TickContext, strengths: dict[tuple[int, int], int], tally: Domi
             strengths[(strongest, region)] = min(PERCENT, strengths[(strongest, region)] + taken)
 
 
+async def gods_ended(ctx: TickContext, strengths: dict[tuple[int, int], int], rows: dict[tuple[int, int], DominionRow]) -> list[tuple[int, int]]:
+    ended = {god for god, _ in sorted({*strengths, *rows}) if not held(god) and await ended_node(ctx.session, god)}
+    for key, row in sorted(rows.items()):
+        if key[0] in ended and not held(key[1]):
+            await ctx.session.delete(row)
+    return sorted(key for key in {*strengths, *rows} if key[0] in ended)
+
+
 async def settle(ctx: TickContext, atlas: RegionAtlas, gathered: Gathered, tally: DominionTally) -> None:
     table = ctx.rules.dominion
     rows = {(row.god_node_id, row.region_entity_id): row for row in await ctx.session.scalars(select(DominionRow))}
@@ -190,6 +198,8 @@ async def settle(ctx: TickContext, atlas: RegionAtlas, gathered: Gathered, tally
     for key, carried in spread_from(ctx, atlas, strengths, thrones).items():
         strengths[key] = max(strengths.get(key, 0), carried)
     contest(ctx, strengths, tally)
+    for key in await gods_ended(ctx, strengths, rows):
+        strengths.pop(key, None)
     for key, value in strengths.items():
         god, region = key
         current = rows.get(key)
@@ -238,7 +248,7 @@ async def rebuild_rulers(ctx: TickContext, atlas: RegionAtlas, tally: DominionTa
             god = await ctx.session.get(NodeRow, top)
             place = await ctx.session.get(EntityRow, region)
             if god is not None and place is not None:
-                await record(ctx, "dominion.ruled", roles={IncidentRole.SUBJECT: [god.id, place.id, top, region]})
+                await record(ctx, "dominion.ruled", roles={IncidentRole.SUBJECT: [god.id, place.id]})
     await ctx.session.flush()
 
 

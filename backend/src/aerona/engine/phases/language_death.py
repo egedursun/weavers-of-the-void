@@ -106,24 +106,24 @@ async def language_death(ctx: TickContext) -> None:
         if assessment.change is VitalityChange.DIED:
             await add_flag(ctx.session, language.id, EntityFlag.DEAD_LANGUAGE, ctx.epoch)
             await remove_flag(ctx.session, language.id, EntityFlag.REVIVED_LANGUAGE)
-            await record_transformation(ctx, kind, language.id, language.id)
             if assessment.decipherable:
                 await add_flag(ctx.session, language.id, EntityFlag.DECIPHERABLE, ctx.epoch)
             set_stats(language, spread=0)
             ctx.count("died")
-            await record_incident(
+            died = await record_incident(
                 ctx,
                 "languages.died",
                 roles={IncidentRole.SUBJECT: language.id, IncidentRole.PLACE: await last_home(ctx, language.id)},
                 facts={"script": ScriptFate.READABLE if assessment.decipherable else ScriptFate.UNWRITTEN},
             )
+            await record_transformation(ctx, kind, language.id, language.id, told=died.incident_id)
             continue
         await remove_flag(ctx.session, language.id, EntityFlag.DEAD_LANGUAGE)
         await remove_flag(ctx.session, language.id, EntityFlag.DECIPHERABLE)
         await add_flag(ctx.session, language.id, EntityFlag.REVIVED_LANGUAGE, ctx.epoch)
-        await record_transformation(ctx, kind, language.id, language.id)
         ctx.count("revived")
-        await record_incident(ctx, "languages.revived", roles={IncidentRole.SUBJECT: language.id})
+        revived = await record_incident(ctx, "languages.revived", roles={IncidentRole.SUBJECT: language.id})
+        await record_transformation(ctx, kind, language.id, language.id, told=revived.incident_id)
 
 
 PHASES = (Phase("language_death", language_death),)

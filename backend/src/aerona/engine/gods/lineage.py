@@ -84,7 +84,7 @@ async def curse_bloodline(ctx: TickContext, creator: CreatorRow, root: EntityRow
     await record(
         ctx,
         "gods.power.bloodline_curse",
-        roles={IncidentRole.ACTOR: creator.id, IncidentRole.SUBJECT: [root.id, *[member.id for member in members]]},
+        roles={IncidentRole.ACTOR: creator.id, IncidentRole.SUBJECT: root.id},
         facts={"reason": str(f" ({reason})" if reason else ""), "count": len(members)},
         kind=ChronicleKind.DIVINE_SIGN if reason else ChronicleKind.CREATOR_HAND,
     )

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 
 from aerona.catalog.commodities import FOOD_KINDS
+from aerona.catalog.ended_columns import GUEST_RULES, EndedRule
 from aerona.catalog.gatherings import (
     CONTEST_KINDS,
     FILED_UNDER_WAR,
@@ -84,6 +85,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import folk_among, present_among
 from aerona.engine.primitives.levies import demobilise
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
 from aerona.engine.recording.births import born_floor
 from aerona.engine.recording.moments import incident_moment, moment_for
@@ -129,8 +131,18 @@ def rng(ctx: TickContext, row: GatheringRow, key: str) -> SeededRandom:
     return ctx.rng(f"gathering.{row.id}.{key}.{ctx.epoch}")
 
 
+async def already_planned(ctx: TickContext, occasion: Occasion) -> bool:
+    honoured = GatheringRow.honoured_node_id.is_(None) if occasion.honoured_id is None else GatheringRow.honoured_node_id == occasion.honoured_id
+    found = await ctx.session.scalar(
+        select(GatheringRow.id)
+        .where(GatheringRow.host_node_id == occasion.host_id, GatheringRow.kind == occasion.kind, GatheringRow.epoch == ctx.epoch, honoured)
+        .limit(1)
+    )
+    return found is not None
+
+
 async def plan(ctx: TickContext, occasion: Occasion, *, by_player: bool = False) -> GatheringRow | None:
-    if held(occasion.host_id):
+    if held(occasion.host_id) or await ended_node(ctx.session, occasion.host_id) or (not by_player and await already_planned(ctx, occasion)):
         return None
     place = occasion.place_id if occasion.place_id is not None and not held(occasion.place_id) else None
     row = GatheringRow(
@@ -232,7 +244,7 @@ async def invite(ctx: TickContext, row: GatheringRow, chosen: list[Guest]) -> in
             break
         if guest.node_id in present or held(guest.node_id) or await ctx.session.get(NodeRow, guest.node_id) is None:
             continue
-        if guest.node_id != row.honoured_node_id and not await free_to_come(ctx, guest.node_id):
+        if (guest.node_id != row.honoured_node_id or GUEST_RULES[guest.role] is EndedRule.LIVING) and not await free_to_come(ctx, guest.node_id):
             continue
         ctx.session.add(GatheringGuestRow(gathering_id=row.id, node_id=guest.node_id, role=guest.role, reason=guest.reason, attended=None))
         present.add(guest.node_id)
@@ -843,7 +855,7 @@ async def chronicle(ctx: TickContext, holding: Holding) -> None:
         guest = holding.guests.get(node)
         guests.setdefault(GUEST_INCIDENT_ROLES[guest.role] if guest is not None else IncidentRole.GUEST, []).append(node)
     for node, guest in sorted(holding.guests.items()):
-        if guest.role is GuestRole.MOURNED and node not in holding.attendees:
+        if (guest.role is GuestRole.MOURNED or node == row.honoured_node_id) and node not in holding.attendees:
             guests.setdefault(GUEST_INCIDENT_ROLES[guest.role], []).append(node)
     if "year" not in row.locked:
         row.year = moment.year

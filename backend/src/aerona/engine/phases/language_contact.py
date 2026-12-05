@@ -358,6 +358,7 @@ async def language_stats(ctx: TickContext) -> int:
     "settlement.population",
     "table.bonds",
     "table.entities",
+    "table.entity_flags",
     "table.holder_levels",
     "table.language_profiles",
     "table.language_standing",

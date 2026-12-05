@@ -24,7 +24,7 @@ from aerona.domain.models.entity_stats import CultStats
 from aerona.engine.context import TickContext
 from aerona.engine.minds.profiles import MADE_ORIGINS
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.recording.record import record
 
@@ -293,7 +293,9 @@ async def raise_cults(ctx: TickContext, tally: CultTally) -> None:
     query = select(OfficeRow).where(OfficeRow.kind == OfficeKind.RULER, OfficeRow.holder_entity_id.is_not(None)).order_by(OfficeRow.id)
     for office in list(await ctx.session.scalars(query)):
         leader = await may_lead(ctx.session, office.holder_entity_id)
-        if leader is None or held(leader.id) or held(office.polity_entity_id) or await cult_of(ctx.session, leader.id) is not None:
+        if leader is None or held(leader.id) or held(office.polity_entity_id) or await ended_node(ctx.session, office.polity_entity_id):
+            continue
+        if await cult_of(ctx.session, leader.id) is not None:
             continue
         if not ctx.rng(f"cults.raise.{leader.id}.{ctx.epoch}").chance(ctx.rules.leader_cults.start_chance_pct):
             continue

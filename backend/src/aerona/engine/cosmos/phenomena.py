@@ -14,6 +14,7 @@ from aerona.domain.enums.entity import COMMUNITY_TYPES, EngineKind, EntityStatus
 from aerona.domain.enums.environment import WeatherKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import StepAction, StepLocus, StepOutcome
+from aerona.domain.enums.transform import TransformKind
 from aerona.domain.models.entity_stats import PhenomenonStats
 from aerona.engine.context import TickContext
 from aerona.engine.cosmos.kinds import PHENOMENON_MECHANICS
@@ -25,6 +26,7 @@ from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.primitives.stats import shift_bounded
 from aerona.engine.recording.record import StepDraft, record
+from aerona.engine.transform.record import record_transformation
 
 WARD_KINDS = frozenset({EngineKind.TEMPLE, EngineKind.WALL})
 
@@ -37,6 +39,7 @@ async def form_phenomenon(
     *,
     cause_node_id: int | None = None,
     intensity: int | None = None,
+    transformed: bool = False,
 ) -> EntityRow | None:
     if held(region.id, region.world_id):
         return None
@@ -82,7 +85,7 @@ async def form_phenomenon(
     )
     ctx.session.add(PhenomenonFootprintRow(phenomenon_entity_id=entity.id, region_entity_id=region.id, intensity=strength))
     await ctx.session.flush()
-    await record(
+    formed = await record(
         ctx,
         f"phenomenon.formed.{kind.value}",
         roles={IncidentRole.SUBJECT: entity.id, IncidentRole.PLACE: region.id, IncidentRole.ACTOR: cause_node_id},
@@ -92,6 +95,8 @@ async def form_phenomenon(
         world_id=region.world_id,
     )
     ctx.count("phenomena_formed")
+    if transformed:
+        await record_transformation(ctx, TransformKind.EVENT_PHENOMENON, None, entity.id, told=formed.incident_id)
     return entity
 
 

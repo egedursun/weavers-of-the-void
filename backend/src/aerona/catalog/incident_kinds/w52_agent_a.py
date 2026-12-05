@@ -291,8 +291,8 @@ STATECRAFT: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "council.task",
         G.LAW,
-        "{actor}, {office} of {authority}, took up a task: {task}.",
-        roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, frozenset({E.MORTAL}))),
+        "{actor}, {office} of {authority}{target:? to #}, took up a task: {task}.",
+        roles=(RoleSpec(R.AUTHORITY), RoleSpec(R.ACTOR, frozenset({E.MORTAL})), RoleSpec(R.TARGET, required=False)),
         facts=(FactSpec("office", FactValue.ENUM, enum=OfficeKind), FactSpec("task", FactValue.ENUM, enum=CouncilTask)),
         clock=C.INSTANT,
     ),

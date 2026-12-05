@@ -21,7 +21,7 @@ from aerona.db.tables.warfare import WarRow, WarSideRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.communication import OpinionSubject
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EngineKind, EntityStatus
+from aerona.domain.enums.entity import ENDED_STATUSES, EngineKind, EntityStatus
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.mind import MemoryKind, ValueAxis
 from aerona.domain.enums.polity import LawKind, OfficeKind
@@ -34,6 +34,7 @@ from aerona.engine.mind.book import values_for
 from aerona.engine.polity.laws import LawBook, discord
 from aerona.engine.primitives.faith import patron_node
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.engine.services.community_relations import change_relation
 from aerona.engine.services.community_relations import relation as community_relation_of
@@ -195,7 +196,8 @@ async def subjects_of(ctx: TickContext, community: EntityRow, realm_id: int | No
     found.extend((power, OpinionSubject.FOREIGN_POWER, view / 2) for power, view in await foreign_views(ctx, community, realm_id))
     weighted: list[tuple[int, OpinionSubject, float]] = []
     for subject_id, subject, target in found:
-        weighted.append((subject_id, subject, target * OPINION_WEIGHTS[subject](ctx.rules) / PERCENT))
+        if not await ended_node(ctx.session, subject_id):
+            weighted.append((subject_id, subject, target * OPINION_WEIGHTS[subject](ctx.rules) / PERCENT))
     return weighted
 
 
@@ -256,7 +258,7 @@ async def tend_community(ctx: TickContext, community: EntityRow, laws: LawBook, 
 async def tend_opinion(ctx: TickContext, communities: list[EntityRow], tally: OpinionTally) -> None:
     laws = await LawBook.load(ctx.session)
     for community in communities:
-        if not held(community.id):
+        if not held(community.id) and community.status not in ENDED_STATUSES:
             await tend_community(ctx, community, laws, tally)
 
 

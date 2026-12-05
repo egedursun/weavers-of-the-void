@@ -24,7 +24,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, son_standard_action
 from aerona.tools.framework.validation import fail
 from aerona.tools.son.support import ensure_in_reach
 
@@ -202,5 +202,5 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
         ToolSpec(SonToolId.END_LONG_SEASON, son, EndLongSeasonInput, meta, end_long_season),
         ToolSpec(SonToolId.PRESS_TALE, son, PressTaleInput, meta, press_tale),
         ToolSpec(SonToolId.FORESHADOW, son, ForeshadowInput, meta, foreshadow),
-        ToolSpec(SonToolId.ECHO_LIFE, son, EchoLifeInput, meta, echo_life),
+        ToolSpec(SonToolId.ECHO_LIFE, son, EchoLifeInput, meta, echo_life, tags=TOUCHES_THE_ENDED),
     ]

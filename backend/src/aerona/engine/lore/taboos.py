@@ -93,7 +93,7 @@ async def violated(ctx: TickContext, actor_id: int, act: ActKind) -> int:
             await record(
                 ctx,
                 "lore.taboo_broken",
-                roles={IncidentRole.SUBJECT: [actor.id, *[actor_id, *[keeper for keeper in keepers if keeper != actor_id]]]},
+                roles={IncidentRole.ACTOR: actor.id, IncidentRole.ACCUSER: [keeper for keeper in keepers if keeper != actor_id]},
                 facts={"detail": str(tradition.name if tradition else "the keepers"), "label": str(label)},
             )
     if shamed:

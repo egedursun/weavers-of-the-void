@@ -182,7 +182,7 @@ async def test_holy_world_trampling_costs_relation(ctx: TickContext, cosmos: Cos
     second = await make_son(ctx.session, "Morak", cosmos.home.id)
     await declare_holy_world(ctx, first, cosmos.home)
     text = await declare_holy_world(ctx, second, cosmos.home)
-    assert "trampling" in text and cosmos.home.patron_son_id == second.id
+    assert "overriding the claim of Velan" in text and cosmos.home.patron_son_id == second.id
     assert await SonRepository(ctx.session).relation(first.id, second.id) == -ctx.rules.pantheon.holy_world_take_relation
 
 

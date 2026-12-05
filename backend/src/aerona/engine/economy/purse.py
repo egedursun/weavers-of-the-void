@@ -6,7 +6,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import CultDoctrineRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityType
 from aerona.engine.mortal.profile import ensure_profile, unopened_standing
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.stats import has_stat, shift_stat, stat, stat_or
@@ -86,7 +86,7 @@ def holds_wealth(holder: EntityRow) -> bool:
 
 
 async def give_coin(session: AsyncSession, rules: Rules, payee: EntityRow, amount: int) -> None:
-    if amount <= 0:
+    if amount <= 0 or payee.status in ENDED_STATUSES:
         return
     if holds_wealth(payee):
         await shift_points(session, payee, wealth_points(rules, amount))

@@ -21,6 +21,7 @@ from aerona.engine.departures.leave import leave
 from aerona.engine.mortal.life import years_ahead
 from aerona.engine.primitives.maturity import office_age_share
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 
 FAILING_STABILITY = 30
 SCANDAL_ROLES = (IncidentRole.ACCUSED, IncidentRole.SUBJECT)
@@ -127,7 +128,7 @@ async def weigh_seats(ctx: TickContext, tally: DepartureTally) -> None:
         locked = (seat.office.locked if seat.office is not None else seat.org.locked if seat.org is not None else []) or []
         if held(seat.holder.id) or "holder_entity_id" in locked or "head_node_id" in locked:
             continue
-        if seat.office is not None and held(seat.office.polity_entity_id):
+        if seat.office is not None and (held(seat.office.polity_entity_id) or await ended_node(ctx.session, seat.office.polity_entity_id)):
             continue
         weight, kind, customary = await weigh(ctx, seat)
         key = f"departures.leave.{seat.holder.id}.{seat.office.id if seat.office else seat.org.org_node_id if seat.org else 0}.{ctx.epoch}"

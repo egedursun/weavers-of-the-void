@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from sqlalchemy import func, or_, select
@@ -17,7 +18,7 @@ from aerona.db.tables.intrigue import IdentityRow, SecretRow
 from aerona.db.tables.justice import CaseWitnessRow, CrimeCaseRow
 from aerona.db.tables.polity import SentenceRow
 from aerona.db.tables.settlement import SettlementProfileRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.body import DamageType, HarmCause
 from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.customs import MemberRight
@@ -64,8 +65,9 @@ from aerona.engine.polity.laws import LawBook, law_param
 from aerona.engine.polity.repute import shift_infamy
 from aerona.engine.powers.sources import polity_of
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import acting_for, of_age
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -99,14 +101,21 @@ JUDGE = "judge_entity_id"
 
 async def judge_for(ctx: TickContext, polity_id: int | None, town_id: int) -> EntityRow | None:
     holder = await office_holder(ctx.session, polity_id, OfficeKind.RULER) if polity_id is not None else None
-    found = await living_entity(ctx.session, holder) if holder is not None else None
-    return found or await community_ruler(ctx.session, town_id)
+    return await grown_in_office(ctx, polity_id, holder, town_id)
 
 
 async def investigator_for(ctx: TickContext, polity_id: int | None, town_id: int) -> EntityRow | None:
     holder = await office_holder(ctx.session, polity_id, OfficeKind.HIGH_JUDGE, OfficeKind.GOVERNOR, OfficeKind.RULER) if polity_id is not None else None
-    found = await living_entity(ctx.session, holder) if holder is not None else None
-    return found or await community_ruler(ctx.session, town_id)
+    return await grown_in_office(ctx, polity_id, holder, town_id)
+
+
+async def grown_in_office(ctx: TickContext, polity_id: int | None, holder: int | None, town_id: int) -> EntityRow | None:
+    acting = await acting_for(ctx.session, polity_id, holder) if polity_id is not None else holder
+    found = await living_entity(ctx.session, acting) if acting is not None else None
+    if found is not None and await of_age(ctx.session, found.id):
+        return found
+    ruler = await community_ruler(ctx.session, town_id)
+    return ruler if ruler is not None and await of_age(ctx.session, ruler.id) else None
 
 
 async def townsfolk(ctx: TickContext, town_id: int, *, besides: set[int]) -> list[EntityRow]:
@@ -319,7 +328,7 @@ async def case_against(ctx: TickContext, town_id: int, crime: CrimeKind, person:
 
 
 async def report_crime(ctx: TickContext, town_id: int, culprit_id: int, crime: CrimeKind) -> CrimeCaseRow | None:
-    if held(town_id) or not await is_city(ctx, town_id):
+    if held(town_id) or await ended_node(ctx.session, town_id) or not await is_city(ctx, town_id):
         return None
     if (already := await case_against(ctx, town_id, crime, culprit_id)) is not None:
         return already
@@ -679,21 +688,22 @@ async def try_case(ctx: TickContext, case: CrimeCaseRow, laws: LawBook, tally: T
         StepDraft(StepAction.JUDGE, actor=case.judge_entity_id, target=accused.id, outcome=StepOutcome.SUCCESS if guilty else StepOutcome.FAILURE),
         *((StepDraft(StepAction.SENTENCE, actor=case.judge_entity_id, target=accused.id),) if guilty else ()),
     )
-    await record(
-        ctx,
-        f"trials.{'condemned' if guilty else 'acquitted'}_{trial.value}",
-        roles={
-            IncidentRole.ACCUSED: accused.id,
-            IncidentRole.ACCUSER: case.investigator_entity_id if case.investigator_entity_id != accused.id else None,
-            IncidentRole.JUDGE: case.judge_entity_id,
-            IncidentRole.ADVOCATE: case.advocate_entity_id,
-            IncidentRole.WITNESS: [row.witness_entity_id for row in witnesses],
-            IncidentRole.AUTHORITY: case.polity_entity_id,
-        },
-        facts={"crime": case.crime, "evidence": case.evidence},
-        steps=steps,
-        place=case.settlement_entity_id,
-    )
+    with closing_the_ended() if accused.status is not EntityStatus.CANON else nullcontext():
+        await record(
+            ctx,
+            f"trials.{'condemned' if guilty else 'acquitted'}_{trial.value}",
+            roles={
+                IncidentRole.ACCUSED: accused.id,
+                IncidentRole.ACCUSER: case.investigator_entity_id if case.investigator_entity_id != accused.id else None,
+                IncidentRole.JUDGE: case.judge_entity_id,
+                IncidentRole.ADVOCATE: case.advocate_entity_id,
+                IncidentRole.WITNESS: [row.witness_entity_id for row in witnesses],
+                IncidentRole.AUTHORITY: None if await ended_node(ctx.session, case.polity_entity_id) else case.polity_entity_id,
+            },
+            facts={"crime": case.crime, "evidence": case.evidence},
+            steps=steps,
+            place=case.settlement_entity_id,
+        )
 
 
 def case_held(case: CrimeCaseRow) -> bool:

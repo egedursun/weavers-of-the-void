@@ -28,7 +28,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, no_cost, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, no_cost, son_standard_action
 from aerona.tools.framework.validation import fail
 
 READ = ToolMeta(ActionKind.OTHER, no_cost, read_only=True)
@@ -237,5 +237,5 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
     son = AgentKind.SON
     return [
         ToolSpec(SonToolId.RECALL_EVENT, son, RecallEventInput, READ, recall_event),
-        ToolSpec(SonToolId.RETELL_EVENT, son, RetellEventInput, TELL, retell_event),
+        ToolSpec(SonToolId.RETELL_EVENT, son, RetellEventInput, TELL, retell_event, tags=TOUCHES_THE_ENDED),
     ]

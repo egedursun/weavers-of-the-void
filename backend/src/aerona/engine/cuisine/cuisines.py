@@ -11,7 +11,7 @@ from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.cuisine import CookingMethod
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.kinds import GoodCategory, KindConcept, KindSpread, KindStance
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import StepAction
@@ -166,7 +166,7 @@ async def feast(ctx: TickContext, people: EntityRow, tally: CuisineTally) -> Non
     table = ctx.rules.cuisine
     for home in sorted(await homes_of(ctx.session, people)):
         town = await ctx.session.get(EntityRow, home)
-        if town is None or town.entity_type is not EntityType.SETTLEMENT or held(home):
+        if town is None or town.entity_type is not EntityType.SETTLEMENT or held(home) or town.status in ENDED_STATUSES:
             continue
         profile = await ctx.session.get(SettlementProfileRow, home)
         if profile is not None and "unrest" not in profile.locked:

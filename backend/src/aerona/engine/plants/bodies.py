@@ -24,6 +24,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining_alone, term
 from aerona.rules.registry import Rules
@@ -153,7 +154,7 @@ async def spread(ctx: TickContext, anatomy: PlantAnatomyRow, atlas: RegionAtlas,
             .order_by(SpeciesRangeRow.species_entity_id)
         )
     ):
-        if "abundance" not in other.locked and not held(other.species_entity_id):
+        if "abundance" not in other.locked and not held(other.species_entity_id) and not await ended_node(ctx.session, other.species_entity_id):
             other.abundance = clamp_int(other.abundance - table.invasion_loss, 0, PERCENT)
     await record(ctx, "life.plant_invaded", roles=roles, facts={"kinds": kinds}, place=land)
 

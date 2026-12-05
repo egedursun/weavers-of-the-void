@@ -21,6 +21,7 @@ from aerona.domain.enums.mind import ThoughtKind, ValueAxis, ValueHolder
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.sacred import SacramentKind, SacramentProtection
 from aerona.domain.enums.society import Commodity
+from aerona.domain.models.moment import Moment
 from aerona.engine.context import TickContext
 from aerona.engine.mind.book import stored_values, write_values
 from aerona.engine.mind.thoughts import think
@@ -38,24 +39,26 @@ async def hardship(ctx: TickContext, town: EntityRow, plagued: set[int]) -> bool
     return realm is not None and await at_war(ctx.session, realm)
 
 
-async def priest_of(ctx: TickContext, cult_id: int) -> int | None:
+async def priest_of(ctx: TickContext, cult_id: int, besides: int | None = None) -> int | None:
     found = await ctx.session.scalar(
         select(CultOfficeRow.holder_entity_id)
         .join(EntityRow, EntityRow.id == CultOfficeRow.holder_entity_id)
-        .where(CultOfficeRow.cult_entity_id == cult_id, EntityRow.status == EntityStatus.CANON)
+        .where(CultOfficeRow.cult_entity_id == cult_id, EntityRow.status == EntityStatus.CANON, EntityRow.id != (besides if besides is not None else -1))
         .order_by(CultOfficeRow.kind, CultOfficeRow.id)
         .limit(1)
     )
     return int(found) if found is not None else None
 
 
-async def perform(ctx: TickContext, mortal: EntityRow, kind: SacramentKind, plagued: set[int], *, priest_id: int | None = None) -> SacramentRow | None:
+async def perform(
+    ctx: TickContext, mortal: EntityRow, kind: SacramentKind, plagued: set[int], *, priest_id: int | None = None, at: Moment | None = None
+) -> SacramentRow | None:
     table = ctx.rules.sacraments
     town = await town_of(ctx.session, mortal)
     cult = await church_of(ctx.session, town) if town is not None else None
     if town is None or cult is None or await ctx.session.get(DoctrineSacramentRow, (cult.id, kind)) is None:
         return None
-    priest = priest_id if priest_id is not None else await priest_of(ctx, cult.id)
+    priest = priest_id if priest_id is not None else await priest_of(ctx, cult.id, besides=mortal.id)
     doctrine = await ctx.session.get(CultDoctrineRow, cult.id)
     clergy = doctrine.clergy_count if doctrine is not None else 0
     chance = table.coverage if clergy > 0 or priest_id is not None else 0
@@ -75,12 +78,14 @@ async def perform(ctx: TickContext, mortal: EntityRow, kind: SacramentKind, plag
     if missed:
         await think(ctx.session, ctx.rules, mortal.id, ThoughtKind.FAITH_UNMET, ctx.epoch, intensity=table.missed_anxiety, subject_id=cult.id)
     else:
-        await keep_rite(ctx, mortal, kind, town, cult_id=cult.id, priest=priest)
+        await keep_rite(ctx, mortal, kind, town, cult_id=cult.id, priest=priest, at=at)
     await ctx.session.flush()
     return row
 
 
-async def keep_rite(ctx: TickContext, mortal: EntityRow, kind: SacramentKind, town: EntityRow, *, cult_id: int, priest: int | None) -> None:
+async def keep_rite(
+    ctx: TickContext, mortal: EntityRow, kind: SacramentKind, town: EntityRow, *, cult_id: int, priest: int | None, at: Moment | None = None
+) -> None:
     cost = min(SACRAMENT_COSTS[kind](ctx.rules), await stock(ctx.session, ctx.rules, town.id, Commodity.GOODS)) if not held(town.id) else 0
     if cost > 0:
         await shift_stock(ctx.session, ctx.rules, town.id, Commodity.GOODS, -cost, epoch=ctx.epoch, flow=GoodsFlow.OFFERING)
@@ -90,6 +95,7 @@ async def keep_rite(ctx: TickContext, mortal: EntityRow, kind: SacramentKind, to
         "sacrament.given",
         roles={IncidentRole.PATIENT: mortal.id, IncidentRole.SUBJECT: cult_id, IncidentRole.OFFICIANT: priest},
         facts={"rite": kind},
+        at_moment=at,
     )
 
 
@@ -178,18 +184,17 @@ def warded_hosts() -> Select[int]:
     return received(SacramentProtection.POSSESSION, missed=False).with_only_columns(SacramentRow.mortal_entity_id)
 
 
-async def last_rites(ctx: TickContext, mortal: EntityRow) -> SacramentRow | None:
+async def last_rites(ctx: TickContext, mortal: EntityRow, at: Moment | None = None) -> SacramentRow | None:
     existing = await ctx.session.scalar(
         select(SacramentRow).where(SacramentRow.mortal_entity_id == mortal.id, SacramentRow.kind == SacramentKind.LAST_RITES).limit(1)
     )
     if existing is not None or held(mortal.id):
         return existing
-    return await perform(ctx, mortal, SacramentKind.LAST_RITES, await plagued_regions(ctx.session))
+    return await perform(ctx, mortal, SacramentKind.LAST_RITES, await plagued_regions(ctx.session), at=at)
 
 
 async def rite_chance(ctx: TickContext, mortal: EntityRow, chance: float) -> float:
     table = ctx.rules.sacraments
-    await last_rites(ctx, mortal)
     strength, lacking = await guarded(ctx, mortal.id, SacramentProtection.ROUTING)
     eased = chance * (PERCENT - table.routing_pct * strength / PERCENT) / PERCENT
     return min(PERCENT, eased + (table.missed_rite_pct if lacking else 0))
@@ -197,6 +202,5 @@ async def rite_chance(ctx: TickContext, mortal: EntityRow, chance: float) -> flo
 
 async def unrest_shift(ctx: TickContext, mortal: EntityRow) -> int:
     table = ctx.rules.sacraments
-    await last_rites(ctx, mortal)
     strength, lacking = await guarded(ctx, mortal.id, SacramentProtection.UNREST)
     return round_half_up(-table.unrest_relief * strength / PERCENT) + (table.missed_unrest if lacking else 0)

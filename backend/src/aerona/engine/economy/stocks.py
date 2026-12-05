@@ -19,6 +19,7 @@ from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.material import MaterialKind
 from aerona.domain.enums.society import Commodity
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import headcount
 from aerona.rules.registry import Rules
 
@@ -235,7 +236,7 @@ class GoodsLedger:
         quality: int = DEFAULT_QUALITY,
         force: bool = False,
     ) -> int:
-        if quantity <= 0 or (held(community_id) and not force):
+        if quantity <= 0 or (held(community_id) and not force) or await ended_node(self.session, community_id):
             return 0
         row = await self._lot(community_id, commodity, material, world_material_id)
         if row is not None and row.held and not force:

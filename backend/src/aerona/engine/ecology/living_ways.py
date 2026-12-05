@@ -30,6 +30,7 @@ from aerona.engine.environment.book import add_scar
 from aerona.engine.environment.harvest_harm import shift_harvest
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 
@@ -190,6 +191,8 @@ async def colonies_and_swarms(ctx: TickContext, living: Living, tally: WaysTally
 
 
 async def swarm_on(ctx: TickContext, atlas: RegionAtlas, row: SpeciesRangeRow, hops: int) -> None:
+    if await ended_node(ctx.session, row.species_entity_id):
+        return
     neighbours = [other for other in atlas.neighbour_regions(row.region_entity_id) if not held(other)][:hops]
     for other in neighbours:
         there = await ctx.session.get(SpeciesRangeRow, (row.species_entity_id, other))

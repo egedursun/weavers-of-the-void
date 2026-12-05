@@ -35,3 +35,8 @@ def test_a_history_with_no_named_member_is_named_for_its_place() -> None:
 def test_a_founding_is_named_for_what_was_founded_not_for_whom() -> None:
     members = {HOST: INCIDENT_ROLES[IncidentRole.SUBJECT], MOURNED: INCIDENT_ROLES[IncidentRole.PRODUCT]}
     assert title_text(CollectionKind.FOUNDING, members, [], NAMES) == "Founding of Riron"
+
+
+def test_a_founding_without_a_product_is_named_for_the_place_founded_never_for_the_founding_folk() -> None:
+    places = [GUEST]
+    assert title_text(CollectionKind.FOUNDING, {HOST: CollectionRole.LEADER}, places, NAMES) == "Founding at Alsol"

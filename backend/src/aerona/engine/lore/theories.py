@@ -153,7 +153,7 @@ async def read_theories(ctx: TickContext) -> int:
             owner = await ctx.session.get(EntityRow, owner_id)
             reader = owner.location_id if owner is not None and owner.entity_type is EntityType.MORTAL else owner_id
             home = await ctx.session.get(EntityRow, reader) if reader is not None else None
-            if home is None or home.entity_type not in RESEARCHERS or held(home.id):
+            if home is None or home.entity_type not in RESEARCHERS or held(home.id) or home.status is not EntityStatus.CANON:
                 continue
             if await ctx.session.get(TheoryAdherentRow, (profile.theory_entity_id, home.id)) is None:
                 await adhere(ctx, profile.theory_entity_id, home.id, ctx.rules.theories.found_strength // 2, profile.domain)
@@ -185,7 +185,7 @@ async def meet_anomalies(ctx: TickContext) -> int:
     for row in list(rows):
         profile = await ctx.session.get(TheoryProfileRow, row.theory_entity_id)
         community = await ctx.session.get(EntityRow, row.adherent_entity_id)
-        if profile is None or community is None or held(profile.theory_entity_id):
+        if profile is None or community is None or community.status is not EntityStatus.CANON or held(profile.theory_entity_id):
             continue
         chance = table.anomaly_pct * (PERCENT - profile.correctness) / PERCENT
         if set(profile.endorsed_by) & set(await faiths_of(ctx.session, community)):
@@ -265,6 +265,8 @@ async def shift_paradigm(ctx: TickContext, community: EntityRow, old: TheoryAdhe
 
 
 async def found_in_crisis(ctx: TickContext, community: EntityRow, profile: TheoryProfileRow) -> EntityRow | None:
+    if community.status is not EntityStatus.CANON:
+        return None
     table = ctx.rules.theories
     rival = await ctx.session.scalar(
         select(TheoryAdherentRow.theory_entity_id)
@@ -295,7 +297,7 @@ async def contests(ctx: TickContext) -> int:
     for row in list(rows):
         profile = await ctx.session.get(TheoryProfileRow, row.theory_entity_id)
         community = await ctx.session.get(EntityRow, row.adherent_entity_id)
-        if profile is None or community is None or "orthodox" in row.locked or held(community.id):
+        if profile is None or community is None or community.status is not EntityStatus.CANON or "orthodox" in row.locked or held(community.id):
             continue
         if await weight_against(ctx.session, ctx.rules, profile.theory_entity_id, ctx.epoch) <= profile.explanatory_power:
             continue

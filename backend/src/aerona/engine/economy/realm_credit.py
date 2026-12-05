@@ -10,7 +10,7 @@ from aerona.db.tables.society import CommunitySocietyRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.economy import LoanStatus
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import DebtRemedy
@@ -165,7 +165,7 @@ async def collect_from_realms(ctx: TickContext, book: EconomyBook, tally: MoneyT
         lender = book.entities.get(loan.lender_entity_id)
         if realm is None or held(loan.borrower_entity_id) or held(loan.lender_entity_id):
             continue
-        if lender is None or lender.entity_type is not EntityType.FACTION:
+        if lender is None or lender.entity_type is not EntityType.FACTION or lender.status is not EntityStatus.CANON:
             loan.status = LoanStatus.FORGIVEN
             continue
         payment = min(max(0, owed(loan)), round_half_up(max(0, owed(loan)) * table.polity_repay_pct / PERCENT), max(0, realm.profile.treasury))

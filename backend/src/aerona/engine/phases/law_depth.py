@@ -157,7 +157,7 @@ async def form_bands(ctx: TickContext, tally: BandTally) -> None:
     await ctx.session.flush()
 
 
-@reads("table.outlaws")
+@reads("table.entities", "table.nodes", "table.outlaws", "table.polity_members", "table.sanctuaries", "table.skills")
 @writes("table.outlaws")
 async def outlawry(ctx: TickContext) -> None:
     tally = OutlawTally()

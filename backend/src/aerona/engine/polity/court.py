@@ -23,7 +23,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.belonging import SatireSource
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.economy import CommodityKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.intrigue import PlotKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -148,6 +148,8 @@ async def chronicler(ctx: TickContext, seat: Seat) -> None:
 
 
 async def jester(ctx: TickContext, seat: Seat) -> None:
+    if seat.holder.status in ENDED_STATUSES:
+        return
     capital = seat.realm.profile.capital_entity_id
     tolerated = await tolerates(ctx, seat.realm.entity.id)
     ctx.session.add(

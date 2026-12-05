@@ -26,6 +26,7 @@ from aerona.engine.lore.civics import holders_know
 from aerona.engine.numbers.book import towns_in
 from aerona.engine.primitives.mirrors import first_sight
 from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 
 USUAL_CORRUPTION = 50
@@ -144,7 +145,7 @@ async def found_posts(ctx: TickContext, tally: EnterpriseTally) -> None:
     realms = list(await ctx.session.scalars(select(PolityProfileRow.polity_entity_id).order_by(PolityProfileRow.polity_entity_id)))
     posts = set(await ctx.session.scalars(select(StateEnterpriseRow.polity_entity_id).where(StateEnterpriseRow.form == EnterpriseForm.POST)))
     for realm in realms:
-        if realm in posts or held(realm) or not await holders_know(ctx.session, [realm], Technique.POSTAL_SERVICE):
+        if realm in posts or held(realm) or await ended_node(ctx.session, realm) or not await holders_know(ctx.session, [realm], Technique.POSTAL_SERVICE):
             continue
         ctx.session.add(
             StateEnterpriseRow(
@@ -164,7 +165,7 @@ async def found_posts(ctx: TickContext, tally: EnterpriseTally) -> None:
 async def found_for_orders(ctx: TickContext, tally: EnterpriseTally) -> None:
     query = select(EconomicOrderRow).where(EconomicOrderRow.ownership.in_(sorted(STATE_FORMS)), EconomicOrderRow.sector.is_not(None))
     for order in list(await ctx.session.scalars(query.order_by(EconomicOrderRow.id))):
-        if held(order.polity_entity_id) or not await first_sight(ctx.session, ORDER_FAMILY, order.id):
+        if held(order.polity_entity_id) or await ended_node(ctx.session, order.polity_entity_id) or not await first_sight(ctx.session, ORDER_FAMILY, order.id):
             continue
         running = select(StateEnterpriseRow.id).where(StateEnterpriseRow.polity_entity_id == order.polity_entity_id, StateEnterpriseRow.sector == order.sector)
         if await ctx.session.scalar(running.limit(1)) is not None:

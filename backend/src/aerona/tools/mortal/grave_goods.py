@@ -19,7 +19,7 @@ from aerona.prompts import MortalToolId
 from aerona.prompts.tools.results import MortalResult, result
 from aerona.tools.framework.call import MortalCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, mortal_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, mortal_standard_action
 from aerona.tools.framework.validation import fail
 
 ITEMS_MAX = 6
@@ -89,7 +89,7 @@ async def guard_grave_tool(call: MortalCall, args: GuardGraveInput) -> str:
 def specs() -> list[ToolSpec[MortalCall, Any]]:
     act = ToolMeta(ActionKind.INFLUENCE, mortal_standard_action)
     return [
-        ToolSpec(MortalToolId.PLACE_GRAVE_GOODS, AgentKind.MORTAL, PlaceGraveGoodsInput, act, place_grave_goods_tool),
-        ToolSpec(MortalToolId.ROB_GRAVE, AgentKind.MORTAL, RobGraveInput, act, rob_grave_tool),
-        ToolSpec(MortalToolId.GUARD_GRAVE, AgentKind.MORTAL, GuardGraveInput, act, guard_grave_tool),
+        ToolSpec(MortalToolId.PLACE_GRAVE_GOODS, AgentKind.MORTAL, PlaceGraveGoodsInput, act, place_grave_goods_tool, tags=TOUCHES_THE_ENDED),
+        ToolSpec(MortalToolId.ROB_GRAVE, AgentKind.MORTAL, RobGraveInput, act, rob_grave_tool, tags=TOUCHES_THE_ENDED),
+        ToolSpec(MortalToolId.GUARD_GRAVE, AgentKind.MORTAL, GuardGraveInput, act, guard_grave_tool, tags=TOUCHES_THE_ENDED),
     ]

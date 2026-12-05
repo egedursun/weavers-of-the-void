@@ -31,7 +31,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds, connect
+from aerona.engine.primitives.queries import active_bonds, connect, ended_node
 from aerona.engine.relations.book import ensure_relation
 
 YOUNG = having(LIFE_STAGE_TRAITS, LifeStageTrait.YOUNG)
@@ -130,8 +130,9 @@ async def grow_up(ctx: TickContext, group: PeerGroupRow, member: PeerMemberRow, 
     profile = await ctx.session.get(MortalProfileRow, member.mortal_entity_id)
     if profile is not None and member.deprived_epochs and "stress" not in profile.locked:
         profile.stress = clamp_int(profile.stress + member.deprived_epochs * ctx.rules.peer_groups.deprived_stress, 0, 100)
-    for other in grown:
-        await connect(ctx.session, member.mortal_entity_id, other, BondKind.COMPANION, ctx.epoch, description="companions since childhood")
+    for other in grown if not await ended_node(ctx.session, member.mortal_entity_id) else []:
+        if not await ended_node(ctx.session, other):
+            await connect(ctx.session, member.mortal_entity_id, other, BondKind.COMPANION, ctx.epoch, description="companions since childhood")
     await ctx.session.delete(member)
     tally.grown += 1
 
@@ -214,7 +215,7 @@ async def keep_peers(ctx: TickContext, tally: PeerTally) -> None:
         if held(town_id) or (group is None and len(children) < table.min_children):
             continue
         town = await ctx.session.get(EntityRow, town_id)
-        if town is None:
+        if town is None or town.status is not EntityStatus.CANON:
             continue
         if group is None:
             group = PeerGroupRow(

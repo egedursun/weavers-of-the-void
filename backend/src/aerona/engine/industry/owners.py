@@ -24,7 +24,7 @@ from aerona.db.tables.polity import HouseProfileRow, PolityMemberRow, PolityProf
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import CommodityKind, WorkshopKind
-from aerona.domain.enums.entity import EntityStatus
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus
 from aerona.domain.enums.faction import FactionGoalKind, FactionKind
 from aerona.domain.enums.industry import OwnerClass
 from aerona.domain.enums.labour import WorkerBodyForm
@@ -42,6 +42,7 @@ from aerona.engine.industry.quality import premium
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.prosperity import PROSPERITY_KEY, add_prosperity
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.records import heir_of
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import stat
@@ -231,7 +232,7 @@ async def pass_commons(ctx: TickContext, community: EntityRow, workshop: Worksho
     if not ctx.rng(f"owner.commons.{workshop.id}.{ctx.epoch}").chance(ctx.rules.ownership.order_shift_pct):
         return
     owner = await owner_for(ctx, community, REGIME_OWNERS[order.ownership])
-    if owner == community.id or held(owner):
+    if owner == community.id or held(owner) or await ended_node(ctx.session, owner):
         return
     workshop.owner_node_id = owner
     tally.owned += 1
@@ -249,7 +250,7 @@ async def pass_from_the_ended(ctx: TickContext, community: EntityRow, workshop: 
         return False
     former = await ctx.session.get(EntityRow, workshop.owner_node_id)
     heir = await heir_of(ctx.session, former) if former is not None else None
-    successor = heir.id if heir is not None and not held(heir.id) else community.id
+    successor = heir.id if heir is not None and not held(heir.id) and heir.status not in ENDED_STATUSES else community.id
     workshop.owner_node_id = successor
     tally.owned += 1
     await record(
@@ -264,7 +265,7 @@ async def pass_from_the_ended(ctx: TickContext, community: EntityRow, workshop: 
 
 async def assign_owners(ctx: TickContext, book: EconomyBook, tally: ProfitTally) -> None:
     for community in book.communities:
-        if held(community.id):
+        if held(community.id) or community.status in ENDED_STATUSES:
             continue
         for workshop in book.workshops.get(community.id, {}).values():
             if workshop.owner_node_id is not None:
@@ -274,7 +275,8 @@ async def assign_owners(ctx: TickContext, book: EconomyBook, tally: ProfitTally)
             if workshop.held:
                 continue
             base = await base_class(ctx, community, workshop.kind)
-            workshop.owner_node_id = await owner_for(ctx, community, await regime_class(ctx, community, base))
+            chosen = await owner_for(ctx, community, await regime_class(ctx, community, base))
+            workshop.owner_node_id = community.id if await ended_node(ctx.session, chosen) else chosen
             tally.owned += 1
 
 
@@ -431,7 +433,7 @@ async def settle(ctx: TickContext, book: EconomyBook, ledger: Ledger, tally: Pro
 
 
 async def press(ctx: TickContext, faction_id: int, kind: FactionGoalKind, *, target: int | None, key: str | None, progress: int) -> bool:
-    if held(faction_id):
+    if held(faction_id) or (target is not None and await ended_node(ctx.session, target)):
         return False
     goal = await ctx.session.scalar(
         select(FactionGoalRow).where(FactionGoalRow.faction_entity_id == faction_id, FactionGoalRow.kind == kind, FactionGoalRow.achieved_epoch.is_(None))

@@ -65,7 +65,8 @@ async def hear_appeal(ctx: TickContext, row: AppealRow, tally: AppealTally) -> N
     case = await ctx.session.get(CrimeCaseRow, row.case_id)
     if case is None:
         return
-    chance = upheld_chance(ctx, case, await advocacy(ctx.session, case.advocate_entity_id, ctx.rules.appeals.advocate_pct))
+    advocate = await living_entity(ctx.session, case.advocate_entity_id) if case.advocate_entity_id is not None else None
+    chance = upheld_chance(ctx, case, await advocacy(ctx.session, advocate.id if advocate is not None else None, ctx.rules.appeals.advocate_pct))
     chance = await lagged(ctx, BalanceLoop.PRECEDENT_DRIFT, case.polity_entity_id or case.settlement_entity_id, chance)
     upheld = row.reversed if REVERSED in row.locked else ctx.rng(f"law.appeal.{row.case_id}").chance(chance)
     row.decided_epoch, row.reversed = ctx.epoch, upheld
@@ -80,7 +81,7 @@ async def hear_appeal(ctx: TickContext, row: AppealRow, tally: AppealTally) -> N
         await record(
             ctx,
             f"law.appeal_upheld_{row.to_court.value}" if upheld else f"law.appeal_denied_{row.to_court.value}",
-            roles={IncidentRole.ACCUSED: accused.id, IncidentRole.ADVOCATE: case.advocate_entity_id},
+            roles={IncidentRole.ACCUSED: accused.id, IncidentRole.ADVOCATE: advocate.id if advocate is not None else None},
             facts={"chance": chance, "fee": row.fee, "from_court": row.from_court},
             steps=(
                 StepDraft(StepAction.APPEAL, actor=accused.id, amount=row.fee, unit=FactUnit.COIN),

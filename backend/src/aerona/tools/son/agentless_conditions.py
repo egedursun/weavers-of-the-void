@@ -9,6 +9,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.agent import AgentKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.engine.agentless_conditions.arise import ConditionTally
 from aerona.engine.agentless_conditions.course import eased, named_of
 from aerona.engine.body.state import refresh
@@ -34,6 +35,8 @@ async def ease_body(call: SonCall, args: EaseBodyInput) -> str:
     row = await call.session.get(ConditionRow, args.condition_id)
     if being is None or row is None or row.bearer_node_id != being.id or row.ended_epoch is not None:
         fail(SonResult.BODY_REFUSED, why="that being bears no such condition")
+    if being.status in ENDED_STATUSES:
+        fail(SonResult.BODY_REFUSED, why="that being has died or ended")
     await ensure_in_reach(call, being)
     if held(being.id):
         fail(SonResult.BODY_REFUSED, why="that body is held as it is")

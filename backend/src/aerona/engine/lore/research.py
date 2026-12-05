@@ -50,7 +50,7 @@ from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import raw_level
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity, partners_of
+from aerona.engine.primitives.queries import ended_node, living_entity, partners_of
 from aerona.engine.primitives.stats import headcount, set_stats, stat
 from aerona.engine.recording.record import record
 from aerona.engine.regime.book import freedom_factor, school_factor, schooled
@@ -336,7 +336,8 @@ async def diffuse_techniques(ctx: TickContext) -> int:
                 if guarded and ctx.rng(f"patent.{giver}.{taker}.{technique.value}.{ctx.epoch}").chance(guarded):
                     continue
                 if levels.get(taker, {}).get(spec.branch, 0) >= spec.level:
-                    ctx.session.add(HolderTechniqueRow(holder_entity_id=taker, technique=technique, since_epoch=ctx.epoch, secret=False))
+                    if not await ended_node(ctx.session, taker):
+                        ctx.session.add(HolderTechniqueRow(holder_entity_id=taker, technique=technique, since_epoch=ctx.epoch, secret=False))
                     mine.add(technique)
                     shared[taker].add(technique)
                     moved += 1
@@ -383,7 +384,8 @@ async def steal_technique(ctx: TickContext, thief_id: int, victim_id: int) -> Te
     mine = await techniques_of(ctx.session, thief_id)
     for technique in sorted(set(secret) - mine):
         if ctx.rng(f"steal_technique.{thief_id}.{technique.value}.{ctx.epoch}").chance(ctx.rules.tech_graph.steal_chance):
-            ctx.session.add(HolderTechniqueRow(holder_entity_id=thief_id, technique=technique, since_epoch=ctx.epoch, secret=True))
+            if not await ended_node(ctx.session, thief_id):
+                ctx.session.add(HolderTechniqueRow(holder_entity_id=thief_id, technique=technique, since_epoch=ctx.epoch, secret=True))
             await research_stolen(ctx, victim_id, thief_id, technique)
             return technique
     if await steal_own_technique(ctx, thief_id, victim_id):
@@ -437,9 +439,11 @@ async def read_books(ctx: TickContext) -> int:
         )
         known_record = await ctx.session.get(EntityRow, knowledge)
         reader = await ctx.session.get(EntityRow, owner) if owner is not None else None
-        if reader is None or known_record is None or known_record.knowledge_branch is None:
+        if reader is None or reader.status is not EntityStatus.CANON or known_record is None or known_record.knowledge_branch is None:
             continue
         holder = reader.location_id if reader.entity_type is EntityType.MORTAL else reader.id
+        if await ended_node(ctx.session, holder):
+            continue
         if await banned_for(ctx.session, holder, book) and not await read_in_secret(ctx, reader.id, book):
             continue
         row = await ctx.session.get(HolderLevelRow, (holder, known_record.knowledge_branch)) if holder is not None else None

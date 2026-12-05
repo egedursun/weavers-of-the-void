@@ -7,6 +7,7 @@ from aerona.catalog.kinds.trade_modes import TRADE_MODES
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.core.grammar import an
+from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.economy import ROUTE_DANGER_COLUMNS, TradeRouteProfileRow, TradeRouteTollRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import WorldSeasonRow
@@ -109,7 +110,7 @@ async def set_status(ctx: TickContext, route: Route, value: Value) -> None:
         route.profile.closed_by_son_id = None
     decayed = status is TradeRouteStatus.DECAYED
     route.entity.end_epoch = (route.entity.end_epoch or ctx.epoch) if decayed else None
-    route.entity.status = EntityStatus.DESTROYED if decayed else EntityStatus.CANON
+    await EntityRepository(ctx.session).set_status(route.entity, EntityStatus.DESTROYED if decayed else EntityStatus.CANON, ctx.epoch)
 
 
 async def set_controller(ctx: TickContext, route: Route, value: Value) -> None:

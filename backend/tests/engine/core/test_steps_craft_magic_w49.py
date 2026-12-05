@@ -165,8 +165,8 @@ async def test_an_inscribed_rite_is_inscribed_before_it_is_cast_and_its_backlash
         told = await record(
             ctx,
             "magic.rite",
-            roles={IncidentRole.SUBJECT: [mage.id, rite_id]},
-            facts={"rite": "Graven Ward", "effect": casting.effect},
+            roles={IncidentRole.ACTOR: mage.id, IncidentRole.INSTRUMENT: rite_id},
+            facts={"effect": casting.effect},
             steps=steps,
         )
         assert told.incident_id > 0

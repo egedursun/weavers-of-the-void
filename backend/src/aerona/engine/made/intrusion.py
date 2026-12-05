@@ -36,6 +36,7 @@ from aerona.engine.networks.book import shake_ledger
 from aerona.engine.networks.kinds import ACCESS_GUARD, TAKEN_CONTENT
 from aerona.engine.polity.signatories import realm_of_party
 from aerona.engine.primitives.numbers import clamp_percent, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import StepDraft
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation
@@ -216,6 +217,8 @@ async def break_seals(ctx: TickContext, place_id: int) -> None:
 async def intrude(ctx: TickContext, attempt: Attempt) -> IntrusionRow:
     if attempt.target_node_id is not None and held(attempt.target_node_id):
         raise ValidationFailedError("That target is held against the world.")
+    if await ended_node(ctx.session, attempt.target_node_id):
+        raise ValidationFailedError("That target has ended.")
     table = ctx.rules.intrusion
     actor = attempt.actor_id if attempt.actor_id is not None else "unknown"
     aimed = attempt.target_node_id if attempt.target_node_id is not None else attempt.target.value
@@ -375,7 +378,7 @@ async def foes_intrude(ctx: TickContext) -> None:
         if not ctx.rng(f"intrusion.try.{actor}.{foe}.{ctx.epoch}").chance(table.detection_base // 3):
             continue
         found = await target_of_foe(ctx, foe)
-        if found is None:
+        if found is None or await ended_node(ctx.session, found[1]):
             continue
         target, node = found
         aim = IntrusionAim.DENY if target is IntrusionTarget.NETWORK else IntrusionAim.READ

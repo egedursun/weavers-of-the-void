@@ -130,6 +130,7 @@ from aerona.engine.powers import effects as power_effects
 from aerona.engine.powers.sources import patron_pays, rite_draw
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.modifiers import ModifierDraft, add_modifier
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
 from aerona.engine.primitives.queries import add_flag, connect, count_societies, living_entity, partners_of, remove_flag
@@ -1499,8 +1500,8 @@ async def war_mages(ctx: TickContext, realms: RealmBook) -> int:
             await record(
                 ctx,
                 "magic.war_mages",
-                roles={IncidentRole.SUBJECT: [army.id, target.id, rite.id]},
-                facts={"rite": str(rite.name), "effect": casting.effect},
+                roles={IncidentRole.ACTOR: army.id, IncidentRole.INSTRUMENT: rite.id, IncidentRole.TARGET: target.id},
+                facts={"effect": casting.effect},
                 steps=await casting_steps(ctx, casting),
             )
     return worked
@@ -1509,7 +1510,9 @@ async def war_mages(ctx: TickContext, realms: RealmBook) -> int:
 async def enchantments(ctx: TickContext) -> int:
     bound = 0
     wizards = select(EntityFlagRow.entity_id).where(EntityFlagRow.flag == EntityFlag.WIZARD)
-    for caster in await ctx.session.scalars(select(EntityRow).where(EntityRow.id.in_(wizards), EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)):
+    for caster in await ctx.session.scalars(
+        select(EntityRow).where(EntityRow.id.in_(wizards), EntityRow.status == EntityStatus.CANON, of_age_query()).order_by(EntityRow.id)
+    ):
         if held(caster.id) or not ctx.rng(f"rite.enchant.{caster.id}.{ctx.epoch}").chance(ctx.rules.rites.enchant_chance):
             continue
         owned = await ctx.session.scalar(

@@ -20,7 +20,7 @@ from aerona.constants.media import MediaBackend
 from aerona.db.migrations import SCRIPT_LOCATION, upgrade_to_head_sync
 from aerona.db.session import Database
 from aerona.db.tables.entities import EntityRow
-from aerona.db.write_guard import BOND_DOWNGRADES
+from aerona.db.write_guard import BOND_DOWNGRADES, ENDED_REFUSALS
 from aerona.domain.enums.entity import EntityType
 from aerona.engine.cosmos import maps
 from aerona.engine.pipeline import simulate
@@ -109,6 +109,18 @@ def no_engine_bond_downgrades(request: pytest.FixtureRequest) -> Iterator[None]:
         BOND_DOWNGRADES.reset(token)
     if downgrades and request.node.get_closest_marker("bond_downgrade_expected") is None:
         pytest.fail(f"engine code asked for a bond its ends cannot hold and it fell back to a plain relation: {', '.join(sorted(set(downgrades)))}")
+
+
+@pytest.fixture(autouse=True)
+def nothing_written_to_the_ended(request: pytest.FixtureRequest) -> Iterator[None]:
+    refused: list[str] = []
+    token = ENDED_REFUSALS.set(refused)
+    try:
+        yield
+    finally:
+        ENDED_REFUSALS.reset(token)
+    if refused and request.node.get_closest_marker("ended_write_expected") is None:
+        pytest.fail(f"code wrote to the ended and the ended guard refused it: {', '.join(sorted(set(refused)))}")
 
 
 @contextmanager

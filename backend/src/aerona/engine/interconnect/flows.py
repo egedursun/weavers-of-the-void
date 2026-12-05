@@ -60,6 +60,8 @@ PHASE_FLOWS: dict[str, FlowCategory] = {
     "diplomacy": C.LEVY,
     "settle_modes": C.DEATH,
     "war_upkeep": C.LEVY,
+    "estates": C.LEVY,
+    "veterans": C.MIGRATION,
     "order_of_battle": C.LEVY,
     "gatherings": C.LEVY,
     "folk_spirits": C.DISASTER,

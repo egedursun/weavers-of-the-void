@@ -47,7 +47,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import folk_of
 from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import spoken_language
+from aerona.engine.primitives.queries import ended_node, spoken_language
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.services.community_relations import change_relation
@@ -212,7 +212,8 @@ async def breakthrough(ctx: TickContext, community: EntityRow) -> bool:
     chosen = focus.technique if focus is not None and focus.technique not in known else (open_now[0] if open_now else None)
     if chosen is None:
         return False
-    ctx.session.add(HolderTechniqueRow(holder_entity_id=community.id, technique=chosen, since_epoch=ctx.epoch, secret=False))
+    if not await ended_node(ctx.session, community.id):
+        ctx.session.add(HolderTechniqueRow(holder_entity_id=community.id, technique=chosen, since_epoch=ctx.epoch, secret=False))
     progress = await ctx.session.get(ResearchProgressRow, (community.id, chosen))
     if progress is not None:
         await ctx.session.delete(progress)

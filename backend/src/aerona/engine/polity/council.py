@@ -9,6 +9,7 @@ from aerona.constants.units import PERCENT
 from aerona.core.dispatch import Handlers
 from aerona.db.tables.customs import MeasureStandardRow
 from aerona.db.tables.economy import TradeRouteProfileRow
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.intrigue import SchemeRow, SecretRow
 from aerona.db.tables.military import ArmyProfileRow
 from aerona.db.tables.polity import OfficeRow
@@ -17,6 +18,7 @@ from aerona.db.tables.statecraft import PolityRegardRow
 from aerona.db.tables.warfare import ArmyRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.economy import TradeRouteStatus
+from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import OfficeKind
@@ -66,7 +68,10 @@ async def diligence_of(ctx: TickContext, realm: Realm, office: OfficeRow) -> int
 async def neighbour_to_soothe(ctx: TickContext, realm: Realm) -> int | None:
     row = await ctx.session.scalar(
         select(PolityRegardRow)
-        .where(PolityRegardRow.holder_entity_id != realm.entity.id, PolityRegardRow.subject_entity_id == realm.entity.id)
+        .join(EntityRow, EntityRow.id == PolityRegardRow.holder_entity_id)
+        .where(
+            PolityRegardRow.holder_entity_id != realm.entity.id, PolityRegardRow.subject_entity_id == realm.entity.id, EntityRow.status == EntityStatus.CANON
+        )
         .order_by(PolityRegardRow.threat.desc(), PolityRegardRow.holder_entity_id)
     )
     return row.holder_entity_id if row is not None else None
@@ -85,7 +90,7 @@ async def choose(ctx: TickContext, book: RealmBook, realm: Realm, office: Office
         await record(
             ctx,
             "council.task",
-            roles={IncidentRole.AUTHORITY: realm.entity.id, IncidentRole.ACTOR: office.holder_entity_id},
+            roles={IncidentRole.AUTHORITY: realm.entity.id, IncidentRole.ACTOR: office.holder_entity_id, IncidentRole.TARGET: office.target_entity_id},
             facts={"office": office.kind, "task": task},
         )
     office.task = task

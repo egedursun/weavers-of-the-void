@@ -22,6 +22,7 @@ from aerona.engine.youth.seed import seed_youth
     "table.faction_memberships",
     "table.faction_profiles",
     "table.gathering_guests",
+    "table.gatherings",
     "table.grade_duties",
     "table.incident_participants",
     "table.incidents",

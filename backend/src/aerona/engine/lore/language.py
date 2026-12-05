@@ -20,7 +20,7 @@ from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import homes_for
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import spoken_language
+from aerona.engine.primitives.queries import ended_node, spoken_language
 from aerona.engine.primitives.stats import stat
 from aerona.engine.tongues.modality import telepathic, unwritten_factor
 from aerona.rules.registry import Rules
@@ -271,6 +271,8 @@ async def learn_second(ctx: TickContext, community_id: int, language_id: int, ga
     row = await ctx.session.get(SpeakerCohortRow, (community_id, language_id, SpeakerKind.SECOND))
     if held(community_id, language_id):
         return row.share if row is not None else 0
+    if row is None and await ended_node(ctx.session, community_id):
+        return 0
     if row is None:
         row = SpeakerCohortRow(
             community_entity_id=community_id, language_entity_id=language_id, kind=SpeakerKind.SECOND, share=0, since_epoch=ctx.epoch, locked=[]

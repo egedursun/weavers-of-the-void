@@ -60,10 +60,12 @@ async def heads_house_of(call: MortalCall, member_id: int) -> bool:
 
 async def favour_child_tool(call: MortalCall, args: FavourChildInput) -> str:
     child = await my_child(call, args.child_id)
-    row = await favour(call.tick, await my_dynamic(call), call.me.id, child, KinTally())
     named = await living_entity(call.session, child)
+    if named is None:
+        fail(MortalResult.FAMILY_REFUSED, why="there is no such living kin")
+    row = await favour(call.tick, await my_dynamic(call), call.me.id, child, KinTally())
     call.target(child)
-    return result(MortalResult.CHILD_FAVOURED, child=named.name if named is not None else "the child", strength=row.strength)
+    return result(MortalResult.CHILD_FAVOURED, child=named.name, strength=row.strength)
 
 
 async def disown_tool(call: MortalCall, args: DisownInput) -> str:

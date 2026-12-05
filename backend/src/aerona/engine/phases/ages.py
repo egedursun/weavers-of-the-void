@@ -35,7 +35,28 @@ async def long_seasons(ctx: TickContext) -> None:
     count(ctx, "long_seasons", tally)
 
 
-@reads("table.bonds", "table.entities", "table.holder_levels", "table.long_plans", "table.nodes", "table.polity_profiles", "table.region_environment")
+@reads(
+    "table.bonds",
+    "table.eco_transformations",
+    "table.entities",
+    "table.entity_flags",
+    "table.holder_levels",
+    "table.long_plans",
+    "table.node_births",
+    "table.nodes",
+    "table.polity_profiles",
+    "table.region_environment",
+)
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.eco_transformations",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.long_plans",
+    "table.region_environment",
+)
 async def eco_transformations(ctx: TickContext) -> None:
     tally = EcologyTally()
     await keep_transformations(ctx, tally)

@@ -70,7 +70,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.polity.signatories import realm_regard, signatories_of
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import canon, living_entity
+from aerona.engine.primitives.queries import canon, ended_node, living_entity
 from aerona.engine.primitives.society import shift_stock
 from aerona.engine.primitives.stats import move_stat, shift_stat, stat
 from aerona.engine.recording.record import FactInput, record
@@ -412,6 +412,11 @@ async def spymaster_of(ctx: TickContext, entity_id: int) -> int | None:
     return await ctx.session.scalar(statement.where(OfficeRow.holder_entity_id.is_not(None)).limit(1))
 
 
+async def living_side(ctx: TickContext, owner: EntityRow) -> int | None:
+    side = await side_for(ctx, owner)
+    return None if await ended_node(ctx.session, side) else side
+
+
 async def network_for(ctx: TickContext, owner: EntityRow, target: EntityRow, bond: BondRow | None) -> SpyNetworkRow:
     found = await ctx.session.scalar(
         select(SpyNetworkRow).where(SpyNetworkRow.owner_entity_id == owner.id, SpyNetworkRow.target_entity_id == target.id).order_by(SpyNetworkRow.id).limit(1)
@@ -430,7 +435,7 @@ async def network_for(ctx: TickContext, owner: EntityRow, target: EntityRow, bon
             since_epoch=ctx.epoch,
             intel=0,
             owner_kind=await owner_kind(ctx.session, owner),
-            side_entity_id=await side_for(ctx, owner),
+            side_entity_id=await living_side(ctx, owner),
             revealed_aims=[],
             locked=[],
         )

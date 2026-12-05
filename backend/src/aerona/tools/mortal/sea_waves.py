@@ -25,7 +25,7 @@ from aerona.prompts.tools.results import MortalResult, result
 from aerona.rules.registry import Rules
 from aerona.tools.framework.call import MortalCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, mortal_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, mortal_standard_action
 from aerona.tools.framework.validation import fail
 
 
@@ -129,5 +129,5 @@ def specs() -> list[ToolSpec[MortalCall, Any]]:
     return [
         ToolSpec(MortalToolId.WARN_COAST, AgentKind.MORTAL, WarnCoastInput, meta, warn_coast),
         ToolSpec(MortalToolId.CLEANSE_LAND, AgentKind.MORTAL, CleanseLandInput, meta, cleanse_land),
-        ToolSpec(MortalToolId.COMMEMORATE, AgentKind.MORTAL, CommemorateInput, meta, commemorate),
+        ToolSpec(MortalToolId.COMMEMORATE, AgentKind.MORTAL, CommemorateInput, meta, commemorate, tags=TOUCHES_THE_ENDED),
     ]

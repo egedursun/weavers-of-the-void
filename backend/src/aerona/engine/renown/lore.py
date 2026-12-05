@@ -27,7 +27,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.polity.oaths import swear
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import record
 from aerona.engine.relations.book import ensure_relation, shift
@@ -266,7 +266,7 @@ async def perform_services(ctx: TickContext) -> int:
     pending = select(LoreTradeRow).where(LoreTradeRow.passed.is_(False), LoreTradeRow.epoch < ctx.epoch).order_by(LoreTradeRow.id)
     for row in list(await ctx.session.scalars(pending)):
         buyer = await living_entity(ctx.session, row.buyer_node_id)
-        if buyer is None or held(buyer.id, row.seller_node_id):
+        if buyer is None or held(buyer.id, row.seller_node_id) or await ended_node(ctx.session, row.seller_node_id):
             continue
         if await grant(ctx, buyer, (row.kind, row.key, row.subject_node_id)):
             row.passed = True

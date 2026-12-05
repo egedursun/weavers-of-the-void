@@ -713,9 +713,9 @@ async def uplift(ctx: TickContext, atlas: RegionAtlas, species: EntityRow) -> En
     atlas.remember(people)
     await bind_language_and_faith(ctx, people, atlas)
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.PRODUCT: people.id, IncidentRole.ORIGIN: species.id}
-    await record(ctx, "births.sapience", roles=roles, facts={"population": stat_or(people, "population", 0)})
+    woke = await record(ctx, "births.sapience", roles=roles, facts={"population": stat_or(people, "population", 0)})
     ctx.count("new_peoples")
-    await record_transformation(ctx, TransformKind.UPLIFT, species.id, people.id)
+    await record_transformation(ctx, TransformKind.UPLIFT, species.id, people.id, told=woke.incident_id)
     return people
 
 

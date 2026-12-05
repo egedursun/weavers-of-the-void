@@ -276,8 +276,8 @@ async def grant_foresight(call: SonCall, args: GrantForesightInput) -> str:
     call.target(mortal.id)
     await call.record(
         "tools.son.grant_foresight",
-        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: [subject.id, mortal.id]},
-        facts={"mortal": str(mortal.name), "reason": args.reason},
+        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: subject.id, IncidentRole.RECEIVER: mortal.id},
+        facts={"reason": args.reason},
         kind=ChronicleKind.FATE,
     )
     return result(SonResult.FORESIGHT_GRANTED, mortal=mortal.name, subject=subject.name, certainty=row.certainty)

@@ -85,6 +85,7 @@ async def genetics_survey(ctx: TickContext) -> None:
     "table.dimensions",
     "table.divine_wounds",
     "table.entities",
+    "table.entity_flags",
     "table.faction_profiles",
     "table.foreign_gods",
     "table.galactic_structures",

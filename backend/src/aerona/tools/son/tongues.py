@@ -18,7 +18,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, son_standard_action
 from aerona.tools.framework.validation import fail, require_canon, require_type
 from aerona.tools.son.support import ensure_in_reach
 
@@ -115,5 +115,5 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
     return [
         ToolSpec(SonToolId.REVEAL_TONGUE, son, RevealTongueInput, meta, reveal_tongue),
         ToolSpec(SonToolId.DECREE_SOUND, son, DecreeSoundInput, meta, decree_sound),
-        ToolSpec(SonToolId.VEIL_NAME, son, VeilNameInput, meta, veil_name),
+        ToolSpec(SonToolId.VEIL_NAME, son, VeilNameInput, meta, veil_name, tags=TOUCHES_THE_ENDED),
     ]

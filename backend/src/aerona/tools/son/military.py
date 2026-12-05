@@ -172,7 +172,6 @@ async def standing_army(call: SonCall, army_id: int) -> EntityRow:
 async def disband_host(call: SonCall, args: DisbandHostInput) -> str:
     army = await standing_army(call, args.army_id)
     require_essence(call, call.rules.son_military.disband_cost)
-    await disband_army(call.tick, army.id)
     pay(call, call.rules.son_military.disband_cost, army.id)
     await call.record(
         "tools.son.disband_host",
@@ -180,6 +179,7 @@ async def disband_host(call: SonCall, args: DisbandHostInput) -> str:
         facts={"reason": args.reason},
         kind=ChronicleKind.WAR,
     )
+    await disband_army(call.tick, army.id)
     return result(SonResult.HOST_DISBANDED, army=army.name)
 
 

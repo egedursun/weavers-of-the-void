@@ -136,7 +136,8 @@ async def claim_right(
         if holder_id not in {union.first_id, union.second_id}:
             raise ValidationFailedError("That union is not yours.")
         partner = union.second_id if union.first_id == holder_id else union.first_id
-        portion = await wed_portion(ctx, await house_of(ctx, partner), holder_id, union.id)
+        line = await house_of(ctx, partner)
+        portion = await wed_portion(ctx, line, holder_id, union.id) if line is not None else None
         if portion is None:
             raise ValidationFailedError("Your partner's line has no right to pass with the union.")
         return portion

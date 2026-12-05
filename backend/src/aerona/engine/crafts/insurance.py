@@ -15,7 +15,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.crafts import InsuranceCover
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.life_traits import CoopPurposeTrait, FactionKindTrait
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -25,6 +25,7 @@ from aerona.engine.economy.purse import points_of, shift_points
 from aerona.engine.lore.research import has_technique
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
 
@@ -97,7 +98,7 @@ async def candidates(ctx: TickContext, insurer: EntityRow) -> list[tuple[int, In
 async def write_policies(ctx: TickContext, row: InsurerRow, tally: InsuranceTally) -> None:
     table = ctx.rules.insurance
     insurer = await ctx.session.get(EntityRow, row.insurer_entity_id)
-    if insurer is None or row.ruined:
+    if insurer is None or row.ruined or insurer.status in ENDED_STATUSES:
         return
     covered = set(
         await ctx.session.execute(
@@ -108,7 +109,7 @@ async def write_policies(ctx: TickContext, row: InsurerRow, tally: InsuranceTall
     )
     written = 0
     for holder_id, cover in await candidates(ctx, insurer):
-        if written >= table.per_epoch(table.policies_per_epoch) or (holder_id, cover) in covered or held(holder_id):
+        if written >= table.per_epoch(table.policies_per_epoch) or (holder_id, cover) in covered or held(holder_id) or await ended_node(ctx.session, holder_id):
             continue
         premium = max(1, round(table.sum_insured * row.premium_pct / PERCENT * int(getattr(table, COVERS[cover].premium_rule)) / PERCENT))
         ctx.session.add(

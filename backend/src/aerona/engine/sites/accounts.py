@@ -29,7 +29,7 @@ SITES_FIXUP = "sites.w52"
 
 async def home_of(ctx: TickContext, finder: EntityRow) -> EntityRow | None:
     if finder.entity_type in COMMUNITY_TYPES:
-        return finder
+        return finder if finder.status is EntityStatus.CANON else None
     home = await ctx.session.get(EntityRow, finder.location_id) if finder.location_id is not None else None
     return home if home is not None and home.entity_type in COMMUNITY_TYPES and home.status is EntityStatus.CANON else None
 

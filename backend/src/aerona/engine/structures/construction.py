@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from dataclasses import dataclass, replace
 
 from sqlalchemy import func, select
@@ -15,7 +16,7 @@ from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.settlement import DistrictRow, SettlementProfileRow, SettlementTreasuryRow
 from aerona.db.tables.sons import SonRow
 from aerona.db.tables.structures import ConstructionRow, StructureDesignRow, StructureProfileRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.demography import Job
 from aerona.domain.enums.discovery import BlueprintKind
@@ -44,7 +45,7 @@ from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.physics import gravity_build_pct
-from aerona.engine.primitives.queries import add_flag, connect
+from aerona.engine.primitives.queries import add_flag, connect, ended_node
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.society import shift_stock
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat, stat_or
@@ -477,6 +478,13 @@ async def abandon(ctx: TickContext, construction: ConstructionRow, cause: Abando
             ),
         )
         await connect(ctx.session, legend.id, work.id, BondKind.TELLS_OF, ctx.epoch, description="tells of the unfinished work")
+    with closing_the_ended() if await ended_node(ctx.session, construction.site_entity_id) else nullcontext():
+        await abandon_told(ctx, work, construction, legend=legend, cause=cause, reason=reason, percent=percent)
+
+
+async def abandon_told(
+    ctx: TickContext, work: EntityRow, construction: ConstructionRow, *, legend: EntityRow | None, cause: AbandonCause, reason: str | None, percent: int
+) -> None:
     begun = percent > 0
     await record(
         ctx,

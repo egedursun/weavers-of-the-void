@@ -24,7 +24,7 @@ from aerona.domain.enums.world import LoreLanguage
 from aerona.domain.models.moment import Moment
 from aerona.domain.models.turn import LongJobTrace, PendingJob
 from aerona.engine.context import Publisher, TickContext, TickEnvironment, phase_window
-from aerona.engine.interconnect.tool_holds import tool_holds
+from aerona.engine.interconnect.tool_holds import ENDED_PREFIX, tool_holds
 from aerona.engine.recording.moments import moment_for
 from aerona.engine.stats import TickStats
 from aerona.prompts import PromptId, render
@@ -37,7 +37,7 @@ from aerona.tools.framework.inputs import ToolInput
 from aerona.tools.framework.ledger import ActionEntry, change_capture, record_action, summarize
 from aerona.tools.framework.ports import ToolPorts
 from aerona.tools.framework.schema import describe_validation_error
-from aerona.tools.framework.spec import LongJob, ToolSpec
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, LongJob, ToolSpec
 from aerona.tools.framework.turn import load_turn, peek_turn
 
 LOGGER = logging.getLogger(__name__)
@@ -48,6 +48,9 @@ def silent_publisher(_kind: Any, _payload: dict[str, Any]) -> None:
 
 
 def refuse_restored(restored: list[str]) -> None:
+    ended = sorted({words_of(key.removeprefix(ENDED_PREFIX)) for key in restored if key.startswith(ENDED_PREFIX)})
+    if ended:
+        raise RejectionError(result(CommonResult.ENDED_FAST, fields=", ".join(ended)))
     if restored:
         fields = ", ".join(sorted({words_of(key) for key in restored}))
         raise RejectionError(result(CommonResult.HELD_FAST, fields=fields))
@@ -268,7 +271,7 @@ class ToolRuntime[CallT: ToolCall]:
                 recorder = change_capture(session)
                 try:
                     with chosen_bonds():
-                        async with tool_holds(session, self.settings.epoch, spec.name) as restored:
+                        async with tool_holds(session, self.settings.epoch, spec.name, guard_ended=not TOUCHES_THE_ENDED & spec.tags) as restored:
                             outcome = await spec.handler(call, parsed)
                             await session.flush()
                     refuse_restored(restored)

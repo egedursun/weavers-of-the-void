@@ -58,6 +58,7 @@ async def told(ctx: TickContext, key: str, payer: EntityRow, receiver: EntityRow
     "table.dimensional_events",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.entity_traits",
     "table.foreign_gods",
     "table.galactic_structures",

@@ -19,6 +19,7 @@ from aerona.engine.cosmos.fauna import traits_of
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.prosperity import add_prosperity
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 from aerona.rules.registry import Rules
@@ -172,7 +173,12 @@ async def fight(ctx: TickContext, group: CreatureGroupRow, groups: list[Creature
     rivals = [other for other in groups if other.id != group.id and other.form in HUNTING and other.region_entity_id == group.region_entity_id]
     group.rivals = sorted(other.id for other in rivals)
     for other in rivals:
-        if other.id < group.id or held(other.species_entity_id):
+        if (
+            other.id < group.id
+            or held(other.species_entity_id)
+            or await ended_node(ctx.session, other.species_entity_id)
+            or await ended_node(ctx.session, group.species_entity_id)
+        ):
             continue
         if not ctx.rng(f"group.war.{group.id}.{other.id}.{ctx.epoch}").chance(ctx.rules.creature_groups.territory_war_pct):
             continue

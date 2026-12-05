@@ -40,6 +40,7 @@ from aerona.engine.gods.progress import grant_progress, xp_for_next_level
 from aerona.engine.mind.book import stored_values
 from aerona.engine.primitives.faith import worshipper_count
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.recording.record import record
 
 K = GodGoalKind
@@ -346,6 +347,8 @@ async def ascension_options(ctx: TickContext, god: God, ambition: float) -> list
     if isinstance(god, SonRow) and not god.rebel and design is not None and design.rank > 0:
         found.append((GodGoalRow(kind=K.REBEL), weight))
     for row in await ctx.session.scalars(select(MantlingRow).where(MantlingRow.state == MantlingState.WALKING).order_by(MantlingRow.mortal_entity_id)):
+        if await living_entity(ctx.session, row.mortal_entity_id) is None:
+            continue
         kind = K.PREVENT_MANTLING if row.god_node_id == god.id else K.SPONSOR_MANTLING
         found.append((GodGoalRow(kind=kind, target_node_id=row.mortal_entity_id), weight * row.progress / PERCENT))
     return found
@@ -391,7 +394,9 @@ async def choose(ctx: TickContext, god: God) -> GodGoalRow | None:
             options.append((GodGoalRow(kind=K.RECONCILE), table.base_weight * (1 + max(0, mercy) / PERCENT)))
         if not god.rebel and god.loyalty < table.rebel_loyalty:
             options.append((GodGoalRow(kind=K.REBEL), max(0.0, ambition - god.loyalty) * table.rival_weight_pct / PERCENT))
-    weighted = [(row, weight) for row, weight in options if weight > 0]
+    weighted = [
+        (row, weight) for row, weight in options if weight > 0 and (row.target_node_id is None or not await ended_node(ctx.session, row.target_node_id))
+    ]
     if not weighted:
         return None
     chosen = rng.weighted([row for row, _ in weighted], [weight for _, weight in weighted])

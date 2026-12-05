@@ -47,6 +47,7 @@ from aerona.engine.mortal.profile import is_held
 from aerona.engine.primitives.folk import present_among, towns_of_people
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
 from aerona.engine.relations.book import ensure_relation, shift
@@ -136,7 +137,7 @@ async def adopt_new(ctx: TickContext, people: EntityRow, rows: list[IntoxicantCu
 
 async def draw_from_beasts(ctx: TickContext, people: EntityRow, row: IntoxicantCustomRow) -> None:
     source = await animal_source(ctx, people.id)
-    if source is None or held(source.species_entity_id):
+    if source is None or held(source.species_entity_id) or await ended_node(ctx.session, source.species_entity_id):
         return
     taken = round_half_up(ctx.rules.intoxicants.animal_yield * row.acceptance / PERCENT / TEN)
     if taken:

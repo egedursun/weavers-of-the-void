@@ -23,6 +23,7 @@ from aerona.engine.divine.prayer_window import judged_in_run
 from aerona.engine.gods.reputation import event_polarity
 from aerona.engine.gods.worship import creator_node_id
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 
 AXES = ("awe", "love", "fear", "neglect")
@@ -87,7 +88,8 @@ async def standing_row(ctx: TickContext, community_id: int, god_id: int) -> Divi
     row = await ctx.session.get(DivineStandingRow, (community_id, god_id))
     if row is None:
         row = DivineStandingRow(community_entity_id=community_id, god_node_id=god_id, awe=0, love=0, fear=0, neglect=0, epoch=ctx.epoch, locked=[])
-        ctx.session.add(row)
+        if not await ended_node(ctx.session, community_id):
+            ctx.session.add(row)
     return row
 
 

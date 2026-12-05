@@ -34,6 +34,7 @@ from aerona.domain.enums.law_depth import CourtLevel
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import ClaimBasis, OathKind, OathStatus
 from aerona.domain.enums.titles import TitleTenure, TitleTier
+from aerona.domain.enums.transform import TransformKind
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.economy.purse import held_coin
@@ -44,11 +45,12 @@ from aerona.engine.polity.oaths import swear
 from aerona.engine.polity.titles import found_title
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
 from aerona.engine.services.war import ongoing_wars
+from aerona.engine.transform.record import record_transformation
 
 
 @dataclass
@@ -196,14 +198,15 @@ async def seat_league_heads(ctx: TickContext, tally: RealmTally) -> None:
         )
         if has is not None:
             continue
-        title = await found_title(ctx, realm, TitleTier.LEAGUE, TitleTenure.FOUNDED, set(league.members))
+        title = await found_title(ctx, realm, TitleTier.LEAGUE, TitleTenure.FOUNDED, set(league.members), told=False)
         tally.leagues += 1
-        await record(
+        seated = await record(
             ctx,
             "deepened.league_seated",
             roles={IncidentRole.SUBJECT: title.title_entity_id, IncidentRole.AUTHORITY: realm.entity.id},
             facts={"members": len(league.members)},
         )
+        await record_transformation(ctx, TransformKind.TITLE_RAISED, realm.entity.id, title.title_entity_id, told=seated.incident_id)
 
 
 async def weigh_prophecies(ctx: TickContext, tally: RealmTally) -> None:
@@ -397,7 +400,12 @@ async def restore_signals(ctx: TickContext, tally: RealmTally) -> None:
     table = ctx.rules.deepened
     rows = await ctx.session.scalars(select(SignalLinkRow).where(SignalLinkRow.state == SignalState.BURNED).order_by(SignalLinkRow.id))
     for row in list(rows):
-        if held(row.owner_node_id) or "state" in row.locked or await ongoing_wars(ctx.session, row.owner_node_id):
+        if (
+            held(row.owner_node_id)
+            or "state" in row.locked
+            or await ended_node(ctx.session, row.owner_node_id)
+            or await ongoing_wars(ctx.session, row.owner_node_id)
+        ):
             continue
         row.state, row.condition = SignalState.RESTORED, table.restored_condition
         tally.signals += 1
@@ -411,7 +419,7 @@ async def build_drum_relays(ctx: TickContext, tally: RealmTally) -> None:
     )
     for row in list(beacons):
         ground = await ctx.session.get(RegionEnvironmentRow, row.from_region_id)
-        if ground is None or ground.forest_cover < table.drum_forest_at or held(row.owner_node_id):
+        if ground is None or ground.forest_cover < table.drum_forest_at or held(row.owner_node_id) or await ended_node(ctx.session, row.owner_node_id):
             continue
         known = await ctx.session.scalar(
             select(SignalLinkRow.id)

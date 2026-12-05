@@ -103,7 +103,7 @@ AXES = (
     ),
     Axis("step", ("test_god_control.py", "test_eager_epochs.py"), ("each write recorded with its happening: F58.5",), steps),
     Axis("incident", ("check_canned_lines.py",), ("roles, facts, steps, template, place and clock: F58.1",), incident_kinds),
-    Axis("tool", ("test_every_tool.py", "test_catalogue.py", "test_tool_enum_lists.py"), (), tools),
+    Axis("tool", ("test_every_tool.py", "test_every_tool_on_the_dead.py", "test_catalogue.py", "test_tool_enum_lists.py"), (), tools),
     Axis("lever", ("test_every_lever.py", "test_unique_levers.py", "check_wiring.py"), ("revert of any change: 49.5",), levers),
     Axis("screen", ("check_hidden_controls.py", "check_raw_ids.py", "check_frontend_orphans.py", "test_frontend_reads_every_field.py"), (), screens),
     Axis("text", ("check_prompt_bias.py", "check_canned_lines.py"), ("a full read against rule 2: 47.14",), model_texts),

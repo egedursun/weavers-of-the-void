@@ -39,12 +39,12 @@ Existing worlds are test worlds; nothing in this spec repairs old records. Every
 ### 2.1 Root causes (verified)
 
 - `council.task` (`engine/polity/council.py`, `choose`): a mortal who holds several ambassador offices, one per foreign realm, tells "X, ambassador of R, took up a task: promote trade." once per office. The office's target realm is neither recorded nor told, so the lines are identical.
-- `unit.honoured` (`engine/military/w52_war.py`, `honour_army`): the loop runs per army unit row, and several rows resolve to the same named unit, so one honour for one crossing is recorded twice with identical facts and participants.
+- `unit.honoured` (`engine/military/w52_war.py`, `honour_army`, naming in `engine/honours/units.py` `name_unit`): two unit rows raised from the same origin are named alike ("X of Kasirin" twice), so the honours of two different units read as one line told twice.
 
 ### 2.2 Changes
 
 - B1. `council.task` records the office's target (`task_target_node_id` or the office's `target_entity_id`) as a role and tells it ("…, ambassador of R to T, …").
-- B2. `honour_army` honours and records each named unit once.
+- B2. A new named unit takes a name no other named unit holds; a name already held gets the next ordinal (II, III, …), as node names do.
 
 ### 2.3 Guard
 
@@ -53,7 +53,7 @@ Existing worlds are test worlds; nothing in this spec repairs old records. Every
 ### 2.4 Tests
 
 - B4. One mortal with two ambassador offices tells two different lines.
-- B5. An army with two unit rows of one named unit is honoured once.
+- B5. Two units raised from the same origin get different names, and their honours read as two different lines.
 
 ## 3. Class C — the ended are written to
 
@@ -72,20 +72,24 @@ Writes found that are rightly about the dead and must stay allowed: the dead as 
 
 ### 3.2 Changes
 
-- C1. Column classification. Every node column of every table that holds one is classified, in one catalogue:
-  - `about`: may name an ended node (the subject of a memory, a mourning, a grave, a history; a predecessor);
-  - `living`: names an actor, holder, owner, doer, member or party, and carries its settlement when the node ends: `inherit` (to the living heir, else the living house, else none), `close` (the row is ended with its epoch and reason) or `delete`.
-  A row condition may refine a class (a gathering guest whose role is `mourned` is `about`).
-- C2. Settlement at the end. When a node ends (a mortal's death in `engine/lifecycle/mortal_death.py`, the end of any other entity in its ending flow), every `living` column that names it is settled by its class in the same write, not in a later step. Steps that run after a death no longer see the dead in offices, households, ties, plans or holdings.
-- C3. The guard at flush covers every node column of every table, for inserts and updates alike: once a node's ended status is written, no new row may name it in a `living` column and no `living` column may be changed to name it. The ending flows (`ENDING_STEPS`, `closing_the_ended()`, the settlement of C2) are exempt.
-- C4. In tests every refusal by the guard fails the test, through a conftest guard like the existing ones; a test that writes to the ended on purpose is marked. In a live world the guard refuses the write and counts it.
+- C1. One catalogue (`catalog/ended_columns.py`) classifies every node column of every table, every incident role and every bond kind:
+  - columns: `self` (the sole primary key of a node's own profile; the existing profile guard keeps it, with `LASTING` columns allowed), `about` (may name an ended node: the subject of a memory, a mourning, a grave or a history, a predecessor, an origin, a cause, a killer, a place, a world, a language), `keep` (the doer of a past act kept on a living row: maker, author, founder, inventor, issuer; existing values stay, no write may make it name an ended node) and `living` (an actor, holder, owner, doer, member or party) with its settlement when the node ends: `delete`, `vacate` (set to none), `close` (the table's end marker set), `inherit` (to the living heir, else none) or `freeze` (on a relation row, one whose primary key spans several columns or whose table holds ties, members, links, seats, guests or parties, the row stays as it was and only its end marker may change or the row be deleted; on any other row the column simply stays);
+  - every table of append-only histories (the registry `scripts/check_control.py` reads) is `about` throughout;
+  - roles: `living` (actor, leader, holder, giver, receiver, doer, accused, guest that attends, …) or `about` (subject, victim, predecessor, mourned, deceased, and the opponent and target a happening may itself end, …), total over `IncidentRole`;
+  - bonds: a bond kind that does not outlive its party (`catalog/affairs.py` `OUTLIVES`) is `living`.
+  Rules by column name decide most columns; explicit entries decide the rest; a column no rule or entry decides is unclassified.
+- C2. Settlement at the end. `retire` (`engine/primitives/records.py`) and `die` (`engine/lifecycle/mortal_death.py`), the two ways a node ends, settle every `living` column that names it by its settlement, inside the ending flow and after heirs have taken what passes to them. The hand lists of `engine/lifecycle/affairs.py` (`AFFAIRS`, `SEATS`, `BOUND`, `drop_holdings_of_the_ended`) become entries of the catalogue, and `affairs_of_the_ended` settles from the catalogue whatever ended outside those flows. Status is set to ended only through `EntityRepository.set_status`; the four direct assignments (`route_control`, `record_keepers/legacy`, `divine/avatars`) go through it.
+- C3. The guard at flush covers every node column of every table, for inserts and updates alike, from the moment a node's ended status is written (the guard's ended set grows in `set_status`): no write may make a `living` or `keep` column name an ended node; on a relation row whose `living` column names an ended node only its end marker (ended or closed epoch, an ending state) may change, or the row be deleted; a new active bond of a `living` kind may not name an ended node. The ending flows (`ENDING_STEPS`, `closing_the_ended()`, `retire`, `die`) are exempt.
+- C3b. `record()` refuses a happening that puts an ended node in a `living` role, so no line tells the dead acting.
+- C4. In tests every refusal fails the test, through a conftest guard like the existing ones; a test that writes to the ended on purpose is marked. In a live world the guard refuses the write and counts it.
 - C5. The god's levers are exempt: the god may edit every value, the dead included (rule 6). Son and mortal tools run under the guard. A tool whose purpose concerns the dead (raising, summoning, speaking with the dead) is marked as such in its catalogue entry. `tests/tools/every_son_tool.py` and `every_mortal_tool.py` gain a case that aims each tool at a dead target and expects a refusal or the marked behaviour.
-- C6. Root fixes for every step the guard stops in the stirred cosmos, the god-control run, the eager epochs, every tool and every lever: the step stops choosing ended nodes. The six steps of 3.1 are the first: rights (author, inventor, origin and house must be living; none living means no right), housework, the trial's accused, dream setups, secrets, patronage.
-- C7. The ended are every node whose status is in `ENDED_STATUSES`: dead mortals, ended communities, dissolved factions, disbanded armies, every other ended entity.
+- C6. Root fixes for every step the guard stops in the stirred cosmos, the god-control run, the eager epochs, every tool and every lever: the step stops choosing ended nodes, or the catalogue gains the settlement that removes what the step tripped on. The six steps of 3.1 are the first: rights (author, inventor, origin and house must be living; none living means no right), housework, the trial's accused, dream setups, secrets, patronage.
+- C7. The ended are every node whose status is in `ENDED_STATUSES` (dead, destroyed): mortals, communities, factions, armies, items, routes, laws, every other entity.
 
 ### 3.3 Guards
 
-- C8. A test fails when a node column of any table is not classified (C1). A new table cannot be added without classifying its node columns.
+- C8. A test fails when a node column of any table, an incident role or a bond kind is not classified (C1). A new table cannot be added without classifying its node columns.
+- C8b. A source check fails when code sets an entity's status to an ended value anywhere but `EntityRepository.set_status`.
 - C9. The guard of C3 and C4 itself.
 - C10. `tests/engine/core/test_ended_stay_still.py` widens to same-epoch ends and to inserts.
 

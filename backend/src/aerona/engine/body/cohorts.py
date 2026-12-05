@@ -69,7 +69,7 @@ async def return_maimed(ctx: TickContext, community: EntityRow, wounded: int) ->
         row.veterans += share
         row.updated_epoch = ctx.epoch
         placed += share
-        await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: community.id}, facts={"maim": kind, "count": share})
+        await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: community.id}, facts={"maim": kind, "count": share, "total": row.count})
     ctx.count("maimed_returned", placed)
     return placed
 

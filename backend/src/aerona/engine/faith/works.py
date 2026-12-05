@@ -47,7 +47,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import headcount, set_stats, stat
 from aerona.engine.renown.currencies import realm_of_community
@@ -393,7 +393,7 @@ async def canonise(ctx: TickContext, church: Church, saint: EntityRow, item: Ent
             item_entity_id=relic.id,
             saint_entity_id=saint.id,
             cult_entity_id=church.cult.id,
-            shrine_entity_id=saint.location_id,
+            shrine_entity_id=None if await ended_node(ctx.session, saint.location_id) else saint.location_id,
             sanctity=PERCENT // 2,
             pilgrims=0,
             canonised_epoch=ctx.epoch,

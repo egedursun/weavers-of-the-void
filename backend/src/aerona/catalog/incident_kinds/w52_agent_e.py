@@ -47,9 +47,9 @@ WAR_KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "battle.casualties",
         B,
-        "The battle between {actor} and {opponent} left {killed:soldier|soldiers} killed, {wounded:soldier|soldiers} wounded, "
+        "The battle between {actor} and {opponent}{place:? at #} left {killed:soldier|soldiers} killed, {wounded:soldier|soldiers} wounded, "
         "{captured:soldier|soldiers} captured, {missing:soldier|soldiers} missing and {deserted:soldier|soldiers} deserted.",
-        roles=WAR_SIDES,
+        roles=(*WAR_SIDES, RoleSpec(R.PLACE, required=False)),
         facts=(
             number("killed", FactUnit.PEOPLE),
             number("wounded", FactUnit.PEOPLE),

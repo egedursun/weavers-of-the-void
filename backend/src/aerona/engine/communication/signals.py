@@ -18,7 +18,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.lore.research import has_technique
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
-from aerona.engine.primitives.queries import bond_exists, living_entity
+from aerona.engine.primitives.queries import bond_exists, ended_node, living_entity
 from aerona.engine.recording.record import record
 
 STATE = "state"
@@ -57,7 +57,12 @@ async def build_links(ctx: TickContext, atlas: RegionAtlas, tally: SignalTally) 
     for realm in list(await ctx.session.scalars(select(PolityProfileRow).order_by(PolityProfileRow.polity_entity_id))):
         owner = realm.polity_entity_id
         seat = atlas.top_region(realm.capital_entity_id) if realm.capital_entity_id is not None else None
-        if seat is None or held(owner) or not ctx.rng(seed_of("signal.build", owner, ctx.epoch)).chance(table.signal_build_pct):
+        if (
+            seat is None
+            or held(owner)
+            or await ended_node(ctx.session, owner)
+            or not ctx.rng(seed_of("signal.build", owner, ctx.epoch)).chance(table.signal_build_pct)
+        ):
             continue
         if await restore(ctx, owner, seat, tally):
             continue
@@ -80,7 +85,7 @@ async def fall_links(ctx: TickContext, tally: SignalTally) -> None:
         if STATE in (link.locked or []) or held(link.owner_node_id):
             continue
         taker = occupied.get(link.to_region_id) or occupied.get(link.from_region_id)
-        if taker is None or taker == link.owner_node_id:
+        if taker is None or taker == link.owner_node_id or await ended_node(ctx.session, taker):
             continue
         if link.kind is SignalKind.MIND_LINK_STATION:
             continue
@@ -131,7 +136,7 @@ async def tend_stations(ctx: TickContext, tally: SignalTally) -> None:
         elif SIGNAL_STATES[link.state].carries and owner is None:
             link.state = SignalState.DISUSED
             tally.disused += 1
-        elif link.state is SignalState.DISUSED:
+        elif link.state is SignalState.DISUSED and not await ended_node(ctx.session, link.owner_node_id):
             link.condition = max(0, link.condition - decay)
             if link.condition == 0:
                 link.state = SignalState.BURNED

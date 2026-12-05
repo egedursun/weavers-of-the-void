@@ -18,7 +18,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.bond import BondKind, BondRole, BondState
 from aerona.domain.enums.collective import RoleKind
 from aerona.domain.enums.demography import AgeBand, SexKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.mind import ValueAxis, ValueHolder
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import MarriageEnd
@@ -230,13 +230,14 @@ async def tend_diasporas(ctx: TickContext, tally: DemographyTally) -> None:
             .order_by(EntityRow.id)
         )
     ]:
-        if held(town.id):
+        if held(town.id) or town.status in ENDED_STATUSES:
             continue
         for key, share in sorted(profile.foreigners.items()):
             if not key.isdigit():
                 continue
             people_id = int(key)
-            if held(people_id) or await ctx.session.get(EntityRow, people_id) is None:
+            folk = await ctx.session.get(EntityRow, people_id)
+            if held(people_id) or folk is None or folk.status in ENDED_STATUSES:
                 continue
             seen.add((people_id, town.id))
             row = await ctx.session.get(DiasporaRow, (people_id, town.id))

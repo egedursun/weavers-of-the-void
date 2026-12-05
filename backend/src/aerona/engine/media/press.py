@@ -30,6 +30,7 @@ from aerona.engine.cycles.book import realm_of
 from aerona.engine.economy.purse import shift_points
 from aerona.engine.polity.laws import ruling_law
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
 from aerona.engine.works.building import take_treasury
@@ -91,7 +92,7 @@ async def report(ctx: TickContext, outlet: MediaOutletRow, medium: RecordMediumR
         .order_by(IncidentRow.id.desc())
         .limit(1)
     )
-    if incident is None:
+    if incident is None or await ended_node(ctx.session, outlet.owner_node_id):
         return
     kind = MediaItemKind.RECORD_OF_EVENT if medium is not None and medium.form in RECORDED_FORMS else MediaItemKind.NEWS
     if incident.kind.startswith(NOTICE_PREFIXES):
@@ -126,7 +127,12 @@ async def sway(ctx: TickContext, outlet: MediaOutletRow, item: MediaItemRow, tal
     if item.subject_node_id is None or item.slant == 0 or held(outlet.seat_entity_id):
         return
     opinion = await ctx.session.get(PublicOpinionRow, (outlet.seat_entity_id, item.subject_node_id))
-    if opinion is None or "approval" in (opinion.locked or []):
+    if (
+        opinion is None
+        or "approval" in (opinion.locked or [])
+        or await ended_node(ctx.session, item.subject_node_id)
+        or await ended_node(ctx.session, outlet.seat_entity_id)
+    ):
         return
     shift = round_half_up(
         ctx.rules.media.opinion_shift_pct * item.reach / PERCENT * item.slant / PERCENT * outlet.trust / PERCENT * ITEM_SWAY_PCT[item.kind] / PERCENT

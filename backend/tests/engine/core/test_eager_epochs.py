@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
 from aerona.db.kind_concepts.registry import CONCEPTS
 from aerona.db.kind_concepts.spec import ConceptSpec
 from aerona.db.repositories.cosmos import CosmosRepository
@@ -177,18 +178,20 @@ async def groups_of_ended_realms(session: AsyncSession, before: int) -> list[str
     return found
 
 
-TOLD_ONCE = ("social.interaction", "gathering.wake", "gathering.mourning", "gathering.funeral")
-
-
 async def moments_told_twice(session: AsyncSession, since: int) -> list[str]:
     rows = await session.execute(
         select(ChronicleRow.template_key, ChronicleRow.year, ChronicleRow.text)
-        .where(ChronicleRow.template_key.in_(TOLD_ONCE), ChronicleRow.epoch > since)
+        .where(ChronicleRow.epoch > since, ChronicleRow.template_key.is_not(None))
         .group_by(ChronicleRow.epoch, ChronicleRow.year, ChronicleRow.text, ChronicleRow.template_key)
         .having(func.count() > 1)
         .order_by(ChronicleRow.template_key, ChronicleRow.year)
     )
-    return [f"{key} {year}: {text}" for key, year, text in rows]
+    return [f"{key} {year}: {text}" for key, year, text in rows if key is not None and not repeatable(key)]
+
+
+def repeatable(key: str) -> bool:
+    spec = INCIDENT_KINDS.get(key)
+    return spec is not None and spec.repeatable
 
 
 async def changed_before_birth(session: AsyncSession, since: int) -> list[str]:
@@ -217,7 +220,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         empty = [table.__tablename__ for table in LIVED_DIVINE if not await session.scalar(select(func.count()).select_from(table))]
         unmade = [spec.table.__tablename__ for spec in CONCEPTS.values() if not await session.scalar(select(func.count()).select_from(spec.table))]
         holdings_after = await session.scalar(select(func.count()).select_from(KindHoldingRow))
-        twins = [spec.table.__tablename__ for spec in CONCEPTS.values() if await twin_derivatives(session, spec)]
+        derived_twins = [spec.table.__tablename__ for spec in CONCEPTS.values() if await twin_derivatives(session, spec)]
         taken = await session.scalars(select(StateCheckpointRow).where(StateCheckpointRow.epoch == start).order_by(StateCheckpointRow.table_name))
         unrebuilt = [checkpoint.table_name for checkpoint in taken if not await checkpoint_still_holds(session, checkpoint)]
         twice_made = await made_twice(session)
@@ -237,7 +240,7 @@ async def test_a_stirred_cosmos_lives_five_epochs_with_every_chance_certain(data
         "unmade": unmade,
         "idle": idle,
         "holdings grew": grown,
-        "twin derivatives": twins,
+        "twin derivatives": derived_twins,
         "past not rebuilt": unrebuilt,
         "made twice": twice_made,
         "taken after their end": ended_taking,

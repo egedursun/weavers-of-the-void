@@ -82,7 +82,7 @@ async def seed_tiers(ctx: TickContext, tally: CommerceSeedTally) -> None:
 async def seed_peddlers(ctx: TickContext, tiered: set[int], tally: CommerceSeedTally) -> None:
     table = ctx.rules.commerce
     atlas = await RegionAtlas.load(ctx.session)
-    markets = sorted(tiered)
+    markets = [market for market in sorted(tiered) if await living(ctx.session, market) is not None]
     towns = await ctx.session.scalars(
         select(EntityRow.id).where(EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.status == EntityStatus.CANON).order_by(EntityRow.id)
     )
@@ -108,7 +108,7 @@ async def seed_shops(ctx: TickContext, tally: CommerceSeedTally) -> None:
         keeper = brand.owner_node_id
         if keeper is None or (brand.community_entity_id, keeper) in kept or held(keeper) or held(brand.community_entity_id):
             continue
-        if await living(ctx.session, keeper) is None:
+        if await living(ctx.session, keeper) is None or await living(ctx.session, brand.community_entity_id) is None:
             continue
         shop = ShopRow(
             settlement_entity_id=brand.community_entity_id,

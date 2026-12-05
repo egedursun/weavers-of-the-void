@@ -21,7 +21,7 @@ from aerona.engine.mind.book import stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.polity.oaths import break_oath, swear
 from aerona.engine.primitives.maturity import life_years
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import change_relation
@@ -64,7 +64,7 @@ async def adopt_young(ctx: TickContext, row: CaptiveRow, captive: EntityRow, cap
         return False
     await release_captive(ctx, row, CaptiveStatus.ADOPTED)
     people = await people_id_of(ctx.session, captor)
-    if people is not None:
+    if people is not None and not await ended_node(ctx.session, people):
         captive.affiliated_entity_id = people
     captive.location_id = captor.location_id if captor.entity_type is not EntityType.SETTLEMENT else captor.id
     return True

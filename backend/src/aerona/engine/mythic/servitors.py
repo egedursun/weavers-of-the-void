@@ -30,7 +30,7 @@ from aerona.engine.divine.gods import God, domains_of, god_of, living_gods
 from aerona.engine.divine.wounds import betrayed
 from aerona.engine.faith.book import patron_node
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
@@ -192,7 +192,7 @@ async def act_as_agent(ctx: TickContext, row: ServitorRow, tally: ServitorTally)
 async def avenge(ctx: TickContext, row: ServitorRow, tally: ServitorTally) -> None:
     table = ctx.rules.servitors
     for standing in await standings(ctx, row.god_node_id):
-        if standing.love < table.avenger_scorn and "fear" not in standing.locked:
+        if standing.love < table.avenger_scorn and "fear" not in standing.locked and not await ended_node(ctx.session, standing.community_entity_id):
             standing.fear = clamp_int(standing.fear + table.avenger_fear, 0, PERCENT)
             tally.served += 1
 

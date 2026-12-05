@@ -36,6 +36,9 @@ def stock_of(row: CatchGroundRow) -> int | None:
     return row.stock if GROUNDS[row.ground].medium in WORKED_MEDIA else None
 
 
+POISONED_LANDS = "aerona.engine.poisoned_lands"
+
+
 async def open_ground(ctx: TickContext, source_id: int, region_id: int, ground: CatchGround) -> CatchGroundRow | None:
     if await ctx.session.get(CatchGroundRow, (source_id, region_id)) is not None or held(region_id):
         return None
@@ -159,7 +162,9 @@ async def harm_by_gear(ctx: TickContext, row: CatchGroundRow) -> None:
             facts={"gear": row.gear, "harm": harm},
             place=land.entity_id,
         )
-    if spec.sickens and "disease_load" not in land.locked:
+    poisoned: set[tuple[int, int]] = ctx.session.info.setdefault(POISONED_LANDS, set())
+    if spec.sickens and "disease_load" not in land.locked and (ctx.epoch, land.entity_id) not in poisoned:
+        poisoned.add((ctx.epoch, land.entity_id))
         town = next(iter((await RegionAtlas.load(ctx.session)).communities_in(row.region_entity_id)), None)
         tasted = await sense_score(ctx.session, ctx.rules, town, POISON) if town is not None else 0.0
         land.disease_load = clamp_int(

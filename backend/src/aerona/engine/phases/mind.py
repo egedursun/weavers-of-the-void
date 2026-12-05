@@ -669,12 +669,13 @@ async def vengeance(ctx: TickContext) -> int:
     return sworn
 
 
-@reads("table.memories")
+@reads("table.bonds", "table.entities", "table.entity_flags", "table.hero_quests", "table.memories", "table.nodes")
 @writes(
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",
     "table.hero_quests",
+    "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
     "table.memories",

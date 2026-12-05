@@ -13,7 +13,7 @@ from aerona.db.repositories.cosmos import CosmosRepository
 from aerona.db.repositories.names import NameRepository, clean_display, normalize_name
 from aerona.db.tables.entities import CreationVerdictRow, EntityFlagRow, EntityRow, EntityTagRow, EntityTraitRow
 from aerona.db.tables.sons import SonRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import held, note_ended
 from aerona.domain.enums.agent import Verdict
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import ENDED_STATUSES, EngineKind, EntityFlag, EntityOrigin, EntityStatus, EntityType, LegendCategory, MortalRole
@@ -195,6 +195,8 @@ class EntityRepository(Repository):
             entity.fate_note = fate_note
         if status in ENDED_STATUSES and previous not in ENDED_STATUSES:
             await end_powers(self.session, [entity.id])
+        if (status in ENDED_STATUSES) is not (previous in ENDED_STATUSES):
+            note_ended(entity.id, ended=status in ENDED_STATUSES)
         await self.flush()
         return entity
 

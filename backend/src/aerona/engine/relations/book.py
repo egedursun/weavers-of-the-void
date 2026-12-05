@@ -8,6 +8,7 @@ from aerona.catalog.life.relations import BOND_OF, ROMANTIC_KINDS_RELATION_TYPES
 from aerona.catalog.life_traits import FACTION_KIND_TRAITS, RELATION_TYPE_TRAITS, having
 from aerona.constants.units import PERCENT
 from aerona.db.key_index import index_spec, keyed_rows
+from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.factions import FactionMembershipRow, FactionProfileRow
 from aerona.db.tables.military import ArmyOfficerRow
 from aerona.db.tables.mind import SkillRow
@@ -15,6 +16,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.relations import RelationshipRow, SocialCircleRow
 from aerona.db.write_guard import write_blocked
 from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.life_traits import FactionKindTrait, RelationTypeTrait
 from aerona.domain.enums.limits import RELATION_MAX, RELATION_MIN
 from aerona.domain.enums.mind import MoodState
@@ -23,7 +25,7 @@ from aerona.engine.mind.book import is_locked, mind_of
 from aerona.engine.mortal.kin import betrothed_of, fosterers_of, fosterlings_of, partners_of, sworn_kin_of
 from aerona.engine.mortal.kinship import close_between
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds, connect
+from aerona.engine.primitives.queries import active_bonds, connect, ended_node
 from aerona.rules.registry import Rules
 
 R = RelationType
@@ -75,6 +77,9 @@ async def ensure_relation(session: AsyncSession, holder_id: int, subject_id: int
         return None
     row = await relation(session, holder_id, subject_id)
     if row is None:
+        holder = await session.get(EntityRow, holder_id)
+        if holder is not None and holder.status in ENDED_STATUSES:
+            return None
         row = RelationshipRow(holder_node_id=holder_id, subject_node_id=subject_id, kinds=[], since_epoch=epoch, last_epoch=epoch, locked=[])
         session.add(row)
         await session.flush()
@@ -237,7 +242,7 @@ async def sync_bonds(session: AsyncSession, row: RelationshipRow, before: set[Re
     gained = {BOND_OF[kind] for kind in after - before if kind in BOND_OF}
     kept = {BOND_OF[kind] for kind in after if kind in BOND_OF}
     lost = {BOND_OF[kind] for kind in before - after if kind in BOND_OF} - kept
-    for kind in sorted(gained, key=lambda item: item.value):
+    for kind in sorted(gained, key=lambda item: item.value) if not await ended_node(session, row.subject_node_id) else []:
         await connect(session, row.holder_node_id, row.subject_node_id, kind, epoch, description="a bond that grew between them")
     for kind in sorted(lost, key=lambda item: item.value):
         await close_between(session, row.holder_node_id, row.subject_node_id, (kind,), epoch=epoch, reason="the bond faded")

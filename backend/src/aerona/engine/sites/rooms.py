@@ -33,7 +33,7 @@ from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.lore import items
 from aerona.engine.mortal.standing import add_renown, shift_standing
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, ended_node
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import StepDraft
 from aerona.engine.recording.record import record as record_incident
@@ -177,7 +177,7 @@ async def track_holder(ctx: TickContext, site: EntityRow, tally: RoomTally) -> N
         return
     if current is not None:
         current.to_epoch = ctx.epoch
-    if holder is not None and not held(holder):
+    if holder is not None and not held(holder) and not await ended_node(ctx.session, holder):
         ctx.session.add(SiteHolderRow(site_entity_id=site.id, holder_node_id=holder, from_epoch=ctx.epoch, how="engine"))
         tally.holders += 1
 

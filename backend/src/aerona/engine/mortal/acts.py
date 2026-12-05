@@ -41,6 +41,7 @@ from aerona.domain.enums.mortal import CareerPath, CrimeKind, DeathCause, Stress
 from aerona.domain.enums.polity import LawKind
 from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
 from aerona.domain.enums.society import KnowledgeBranch, SocialClass
+from aerona.domain.models.moment import Moment
 from aerona.engine.body.afflictions import afflict
 from aerona.engine.body.bands import banded
 from aerona.engine.body.book import capacity_lean, perception_of
@@ -51,6 +52,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.dominion.book import DominionBook
 from aerona.engine.folkways.biases import lean
 from aerona.engine.genetics.life import madness_factor, stress_factor
+from aerona.engine.happenings.profile import year_at
 from aerona.engine.lifecycle.mortal_death import die
 from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.mind.book import is_locked, mind_of, needs_of, traits_of, values_for
@@ -69,6 +71,7 @@ from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import cults_at, living_patron, patron_node
 from aerona.engine.primitives.knowledge import known_levels
+from aerona.engine.primitives.maturity import of_age
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
 from aerona.engine.primitives.queries import active_bonds, close, connect, living_entity
@@ -383,6 +386,8 @@ async def role_locked(ctx: TickContext, mortal: EntityRow) -> bool:
 
 
 async def repay(ctx: TickContext, mortal: EntityRow) -> bool:
+    if not await of_age(ctx.session, mortal.id):
+        return False
     table = ctx.rules.acts
     rows = await ctx.session.scalars(select(MemoryRow).where(MemoryRow.holder_node_id == mortal.id, MemoryRow.kind.in_(list(GRATEFUL))).order_by(MemoryRow.id))
     for row in rows:
@@ -581,6 +586,7 @@ async def choose_path(ctx: TickContext, mortal: EntityRow, profile: MortalProfil
         f"career.{best.value}",
         roles={IncidentRole.SUBJECT: mortal.id},
         facts={"path": best, "before": old or MortalRole.COMMONER, "after": role},
+        at_moment=Moment(year_at(ctx, ctx.epoch, f"career.{mortal.id}")),
     )
     return best
 

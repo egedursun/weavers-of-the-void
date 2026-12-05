@@ -179,7 +179,7 @@ async def god_death(
     )
     if home is not None:
         await form_phenomenon(ctx, PhenomenonKind.DIVINE_RESIDUE, home, PhenomenonCause.GOD_DEATH, cause_node_id=son.id)
-    await record_transformation(ctx, TransformKind.DEAD_GOD, son.id, corpse.id)
+    await record_transformation(ctx, TransformKind.DEAD_GOD, son.id, corpse.id, told=None)
     shade = await _create(
         ctx,
         EntityDraft(
@@ -232,7 +232,7 @@ async def god_death(
     await record(
         ctx,
         "gods.death.god_death",
-        roles={IncidentRole.ACTOR: son.id, IncidentRole.SUBJECT: [corpse.id, shade.id, order.id]},
+        roles={IncidentRole.ACTOR: son.id, IncidentRole.SUBJECT: corpse.id, IncidentRole.PRODUCT: [shade.id, order.id]},
         facts={"creator": str(creator.name if creator else ""), "cause": cause, "apostates": str(apostates), "loyal": len(loyal)},
         kind=ChronicleKind.DEATH,
         son_id=son.id,

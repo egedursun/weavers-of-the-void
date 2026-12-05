@@ -30,7 +30,7 @@ from aerona.engine.mind.book import is_locked, mind_of, stored_values
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds, connect
+from aerona.engine.primitives.queries import active_bonds, connect, ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.rules.registry import Rules
 
@@ -205,7 +205,7 @@ async def seed_mortal(ctx: TickContext, mortal: EntityRow) -> int:
     if write_blocked(mortal.id, PREFERENCES_KEY):
         return 0
     for row in await rows_of(ctx.session, people.id) if people is not None else []:
-        if not rng.chance(table.personal_share_pct):
+        if not rng.chance(table.personal_share_pct) or await ended_node(ctx.session, row.target_node_id):
             continue
         strength = clamp_int(row.strength + rng.integer(-table.personal_deviation, table.personal_deviation), -STRENGTH_SPAN, STRENGTH_SPAN)
         ctx.session.add(

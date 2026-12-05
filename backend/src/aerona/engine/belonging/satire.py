@@ -28,7 +28,7 @@ from aerona.engine.mind.opinion import opinion
 from aerona.engine.mortal.standing import add_renown
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.recording.record import record
 
 TOLERANT = frozenset({EthicalStance.REQUIRED, EthicalStance.ADMIRABLE, EthicalStance.ACCEPTABLE})
@@ -120,6 +120,8 @@ async def works(ctx: TickContext, tally: SatireTally) -> None:
     for work, entity in rows:
         if entity.id in known or work.author_entity_id is None or work.subject_node_id is None or held(work.author_entity_id):
             continue
+        if await living_entity(ctx.session, work.author_entity_id) is None:
+            continue
         view = await opinion(ctx.session, ctx.rules, ctx.epoch, work.author_entity_id, work.subject_node_id)
         if view.value >= 0:
             continue
@@ -169,6 +171,7 @@ async def outlets_and_crowds(ctx: TickContext, tally: SatireTally) -> None:
         if (
             ruler is None
             or held(town.settlement_entity_id, ruler)
+            or await ended_node(ctx.session, town.settlement_entity_id)
             or not ctx.rng(seed_of("satire.crowd", town.settlement_entity_id, ctx.epoch)).chance(table.crowd_chance)
         ):
             continue

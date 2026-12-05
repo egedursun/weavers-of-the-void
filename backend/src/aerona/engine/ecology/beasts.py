@@ -17,7 +17,7 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.mind import MemoryRow
 from aerona.db.tables.polity import HouseMemberRow, TreatyClauseRow, TreatyProfileRow
 from aerona.db.tables.warfare import WarSideRow
-from aerona.db.write_guard import held, unheld
+from aerona.db.write_guard import closing_the_ended, held, unheld
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.culture import CurseKind, ItemClass, ItemDeed
 from aerona.domain.enums.domain import Domain
@@ -50,7 +50,6 @@ from aerona.engine.economy.money import inject_hoard
 from aerona.engine.economy.stocks import GoodsLedger
 from aerona.engine.gods.queries import community_of
 from aerona.engine.interconnect.causes import killing_incident
-from aerona.engine.interconnect.ended import closing_the_ended
 from aerona.engine.lore.history import record
 from aerona.engine.mind.hooks import committed
 from aerona.engine.mind.memories import remember
@@ -207,9 +206,11 @@ async def champions(ctx: TickContext) -> int:
         )
         await profile_beast(ctx, beast, species)
         await connect(ctx.session, beast.id, species.id, BondKind.DESCENDS_FROM, ctx.epoch, description="the greatest of its kind")
-        await record_transformation(ctx, TransformKind.BEAST_PROMOTION, species.id, beast.id)
         facts: dict[str, FactInput] = {"species": species.id, "hp": stat_or(beast, "hp", 0), "danger": stat_or(beast, "danger", 0)}
-        await record_happening(ctx, "beasts.risen", roles={IncidentRole.SUBJECT: beast.id}, facts=facts, place=region.id if region is not None else None)
+        risen_told = await record_happening(
+            ctx, "beasts.risen", roles={IncidentRole.SUBJECT: beast.id}, facts=facts, place=region.id if region is not None else None
+        )
+        await record_transformation(ctx, TransformKind.BEAST_PROMOTION, species.id, beast.id, told=risen_told.incident_id)
         risen += 1
         by_world[species.world_id] += 1
     return risen

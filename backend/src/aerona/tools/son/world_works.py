@@ -40,7 +40,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, gate, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, gate, son_standard_action
 from aerona.tools.framework.validation import fail, require_canon, require_type
 from aerona.tools.son.heavens import world_in_hand
 from aerona.tools.son.support import ensure_in_reach, require_essence
@@ -299,7 +299,7 @@ async def carry_species(call: SonCall, args: CarrySpeciesInput) -> str:
     call.target(carried.id)
     await call.record(
         "tools.son.carry_species",
-        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: [species.id, carried.id], IncidentRole.PLACE: region.id},
+        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: species.id, IncidentRole.PRODUCT: carried.id, IncidentRole.PLACE: region.id},
         facts={"reason": args.reason},
         place=region.id,
         kind=ChronicleKind.CREATION,
@@ -368,8 +368,8 @@ async def crown_ruler(call: SonCall, args: CommunityInput) -> str:
     call.target(ruler.id)
     await call.record(
         "tools.son.crown_ruler",
-        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: [community.id, ruler.id]},
-        facts={"ruler": str(ruler.name), "reason": args.reason},
+        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: community.id, IncidentRole.RECEIVER: ruler.id},
+        facts={"reason": args.reason},
         kind=ChronicleKind.ASCENSION,
         steps=(StepDraft(StepAction.CROWN, actor=call.son.id, target=ruler.id),),
     )
@@ -510,6 +510,7 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
             CallUpSoulInput,
             ToolMeta(ActionKind.CREATE_ENTITY, standard, essence_cost=lambda rules: rules.son_tools.call_up_soul_essence),
             call_up_soul,
+            tags=TOUCHES_THE_ENDED,
         ),
         ToolSpec(
             SonToolId.CROWN_RULER,

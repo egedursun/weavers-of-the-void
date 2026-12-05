@@ -552,7 +552,7 @@ KINDS: tuple[IncidentKindSpec, ...] = (
     IncidentKindSpec(
         "ownership.inherited",
         G.MAKING,
-        "With the end of {subject}, the {workshop} of {place} passed to {beneficiary}.",
+        "The {workshop} of {place} passed to {beneficiary}{subject:? with the end of #}.",
         roles=(RoleSpec(R.PLACE), RoleSpec(R.SUBJECT, required=False), RoleSpec(R.BENEFICIARY)),
         facts=(FactSpec("workshop", FactValue.ENUM, enum=WorkshopKind),),
         place=PlaceRule.REQUIRED,

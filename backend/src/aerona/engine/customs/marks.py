@@ -142,7 +142,7 @@ async def show_augments(ctx: TickContext, tally: MarkTally) -> None:
     fresh = await ctx.session.scalars(select(AugmentRow).where(AugmentRow.installed_epoch == ctx.epoch).order_by(AugmentRow.id))
     for augment in list(fresh):
         mortal = await ctx.session.get(EntityRow, augment.bearer_node_id)
-        if augment.id in marked or mortal is None or held(mortal.id):
+        if augment.id in marked or mortal is None or held(mortal.id) or mortal.status is not EntityStatus.CANON:
             continue
         await place(ctx, mortal, shown[0], await implant_meaning(ctx, mortal, augment), tally, augment_id=augment.id)
 

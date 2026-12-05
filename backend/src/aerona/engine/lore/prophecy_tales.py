@@ -112,7 +112,7 @@ async def forgeries(ctx: TickContext) -> int:
             continue
         if ctx.rng(f"prophecy_forged.{realm.polity_entity_id}.{ctx.epoch}").chance(table.forge_chance):
             told = await forge_for(ctx, ruler, realm)
-            await record(ctx, "lore.prophecy_forged", roles={IncidentRole.SUBJECT: [told.id, ruler.id]})
+            await record(ctx, "lore.prophecy_forged", roles={IncidentRole.SUBJECT: told.id, IncidentRole.ACTOR: ruler.id})
             forged += 1
     return forged
 

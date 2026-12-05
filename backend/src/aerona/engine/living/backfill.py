@@ -149,7 +149,7 @@ async def bred_lines(ctx: TickContext) -> int:
     )
     for plan in list(await ctx.session.scalars(select(BreedingPlanRow).order_by(BreedingPlanRow.plan_id))):
         house = await ctx.session.get(EntityRow, plan.house_entity_id)
-        if house is None or held(house.id) or house.id in housed:
+        if house is None or held(house.id) or house.id in housed or house.status is not EntityStatus.CANON:
             continue
         housed.add(house.id)
         ctx.session.add(

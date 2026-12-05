@@ -27,6 +27,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.rules.registry import Rules
 
@@ -213,7 +214,7 @@ async def trade_cultures(ctx: TickContext, tally: MicrobeTally) -> None:
     )
     for route in list(routes):
         for giver, taker in ((route.first_market_id, route.second_market_id), (route.second_market_id, route.first_market_id)):
-            if held(taker):
+            if held(taker) or await ended_node(ctx.session, taker):
                 continue
             have = {row.kind for row in await live_cultures(ctx.session, [taker])}
             for row in await live_cultures(ctx.session, [giver]):

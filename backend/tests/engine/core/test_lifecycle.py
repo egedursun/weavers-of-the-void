@@ -13,17 +13,19 @@ from aerona.db.repositories.sons import SonRepository
 from aerona.db.tables.bonds import BondRow
 from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.culture import HolderLevelRow
-from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.mind import GriefRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.node import NodeBirthRow
 from aerona.db.tables.polity import PolityMemberRow, PolityProfileRow
+from aerona.db.tables.transform import TransformationRow
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.meta import LedgerOperation
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import LifeStage
 from aerona.domain.enums.node import ActorKind
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind
@@ -145,6 +147,26 @@ async def test_what_follows_a_death_is_told_as_its_outcome_and_never_before_it(s
     mourning = await session.scalar(select(IncidentRow).where(IncidentRow.kind == "mortal.mourning"))
     assert death is not None and mourning is not None and mourning.cause_incident_id == death.id
     assert (mourning.year, mourning.season or 0, mourning.day or 0) >= (death.year, death.season or 0, death.day or 0)
+
+
+async def test_a_spirit_that_rises_from_a_death_is_told_once(session: AsyncSession, world: CoreWorld) -> None:
+    rules = tuned_rules(world_engine={"famous_spirit_chance": 100, "mourning_tradition_chance": 100})
+    ctx = await manual_context(session, "after_death", rules)
+    town = await settlement(session, "Aldmere", world, world.regions[1])
+    hero = await mortal(session, "Tamsin", world, town.id, charisma=90)
+    await die(ctx, hero, natural=True)
+    spirit = await session.scalar(select(BondRow.source_node_id).where(BondRow.target_node_id == hero.id, BondRow.kind == BondKind.DESCENDS_FROM))
+    assert spirit is not None
+    telling = list(
+        await session.scalars(
+            select(IncidentParticipantRow.incident_id)
+            .where(IncidentParticipantRow.node_id == spirit, IncidentParticipantRow.role == IncidentRole.PRODUCT)
+            .distinct()
+        )
+    )
+    assert len(telling) == 1
+    change = await session.scalar(select(TransformationRow).where(TransformationRow.result_node_id == spirit))
+    assert change is not None and change.incident_id == telling[0]
 
 
 async def test_wounds_respect_immortality(ctx: TickContext, world: CoreWorld, session: AsyncSession) -> None:
@@ -373,6 +395,16 @@ async def test_a_death_long_after_a_mortals_span_warns_when_old_age_is_rolled_af
     await session.flush()
     with pytest.warns(Outlived):
         await mortal_aging(ctx)
+
+
+async def test_one_raised_after_old_age_was_judged_this_epoch_dies_past_its_span_without_a_warning(world: CoreWorld, session: AsyncSession) -> None:
+    world.cosmos.epoch = 3
+    ctx = await manual_context(session, "raised.late")
+    await settle(session, marker_key(f"{JUDGED_MARK}{ctx.epoch}"), {"deaths": 0, "judged": [], "upto": 0})
+    late = await mortal(session, "Ilse", world, world.regions[0].id, age=40, lifespan=22)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Outlived)
+        assert await die(ctx, late, cause="was struck down", forced=True) is not None
 
 
 async def test_an_heir_raised_at_a_death_mourns_the_one_it_follows(world: CoreWorld, session: AsyncSession) -> None:

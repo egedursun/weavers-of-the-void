@@ -136,7 +136,7 @@ async def test_the_aftermath_of_a_battle_stands_at_the_battle_and_not_years_away
     side = world.regions[1].id
     fought = Moment(ctx.epoch * rules.time.years_per_epoch + 7, 1)
     anchor_at(ctx, [side], fought)
-    written = await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: side}, facts={"maim": MaimedKind.ONE_ARMED, "count": 3})
+    written = await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: side}, facts={"maim": MaimedKind.ONE_ARMED, "count": 3, "total": 3})
     after = await moment(session, written.incident_id)
     assert not after.before(fought)
     assert after.year == fought.year
@@ -147,7 +147,7 @@ async def test_a_grown_mortal_first_on_record_was_born_as_many_years_before_as_t
     ctx = tick(session, rules)
     grown = await entity(session, "Grey Captain", EntityType.MORTAL, MortalStats(age=44), world_id=world.world.id, birth_epoch=ctx.epoch)
     await session.execute(delete(NodeBirthRow).where(NodeBirthRow.node_id == grown.id))
-    written = await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: grown.id}, facts={"maim": MaimedKind.ONE_ARMED, "count": 1})
+    written = await record(ctx, "body.maimed", roles={IncidentRole.SUBJECT: grown.id}, facts={"maim": MaimedKind.ONE_ARMED, "count": 1, "total": 1})
     told = await moment(session, written.incident_id)
     born = await session.get(NodeBirthRow, grown.id)
     assert born is not None and born.year == told.year - 44
@@ -192,7 +192,7 @@ async def test_a_death_keeps_its_own_year_and_the_deeds_written_later_in_the_epo
             ctx,
             "body.maimed",
             roles={IncidentRole.SUBJECT: elder.id},
-            facts={"maim": MaimedKind.ONE_ARMED, "count": 1},
+            facts={"maim": MaimedKind.ONE_ARMED, "count": 1, "total": 1},
             at_moment=Moment(start + offset),
         )
         deeds.append(written.incident_id)
@@ -200,7 +200,7 @@ async def test_a_death_keeps_its_own_year_and_the_deeds_written_later_in_the_epo
         ctx,
         "body.maimed",
         roles={IncidentRole.SUBJECT: world.regions[1].id},
-        facts={"maim": MaimedKind.ONE_ARMED, "count": 2},
+        facts={"maim": MaimedKind.ONE_ARMED, "count": 2, "total": 2},
         cause=deeds[-1],
         at_moment=Moment(start + DEED_YEARS[-1] + 1),
     )
@@ -224,7 +224,7 @@ async def test_a_deed_that_tells_its_own_year_holds_the_death_after_it(session: 
         ctx,
         "body.maimed",
         roles={IncidentRole.SUBJECT: elder.id},
-        facts={"maim": MaimedKind.ONE_ARMED, "count": 1},
+        facts={"maim": MaimedKind.ONE_ARMED, "count": 1, "total": 1},
         at_moment=Moment(start + DEED_YEARS[-1]),
     )
     session.add(IncidentFactRow(incident_id=fixed.incident_id, key="year", position=0, number=start + DEED_YEARS[-1], unit=FactUnit.YEARS))
@@ -328,7 +328,7 @@ async def test_nothing_is_told_of_a_grown_newcomer_before_it_appeared(session: A
         ctx,
         "body.maimed",
         roles={IncidentRole.SUBJECT: newcomer.id},
-        facts={"maim": MaimedKind.ONE_ARMED, "count": 1},
+        facts={"maim": MaimedKind.ONE_ARMED, "count": 1, "total": 1},
         at_moment=Moment(came - NEWCOMER_AGE // 2),
     )
     assert (await moment(session, told.incident_id)).year >= came

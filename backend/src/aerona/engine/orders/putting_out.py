@@ -25,6 +25,7 @@ from aerona.engine.economy.stocks import goods_of, holding
 from aerona.engine.lore.research_depth import add_progress
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
 
@@ -155,7 +156,7 @@ async def buy_in(ctx: TickContext, tally: PuttingOutTally) -> None:
             .order_by(func.sum(ProductionRunRow.quantity).desc())
             .limit(1)
         )
-        if product is None or await ctx.session.get(ChainHoldingRow, (house.id, partner, product)) is not None:
+        if product is None or await ctx.session.get(ChainHoldingRow, (house.id, partner, product)) is not None or await ended_node(ctx.session, partner):
             continue
         ctx.session.add(
             ChainHoldingRow(holder_entity_id=house.id, town_entity_id=partner, product=product, share_pct=table.chain_share, since_epoch=ctx.epoch, locked=[])

@@ -23,6 +23,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.cosmos.fauna import traits_of
 from aerona.engine.ecology.history import record_species
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -274,7 +275,7 @@ async def live_traits(ctx: TickContext, means: dict[tuple[int, EvolvedTrait], in
     table = ctx.rules.trait_evolution
     for species_id, profile in sorted(profiles.items()):
         longevity = means.get((species_id, EvolvedTrait.LONGEVITY))
-        if longevity is None or held(species_id) or "lifespan_years" in (profile.locked or []):
+        if longevity is None or held(species_id) or "lifespan_years" in (profile.locked or []) or await ended_node(ctx.session, species_id):
             continue
         step = 1 if longevity > NEUTRAL + SHIFT_BAND // 2 else -1 if longevity < NEUTRAL - SHIFT_BAND // 2 else 0
         if step:
@@ -297,7 +298,7 @@ async def live_traits(ctx: TickContext, means: dict[tuple[int, EvolvedTrait], in
 async def raise_young(ctx: TickContext, means: dict[tuple[int, EvolvedTrait], int], profiles: dict[int, SpeciesProfileRow]) -> None:
     high = NEUTRAL + SHIFT_BAND // 2
     for species_id, profile in sorted(profiles.items()):
-        if held(species_id):
+        if held(species_id) or await ended_node(ctx.session, species_id):
             continue
         locked = profile.locked or []
         care = means.get((species_id, EvolvedTrait.PARENTAL_CARE), 0)

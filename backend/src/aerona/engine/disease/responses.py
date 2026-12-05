@@ -20,7 +20,7 @@ from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.demography import FuneralCustom
 from aerona.domain.enums.discovery import TheoryDomain
 from aerona.domain.enums.disease import OutbreakStatus
-from aerona.domain.enums.entity import SOCIETY_TYPES
+from aerona.domain.enums.entity import ENDED_STATUSES, SOCIETY_TYPES
 from aerona.domain.enums.evolution import PlagueResponse
 from aerona.domain.enums.mind import ValueAxis
 from aerona.domain.enums.modifier import IncidentRole
@@ -283,6 +283,6 @@ async def respond(ctx: TickContext, tally: ResponseTally) -> None:
             )
     for row in list(await ctx.session.scalars(select(PlagueResponseRow).order_by(PlagueResponseRow.community_entity_id, PlagueResponseRow.disease_entity_id))):
         bearer = await ctx.session.get(EntityRow, row.community_entity_id)
-        if bearer is not None and not held(bearer.id):
+        if bearer is not None and not held(bearer.id) and bearer.status not in ENDED_STATUSES:
             await bear(ctx, row, bearer, tally)
     await ctx.session.flush()

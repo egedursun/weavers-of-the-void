@@ -26,6 +26,7 @@ from aerona.engine.environment.harvest_harm import shift_harvest
 from aerona.engine.numbers.book import towns_in
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -277,7 +278,12 @@ async def keep_up(ctx: TickContext, works: PublicWorksRow, tally: WorksTally) ->
 async def keep_works(ctx: TickContext) -> WorksTally:
     tally = WorksTally()
     for works in list(await ctx.session.scalars(select(PublicWorksRow).where(PublicWorksRow.status != WorksStatus.FAILED).order_by(PublicWorksRow.id))):
-        if held(works.polity_entity_id) or held(works.place_node_id) or "status" in (works.locked or []):
+        if (
+            held(works.polity_entity_id)
+            or held(works.place_node_id)
+            or "status" in (works.locked or [])
+            or await ended_node(ctx.session, works.polity_entity_id)
+        ):
             continue
         if works.status is WorksStatus.BUILDING:
             await advance(ctx, works, tally)

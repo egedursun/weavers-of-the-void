@@ -556,6 +556,7 @@ class AspirationsRules(Spanned):
     inspiration_years: int = span(3, 1, 500, G, "Years an inspiration burns before it fades")
     inspiration_skill: int = rule(40, 0, 100, G, "Skill a mortal needs for a masterwork fever or an insight")
     masterwork_quality: int = rule(95, 1, 100, G, "Quality of a masterwork made in a fever")
+    fine_weapon_quality: int = rule(70, 1, 100, G, "Quality from which a weapon a mortal owns or wields meets a want of a fine weapon")
     insight_progress: int = rule(30, 0, 500, G, "Research a flash of insight gives a mortal's people")
     breakthrough_progress: int = rule(25, 0, 1000, G, "Progress a technical breakthrough gives the next technique its town seeks")
     vision_renown: int = rule(6, 0, 100, G, "Renown or piety an artistic vision or a spiritual insight gives, half of it to the town")

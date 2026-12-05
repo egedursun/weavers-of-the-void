@@ -34,7 +34,7 @@ from aerona.engine.primitives.deep import Cell, Level, passage_kind, shape_fault
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, ended_node
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -574,7 +574,8 @@ async def march_below(ctx: TickContext, tally: DeepTally) -> None:
                 term("underground.narrow_army_pct", profile.cohesion * (table.narrow_army_pct - PERCENT) / PERCENT, source_node_id=profile.army_entity_id)
                 profile.cohesion = clamp_int(profile.cohesion * table.narrow_army_pct // PERCENT, 0, PERCENT)
             tally.narrowed += 1
-        profile.stratum = cell[1]
+        if not await ended_node(ctx.session, profile.army_entity_id):
+            profile.stratum = cell[1]
 
 
 async def name_cells(ctx: TickContext, tally: DeepTally) -> None:

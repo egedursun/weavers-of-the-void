@@ -30,7 +30,7 @@ from aerona.db.write_guard import held
 from aerona.domain.enums.body import Capacity, Consciousness, HarmCause
 from aerona.domain.enums.bond import BondKind, BondRole, BondState
 from aerona.domain.enums.economy import GoodsFlow
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.environment import MovementMode, RiverClass, ScarKind, TerrainKind
 from aerona.domain.enums.eras import EraChannel
 from aerona.domain.enums.faction import FactionKind
@@ -133,6 +133,7 @@ from aerona.engine.polity.law_effects import standing_floor
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.knowledge import KnowledgeMap, LawBook
 from aerona.engine.primitives.levies import demobilise, stand_down
+from aerona.engine.primitives.maturity import under_age
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_float, clamp_int, round_half_up
 from aerona.engine.primitives.physics import air_attrition_pct
@@ -546,23 +547,32 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.entity_flags",
     "table.equipment_models",
     "table.equipment_stores",
+    "table.faction_memberships",
+    "table.faction_profiles",
     "table.feeling_spread",
     "table.feuds",
     "table.forced_weather",
     "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.gatherings",
     "table.geasa",
+    "table.gifts",
     "table.goods",
     "table.held_identities",
     "table.herds",
+    "table.hero_quests",
     "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
     "table.house_members",
     "table.house_profiles",
+    "table.household_members",
     "table.incident_participants",
     "table.incidents",
+    "table.incorporeal_rights",
+    "table.incubating_ideas",
+    "table.indentures",
     "table.injuries",
     "table.irregular_seasons",
     "table.law_profiles",
@@ -571,9 +581,13 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.lexemes",
     "table.loans",
     "table.magic_sites",
+    "table.mandates",
     "table.memories",
     "table.mercenary_contracts",
+    "table.messages",
     "table.minds",
+    "table.mobs",
+    "table.mortal_profiles",
     "table.museum_collections",
     "table.museum_pieces",
     "table.name_registry",
@@ -581,10 +595,14 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.node_births",
     "table.node_materials",
     "table.nodes",
+    "table.oaths",
     "table.occupation_measures",
     "table.occupation_regimes",
     "table.occupations",
     "table.offices",
+    "table.org_governance",
+    "table.org_seats",
+    "table.patronage_ties",
     "table.peace_terms",
     "table.people_biology",
     "table.people_culture",
@@ -614,6 +632,7 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.sons",
     "table.speaker_cohorts",
     "table.species_ranges",
+    "table.spirit_offices",
     "table.spy_agents",
     "table.spy_networks",
     "table.stars",
@@ -621,6 +640,7 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.trade_policies",
     "table.tradition_profiles",
     "table.traits",
+    "table.transport_fleets",
     "table.treaty_breaches",
     "table.treaty_clauses",
     "table.treaty_parties",
@@ -670,6 +690,7 @@ async def _weary_peace(ctx: TickContext, item: OngoingWar, side_id: int, *, behi
     "table.districts",
     "table.entities",
     "table.feuds",
+    "table.gifts",
     "table.goods",
     "table.house_members",
     "table.house_profiles",
@@ -1034,7 +1055,7 @@ async def injuries_of(ctx: TickContext, mortal_id: int) -> int:
 async def ordeals(ctx: TickContext, theatre: Theatre) -> int:
     bouts = 0
     for claimant, ruler, realm_id in await trial_claims(ctx):
-        if not ctx.rng(f"trial.{realm_id}.{ctx.epoch}").chance(ctx.rules.duels.trial_chance):
+        if not ctx.rng(f"trial.{realm_id}.{ctx.epoch}").chance(ctx.rules.duels.trial_chance) or await under_age(ctx.session, [claimant.id, ruler.id]):
             continue
         fought_out = await duel(ctx, theatre, claimant, ruler, war=None, anchor_id=realm_id, context=DuelContext.TRIAL)
         await settle_trial(ctx, claimant, ruler, realm_id)
@@ -1854,7 +1875,8 @@ def season_suitability(ctx: TickContext, theatre: Theatre, ground: BattleGround)
 async def _ways_travelled(ctx: TickContext, marches: list[March], travelled: dict[int, tuple[MovementMode, int]]) -> None:
     for march in marches:
         way = travelled.get(march.army.id)
-        if way is None or march.profile.region_entity_id is None or held(march.owner.id, march.army.id):
+        ended = march.owner.status in ENDED_STATUSES or march.army.status in ENDED_STATUSES
+        if way is None or march.profile.region_entity_id is None or held(march.owner.id, march.army.id) or ended:
             continue
         mode, regions = way
         await record(
@@ -2045,6 +2067,7 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.event_casualties",
     "table.event_footprints",
     "table.event_profiles",
+    "table.faction_memberships",
     "table.faction_profiles",
     "table.feeling_spread",
     "table.feuds",
@@ -2056,25 +2079,31 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.gatherings",
     "table.geasa",
     "table.genomes",
+    "table.gifts",
     "table.goods",
     "table.goods_flows",
     "table.grade_duties",
     "table.held_identities",
     "table.herds",
+    "table.hero_quests",
     "table.holder_custom_techniques",
     "table.holder_levels",
     "table.holder_techniques",
     "table.hooks",
     "table.house_members",
     "table.house_profiles",
+    "table.household_members",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_step_states",
     "table.incident_steps",
     "table.incidents",
+    "table.incorporeal_rights",
     "table.incubating_ideas",
+    "table.indentures",
     "table.injuries",
     "table.inspirations",
     "table.irregular_seasons",
@@ -2091,12 +2120,15 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.lost_lands",
     "table.luck_beliefs",
     "table.maimed_cohorts",
+    "table.mandates",
     "table.memories",
     "table.mercenary_contracts",
+    "table.messages",
     "table.mind_attributes",
     "table.mind_facets",
     "table.mind_profiles",
     "table.minds",
+    "table.mobs",
     "table.mortal_equipment",
     "table.mortal_profiles",
     "table.museum_collections",
@@ -2110,10 +2142,14 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.node_materials",
     "table.nodes",
     "table.nutrition_scores",
+    "table.oaths",
     "table.occupations",
     "table.offices",
+    "table.org_governance",
+    "table.org_seats",
     "table.outbreaks",
     "table.passions",
+    "table.patronage_ties",
     "table.peace_terms",
     "table.people_biology",
     "table.people_culture",
@@ -2139,6 +2175,7 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.relation_components",
     "table.relationships",
     "table.reputations",
+    "table.reverences",
     "table.role_norms",
     "table.routes",
     "table.ruler_currencies",
@@ -2153,7 +2190,9 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.son_relations",
     "table.sons",
     "table.speaker_cohorts",
+    "table.species_ranges",
     "table.species_uses",
+    "table.spirit_offices",
     "table.spirit_profiles",
     "table.spy_agents",
     "table.spy_networks",
@@ -2166,6 +2205,7 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.tradition_profiles",
     "table.traits",
     "table.transport_assets",
+    "table.transport_fleets",
     "table.treaty_clauses",
     "table.treaty_profiles",
     "table.tributes",
@@ -2174,6 +2214,7 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.unit_designs",
     "table.unit_honours",
     "table.vassalages",
+    "table.vehicle_group_sections",
     "table.vehicle_groups",
     "table.vessel_profiles",
     "table.war_aims",
@@ -2311,6 +2352,8 @@ def take_the_field(ctx: TickContext, ongoing: list[OngoingWar]) -> int:
     "table.treaty_profiles",
     "table.tributes",
     "table.unit_honours",
+    "table.vehicle_group_sections",
+    "table.vehicle_groups",
     "table.vessel_profiles",
     "table.war_aims",
     "table.war_sides",

@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
@@ -22,7 +23,7 @@ from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.mythic import HeroquestMemberRow, HeroquestRow, ServitorRow
 from aerona.db.tables.relations import PassionRow
 from aerona.db.tables.renown import DeedRow, ReputationRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.affliction import CureKind, PackageKind, Transmission
 from aerona.domain.enums.body import HarmCause
 from aerona.domain.enums.bond import BondKind
@@ -437,13 +438,14 @@ async def fail(ctx: TickContext, row: HeroquestRow, quester: EntityRow, tally: Q
                 await apply_hits(ctx, hero, harm, lethal=False)
         outcome = "the questers did not come back" if doomed else "the questers came back hurt"
     tally.failed += 1
-    await record(
-        ctx,
-        "mythic.heroquest_lost",
-        roles={IncidentRole.ACTOR: quester.id, IncidentRole.SUBJECT: [*[hero.id for hero in party]]},
-        facts={"outcome": str(outcome)},
-        kind=ChronicleKind.WORLD,
-    )
+    with closing_the_ended() if quester.status is not EntityStatus.CANON else nullcontext():
+        await record(
+            ctx,
+            "mythic.heroquest_lost",
+            roles={IncidentRole.ACTOR: quester.id, IncidentRole.SUBJECT: [*[hero.id for hero in party]]},
+            facts={"outcome": str(outcome)},
+            kind=ChronicleKind.WORLD,
+        )
 
 
 async def advance(ctx: TickContext, row: HeroquestRow, tally: QuestTally) -> None:

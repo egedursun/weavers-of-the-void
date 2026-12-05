@@ -173,7 +173,11 @@ async def honour(ctx: TickContext, plan: Intervention | None, moment: Moment | N
         await record(
             ctx,
             "divine.battle_hand",
-            roles={IncidentRole.ACTOR: hand.god.id, IncidentRole.BENEFICIARY: hand.side.entity.id},
+            roles={
+                IncidentRole.ACTOR: hand.god.id,
+                IncidentRole.BENEFICIARY: hand.side.entity.id,
+                IncidentRole.OPPONENT: (plan.second if hand.side is plan.first else plan.first).entity.id,
+            },
             facts={"deed": "striking its foes" if hand.smites else "steadying its faithful"},
             son_id=hand.god.id if isinstance(hand.god, SonRow) else None,
             kind=ChronicleKind.CHALLENGE,

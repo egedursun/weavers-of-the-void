@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from aerona.core.total import total
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.faith import AfterlifeStratumRow, SpiritProfileRow
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.faith import AfterlifeState, StratumPermanence
 from aerona.engine.context import TickContext
 from aerona.engine.faith.judgement import judge, leave_realm
@@ -33,7 +34,7 @@ async def reborn(ctx: TickContext, _stratum: AfterlifeStratumRow, profile: Spiri
 
 
 async def judged_again(ctx: TickContext, stratum: AfterlifeStratumRow, profile: SpiritProfileRow, spirit: EntityRow) -> str | None:
-    if ctx.epoch - profile.updated_epoch < ctx.rules.afterlife.rejudge_wait or profile.origin_mortal_id is None:
+    if ctx.epoch - profile.updated_epoch < ctx.rules.afterlife.rejudge_wait or profile.origin_mortal_id is None or spirit.status in ENDED_STATUSES:
         return None
     mortal = await ctx.session.get(EntityRow, profile.origin_mortal_id)
     realm = await ctx.session.get(EntityRow, stratum.realm_entity_id)

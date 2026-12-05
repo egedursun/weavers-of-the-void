@@ -26,7 +26,7 @@ from aerona.engine.loops.delay import lagged
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, scaled_cap
-from aerona.engine.primitives.queries import count_societies
+from aerona.engine.primitives.queries import count_societies, ended_node
 from aerona.engine.recording.record import record
 from aerona.language.generator import NameKind
 
@@ -93,6 +93,8 @@ def copied(spec: ConceptSpec, source: KindRow, target: KindRow) -> None:
 
 
 async def derived(ctx: TickContext, spec: ConceptSpec, source: KindRow, holder_id: int, salt: str) -> KindRow | None:
+    if await ended_node(ctx.session, holder_id):
+        return None
     name = await Namer(ctx.session, ctx.rules).from_speaker(holder_id, seed_of(salt, spec.concept.value, source.id, holder_id, ctx.epoch), NameKind.GENERAL)
     if name is None:
         return None
@@ -153,6 +155,8 @@ async def already_joined(ctx: TickContext, spec: ConceptSpec, holder_id: int, fi
 
 
 async def adopted(ctx: TickContext, concept: KindConcept, holder_id: int, kind: KindRow) -> None:
+    if await ended_node(ctx.session, holder_id):
+        return
     ctx.session.add(
         KindHoldingRow(
             concept=concept,

@@ -1,4 +1,5 @@
 from collections import defaultdict
+from contextlib import nullcontext
 
 from sqlalchemy import func, select
 
@@ -13,11 +14,11 @@ from aerona.db.tables.minds import MindProfileRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.powers import GiftedAttitudeRow, PowerRow, PowerSpanRow, PowerTriggerRow, SourceDensityRow
 from aerona.db.tables.warfare import CaptiveRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.constructs import MindWill
 from aerona.domain.enums.culture import RiteEffectKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.life_traits import LifeStageTrait, PowerStateTrait
 from aerona.domain.enums.minds import MindOrigin, MindSeat
 from aerona.domain.enums.modifier import IncidentRole
@@ -96,7 +97,8 @@ async def awaken(ctx: TickContext, power: PowerRow, holder: EntityRow) -> None:
         )
         outcome = await use(ctx, power, holder, near)
         if outcome.done is not None:
-            await record(ctx, "power.wild", roles={IncidentRole.OWNER: holder.id}, facts={"done": outcome.done})
+            with closing_the_ended() if holder.status in ENDED_STATUSES else nullcontext():
+                await record(ctx, "power.wild", roles={IncidentRole.OWNER: holder.id}, facts={"done": outcome.done})
             ctx.count("wild_manifestations")
     if rng.chance(table.settle_chance):
         power.state = PowerState.ACTIVE
@@ -204,13 +206,14 @@ async def live_with(ctx: TickContext, power: PowerRow, holder: EntityRow) -> Non
     if outcome.done is not None:
         ctx.count("powers_used")
         if power.visibility is PowerVisibility.OVERT:
-            await record(
-                ctx,
-                "power.used",
-                roles={IncidentRole.OWNER: holder.id, IncidentRole.TARGET: target.id if target is not None else None},
-                facts={"done": outcome.done},
-                steps=power_steps(power, holder, target, outcome),
-            )
+            with closing_the_ended() if holder.status in ENDED_STATUSES else nullcontext():
+                await record(
+                    ctx,
+                    "power.used",
+                    roles={IncidentRole.OWNER: holder.id, IncidentRole.TARGET: target.id if target is not None else None},
+                    facts={"done": outcome.done},
+                    steps=power_steps(power, holder, target, outcome),
+                )
 
 
 def power_steps(power: PowerRow, holder: EntityRow, target: EntityRow | None, outcome: Outcome) -> tuple[StepDraft, ...]:
@@ -466,21 +469,27 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.estate_privileges",
     "table.estate_profiles",
     "table.evidence",
+    "table.faction_memberships",
+    "table.faction_profiles",
     "table.foreign_gods",
     "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.gatherings",
     "table.geasa",
     "table.genomes",
+    "table.gifts",
     "table.grave_goods",
     "table.griefs",
     "table.held_identities",
+    "table.hero_quests",
     "table.hidden_truths",
     "table.holder_levels",
     "table.holder_techniques",
     "table.honours_held",
     "table.hooks",
     "table.house_members",
+    "table.household_members",
     "table.identities",
     "table.incident_facts",
     "table.incident_participants",
@@ -488,6 +497,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.incidents",
     "table.incorporeal_rights",
     "table.incubating_ideas",
+    "table.indentures",
     "table.injuries",
     "table.insurance_policies",
     "table.insurers",
@@ -504,20 +514,27 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.magic_system_restrictions",
     "table.magic_system_sources",
     "table.magic_systems",
+    "table.mandates",
     "table.marriages",
     "table.memories",
+    "table.messages",
     "table.mind_attributes",
     "table.mind_facets",
     "table.mind_profiles",
+    "table.mobs",
     "table.mortal_profiles",
     "table.name_registry",
     "table.natural_law_profiles",
     "table.node_births",
     "table.node_materials",
     "table.nodes",
+    "table.oaths",
     "table.offices",
+    "table.org_governance",
+    "table.org_seats",
     "table.outlaws",
     "table.passions",
+    "table.patronage_ties",
     "table.people_biology",
     "table.personality_values",
     "table.persuasions",
@@ -551,6 +568,8 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.source_stances",
     "table.source_tides",
     "table.speaker_cohorts",
+    "table.species_ranges",
+    "table.spirit_offices",
     "table.stars",
     "table.state_changes",
     "table.structure_profiles",
@@ -558,6 +577,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.tradition_profiles",
     "table.traits",
     "table.transform_prospects",
+    "table.transport_fleets",
     "table.world_domain_hooks",
     "table.world_seasons",
     "table.worlds",
@@ -583,6 +603,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.grave_goods",
     "table.griefs",
     "table.hidden_truths",
+    "table.household_members",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
@@ -597,7 +618,10 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.oaths",
+    "table.offices",
     "table.outlaws",
+    "table.patronage_ties",
     "table.persuasions",
     "table.polity_profiles",
     "table.power_restrictions",
@@ -617,6 +641,7 @@ async def train(ctx: TickContext, power: PowerRow) -> None:
     "table.source_laws",
     "table.source_stances",
     "table.source_tides",
+    "table.structure_profiles",
     "table.thoughts",
     "table.truth_keepers",
 )

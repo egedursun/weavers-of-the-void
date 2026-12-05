@@ -798,6 +798,7 @@ async def spontaneous_treaty(ctx: TickContext) -> int:
     "table.node_materials",
     "table.nodes",
     "table.offices",
+    "table.people_biology",
     "table.personality_values",
     "table.polity_members",
     "table.professions_of_value",

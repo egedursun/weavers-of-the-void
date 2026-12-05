@@ -143,7 +143,15 @@ LOSSES = "; {loser_lost:soldier|soldiers} of {opponent} and {winner_lost} of {ac
 
 def battle(key: str, lead: str) -> IncidentKindSpec:
     return kind(
-        key, lead + LOSSES, BATTLE_ROLES, BATTLE_FACTS, clock=ProcessClock.ROUNDS, terms=True, magnitude=60, place_kind=StepLocus.REGION, steps=BATTLE_STEPS
+        key,
+        lead + "{leader:?, led by #}{ally:?, with # alongside}" + LOSSES,
+        BATTLE_ROLES,
+        BATTLE_FACTS,
+        clock=ProcessClock.ROUNDS,
+        terms=True,
+        magnitude=60,
+        place_kind=StepLocus.REGION,
+        steps=BATTLE_STEPS,
     )
 
 

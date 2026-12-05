@@ -59,7 +59,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import patron_node
 from aerona.engine.primitives.knowledge import KnowledgeMap
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import top_region
+from aerona.engine.primitives.queries import ended_node, top_region
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.services.community_relations import relation
@@ -137,7 +137,7 @@ async def prepare(ctx: TickContext, atlas: RegionAtlas, tally: ResilienceTally) 
     works: dict[int, dict[PreparednessKind, PreparednessRow]] = defaultdict(dict)
     for row in await ctx.session.scalars(select(PreparednessRow)):
         works[row.settlement_entity_id][row.kind] = row
-        if not held(row.settlement_entity_id):
+        if not held(row.settlement_entity_id) and not await ended_node(ctx.session, row.settlement_entity_id):
             shift(row, "condition", -table.decay)
             tally.works += 1
     rows = await ctx.session.execute(

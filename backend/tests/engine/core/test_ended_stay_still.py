@@ -8,7 +8,7 @@ from aerona.db.tables.changes import StateChangeRow
 from aerona.db.tables.entities import EntityRow
 from aerona.domain.enums.meta import LedgerOperation
 from aerona.domain.enums.node import ActorKind
-from aerona.engine.interconnect.ended import ENDING_STEPS, LASTING, RESTORED_COUNTER
+from aerona.engine.interconnect.ended import ENDING_STEPS, LASTING, REFUSED_COUNTER, RESTORED_COUNTER
 from aerona.engine.pipeline import simulate
 from aerona.rules.registry import Rules
 from tests.engine.core.stirring import eager, stir
@@ -17,11 +17,19 @@ from tests.engine.integration.factories import seed_rich_cosmos
 EPOCHS = 2
 
 
-async def test_nothing_ended_in_an_earlier_age_is_changed_by_the_engine(database: Database) -> None:
+async def test_nothing_ended_is_changed_or_given_anything_by_the_engine(database: Database) -> None:
     async with database.write() as session:
         await stir(session, await seed_rich_cosmos(session))
     runs = await simulate(database, EPOCHS, rules=eager(Rules()))
-    kept = sorted({key for run in runs for stats in (run.tick.stats, run.transition) for key in stats.counters if f".{RESTORED_COUNTER}." in key})
+    kept = sorted(
+        {
+            key
+            for run in runs
+            for stats in (run.tick.stats, run.transition)
+            for key in stats.counters
+            if f".{RESTORED_COUNTER}." in key or f".{REFUSED_COUNTER}." in key
+        }
+    )
     async with database.read() as session:
         rows = (
             await session.execute(
@@ -42,4 +50,4 @@ async def test_nothing_ended_in_an_earlier_age_is_changed_by_the_engine(database
             continue
         moved.add(f"{table}.{field} by {phase}")
     assert sorted(moved) == []
-    assert kept == [], f"engine steps that tried to change what ended in an earlier age: {kept}"
+    assert kept == [], f"engine steps that tried to change or give something to what ended: {kept}"

@@ -22,7 +22,7 @@ from aerona.db.tables.cosmos import CosmosRow
 from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import GriefRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.crafts import InsuranceCover
 from aerona.domain.enums.culture import ItemDeed
@@ -52,6 +52,7 @@ from aerona.engine.folkways.wrongs import wrongly_condemned
 from aerona.engine.gods.god_death import fallen_body_died
 from aerona.engine.grave_goods.furnish import furnish_grave
 from aerona.engine.interconnect.causes import killing_incident
+from aerona.engine.lifecycle.affairs import settle_the_ended
 from aerona.engine.lifecycle.aging import aging_rate, escaped_judgement, immortal, raise_lifespan_to_death_age
 from aerona.engine.lifecycle.succession import dynasty_root, pass_rule
 from aerona.engine.lore.history import record
@@ -79,7 +80,7 @@ from aerona.engine.recording.record import FactInput, RoleValue, StepDraft
 from aerona.engine.recording.record import record as record_happening
 from aerona.engine.recording.scope import phase_key
 from aerona.engine.relations.passions import bereaved
-from aerona.engine.sacred.guards import unrest_shift
+from aerona.engine.sacred.guards import last_rites, unrest_shift
 from aerona.engine.transform.record import blocked, record_transformation
 
 LIVING_DEATH_STATUSES = ALIVE_STATUSES
@@ -257,6 +258,28 @@ async def die(
     event_id: int | None = None,
     track: AgeTrack | None = None,
 ) -> DeathResult | None:
+    with closing_the_ended():
+        result = await passing(
+            ctx, mortal, cause=cause, manner=manner, killer_id=killer_id, year=year, natural=natural, forced=forced, event_id=event_id, track=track
+        )
+        if result is not None:
+            ctx.count("affairs_settled_at_death", (await settle_the_ended(ctx, mortal.id)).affairs)
+    return result
+
+
+async def passing(
+    ctx: TickContext,
+    mortal: EntityRow,
+    *,
+    cause: str,
+    manner: DeathCause | None,
+    killer_id: int | None,
+    year: int | None,
+    natural: bool,
+    forced: bool,
+    event_id: int | None,
+    track: AgeTrack | None,
+) -> DeathResult | None:
     session = ctx.session
     if mortal.entity_type is not EntityType.MORTAL or mortal.status not in LIVING_DEATH_STATUSES or held(mortal.id):
         return None
@@ -269,6 +292,8 @@ async def die(
     moment = await death_moment(ctx, mortal, killer_id, cause_id, year)
     death_year = moment.year
     with dated_to(ctx, moment):
+        if natural:
+            await last_rites(ctx, mortal, at=moment)
         age = await dated_death(ctx, mortal, death_year, track)
         years = await years_since_birth(session, mortal, death_year)
         await mark_dead(ctx, mortal, told_age(age, years), death_year, cause, natural=natural)
@@ -287,7 +312,7 @@ async def die(
         if act is not None:
             await judged(ctx, killer_id or mortal.id, mortal.id, act)
     son_id = killer_id if killer_kind is NodeKind.SON else mortal.creator_son_id
-    roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id, IncidentRole.HEIR: heir.id if heir is not None else None}
+    roles: dict[IncidentRole, RoleValue] = {IncidentRole.VICTIM: mortal.id}
     if killer_id is not None and killer_kind is not None:
         roles[IncidentRole.ACTOR] = killer_id
     key = death_key(natural=natural, slain=IncidentRole.ACTOR in roles, aged_apart=bodily_apart(age, years))
@@ -480,17 +505,17 @@ async def _leave_spirit(ctx: TickContext, mortal: EntityRow, underworld: EntityR
         ),
     )
     await connect(session, spirit.id, mortal.id, BondKind.DESCENDS_FROM, ctx.epoch, description="their spirit")
-    await record_transformation(ctx, TransformKind.SPIRIT_RISING, mortal.id, spirit.id)
     profile = await profile_for(ctx, spirit, mortal)
     profile.alignment = SpiritAlignment.VENGEFUL if restless else SpiritAlignment.GUARDIAN
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.PREDECESSOR: mortal.id, IncidentRole.PRODUCT: spirit.id}
-    await record_happening(
+    risen = await record_happening(
         ctx,
         "mortal.spirit_restless" if restless else "mortal.spirit",
         roles=roles,
         facts={"alignment": profile.alignment, "unrest": stat_or(spirit, "unrest", 0)},
         place=place_id,
     )
+    await record_transformation(ctx, TransformKind.SPIRIT_RISING, mortal.id, spirit.id, told=risen.incident_id)
 
 
 async def _start_mourning(ctx: TickContext, mortal: EntityRow) -> None:

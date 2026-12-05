@@ -3,11 +3,13 @@ from dataclasses import replace
 from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
-from aerona.db.tables.interconnect import IncidentRow
+from aerona.db.tables.interconnect import IncidentParticipantRow, IncidentRow
 from aerona.db.tables.lifecycle import DesignatedHeirRow
 from aerona.db.tables.polity import HouseMemberRow, HouseProfileRow, OfficeRow, PolityMemberRow, PolityProfileRow
+from aerona.db.tables.transform import TransformationRow
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.polity import DecisionRule, GovernmentKind, OfficeKind
 from aerona.domain.models.calendar import YearWindow
 from aerona.domain.models.entity_stats import HouseStats, PolityStats
@@ -310,3 +312,24 @@ async def test_a_ruler_is_never_its_own_heir_even_when_it_stands_in_its_own_line
     named = await name_heir(ctx, book.realms[polity.id], [ruler])
     assert named is None or named.id != ruler.id
     await realm.session.flush()
+
+
+async def test_a_realm_a_town_founds_is_told_once(realm: Realm) -> None:
+    seat = await settlement(realm, "Oldcourt")
+    ruler = await mortal(realm, "Brann", location_id=seat.id, age=50)
+    await realm_with(realm, seat, ruler)
+    town = await settlement(realm, "Newmere")
+    await realm.session.flush()
+    await refresh_realms(context(realm.session), await RealmBook.load(realm.session))
+    founded = await realm.session.scalar(select(PolityProfileRow).where(PolityProfileRow.core_entity_id == town.id))
+    assert founded is not None
+    told = list(
+        await realm.session.scalars(
+            select(IncidentParticipantRow.incident_id)
+            .where(IncidentParticipantRow.node_id == founded.polity_entity_id, IncidentParticipantRow.role == IncidentRole.PRODUCT)
+            .distinct()
+        )
+    )
+    change = await realm.session.scalar(select(TransformationRow).where(TransformationRow.result_node_id == founded.polity_entity_id))
+    assert len(told) == 1
+    assert change is not None and change.incident_id == told[0]

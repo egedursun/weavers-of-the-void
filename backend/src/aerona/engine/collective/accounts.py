@@ -20,7 +20,7 @@ from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.tables.warfare import CasusBelliRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.collective import AccountKind, AccountMedium, AccountStance, CollectiveActKind, CollectiveTrigger, CommemorationFeeling
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.gathering import CollectionKind, CollectionRole
 from aerona.domain.enums.intrigue import IntrigueSecret
 from aerona.domain.enums.made import Authenticity
@@ -41,7 +41,7 @@ from aerona.engine.mind.ethics import holder_kind
 from aerona.engine.polity.control import grant_claim
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.records import retire_in
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import stat_or
@@ -149,6 +149,25 @@ async def record(
 ) -> AccountRow | None:
     if held(holder.id) or holder.status is not EntityStatus.CANON:
         return None
+    if revised_from is None:
+        twin = await ctx.session.scalar(
+            select(AccountRow)
+            .where(
+                AccountRow.holder_entity_id == holder.id,
+                AccountRow.kind == kind,
+                AccountRow.medium == medium,
+                AccountRow.epoch == ctx.epoch,
+                AccountRow.revised_from_id.is_(None),
+                AccountRow.collection_id.is_(None) if collection_id is None else AccountRow.collection_id == collection_id,
+                AccountRow.subject_node_id.is_(None) if subject_id is None else AccountRow.subject_node_id == subject_id,
+            )
+            .limit(1)
+        )
+        if twin is not None:
+            return twin
+    author = await ctx.session.get(EntityRow, author_id) if author_id is not None else None
+    if author is not None and author.status in ENDED_STATUSES:
+        author_id = None
     row = AccountRow(
         holder_entity_id=holder.id,
         author_node_id=author_id,
@@ -408,7 +427,7 @@ async def genealogies(ctx: TickContext, collection: CollectionRow, members: Memb
             collection_id=collection.id,
             subject_id=node,
             medium=AccountMedium.BOOK,
-            author_id=node,
+            author_id=house.id,
         )
         tally.accounts += written is not None
 
@@ -776,7 +795,12 @@ async def mark_anniversaries(ctx: TickContext, tally: HistoryTally) -> None:
         )
         for node, role in members:
             realm = await realm_id_of(ctx, node)
-            if realm is None or held(realm) or await ctx.session.get(CommemorationRow, (realm, collection.id)) is not None:
+            if (
+                realm is None
+                or held(realm)
+                or await ended_node(ctx.session, realm)
+                or await ctx.session.get(CommemorationRow, (realm, collection.id)) is not None
+            ):
                 continue
             pride = collection.kind in PRIDE_KINDS or (role in TRIUMPH and collection.kind not in GRIEF_KINDS)
             ctx.session.add(
@@ -833,7 +857,7 @@ async def relive(ctx: TickContext, tally: HistoryTally) -> None:
 
 
 async def remember_loss(ctx: TickContext, polity_id: int, region_id: int) -> LostLandRow | None:
-    if held(polity_id):
+    if held(polity_id) or await ended_node(ctx.session, polity_id):
         return None
     row = await ctx.session.get(LostLandRow, (polity_id, region_id))
     if row is None:
@@ -848,7 +872,7 @@ async def remember_loss(ctx: TickContext, polity_id: int, region_id: int) -> Los
 async def press_lost_lands(ctx: TickContext, tally: HistoryTally) -> None:
     table = ctx.rules.historiography
     for row in list(await ctx.session.scalars(select(LostLandRow).where(LostLandRow.strength > 0).order_by(LostLandRow.claimant_entity_id))):
-        if held(row.claimant_entity_id):
+        if held(row.claimant_entity_id) or await ended_node(ctx.session, row.claimant_entity_id):
             continue
         holder = await ctx.session.scalar(
             select(PolityTerritoryRow.polity_entity_id).where(PolityTerritoryRow.region_entity_id == row.region_entity_id).limit(1)

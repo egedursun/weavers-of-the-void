@@ -1,7 +1,7 @@
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from sqlalchemy import ColumnElement, true
@@ -22,13 +22,48 @@ HELD_SCOPE: ContextVar[HeldScope | None] = ContextVar("held_scope", default=None
 
 @dataclass(frozen=True)
 class EndedGuard:
-    ended: frozenset[int]
+    ended: set[int]
     lasting: frozenset[str]
     restored: list[str]
+    refused: list[str] = field(default_factory=list)
 
 
 ENDED_GUARD: ContextVar[EndedGuard | None] = ContextVar("ended_guard", default=None)
+CLOSING: ContextVar[bool] = ContextVar("closing_the_ended", default=False)
+ENDED_REFUSALS: ContextVar[list[str] | None] = ContextVar("ended_refusals", default=None)
 RESTORED: ContextVar[list[str] | None] = ContextVar("restored", default=None)
+
+
+def ended_guard() -> EndedGuard | None:
+    return None if CLOSING.get() else ENDED_GUARD.get()
+
+
+@contextmanager
+def closing_the_ended() -> Iterator[None]:
+    token = CLOSING.set(True)
+    try:
+        yield
+    finally:
+        CLOSING.reset(token)
+
+
+def note_ended(node_id: int, *, ended: bool) -> None:
+    guard = ENDED_GUARD.get()
+    if guard is None:
+        return
+    if ended:
+        guard.ended.add(node_id)
+    else:
+        guard.ended.discard(node_id)
+
+
+def refuse_ended(guard: EndedGuard, what: str) -> None:
+    guard.refused.append(what)
+    found = ENDED_REFUSALS.get()
+    if found is not None:
+        found.append(what)
+
+
 BOND_DOWNGRADES: ContextVar[list[str] | None] = ContextVar("bond_downgrades", default=None)
 
 

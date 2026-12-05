@@ -11,7 +11,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.phase import Phase
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.renown.axes import backfill_axes
 from aerona.engine.renown.book import aggregate
 from aerona.engine.renown.claims import tend_claims
@@ -56,7 +56,7 @@ async def fade_and_sum(ctx: TickContext) -> tuple[int, int]:
         by_subject[row.subject_node_id].append(row)
     for subject_id, rows in sorted(by_subject.items()):
         profile = await ctx.session.get(MortalProfileRow, subject_id)
-        if profile is None:
+        if profile is None or await ended_node(ctx.session, subject_id):
             continue
         glory, infamy = aggregate(rows)
         if "renown" not in profile.locked:
@@ -78,6 +78,8 @@ async def fade_and_sum(ctx: TickContext) -> tuple[int, int]:
     "table.mortal_profiles",
     "table.reputations",
     "table.rumours",
+    "table.war_sides",
+    "table.wars",
 )
 @writes("table.deed_claims", "table.mortal_profiles", "table.reputations")
 async def renown_hearsay(ctx: TickContext) -> None:
@@ -151,12 +153,15 @@ async def ruler_currencies(ctx: TickContext) -> None:
     "table.entity_flags",
     "table.faction_profiles",
     "table.holder_techniques",
+    "table.incident_participants",
+    "table.incidents",
     "table.lore_trades",
     "table.node_births",
     "table.nodes",
     "table.polity_map_knowledge",
     "table.prophecy_conditions",
     "table.reputations",
+    "table.secrets",
     "table.true_names",
     "table.world_maps",
 )
@@ -172,6 +177,7 @@ async def ruler_currencies(ctx: TickContext) -> None:
     "table.incidents",
     "table.lore_trades",
     "table.reputations",
+    "table.true_names",
 )
 async def lore_market(ctx: TickContext) -> None:
     tally = LoreTally()

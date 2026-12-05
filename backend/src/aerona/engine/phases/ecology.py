@@ -12,7 +12,7 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.plants import PlantPartRow
 from aerona.db.write_guard import unheld
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import SOCIETY_TYPES, EntityFlag, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, SOCIETY_TYPES, EntityFlag, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.plants import PlantPart
 from aerona.domain.enums.records import FactUnit, StepAction, StepLocus
@@ -110,7 +110,7 @@ async def load_habitat(ctx: TickContext, species: list[EntityRow], invasive: set
 
 async def extinction(ctx: TickContext, species: EntityRow, hunters: list[EntityRow], habitat: Habitat) -> None:
     ecology = ctx.rules.ecology
-    predator = max(hunters, key=lambda hunter: (abundance(hunter), -hunter.id), default=None)
+    predator = max((hunter for hunter in hunters if hunter.status not in ENDED_STATUSES), key=lambda hunter: (abundance(hunter), -hunter.id), default=None)
     region = habitat.region_of(species)
     hunter_people: EntityRow | None = None
     if predator is None and (stat(species, "danger") or 0) < ecology.hunting_danger and region is not None:
@@ -261,6 +261,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.community_stocks",
     "table.creator",
     "table.creature_groups",
+    "table.crop_pests",
     "table.cult_doctrines",
     "table.cult_tenets",
     "table.culture_values",
@@ -289,6 +290,7 @@ async def wild_numbers(ctx: TickContext, species: list[EntityRow], marks: Ecolog
     "table.plant_parts",
     "table.powers",
     "table.protected_areas",
+    "table.region_crops",
     "table.region_environment",
     "table.region_pollution",
     "table.region_underground",

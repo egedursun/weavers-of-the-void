@@ -1,7 +1,7 @@
 import json
 import re
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from enum import Enum
@@ -18,7 +18,7 @@ from sqlalchemy.sql.elements import ColumnElement, KeyedColumnElement
 from aerona.cartography.biomes import Biome
 from aerona.catalog.season_positions import SEASON_POSITIONS, SEASON_STEPS, SeasonPosition
 from aerona.constants.control import BOOKKEEPING_TABLES
-from aerona.core.grammar import an, ordinal_word, several, singular, spoken
+from aerona.core.grammar import an, ordinal_word, plural, several, singular, spoken
 from aerona.db.base import Base
 from aerona.db.profile_guard import LOCK_COLUMN, shape_of_table, table_name
 from aerona.db.tables.collective import AccountRow
@@ -433,6 +433,26 @@ NAMED_TABLES = frozenset({"entities", "nodes", "sons", "worlds", "stars", "forei
 ROW_FILTERS: dict[str, ColumnElement[bool]] = {"messages": MessageRow.intent == MessageIntent.DISPATCH}
 
 
+def sourced_key(value: object, mappers: Mapping[str, Mapper[Any]]) -> list[tuple[str, int]]:
+    matched = SOURCE_KEY.fullmatch(value) if isinstance(value, str) else None
+    if matched is None or matched.group(1) in SOURCE_NODES:
+        return []
+    stem = matched.group(1)
+    table = next((name for name in (plural(stem), stem) if name in mappers), None)
+    return [(table, int(matched.group(2)))] if table is not None else []
+
+
+def sourced(groups: list[tuple[list[KeyedColumnElement[Any]], list[Any]]], mappers: Mapping[str, Mapper[Any]]) -> list[tuple[str, int]]:
+    return [
+        found
+        for columns, rows in groups
+        for column in columns
+        if column.key == SOURCE_COLUMN
+        for row in rows
+        for found in sourced_key(attribute_of(row, column), mappers)
+    ]
+
+
 def typed_mappers() -> list[Mapper[Any]]:
     return [mapper for mapper in sorted(Base.registry.mappers, key=table_name) if told_in_entries(table_name(mapper))]
 
@@ -606,6 +626,8 @@ class TypedIndex:
                     items = value if listed is not None and isinstance(value, list) else [value]
                     wanted[target].update(item for item in items if isinstance(item, int) and not isinstance(item, bool))
         mappers = {table_name(mapper): mapper for mapper in Base.registry.mappers}
+        for target, number in sourced(groups, mappers):
+            wanted[target].add(number)
         for target, ids in sorted(wanted.items()):
             mapper = mappers.get(target)
             label = (REFERENCE_LABELS.get(target) or _named_label(mapper)) if mapper is not None else None

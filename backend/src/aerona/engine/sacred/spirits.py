@@ -30,7 +30,7 @@ from aerona.domain.models.entity_stats import SpiritStats
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import bond_exists, connect, living_entity
+from aerona.engine.primitives.queries import bond_exists, connect, ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.society import shift_stock, stock
 from aerona.engine.primitives.stats import set_stats, stat_or
@@ -109,7 +109,7 @@ async def superior_for(ctx: TickContext, rank: BureauRank, community: EntityRow 
     )
     offices = list(await ctx.session.scalars(statement))
     rows = [await ctx.session.get(SpiritOfficeRow, office) for office in offices]
-    higher = [row for row in rows if row is not None and RANKS.index(row.rank) > RANKS.index(rank)]
+    higher = [row for row in rows if row is not None and RANKS.index(row.rank) > RANKS.index(rank) and not await ended_node(ctx.session, row.spirit_entity_id)]
     return min(higher, key=lambda row: (RANKS.index(row.rank), row.spirit_entity_id)).spirit_entity_id if higher else None
 
 

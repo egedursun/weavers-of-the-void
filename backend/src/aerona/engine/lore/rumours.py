@@ -51,7 +51,7 @@ from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.faith import living_patron
 from aerona.engine.primitives.folk import core_folk
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity, load_entities, spoken_language
+from aerona.engine.primitives.queries import connect, ended_node, living_entity, load_entities, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.recording.births import mark_born_at
@@ -559,6 +559,8 @@ async def linger(ctx: TickContext) -> int:
     old = list(await ctx.session.scalars(select(RumourRow).where(RumourRow.epoch < ctx.epoch, RumourRow.fidelity > 0)))
     decay = ctx.rules.rumours.linger_decay
     for rumour in old:
+        if await ended_node(ctx.session, rumour.carrier_entity_id):
+            continue
         with explaining_alone():
             term("rumour.age", 1, source_incident_id=rumour.incident_id)
             term("rules.rumours.linger_decay", decay)
@@ -592,7 +594,7 @@ async def told_already(ctx: TickContext, subject: EntityRow | None) -> LegendPro
 
 async def tell_the_tale(ctx: TickContext, teller: int, legend_id: int) -> None:
     voice = await core_folk(ctx.session, teller)
-    if voice is not None and voice != legend_id:
+    if voice is not None and voice != legend_id and not await ended_node(ctx.session, voice):
         await connect(ctx.session, voice, legend_id, BondKind.CELEBRATES, ctx.epoch, description="tells the tale")
 
 

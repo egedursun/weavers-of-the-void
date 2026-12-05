@@ -59,7 +59,7 @@ from aerona.engine.mortal.standing import add_stress
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import active_bonds, close, connect, flags_by_entity, living_entity
+from aerona.engine.primitives.queries import active_bonds, close, connect, ended_node, flags_by_entity, living_entity
 from aerona.engine.primitives.stats import shift_stat, stat
 from aerona.engine.primitives.threads import open_story
 from aerona.engine.recording.record import StepDraft
@@ -521,7 +521,7 @@ async def enshrine(ctx: TickContext, held: Holding) -> str | None:
         RelicRow(
             item_entity_id=held.item.id,
             cult_entity_id=held.holder.id,
-            shrine_entity_id=held.holder.location_id,
+            shrine_entity_id=None if await ended_node(ctx.session, held.holder.location_id) else held.holder.location_id,
             sanctity=max(held.row.renown, PERCENT // HALF),
             pilgrims=0,
             canonised_epoch=ctx.epoch,

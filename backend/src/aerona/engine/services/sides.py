@@ -9,6 +9,7 @@ from aerona.db.tables.warfare import CaptiveRow
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import COMMUNITY_TYPES, EntityStatus, EntityType
 from aerona.domain.enums.war import CaptiveStatus
+from aerona.engine.primitives.maturity import under_age
 from aerona.engine.services.war_geography import Neighbourhood
 
 SIDE_BOND_ORDER = (BondKind.PROTECTS, BondKind.RULES, BondKind.DESCENDS_FROM)
@@ -19,11 +20,14 @@ async def held_captives(session: AsyncSession) -> set[int]:
 
 
 class SideIndex:
-    def __init__(self, communities: dict[int, EntityRow], mortals: list[EntityRow], sides: dict[int, int | None], captives: set[int]) -> None:
+    def __init__(
+        self, communities: dict[int, EntityRow], mortals: list[EntityRow], sides: dict[int, int | None], captives: set[int], young: frozenset[int] = frozenset()
+    ) -> None:
         self._communities = communities
         self._mortals = mortals
         self._sides = sides
         self._captives = captives
+        self._young = young
 
     @classmethod
     async def load(cls, session: AsyncSession, neighbourhood: Neighbourhood) -> "SideIndex":
@@ -52,7 +56,8 @@ class SideIndex:
         sides: dict[int, int | None] = {}
         for mortal in mortals:
             sides[mortal.id] = cls._resolve(mortal, communities, targets, peoples_by_region, neighbourhood)
-        return cls(communities, mortals, sides, await held_captives(session))
+        young = frozenset(await under_age(session, [mortal.id for mortal in mortals]))
+        return cls(communities, mortals, sides, await held_captives(session), young)
 
     @staticmethod
     def _resolve(
@@ -86,6 +91,7 @@ class SideIndex:
             if mortal.status is EntityStatus.CANON
             and mortal.world_id == community.world_id
             and mortal.id not in self._captives
+            and mortal.id not in self._young
             and self._sides.get(mortal.id) == community_id
         ]
 

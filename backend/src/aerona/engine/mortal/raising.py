@@ -18,7 +18,7 @@ from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import connect, spoken_language
 from aerona.engine.primitives.records import RecordSpec, open_record
-from aerona.engine.primitives.stats import headcount, stat_or
+from aerona.engine.primitives.stats import headcount, set_stats, stat_or
 from aerona.engine.recording.scope import phase_moment
 
 STAT_KEYS = ("strength", "agility", "intellect", "charisma")
@@ -101,6 +101,8 @@ async def born_mortal(ctx: TickContext, community: EntityRow, plan: BirthPlan, n
         grown = stage_bounds(ctx.rules, await biology_of(ctx.session, mortal), span)
         serving = min(math.floor(grown.mature), math.floor(span * max(0, ctx.rules.departures.retirement_age_share_pct - PRIME_MARGIN_PCT) / PERCENT))
         prime = max(math.ceil(grown.youth), min(stat_or(mortal, "age", 0), serving))
+        if prime >= span:
+            set_stats(mortal, lifespan=max(prime + 1, math.ceil(grown.elder)))
         await age_to(ctx.session, ctx.rules, mortal, min(prime, phase_moment(ctx.environment).year))
     ctx.count("mortals_born")
     return mortal

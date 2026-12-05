@@ -22,16 +22,22 @@ from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.models.entity_stats import SettlementStats
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
+from aerona.engine.demography.cohorts import cohorts_of, row_for
 from aerona.engine.demography.events import ennobled
+from aerona.engine.demography.foreigners import take_in
 from aerona.engine.economy.purse import coin_of, take_coin
+from aerona.engine.interconnect.flows import FlowCategory, flowing
 from aerona.engine.mind.book import stored_values
 from aerona.engine.phases.births import homeland_rule
 from aerona.engine.phases.factions import found_faction
 from aerona.engine.primitives.folk import present_among, towns_of_people
+from aerona.engine.primitives.levies import add_heads
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_percent
 from aerona.engine.primitives.queries import connect
 from aerona.engine.primitives.records import RecordSpec, open_record, retire_in
+from aerona.engine.primitives.stats import headcount, headcount_bounds, headcount_key, put_stat
+from aerona.engine.primitives.transfers import move_amount
 from aerona.engine.recording.record import FactInput, record
 from aerona.engine.services.community_relations import change_relation
 from aerona.engine.services.war import every_side, realms_of_side
@@ -73,7 +79,29 @@ async def frontier_of(ctx: TickContext, war: WarRow, realm_id: int) -> EntityRow
     return None
 
 
-async def found_colony(ctx: TickContext, realm: EntityRow, region: EntityRow, veterans: int) -> EntityRow | None:
+async def settle_veterans(ctx: TickContext, towns: list[int], colony: EntityRow) -> int:
+    landed = await cohorts_of(ctx.session, colony.id)
+    statement = select(CohortRow).where(CohortRow.community_entity_id.in_(towns), CohortRow.condition == CohortCondition.VETERAN, CohortRow.count > 0)
+    moved = 0
+    for row in list(
+        await ctx.session.scalars(statement.order_by(CohortRow.community_entity_id, CohortRow.age_band, CohortRow.sex_kind, CohortRow.social_class))
+    ):
+        town = await ctx.session.get(EntityRow, row.community_entity_id)
+        if town is None or town.status is not EntityStatus.CANON or held(town.id):
+            continue
+        floor, _ = headcount_bounds(ctx.rules, town)
+        leaving = max(0, min(row.count, headcount(town) - floor))
+        target = row_for(ctx.session, landed, colony.id, (row.age_band, row.sex_kind, row.social_class, row.condition), ctx.epoch)
+        if leaving <= 0 or not move_amount(row, target, "count", leaving):
+            continue
+        with flowing(FlowCategory.MIGRATION):
+            put_stat(ctx.rules, town, headcount_key(town), headcount(town) - leaving)
+        await take_in(ctx, town, colony, leaving)
+        moved += leaving
+    return add_heads(ctx.rules, colony, moved, FlowCategory.MIGRATION)
+
+
+async def found_colony(ctx: TickContext, realm: EntityRow, region: EntityRow, towns: list[int]) -> EntityRow | None:
     profile = await ctx.session.get(PolityProfileRow, realm.id)
     capital = await ctx.session.get(EntityRow, profile.capital_entity_id) if profile is not None and profile.capital_entity_id is not None else None
     folk = await people_of(ctx.session, capital) if capital is not None else None
@@ -88,7 +116,7 @@ async def found_colony(ctx: TickContext, realm: EntityRow, region: EntityRow, ve
             name=name or f"{folk.name} Colony",
             body=f"Veterans of {realm.name} were given land in {region.name} and settled it.",
             stats=SettlementStats(
-                population=veterans, prosperity=ctx.rules.society.default_stat, defense=ctx.rules.society.default_stat, piety=ctx.rules.society.default_stat
+                population=0, prosperity=ctx.rules.society.default_stat, defense=ctx.rules.society.default_stat, piety=ctx.rules.society.default_stat
             ),
             power=max(1, folk.power_level - 1),
             location_id=region.id,
@@ -97,6 +125,7 @@ async def found_colony(ctx: TickContext, realm: EntityRow, region: EntityRow, ve
         ),
     )
     await connect(ctx.session, colony.id, folk.id, BondKind.DESCENDS_FROM, ctx.epoch)
+    await settle_veterans(ctx, towns, colony)
     await homeland_rule(ctx, folk, colony)
     ctx.session.add(PolityMemberRow(polity_entity_id=realm.id, member_entity_id=colony.id))
     await change_relation(ctx, colony.id, realm.id, ctx.rules.veterans.colony_loyalty, MemoryKind.GIFTED_ME, note="granted land to its veterans")
@@ -114,7 +143,7 @@ async def grant(ctx: TickContext, war: WarRow, realm: EntityRow, tally: VeteranT
     folk = await people_of(ctx.session, core) if core is not None else None
     martial = (await stored_values(ctx.session, ValueHolder.CULTURE, folk.id)).get(ValueAxis.MARTIAL, 0) if folk is not None else 0
     region = await frontier_of(ctx, war, realm.id) if martial >= table.land_martial_from and veterans >= table.colony_veterans else None
-    colony = await found_colony(ctx, realm, region, veterans) if region is not None else None
+    colony = await found_colony(ctx, realm, region, towns) if region is not None else None
     afford = await coin_of(ctx.session, ctx.rules, realm) >= veterans * table.pension_cost
     kind = await policy_grant(ctx, realm, colony is not None, afford) or (
         VeteranGrant.LAND if colony is not None else VeteranGrant.PENSION if afford else VeteranGrant.NONE

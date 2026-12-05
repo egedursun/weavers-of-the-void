@@ -335,6 +335,7 @@ async def found_school(ctx: TickContext, host_id: int, members: set[int], tally:
     ctx.session.add(school)
     await ctx.session.flush()
     ctx.session.add(SchoolMemberRow(school_id=school.id, mortal_entity_id=master.id, generation=0, since_epoch=ctx.epoch, locked=[]))
+    disciples = [disciple.id for _, disciple in ranked[1 : table.disciples + 1]]
     for _, disciple in ranked[1 : table.disciples + 1]:
         ctx.session.add(
             SchoolMemberRow(school_id=school.id, mortal_entity_id=disciple.id, master_entity_id=master.id, generation=1, since_epoch=ctx.epoch, locked=[])
@@ -346,8 +347,8 @@ async def found_school(ctx: TickContext, host_id: int, members: set[int], tally:
     await record_incident(
         ctx,
         "schools.founded",
-        roles={IncidentRole.TEACHER: master.id, IncidentRole.LEARNER: sorted(members - {master.id})},
-        facts={"school": school.name, "disciples": len(members) - 1},
+        roles={IncidentRole.TEACHER: master.id, IncidentRole.LEARNER: disciples},
+        facts={"school": school.name, "disciples": len(disciples)},
         place=host_id,
     )
     await ctx.session.flush()

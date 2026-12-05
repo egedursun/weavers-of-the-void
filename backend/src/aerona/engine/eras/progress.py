@@ -37,6 +37,7 @@ from aerona.engine.primitives.folk import folk_among
 from aerona.engine.primitives.knowledge import knowledge_level
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import record as record_incident
@@ -113,7 +114,8 @@ async def keep_floors(ctx: TickContext, tally: EraTally) -> None:
         known = await held_by(ctx.session, holder)
         for technique in sorted(begun - known):
             if not await powder_barred(ctx, holder, technique):
-                ctx.session.add(HolderTechniqueRow(holder_entity_id=holder, technique=technique, since_epoch=0, secret=False))
+                if not await ended_node(ctx.session, holder):
+                    ctx.session.add(HolderTechniqueRow(holder_entity_id=holder, technique=technique, since_epoch=0, secret=False))
                 raised = True
         tally.floored += 1 if raised else 0
     tally.floored += await lift_knowledge(ctx, floors)
@@ -276,7 +278,7 @@ async def tell(ctx: TickContext, row: TechProgrammeRow, realm: EntityRow, stage:
 async def finish(ctx: TickContext, row: TechProgrammeRow, realm: EntityRow, profile: PolityProfileRow) -> None:
     row.stage, row.finished_epoch = ProgrammeStage.COMPLETE, ctx.epoch
     capital = profile.capital_entity_id
-    if capital is not None and row.technique not in await held_by(ctx.session, capital):
+    if capital is not None and row.technique not in await held_by(ctx.session, capital) and not await ended_node(ctx.session, capital):
         ctx.session.add(HolderTechniqueRow(holder_entity_id=capital, technique=row.technique, since_epoch=ctx.epoch, secret=False))
     if row.technique is Technique.ROCKETRY:
         await launch_route(ctx, realm)

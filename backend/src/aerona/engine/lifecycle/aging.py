@@ -216,4 +216,7 @@ async def judged_this_epoch(session: AsyncSession, epoch: int) -> set[int]:
 
 async def escaped_judgement(session: AsyncSession, epoch: int, mortal_id: int) -> bool:
     row = await marker(session, f"{JUDGED_MARK}{epoch}")
-    return row is not None and mortal_id not in {int(node) for node in (row.result or {}).get("judged", [])}
+    if row is None:
+        return False
+    result = row.result or {}
+    return mortal_id <= int(result.get("upto", mortal_id)) and mortal_id not in {int(node) for node in result.get("judged", [])}

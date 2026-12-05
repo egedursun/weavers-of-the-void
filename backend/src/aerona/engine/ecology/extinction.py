@@ -44,7 +44,7 @@ async def lost_crafts(ctx: TickContext, species: EntityRow) -> int:
         branch = CRAFTS.get(product)
         if branch is None or await still_yielded(ctx, species, product):
             continue
-        holders = select(EntityRow.id).where(EntityRow.world_id == species.world_id)
+        holders = select(EntityRow.id).where(EntityRow.world_id == species.world_id, EntityRow.status == EntityStatus.CANON)
         rows = await ctx.session.scalars(
             select(HolderLevelRow).where(HolderLevelRow.branch == branch, HolderLevelRow.holder_entity_id.in_(holders), HolderLevelRow.level > 0)
         )

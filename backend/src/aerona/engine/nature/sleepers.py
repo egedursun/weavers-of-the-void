@@ -17,6 +17,7 @@ from aerona.engine.nature.seasons import activity, asleep, band_at, season_bands
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import stat
 from aerona.engine.recording.moments import epoch_span
 from aerona.engine.recording.record import record
@@ -102,7 +103,7 @@ async def keep_paused_young(ctx: TickContext) -> None:
         .where(EntityRow.world_id.in_(sorted(worlds)))
         .order_by(SpeciesRangeRow.species_entity_id, SpeciesRangeRow.region_entity_id)
     ):
-        if held(row.species_entity_id) or "abundance" in (row.locked or []) or row.abundance <= 0:
+        if held(row.species_entity_id) or "abundance" in (row.locked or []) or row.abundance <= 0 or await ended_node(ctx.session, row.species_entity_id):
             continue
         kept = keep if row.species_entity_id in paused else PERCENT - keep
         row.abundance = clamp_int(round_half_up(row.abundance * (PERCENT + kept) / (2 * PERCENT)), 0, PERCENT)

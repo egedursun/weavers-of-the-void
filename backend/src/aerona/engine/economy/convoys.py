@@ -38,6 +38,7 @@ from aerona.engine.lore.art_forms import practise
 from aerona.engine.lore.research import has_technique
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.records import heir_of
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import move_stat, shift_bounded, stat, stat_or
@@ -360,7 +361,11 @@ async def resolve(ctx: TickContext, convoy: ConvoyRow, tally: ConvoyTally, book:
         await record(
             ctx,
             f"trade.convoy_{fate}" if cargo_lost > 0 else f"trade.convoy_{fate}_unladen",
-            roles={IncidentRole.SUBJECT: convoy.route_entity_id, IncidentRole.OWNER: convoy.owner_entity_id, IncidentRole.OPPONENT: theirs if war else None},
+            roles={
+                IncidentRole.SUBJECT: convoy.route_entity_id,
+                IncidentRole.OWNER: None if await ended_node(ctx.session, convoy.owner_entity_id) else convoy.owner_entity_id,
+                IncidentRole.OPPONENT: theirs if war else None,
+            },
             facts={
                 "mode": profile.mode,
                 **carried,

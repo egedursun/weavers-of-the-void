@@ -18,7 +18,7 @@ from aerona.prompts import SonToolId
 from aerona.prompts.tools.results import SonResult, result
 from aerona.tools.framework.call import SonCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, gate, son_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, gate, son_standard_action
 from aerona.tools.framework.validation import fail, require_canon, require_type
 from aerona.tools.son.support import ensure_in_reach, require_sibling
 
@@ -98,7 +98,14 @@ def specs() -> list[ToolSpec[SonCall, Any]]:
     son = AgentKind.SON
     return [
         ToolSpec(SonToolId.TAKE_LIFE, son, TakeLifeInput, ToolMeta(ActionKind.TAKE_LIFE, son_standard_action, rarity_gate=gate(Gate.TAKE_LIFE)), take_life),
-        ToolSpec(SonToolId.RESURRECT_SIBLING, son, ResurrectInput, ToolMeta(ActionKind.SIBLING_SCHEME, son_standard_action), resurrect_sibling),
+        ToolSpec(
+            SonToolId.RESURRECT_SIBLING,
+            son,
+            ResurrectInput,
+            ToolMeta(ActionKind.SIBLING_SCHEME, son_standard_action),
+            resurrect_sibling,
+            tags=TOUCHES_THE_ENDED,
+        ),
         ToolSpec(
             SonToolId.HINDER_RETURN,
             son,

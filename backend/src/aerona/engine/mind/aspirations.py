@@ -1,17 +1,20 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.aspirations import FEARS, FOCUSES, GOALS, PERKS, WANT_VALUES, WANTS
 from aerona.catalog.conditions import OPEN_INJURY_STATES
 from aerona.catalog.life.mind import GLORIOUS_SINCE_THOUGHT_KINDS
 from aerona.catalog.life_traits import SKILL_KIND_TRAITS, having
+from aerona.catalog.lore import WEAPONS
 from aerona.catalog.mind import SKILLS
 from aerona.catalog.thoughts import THOUGHTS
 from aerona.constants.units import PERCENT
 from aerona.db.tables.body import ConditionRow, InjuryRow
+from aerona.db.tables.bonds import BondRow
+from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.culture_kinds import AimKindRow, FearKindRow
 from aerona.db.tables.disease import OutbreakRow
 from aerona.db.tables.ecology import BeastProfileRow
@@ -20,12 +23,12 @@ from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.interconnect import ModifierRow
 from aerona.db.tables.lore import MessageRow
 from aerona.db.tables.mind import FearRow, LifeDreamRow, MemoryRow, PerkRow, SkillRow, ThoughtRow, WantRow
-from aerona.db.tables.mortal import MortalProfileRow
+from aerona.db.tables.mortal import MortalEquipmentRow, MortalProfileRow
 from aerona.db.tables.polity import HouseProfileRow, OathRow, OfficeRow
 from aerona.db.write_guard import held, write_blocked
 from aerona.domain.enums.agent import MessageIntent
 from aerona.domain.enums.body import ConditionKind
-from aerona.domain.enums.bond import BondKind
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.disease import OutbreakStatus
 from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.environment import TerrainKind
@@ -76,9 +79,6 @@ MILESTONES = (33, 66, 100)
 FACET_SPAN = 50
 PLAIN_GRIP = 50
 VALUE_SPAN = 100
-FIGHTERS = frozenset(
-    {MortalRole.WARRIOR, MortalRole.SWORN_WARRIOR, MortalRole.HERO, MortalRole.CAPTAIN, MortalRole.HUNTER, MortalRole.OFFICER, MortalRole.PILOT}
-)
 EYES = ("left_eye", "right_eye")
 TRAVEL_SKILLS = having(SKILL_KIND_TRAITS, SkillKindTrait.TRAVEL_SKILLS)
 CRAFT_SKILLS = frozenset(skill for skill, spec in SKILLS.items() if spec.family is SkillFamily.CRAFT)
@@ -395,7 +395,22 @@ async def in_office(probe: Probe) -> bool:
 
 
 async def armed_well(probe: Probe) -> bool:
-    return probe.profile.wealth >= PERCENT // 2 and probe.mortal.mortal_role in FIGHTERS
+    owned = select(BondRow.target_node_id).where(BondRow.source_node_id == probe.mortal.id, BondRow.kind == BondKind.OWNS, BondRow.state == BondState.ACTIVE)
+    gear = await probe.session.get(MortalEquipmentRow, probe.mortal.id)
+    wielded = [item for item in (gear.wielded_main_id, gear.wielded_off_id) if item is not None] if gear is not None else []
+    found = await probe.session.scalar(
+        select(ItemProfileRow.item_entity_id)
+        .join(EntityRow, EntityRow.id == ItemProfileRow.item_entity_id)
+        .where(
+            or_(ItemProfileRow.item_entity_id.in_(owned), ItemProfileRow.item_entity_id.in_(wielded)),
+            ItemProfileRow.item_class.in_(sorted(WEAPONS)),
+            ItemProfileRow.quality >= probe.ctx.rules.aspirations.fine_weapon_quality,
+            EntityRow.status == EntityStatus.CANON,
+        )
+        .order_by(ItemProfileRow.item_entity_id)
+        .limit(1)
+    )
+    return found is not None
 
 
 async def prayed_since(probe: Probe) -> bool:

@@ -143,7 +143,7 @@ async def on_memory(ctx: TickContext, target: EntityRow, _key: str | None, amoun
 
 async def on_incident(ctx: TickContext, target: EntityRow, _key: str | None, amount: int, holder: int) -> None:
     await shift_standing(ctx.session, target, "piety", abs(amount) // 2, ctx.epoch, default=0)
-    await record(ctx, "divine.power_incident", roles={IncidentRole.SUBJECT: [target.id, holder]})
+    await record(ctx, "divine.power_incident", roles={IncidentRole.SUBJECT: target.id, IncidentRole.OWNER: holder})
 
 
 APPLIERS: Mapping[DivineObject, Apply] = total(

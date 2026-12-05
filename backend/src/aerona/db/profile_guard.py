@@ -1,3 +1,4 @@
+import re
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -8,9 +9,13 @@ from sqlalchemy.orm.attributes import get_history, set_committed_value
 from sqlalchemy.orm.base import instance_state
 from sqlalchemy.orm.util import identity_key
 
+from aerona.catalog.ended_columns import END_COLUMNS, GUEST_RULES, ROLE_RULES, ColumnRule, EndedRule, bond_end_rule, column_rule
 from aerona.db.base import Base
-from aerona.db.write_guard import ENDED_GUARD, RESTORED, WRITE_GUARD, guard_idle, write_blocked
+from aerona.db.write_guard import RESTORED, WRITE_GUARD, EndedGuard, ended_guard, guard_idle, refuse_ended, write_blocked
+from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.entity import ENDED_STATUSES
+from aerona.domain.enums.gathering import GuestRole
+from aerona.domain.enums.modifier import IncidentRole
 
 ENTITY_TABLE = "entities"
 NODE_TABLES = frozenset({"nodes", ENTITY_TABLE, "sons", "worlds", "stars", "foreign_gods", "creator"})
@@ -180,7 +185,7 @@ def restore_owned(row: object) -> list[str]:
         return []
     owners: list[int] | None = None
     held = standing_locks(row)
-    guard = ENDED_GUARD.get()
+    guard = ended_guard()
     restored: list[str] = []
     for column in changed:
         key = profile_key(shape.table, column)
@@ -199,7 +204,7 @@ def restore_owned(row: object) -> list[str]:
 
 
 def still_ended(row: object, node_id: int) -> bool:
-    guard = ENDED_GUARD.get()
+    guard = ended_guard()
     if guard is None or node_id not in guard.ended:
         return False
     session = object_session(row)
@@ -226,7 +231,7 @@ def restore_held(row: object) -> list[str]:
     if not changed or node_id is None:
         return []
     held = standing_locks(row)
-    guard = ENDED_GUARD.get()
+    guard = ended_guard()
     restored: list[str] = []
     for column in changed:
         key = profile_key(shape.table, column)
@@ -244,7 +249,7 @@ def restore_held(row: object) -> list[str]:
 
 @event.listens_for(Session, "before_flush")
 def hold_profile_columns(session: Session, flush_context: UOWTransaction, instances: object) -> None:
-    if WRITE_GUARD.get() is None and ENDED_GUARD.get() is None:
+    if WRITE_GUARD.get() is None and ended_guard() is None:
         return
     restored = RESTORED.get()
     for state in list(session.identity_map._modified):
@@ -252,3 +257,113 @@ def hold_profile_columns(session: Session, flush_context: UOWTransaction, instan
             columns = restore_held(state.obj())
             if restored is not None:
                 restored.extend(profile_key(table_name(state.mapper), column) for column in columns)
+
+
+@dataclass(frozen=True)
+class EndedShape:
+    table: str
+    columns: tuple[tuple[str, ColumnRule], ...]
+    relation: bool
+
+
+ENDED_SHAPES: dict[str, EndedShape | None] = {}
+RECORD_TABLES = frozenset({"incident_participants"})
+RELATION_TABLE = re.compile(r"(_ties|_members|_memberships|_links|_relations|_adherents|_supporters|_seats|_guests|_parties)$")
+WATCHED_RULES = frozenset({EndedRule.LIVING, EndedRule.KEEP, EndedRule.BY_ROW})
+
+
+def ended_shape(mapper: Mapper[Any]) -> EndedShape | None:
+    table = table_name(mapper)
+    if table in ENDED_SHAPES:
+        return ENDED_SHAPES[table]
+    keys = list(mapper.primary_key)
+    sole = keys[0].name if len(keys) == 1 and any(foreign.column.table.name in NODE_TABLES for foreign in keys[0].foreign_keys) else None
+    found: list[tuple[str, ColumnRule]] = []
+    for column in mapper.local_table.columns:
+        if not any(foreign.column.table.name in NODE_TABLES for foreign in column.foreign_keys):
+            continue
+        rule = column_rule(table, column.name, primary=column.name == sole)
+        if rule is not None and rule.rule in WATCHED_RULES:
+            found.append((mapper.get_property_by_column(column).key, rule))
+    relation = table not in RECORD_TABLES and (len(keys) > 1 or RELATION_TABLE.search(table) is not None)
+    shape = EndedShape(table, tuple(found), relation=relation) if found else None
+    ENDED_SHAPES[table] = shape
+    return shape
+
+
+def row_living(table: str, row: Any, key: str) -> bool:
+    if table == "incident_participants":
+        return ROLE_RULES[IncidentRole(row.role)] is EndedRule.LIVING
+    if table == "gathering_guests":
+        return GUEST_RULES[GuestRole(row.role)] is EndedRule.LIVING
+    if table == "bonds":
+        return bond_end_rule(BondKind(row.kind), key) is EndedRule.LIVING and row.state is BondState.ACTIVE
+    return key != ""
+
+
+def names_ended(row: object, value: object, guard: EndedGuard) -> bool:
+    return isinstance(value, int) and value in guard.ended and still_ended(row, value)
+
+
+def new_row_refused(row: object, shape: EndedShape, guard: EndedGuard) -> str | None:
+    for key, rule in shape.columns:
+        if rule.rule is EndedRule.BY_ROW and not row_living(shape.table, row, key):
+            continue
+        if names_ended(row, getattr(row, key), guard):
+            return f"{shape.table}.{key}"
+    return None
+
+
+def before_of(row: object, key: str) -> object:
+    history = get_history(row, key)
+    return history.deleted[0] if history.deleted else getattr(row, key)
+
+
+def changed_row_refused(row: object, shape: EndedShape, guard: EndedGuard) -> list[str]:
+    state = instance_state(row)
+    changed = [key for key in state.committed_state if key in state.mapper.column_attrs]
+    if not changed:
+        return []
+    refused: list[str] = []
+    frozen = False
+    for key, rule in shape.columns:
+        living = rule.rule is not EndedRule.BY_ROW or row_living(shape.table, row, key)
+        if not living:
+            continue
+        now = getattr(row, key)
+        if key in changed and names_ended(row, now, guard) and not names_ended(row, before_of(row, key), guard):
+            set_committed_value(row, key, before_of(row, key))
+            refused.append(f"{shape.table}.{key}")
+            continue
+        if shape.relation and rule.rule is not EndedRule.KEEP and names_ended(row, now, guard):
+            frozen = True
+    if frozen:
+        for key in changed:
+            if key in END_COLUMNS or key == LOCK_COLUMN:
+                continue
+            history = get_history(row, key)
+            if history.has_changes():
+                set_committed_value(row, key, history.deleted[0] if history.deleted else None)
+                refused.append(f"{shape.table}.{key}")
+    return refused
+
+
+@event.listens_for(Session, "before_flush")
+def keep_the_ended(session: Session, flush_context: UOWTransaction, instances: object) -> None:
+    guard = ended_guard()
+    if guard is None or not guard.ended:
+        return
+    for row in list(session.new):
+        shape = ended_shape(object_mapper(row))
+        what = new_row_refused(row, shape, guard) if shape is not None else None
+        if what is not None:
+            session.expunge(row)
+            refuse_ended(guard, f"insert {what}")
+    for state in list(session.identity_map._modified):
+        row = state.obj()
+        if row is None or state.pending or row in session.deleted:
+            continue
+        shape = ended_shape(state.mapper)
+        if shape is not None:
+            for what in changed_row_refused(row, shape, guard):
+                refuse_ended(guard, f"update {what}")

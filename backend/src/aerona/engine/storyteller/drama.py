@@ -20,6 +20,7 @@ from aerona.domain.enums.ages import ArcOutcome, PayoffKind, SetupKind
 from aerona.domain.enums.chronicle import ThreadStatus
 from aerona.domain.enums.collective import StoryletId
 from aerona.domain.enums.culture import ProphecyState
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.mind import DreamReading
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.sacred import ForesightStatus
@@ -99,13 +100,18 @@ async def pressing_foe(ctx: TickContext, node_id: int) -> tuple[int, int] | None
     return (int(found[0]), int(found[1])) if found is not None else None
 
 
+async def has_ended(ctx: TickContext, node_id: int) -> bool:
+    found = await ctx.session.get(EntityRow, node_id)
+    return found is not None and found.status in ENDED_STATUSES
+
+
 async def logged(ctx: TickContext, kind: SetupKind, source_id: int) -> bool:
     found = await ctx.session.scalar(select(SetupRow.id).where(SetupRow.kind == kind, SetupRow.source_id == source_id).limit(1))
     return found is not None
 
 
 async def log_setup(ctx: TickContext, kind: SetupKind, source_id: int, subject_id: int | None, tally: DramaTally) -> None:
-    if (subject_id is not None and held(subject_id)) or await logged(ctx, kind, source_id):
+    if (subject_id is not None and (held(subject_id) or await has_ended(ctx, subject_id))) or await logged(ctx, kind, source_id):
         return
     ctx.session.add(SetupRow(kind=kind, source_id=source_id, subject_node_id=subject_id, opened_epoch=ctx.epoch, locked=[]))
     tally.setups += 1

@@ -31,7 +31,7 @@ from aerona.db.write_guard import unheld
 from aerona.domain.enums.agrarian import NutrientKind
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.dominion import DivineScale
-from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EngineKind, EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.environment import (
     CoastKind,
     LandUse,
@@ -862,7 +862,7 @@ async def environment_derive(ctx: TickContext) -> None:
         place = await ctx.session.get(EntityRow, place_env.entity_id)
         env = book.region_of(place_env.region_entity_id)
         context = contexts.get(place_env.region_entity_id) if place_env.region_entity_id is not None else None
-        if place is None or env is None or context is None or stat(place, "fertility") is None:
+        if place is None or env is None or context is None or stat(place, "fertility") is None or place.status in ENDED_STATUSES:
             continue
         place_env.soil_fertility = fold_external(place_env.derived_fertility, base_stat(place, "fertility"), place_env.soil_fertility)
         soiled = fertility_factor(rules, fouled.get(place_env.region_entity_id or -1))

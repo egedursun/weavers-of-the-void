@@ -205,7 +205,7 @@ async def gather_cult(ctx: TickContext, mortal: EntityRow) -> int | None:
         if worships is not None or held(community_id) or await patron_node(ctx.session, community_id) is None:
             continue
         await connect(ctx.session, community_id, mortal.id, BondKind.WORSHIPS, ctx.epoch, description="venerates one who walks a god's path")
-        await record(ctx, "mythic.hero_cult", roles={IncidentRole.SUBJECT: [mortal.id, community_id]}, kind=ChronicleKind.WORLD)
+        await record(ctx, "mythic.hero_cult", roles={IncidentRole.SUBJECT: mortal.id, IncidentRole.ACTOR: community_id}, kind=ChronicleKind.WORLD)
         return community_id
     return None
 

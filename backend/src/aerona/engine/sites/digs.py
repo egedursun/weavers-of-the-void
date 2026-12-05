@@ -504,7 +504,7 @@ async def tend_battlefields(ctx: TickContext, tally: DigTally) -> None:
     table = ctx.rules.excavations
     for row in list(await ctx.session.scalars(select(BattlefieldFeatureRow).where(BattlefieldFeatureRow.strength > 0).order_by(BattlefieldFeatureRow.id))):
         place = await ctx.session.get(EntityRow, row.place_entity_id)
-        if place is None or held(place.id) or row.epoch == ctx.epoch:
+        if place is None or held(place.id) or row.epoch == ctx.epoch or place.status is not EntityStatus.CANON:
             continue
         if row.feature is BattlefieldFeature.MASS_GRAVE and ctx.rng(f"grave.{row.id}.{ctx.epoch}").chance(table.grave_haunt_pct * row.strength / PERCENT):
             spirit = await raise_spirit(ctx, place, origin="risen from the mass grave")

@@ -62,7 +62,7 @@ from aerona.engine.primitives.folk import present_in, towns_of_people
 from aerona.engine.primitives.knowledge import branch_level
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import connect
+from aerona.engine.primitives.queries import connect, ended_node
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import put_stat, stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -336,7 +336,7 @@ async def answer(ctx: TickContext, town: EntityRow, row: MishapRow, tally: Misha
     table = ctx.rules.mishaps
     victim = await ctx.session.get(EntityRow, row.victim_node_id) if row.victim_node_id is not None else None
     profile = await ctx.session.get(MortalProfileRow, victim.id) if victim is not None else None
-    if victim is not None and held(victim.id):
+    if victim is not None and (held(victim.id) or victim.status is not EntityStatus.CANON):
         return
     if row.response in ANSWER_MISHAP_RESPONSES and profile is not None and not is_held(profile, "stress"):
         profile.stress = clamp_int(profile.stress - table.rite_calm, 0, PERCENT)
@@ -429,7 +429,7 @@ async def keep_charms(ctx: TickContext) -> None:
             await shift_fortune(ctx, bearer, strength * ctx.rules.fortune.charm_pct // PERCENT, FortuneSourceKind.CHARM, epochs=0)
         await bind_affection(ctx, bearer, powers.get(CharmPower.LOVE))
         profile = await ctx.session.get(MortalProfileRow, bearer)
-        if profile is not None and not held(bearer) and not is_held(profile, "stress"):
+        if profile is not None and not held(bearer) and not is_held(profile, "stress") and not await ended_node(ctx.session, bearer):
             unreal = sum(1 for real, _ in powers.values() if not real)
             profile.stress = clamp_int(profile.stress - table.charm_calm - unreal * ctx.rules.charms.comfort, 0, PERCENT)
 

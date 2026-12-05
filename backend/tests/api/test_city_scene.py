@@ -1,3 +1,5 @@
+import asyncio
+
 from sqlalchemy import select
 
 from aerona.db.tables.entities import EntityRow
@@ -6,6 +8,9 @@ from aerona.domain.enums.urban import HousingLevel
 from aerona.engine.phases.environment import environment_survey
 from aerona.engine.primitives.manual import manual_context
 from tests.api.conftest import ApiWorld, seeded
+
+BOOK_WAITS = 240
+BOOK_WAIT_SECONDS = 0.5
 
 
 async def town_and_region(api: ApiWorld) -> tuple[int, int]:
@@ -73,11 +78,24 @@ async def test_the_land_scene_follows_the_land_and_types_gather_their_buildings(
     assert {row["housing"] for row in types["dwellings"]} == {level.value for level in HousingLevel}
 
 
+async def written_book(api: ApiWorld) -> str:
+    for _ in range(BOOK_WAITS):
+        outline = (await api.http.get("/api/book/outline")).json()
+        if outline is not None:
+            parts = [
+                (await api.http.get("/api/book/part", params={"number": number, "generation": outline["generation"]})).text
+                for number in range(len(outline["sizes"]))
+            ]
+            return "".join(parts)
+        await asyncio.sleep(BOOK_WAIT_SECONDS)
+    raise AssertionError("the book was never written")
+
+
 async def test_the_book_and_the_codex_draw_the_city_plan_and_gather_building_types(api: ApiWorld) -> None:
     town_id, _ = await town_and_region(api)
     await api.http.post("/api/actions/district:build", json={"settlement_id": town_id, "kind": "civic_quarter", "material": "stone"})
     await api.http.post("/api/actions/structure:commission", json={"site_id": town_id, "kind": "almshouse", "level": 1, "funds": 0})
-    book = (await api.http.get("/api/book")).text
+    book = await written_book(api)
     assert 'aria-label="Plan of Harrowmere"' in book and "its districts by zone on their hexes" in book
     assert "Building types" in book and "Almshouse" in book and "Home types" in book
     codex = (await api.http.get("/api/codex.md")).text

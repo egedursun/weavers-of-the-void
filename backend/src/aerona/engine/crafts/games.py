@@ -13,7 +13,7 @@ from aerona.db.tables.kinds import KindHoldingRow
 from aerona.db.tables.polity import OfficeRow
 from aerona.db.tables.settlement import SettlementProfileRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.kind_crafts import GameCategory
 from aerona.domain.enums.kinds import KindConcept, KindSpread, KindStance
 from aerona.domain.enums.mind import SkillKind
@@ -109,7 +109,7 @@ def made_by(game: GameRow, people_id: int, epoch: int) -> KindHoldingRow:
 
 
 async def invent(ctx: TickContext, people: EntityRow, tally: GameTally) -> None:
-    if await ctx.session.scalar(select(GameRow.id).where(GameRow.origin_node_id == people.id).limit(1)) is not None:
+    if people.status in ENDED_STATUSES or await ctx.session.scalar(select(GameRow.id).where(GameRow.origin_node_id == people.id).limit(1)) is not None:
         return
     rng = ctx.rng(seed_of("game", people.id, ctx.epoch))
     if not rng.chance(ctx.rules.games.invent_chance):

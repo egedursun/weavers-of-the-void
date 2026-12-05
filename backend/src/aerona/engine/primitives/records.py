@@ -16,6 +16,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.kin import KinGroupMemberRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.db.tables.routes import RouteRow
+from aerona.db.write_guard import closing_the_ended
 from aerona.domain.enums.bond import BondKind, BondState
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.entity import (
@@ -36,6 +37,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.provenance import ensure_materials
 from aerona.engine.interconnect.guards import CONSERVED_KEYS, record_flow
 from aerona.engine.kin_dynamics.heirs import disowned_by, favoured_by, leaves_a_choice
+from aerona.engine.lifecycle.affairs import settle_the_ended
 from aerona.engine.primitives.queries import active_bonds, connect, living_entity
 
 SOURCE_STATE_KINDS = frozenset(
@@ -234,7 +236,10 @@ async def create_record(ctx: TickContext, spec: RecordSpec) -> EntityRow:
 
 
 async def retire_in(ctx: TickContext, entity: EntityRow, note: str, status: EntityStatus = EntityStatus.DEAD, *, close_bonds: bool = False) -> EntityRow:
-    return await retire(ctx.session, entity, ctx.epoch, f"Epoch {ctx.epoch}: {note}.", status=status, append=True, close_bonds=close_bonds)
+    retired = await retire(ctx.session, entity, ctx.epoch, f"Epoch {ctx.epoch}: {note}.", status=status, append=True, close_bonds=close_bonds)
+    if status in ENDED_STATUSES:
+        await settle_the_ended(ctx, entity.id)
+    return retired
 
 
 def append_sentence(text: str | None, sentence: str) -> str:
@@ -259,11 +264,12 @@ async def retire(
     if note:
         entity.description = append_sentence(entity.description, note)
     fate_note = append_sentence(entity.fate_note, note) if note and append else note
-    await entities.set_status(entity, status, epoch, fate_note)
-    if entity.end_epoch is None or entity.end_epoch != epoch:
-        entity.end_epoch = epoch
-    if close_bonds:
-        await sweep_dead_bonds(session, epoch, entity.id)
+    with closing_the_ended():
+        await entities.set_status(entity, status, epoch, fate_note)
+        if entity.end_epoch is None or entity.end_epoch != epoch:
+            entity.end_epoch = epoch
+        if close_bonds:
+            await sweep_dead_bonds(session, epoch, entity.id)
     return entity
 
 

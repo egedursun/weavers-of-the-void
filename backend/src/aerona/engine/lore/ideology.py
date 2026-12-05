@@ -34,7 +34,7 @@ from aerona.engine.lore.research import institutions
 from aerona.engine.mind.book import stored_values, values_for, write_values
 from aerona.engine.mind.memories import remember
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.record import record
@@ -149,9 +149,9 @@ def appeal_for(profile: IdeologyProfileRow, society: CommunitySocietyRow | None,
 async def creed_home(ctx: TickContext, mortal: EntityRow) -> int | None:
     place = await ctx.session.get(EntityRow, mortal.location_id) if mortal.location_id is not None else None
     if place is not None and place.entity_type in COMMUNITY_TYPES:
-        return place.id
+        return place.id if place.status is EntityStatus.CANON else None
     folk = await people_of(ctx.session, mortal)
-    return folk.id if folk is not None else None
+    return folk.id if folk is not None and folk.status is EntityStatus.CANON else None
 
 
 async def learned_paths(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow, adherents: dict[int, IdeologyAdherentRow]) -> list[tuple[int, int]]:
@@ -222,7 +222,7 @@ async def spread(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow
     ties = [(source, target) if source in adherents else (target, source) for source, target in links.all()]
     paths = [*ties, *await learned_paths(ctx, creed, profile, adherents)]
     for source, target in paths:
-        if target in adherents:
+        if target in adherents or await ended_node(ctx.session, source):
             continue
         community = await living_entity(ctx.session, target)
         if community is None or community.entity_type not in COMMUNITY_TYPES or held(community.id):
@@ -242,7 +242,7 @@ async def spread(ctx: TickContext, creed: EntityRow, profile: IdeologyProfileRow
             gained += 1
     for row in adherents.values():
         society = await ctx.session.get(CommunitySocietyRow, row.adherent_entity_id)
-        if society is None or held(row.adherent_entity_id):
+        if society is None or held(row.adherent_entity_id) or await ended_node(ctx.session, row.adherent_entity_id):
             continue
         pull = appeal_for(profile, society, table.discontent_pct) * PERCENT
         row.strength = clamp_int(row.strength + round_half_up((pull - row.strength) * table.rooting_pct / PERCENT), 0, PERCENT)
@@ -377,7 +377,10 @@ async def answer(ctx: TickContext, son: SonRow, creed: EntityRow, row: IdeologyA
             note=f"struck down for {creed.name}",
         )
         await record(
-            ctx, "lore.godless_persecuted", roles={IncidentRole.ACTOR: son.id, IncidentRole.SUBJECT: [creed.id, row.adherent_entity_id]}, son_id=son.id
+            ctx,
+            "lore.godless_persecuted",
+            roles={IncidentRole.ACTOR: son.id, IncidentRole.SUBJECT: creed.id, IncidentRole.VICTIM: row.adherent_entity_id},
+            son_id=son.id,
         )
         return "persecuted"
     if son.essence < table.miracle_essence:

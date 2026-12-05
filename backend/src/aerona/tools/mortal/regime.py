@@ -13,6 +13,7 @@ from aerona.db.tables.regime import CoalitionMemberRow, ExaminationRow, Patronag
 from aerona.db.write_guard import held
 from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.agent import AgentKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.regime import ClientRole, CoupProofing, CredentialKind
 from aerona.engine.primitives.queries import living_entity
@@ -144,7 +145,7 @@ async def purge_circle(call: MortalCall, args: PurgeCircleInput) -> str:
         fail(MortalResult.PURGE_REFUSED, why="you rule no realm")
     member = await call.session.get(CoalitionMemberRow, (realm.id, args.mortal_id))
     victim = await call.session.get(EntityRow, args.mortal_id)
-    if member is None or victim is None:
+    if member is None or victim is None or victim.status in ENDED_STATUSES:
         fail(MortalResult.PURGE_REFUSED, why="they are not of your ruling circle")
     if held(victim.id):
         fail(MortalResult.PURGE_REFUSED, why="they are held")

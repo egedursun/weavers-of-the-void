@@ -134,7 +134,7 @@ async def gather(ctx: TickContext, tally: YouthTally) -> None:
     table = ctx.rules.youth
     for town_id, youths in sorted((await youths_without_group(ctx)).items()):
         town = await ctx.session.get(EntityRow, town_id)
-        if town is None or town.entity_type is not EntityType.SETTLEMENT or held(town_id):
+        if town is None or town.entity_type is not EntityType.SETTLEMENT or held(town_id) or town.status is not EntityStatus.CANON:
             continue
         group = await ctx.session.scalar(select(YouthGroupRow).where(YouthGroupRow.settlement_entity_id == town_id).order_by(YouthGroupRow.id).limit(1))
         standing = await standing_for(ctx.session, youths[0])

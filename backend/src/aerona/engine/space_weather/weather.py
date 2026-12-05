@@ -35,7 +35,7 @@ from aerona.engine.primitives.queries import canon
 from aerona.engine.primitives.stats import shift_stat
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining_alone, term
-from aerona.engine.transform.record import blocked, record_transformation
+from aerona.engine.transform.record import blocked
 from aerona.rules.registry import Rules
 
 STORM_KINDS = tuple(kind for kind, spec in SPACE_WEATHER.items() if spec.from_star and kind is not SpaceWeatherKind.FLARE)
@@ -153,9 +153,7 @@ async def leave_mark(ctx: TickContext, world: WorldRow, kind: PhenomenonKind, st
     region = rng.pick(regions)
     if await blocked(ctx, TransformKind.EVENT_PHENOMENON, region.id):
         return
-    made = await form_phenomenon(ctx, kind, region, PhenomenonCause.SKY_EVENT, cause_node_id=star_id)
-    if made is not None:
-        await record_transformation(ctx, TransformKind.EVENT_PHENOMENON, None, made.id)
+    await form_phenomenon(ctx, kind, region, PhenomenonCause.SKY_EVENT, cause_node_id=star_id, transformed=True)
 
 
 async def fail_signals(ctx: TickContext, world: WorldRow, dose: int, tally: SpaceWeatherTally) -> None:

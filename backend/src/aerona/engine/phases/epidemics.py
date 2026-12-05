@@ -27,6 +27,8 @@ async def ensure_profiles(ctx: TickContext) -> int:
 
 
 @reads(
+    "army.experience",
+    "army.morale",
     "army.size",
     "disease.dead",
     "disease.infected",
@@ -36,6 +38,7 @@ async def ensure_profiles(ctx: TickContext) -> int:
     "settlement.population",
     "table.applied_fixups",
     "table.armies",
+    "table.army_units",
     "table.bonds",
     "table.calendars",
     "table.community_cohorts",
@@ -102,6 +105,7 @@ async def ensure_profiles(ctx: TickContext) -> int:
     "people.population",
     "settlement.population",
     "table.applied_fixups",
+    "table.army_units",
     "table.bonds",
     "table.chronicle",
     "table.chronicle_entities",

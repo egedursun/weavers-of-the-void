@@ -56,7 +56,7 @@ async def seal_treaty(call: SonCall, args: SealTreatyInput) -> str:
     call.target(treaty.id)
     await call.record(
         "tools.son.sealed",
-        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: [treaty.id, *[treaty.id, *[entity.id for entity in entities]]]},
+        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: treaty.id, IncidentRole.ALLY: [entity.id for entity in entities]},
         kind=ChronicleKind.DIPLOMACY,
     )
     return result(SonResult.TREATY_SEALED, name=treaty.name)

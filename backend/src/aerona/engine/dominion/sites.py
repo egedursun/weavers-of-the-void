@@ -35,9 +35,9 @@ from aerona.engine.mind.book import skill_level
 from aerona.engine.mythic.servitors import turned_back
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up, scaled_cap
-from aerona.engine.primitives.queries import canon, living_entity
+from aerona.engine.primitives.queries import canon, ended_node, living_entity
 from aerona.engine.primitives.stats import has_stat, shift_stat
-from aerona.engine.recording.record import record
+from aerona.engine.recording.record import FactInput, record
 
 SITE_KINDS = tuple(MagicSiteKind)
 SCHOOLS = tuple(MagicSchool)
@@ -139,7 +139,7 @@ async def reveal(ctx: TickContext, site: MagicSiteRow, finder: EntityRow | None,
     if holder is not None and "holder_node_id" not in site.locked:
         site.holder_node_id = holder.id
     profile = await ctx.session.get(PlaceProfileRow, site.place_entity_id)
-    if profile is not None and "sacredness" not in profile.locked:
+    if profile is not None and "sacredness" not in profile.locked and not await ended_node(ctx.session, site.place_entity_id):
         profile.sacredness = clamp_int(profile.sacredness + table.sacredness, 0, PERCENT)
     cult = await patron_cult(ctx, finder) if finder is not None else None
     if cult is not None and await ctx.session.get(CultHoldingRow, (cult, site.place_entity_id)) is None:
@@ -149,12 +149,14 @@ async def reveal(ctx: TickContext, site: MagicSiteRow, finder: EntityRow | None,
         await open_gateway(ctx, site, place)
     if place is not None:
         knower = finder or folk
-        who = knower.name if knower is not None else "the gods"
+        facts: dict[str, FactInput] = {"kind": site.kind, "school": site.school}
+        if knower is None:
+            facts["who"] = "the gods"
         await record(
             ctx,
             "dominion.magic_site_found",
-            roles={IncidentRole.SUBJECT: [place.id, *([knower.id] if knower is not None else [])]},
-            facts={"who": str(who), "kind": site.kind, "school": site.school},
+            roles={IncidentRole.SUBJECT: place.id, IncidentRole.ACTOR: knower.id if knower is not None else None},
+            facts=facts,
         )
 
 
@@ -321,10 +323,7 @@ async def tend_thrones(ctx: TickContext, tally: SiteTally) -> None:
             tally.passed += 1
             place = await ctx.session.get(EntityRow, throne.place_entity_id)
             if place is not None:
-                name = await god_name(ctx, holder)
-                await record(
-                    ctx, "dominion.throne_passed", roles={IncidentRole.SUBJECT: [place.id, *[place.id, *([holder] if holder else [])]]}, facts={"name": name}
-                )
+                await record(ctx, "dominion.throne_passed", roles={IncidentRole.SUBJECT: place.id, IncidentRole.RECEIVER: holder})
         if throne.holder_node_id is None:
             continue
         design = await ctx.session.get(GodDesignRow, throne.holder_node_id)
@@ -339,14 +338,6 @@ async def tend_thrones(ctx: TickContext, tally: SiteTally) -> None:
             if "awe" not in standing.locked:
                 standing.awe = clamp_int(standing.awe + table.standing, 0, PERCENT)
     await ctx.session.flush()
-
-
-async def god_name(ctx: TickContext, node_id: int | None) -> str:
-    for kind in (SonRow, ForeignGodRow, CreatorRow):
-        god = await ctx.session.get(kind, node_id) if node_id is not None else None
-        if god is not None:
-            return str(god.name)
-    return "nobody"
 
 
 async def thrones_held(ctx: TickContext, god_id: int) -> tuple[int, int]:

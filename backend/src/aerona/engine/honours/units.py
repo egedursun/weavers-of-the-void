@@ -7,6 +7,7 @@ from aerona.catalog.units import UNITS
 from aerona.catalog.war_w52 import UNIT_HONOURS
 from aerona.constants.units import PERCENT
 from aerona.core.grammar import spoken
+from aerona.db.repositories.names import FIRST_SUFFIX, roman
 from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.honours import NamedUnitRow, UnitHonourRow
@@ -59,6 +60,16 @@ async def reconstitute(ctx: TickContext, row: ArmyUnitRow, owner: int | None) ->
     return old
 
 
+async def free_unit_name(ctx: TickContext, base: str) -> str:
+    taken = set(await ctx.session.scalars(select(NamedUnitRow.name).where(NamedUnitRow.name.startswith(base))))
+    if base not in taken:
+        return base
+    suffix = FIRST_SUFFIX
+    while f"{base} {roman(suffix)}" in taken:
+        suffix += 1
+    return f"{base} {roman(suffix)}"
+
+
 async def name_unit(ctx: TickContext, row: ArmyUnitRow, tally: HonourTally) -> NamedUnitRow | None:
     found = await ctx.session.scalar(select(NamedUnitRow).where(NamedUnitRow.unit_id == row.id).limit(1))
     if found is not None or row.origin_entity_id is None:
@@ -72,7 +83,7 @@ async def name_unit(ctx: TickContext, row: ArmyUnitRow, tally: HonourTally) -> N
     if origin is None:
         return None
     word = await Namer(ctx.session, ctx.rules).from_speaker(origin.id, seed_of("unit.name", row.id), NameKind.GENERAL)
-    name = f"{word} of {origin.name}" if word else f"The {UNITS[row.kind].label} of {origin.name}"
+    name = await free_unit_name(ctx, f"{word} of {origin.name}" if word else f"The {UNITS[row.kind].label} of {origin.name}")
     named = NamedUnitRow(
         unit_id=row.id,
         owner_entity_id=owner,

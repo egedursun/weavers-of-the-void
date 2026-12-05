@@ -4,9 +4,11 @@ from enum import Enum
 
 from sqlalchemy import select
 
+from aerona.catalog.ended_columns import ROLE_RULES, EndedRule
 from aerona.catalog.incident_kinds.amounts import NEVER_ZERO
 from aerona.catalog.incident_kinds.onlookers import ONLOOKER_ROLES
 from aerona.catalog.incident_kinds.registry import INCIDENT_KINDS
+from aerona.catalog.incident_kinds.role_places import CROWD_ROLES, named_whole
 from aerona.catalog.incident_kinds.spec import FactSpec, IncidentKindSpec
 from aerona.catalog.incident_kinds.under_age import ACTING_ROLES, ALIVE_ROLES, UNDER_AGE_KINDS
 from aerona.core.errors import ValidationFailedError
@@ -19,9 +21,10 @@ from aerona.db.tables.interconnect import IncidentRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.node import NodeRow
 from aerona.db.tables.records import IncidentFactRow, IncidentStepRow, IncidentStepStateRow, IncidentTermRow
+from aerona.db.write_guard import ended_guard, refuse_ended
 from aerona.domain.enums.body import DamageType
 from aerona.domain.enums.chronicle import ChronicleKind, FeedCategory
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityType
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import (
     FactUnit,
@@ -108,6 +111,30 @@ def nodes_of(value: RoleValue) -> list[int]:
     return [node for node in value if node is not None]
 
 
+async def refuse_the_ended(ctx: TickContext, spec: IncidentKindSpec, participants: Sequence[tuple[int, IncidentRole]]) -> list[tuple[int, IncidentRole]]:
+    guard = ended_guard()
+    if guard is None:
+        return list(participants)
+    kept: list[tuple[int, IncidentRole]] = []
+    for node, role in participants:
+        if ROLE_RULES[role] is not EndedRule.LIVING or node not in guard.ended:
+            kept.append((node, role))
+            continue
+        found = await ctx.session.get(EntityRow, node)
+        if found is not None and found.status not in ENDED_STATUSES:
+            kept.append((node, role))
+            continue
+        if role in CROWD_ROLES:
+            continue
+        refuse_ended(guard, f"record {spec.key}.{role.value}")
+        raise ValidationFailedError(f"A happening of kind {spec.key} cannot have an ended node as its {spoken(role)}.")
+    given = {role for _, role in kept}
+    emptied = [declared.role for declared in spec.roles if declared.required and declared.role in CROWD_ROLES and declared.role not in given]
+    if emptied:
+        raise ValidationFailedError(f"A happening of kind {spec.key} has no living {spoken(emptied[0])} left.")
+    return kept
+
+
 def typed_roles(spec: IncidentKindSpec, roles: Mapping[IncidentRole, RoleValue]) -> list[tuple[int, IncidentRole]]:
     found: list[tuple[int, IncidentRole]] = []
     for role, value in roles.items():
@@ -129,8 +156,11 @@ def typed_roles(spec: IncidentKindSpec, roles: Mapping[IncidentRole, RoleValue])
         raise ValidationFailedError(f"A happening of kind {spec.key} needs its {', '.join(missing)}.")
     for declared in spec.roles:
         needed = indexed(spec.template).get(declared.role.value, 0)
-        if sum(1 for _, role in found if role is declared.role) < needed:
+        given_count = sum(1 for _, role in found if role is declared.role)
+        if given_count < needed:
             raise ValidationFailedError(f"A happening of kind {spec.key} names {needed} of its {spoken(declared.role)}.")
+        if needed and given_count > needed and not named_whole(spec.template, declared.role):
+            raise ValidationFailedError(f"A happening of kind {spec.key} tells only {needed} of its {spoken(declared.role)}, not {given_count}.")
     return found
 
 
@@ -383,6 +413,7 @@ async def record(
         raise ValidationFailedError(f"The kind {key} keeps changes only and is never told as a happening.")
     given_facts = dict(facts or {})
     participants = await present_at_scope(ctx, spec, typed_roles(spec, roles or {})) if text is None else []
+    participants = await refuse_the_ended(ctx, spec, participants)
     fact_rows_found = typed_facts(spec, given_facts) if text is None else []
     checked_steps(spec, steps)
     known = await names_of(
@@ -434,27 +465,75 @@ async def record(
         destination_entity_id=destination,
         tier=tier,
     )
-    write = await ChronicleRepository(ctx.session).append(draft)
+    alike = (
+        None if spec.repeatable or filling is not None else (epoch, moment.year, key, text, tuple(sorted((node, role.value) for node, role in participants)))
+    )
+    earlier = told_lines(ctx).get(alike) if alike is not None else None
+    if earlier is not None:
+        return earlier
+    told = Telling(
+        draft=draft,
+        facts=fact_rows_found,
+        terms=terms if terms is not None else untold_terms(),
+        steps=steps,
+        moment=moment,
+        world_id=world_id,
+        born=[*participants, *([(place, IncidentRole.PLACE)] if place is not None else [])],
+        epoch=epoch,
+        known=known,
+        linked=linked,
+    )
+    recorded = await write_told(ctx, spec, told)
+    if alike is not None:
+        told_lines(ctx)[alike] = recorded
+    return recorded
+
+
+TOLD_LINES = "aerona.engine.told_lines"
+Alike = tuple[int, int, str, str, tuple[tuple[int, str], ...]]
+
+
+def told_lines(ctx: TickContext) -> dict[Alike, Recorded]:
+    found: dict[Alike, Recorded] = ctx.session.info.setdefault(TOLD_LINES, {})
+    return found
+
+
+@dataclass(frozen=True)
+class Telling:
+    draft: ChronicleDraft
+    facts: list[IncidentFactRow]
+    terms: Sequence[Term]
+    steps: Sequence[StepDraft]
+    moment: Moment
+    world_id: int | None
+    born: list[tuple[int, IncidentRole]]
+    epoch: int
+    known: Mapping[int, NodeRow]
+    linked: list[int]
+
+
+async def write_told(ctx: TickContext, spec: IncidentKindSpec, told: Telling) -> Recorded:
+    write = await ChronicleRepository(ctx.session).append(told.draft)
     incident_id = write.incident_id
     if incident_id is None:
-        raise ValidationFailedError(f"The happening {key} got no record.")
-    for row in fact_rows_found:
+        raise ValidationFailedError(f"The happening {spec.key} got no record.")
+    for row in told.facts:
         row.incident_id = incident_id
-    ctx.session.add_all(fact_rows_found)
-    ctx.session.add_all(term_rows(incident_id, terms if terms is not None else untold_terms()))
-    if steps:
-        await write_steps(ctx, incident_id, steps, moment, happening_clock(spec), world_id=world_id)
-    await mark_born(ctx.session, [*participants, *([(place, IncidentRole.PLACE)] if place is not None else [])], moment, epoch, known)
+    ctx.session.add_all(told.facts)
+    ctx.session.add_all(term_rows(incident_id, told.terms))
+    if told.steps:
+        await write_steps(ctx, incident_id, told.steps, told.moment, happening_clock(spec), world_id=told.world_id)
+    await mark_born(ctx.session, told.born, told.moment, told.epoch, told.known)
     ctx.count("records")
     ctx.publish(
         EventKind.ENGINE_NOTE,
         {
             "epoch": ctx.epoch,
             "phase": ctx.phase,
-            "kind": draft.kind.value,
+            "kind": told.draft.kind.value,
             "text": write.row.text,
-            "entity_ids": list(linked),
-            "feed": draft.feed_category.value if draft.feed_category is not None else None,
+            "entity_ids": list(told.linked),
+            "feed": told.draft.feed_category.value if told.draft.feed_category is not None else None,
         },
     )
     return Recorded(write.row, incident_id, write.row.text)

@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from aerona.catalog.anatomy import MUTILATIONS
@@ -9,10 +11,11 @@ from aerona.catalog.thoughts import THOUGHTS
 from aerona.constants.units import PERCENT
 from aerona.db.tables.customs import BodyMarkRow
 from aerona.db.tables.entities import EntityRow
+from aerona.db.write_guard import closing_the_ended
 from aerona.domain.enums.body import BodyPart, DamageType, HarmCause
 from aerona.domain.enums.bond import BondKind
 from aerona.domain.enums.customs import MarkKind, MarkMeaning
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.entity import EntityFlag, EntityStatus, EntityType
 from aerona.domain.enums.mind import ActKind, ThoughtKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.mortal import CrimeKind, DeathCause, PunishmentKind
@@ -35,6 +38,7 @@ from aerona.engine.mind.thoughts import think
 from aerona.engine.minds.sentences import MIND_PUNISHMENTS, suffer_in_mind
 from aerona.engine.mortal.standing import add_infamy, add_wealth
 from aerona.engine.polity.laws import LawBook, law_param
+from aerona.engine.primitives.maturity import of_age
 from aerona.engine.primitives.queries import active_bonds, add_flag, living_entity
 from aerona.engine.recording.record import FactInput, RoleValue, record
 
@@ -101,6 +105,10 @@ async def softened(ctx: TickContext, culprit: EntityRow, punishment: PunishmentK
     return None if young.protected else PunishmentKind.PUBLIC_SHAMING
 
 
+async def grown_judge(ctx: TickContext, judge: EntityRow | None) -> EntityRow | None:
+    return judge if judge is not None and await of_age(ctx.session, judge.id) else None
+
+
 async def sentence(
     ctx: TickContext, culprit: EntityRow, crime: CrimeKind, punishment: PunishmentKind, *, judge: EntityRow | None = None, case_id: int | None = None
 ) -> bool:
@@ -112,6 +120,7 @@ async def sentenced(
 ) -> PunishmentKind | None:
     table = ctx.rules.punishment
     reason = f"punished for {CRIME_TEXT[crime]}"
+    judge = await grown_judge(ctx, judge)
     softer = await softened(ctx, culprit, punishment)
     if softer is None or await immune(ctx, culprit) or await sheltered(ctx.session, culprit.id):
         return None
@@ -184,5 +193,6 @@ async def sentenced(
     await weigh(ctx, punishment, town, (await LawBook.load(ctx.session)).member_of.get(town) if town is not None else None)
     roles: dict[IncidentRole, RoleValue] = {IncidentRole.ACCUSED: culprit.id, IncidentRole.JUDGE: judge.id if judge is not None else None}
     facts: dict[str, FactInput] = {"crime": crime, "punishment": punishment, "severity": CRIMES[crime].severity}
-    await record(ctx, f"justice.{punishment.value}", roles=roles, facts=facts, place=town)
+    with closing_the_ended() if culprit.status is not EntityStatus.CANON else nullcontext():
+        await record(ctx, f"justice.{punishment.value}", roles=roles, facts=facts, place=town)
     return punishment

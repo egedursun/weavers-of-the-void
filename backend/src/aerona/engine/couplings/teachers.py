@@ -37,7 +37,7 @@ from aerona.engine.interconnect.annotations import reads, writes
 from aerona.engine.intrigue.names import teach_name
 from aerona.engine.lore.art_forms import practise
 from aerona.engine.primitives.numbers import clamp_int, clamp_percent
-from aerona.engine.primitives.queries import connect, top_region
+from aerona.engine.primitives.queries import connect, ended_node, top_region
 from aerona.engine.primitives.stats import has_stat, shift_stat, stat_or
 from aerona.engine.recording.record import record as record_incident
 from aerona.engine.renown.lore import grant, holdings
@@ -91,7 +91,8 @@ async def give_technique(ctx: TickContext, sources: list[int], learner: EntityRo
             select(HolderTechniqueRow).where(HolderTechniqueRow.holder_entity_id == source).order_by(HolderTechniqueRow.technique)
         ):
             if row.technique not in known:
-                ctx.session.add(HolderTechniqueRow(holder_entity_id=learner.id, technique=row.technique, since_epoch=ctx.epoch, secret=False))
+                if not await ended_node(ctx.session, learner.id):
+                    ctx.session.add(HolderTechniqueRow(holder_entity_id=learner.id, technique=row.technique, since_epoch=ctx.epoch, secret=False))
                 return source
     return await give_own_technique(ctx, sources, learner, known)
 

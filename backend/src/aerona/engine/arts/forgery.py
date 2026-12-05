@@ -35,7 +35,7 @@ from aerona.engine.lore.items import profile_of
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.quota import WorldQuota
 from aerona.engine.primitives.records import RecordSpec, create_record
 from aerona.engine.primitives.stats import stat_or
@@ -174,7 +174,7 @@ async def forge(ctx: TickContext, original: EntityRow, forger: EntityRow, *, bra
         item = await copy_artwork(ctx, original, forger, skill)
     elif kind is ForgeryKind.RELIC:
         item = await forged_item(ctx, original.name, f"A relic passed off as {original.name}.", forger, ItemClass.HOLY_RELIC)
-        if relic is not None:
+        if relic is not None and not await ended_node(ctx.session, relic.cult_entity_id):
             ctx.session.add(
                 RelicRow(
                     item_entity_id=item.id,
@@ -356,7 +356,7 @@ async def forge_works(ctx: TickContext, tally: ForgeryTally) -> None:
 async def expose(ctx: TickContext, row: ForgeryRow, expert_id: int | None) -> None:
     table = ctx.rules.forgery
     row.status = ForgeryStatus.EXPOSED
-    row.exposed_by_entity_id = expert_id
+    row.exposed_by_entity_id = None if await ended_node(ctx.session, expert_id) else expert_id
     row.exposed_epoch = ctx.epoch
     forger = await ctx.session.get(MortalProfileRow, row.forger_entity_id) if row.forger_entity_id is not None else None
     if forger is not None and not held(forger.entity_id) and "infamy" not in forger.locked:

@@ -84,7 +84,16 @@ def fields_of(spec: IncidentKindSpec, names: Mapping[IncidentRole, Sequence[str]
             fields.setdefault(fact.key, Named())
     for key, value in facts.items():
         fields[key] = Named(str(told(item)) for item in value) if isinstance(value, (list, tuple)) else told(value)
+    stated = " ".join(str(fields[key]) for key in facts)
+    for role in spec.roles:
+        given = names.get(role.role, ())
+        if not role.required and given and all(named_within(name, stated) for name in given):
+            fields[role.role.value] = Named()
     return fields
+
+
+def named_within(name: str, text: str) -> bool:
+    return re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text) is not None
 
 
 def placeholders(template: str) -> list[str]:

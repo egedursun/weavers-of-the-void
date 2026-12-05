@@ -142,6 +142,7 @@ async def regimes(ctx: TickContext) -> None:
     "table.household_members",
     "table.households",
     "table.incident_participants",
+    "table.incidents",
     "table.law_jurisdictions",
     "table.law_profiles",
     "table.membership_categories",
@@ -221,6 +222,8 @@ async def patronage(ctx: TickContext) -> None:
     "table.feuds",
     "table.house_members",
     "table.house_profiles",
+    "table.kin_group_members",
+    "table.kin_groups",
     "table.lineage_segments",
     "table.long_plans",
     "table.marriages",
@@ -230,9 +233,11 @@ async def patronage(ctx: TickContext) -> None:
     "table.state_changes",
 )
 @writes(
+    "table.bonds",
     "table.breeding_plans",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.entities",
     "table.house_profiles",
     "table.incident_facts",
     "table.incident_participants",
@@ -240,6 +245,7 @@ async def patronage(ctx: TickContext) -> None:
     "table.incidents",
     "table.lineage_segments",
     "table.long_plans",
+    "table.marriages",
     "table.node_births",
 )
 async def kin_politics(ctx: TickContext) -> None:
@@ -272,6 +278,7 @@ async def kin_politics(ctx: TickContext) -> None:
     "table.galaxies",
     "table.galaxy_clusters",
     "table.gathering_guests",
+    "table.gatherings",
     "table.holder_custom_techniques",
     "table.holder_techniques",
     "table.hooks",

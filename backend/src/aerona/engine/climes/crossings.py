@@ -25,7 +25,7 @@ from aerona.engine.cosmos.commerce import market_of
 from aerona.engine.primitives.folk import towns_of_people
 from aerona.engine.primitives.naming import Namer, seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import spoken_language
+from aerona.engine.primitives.queries import ended_node, spoken_language
 from aerona.engine.primitives.records import RecordSpec, open_record
 from aerona.engine.recording.record import record as record_incident
 from aerona.language.generator import NameKind
@@ -192,6 +192,8 @@ async def speak_lingua(ctx: TickContext, culture: CosmopolitanCultureRow, member
     if lingua is None or member.share < ctx.rules.cosmopolitan.lingua_share:
         return
     row = await ctx.session.get(SpeakerCohortRow, (member.community_entity_id, lingua, SpeakerKind.SECOND))
+    if row is None and await ended_node(ctx.session, member.community_entity_id):
+        return
     if row is None:
         native = await ctx.session.get(SpeakerCohortRow, (member.community_entity_id, lingua, SpeakerKind.NATIVE))
         if native is not None:
@@ -223,7 +225,7 @@ async def keep_cultures(ctx: TickContext, tally: CrossingTally) -> None:
     for culture in list(await ctx.session.scalars(select(CosmopolitanCultureRow).order_by(CosmopolitanCultureRow.id))):
         members = list(await ctx.session.scalars(select(CosmopolitanMemberRow).where(CosmopolitanMemberRow.culture_id == culture.id)))
         for member in members:
-            if held(member.community_entity_id):
+            if held(member.community_entity_id) or await ended_node(ctx.session, member.community_entity_id):
                 continue
             if "share" not in member.locked:
                 step = table.share_gain if culture.route_id in busy_ids else -table.share_fade

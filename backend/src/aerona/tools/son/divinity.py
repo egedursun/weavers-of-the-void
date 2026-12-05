@@ -136,7 +136,7 @@ async def seal_divine_pact(call: SonCall, args: PactInput) -> str:
     call.target(treaty.id)
     await call.record(
         "tools.son.divine_pact",
-        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: [god.id, treaty.id]},
+        roles={IncidentRole.ACTOR: call.son.id, IncidentRole.SUBJECT: god.id, IncidentRole.PRODUCT: treaty.id},
         facts={"reason": str(args.reason)},
         kind=ChronicleKind.FOREIGN_GOD,
     )

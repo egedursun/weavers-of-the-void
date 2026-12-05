@@ -10,7 +10,7 @@ from aerona.db.tables.networks import NetworkNodeRow, NetworkProfileRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.communication import SignalState
 from aerona.domain.enums.culture import Technique
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityType
 from aerona.domain.enums.networks import NetworkCarrier, NetworkRole
 from aerona.domain.models.entity_stats import NetworkStats
 from aerona.engine.context import TickContext
@@ -66,6 +66,7 @@ async def signal_relays(ctx: TickContext) -> int:
         owner = await ctx.session.get(EntityRow, owner_id)
         if (
             owner is not None
+            and owner.status not in ENDED_STATUSES
             and not await founded(ctx, owner.id, f"the signal chain of {owner.name}")
             and await relay(ctx, owner, regions, f"the signal chain of {owner.name}")
         ):

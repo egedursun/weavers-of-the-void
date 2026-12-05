@@ -47,7 +47,7 @@ from aerona.engine.polity.governance import spend
 from aerona.engine.polity.laws import LawBook
 from aerona.engine.polity.offices import adult, appoint, powers_of, subjects
 from aerona.engine.polity.revenue import mean_justice
-from aerona.engine.primitives.maturity import acting_for, away_among
+from aerona.engine.primitives.maturity import acting_for, away_among, of_age
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.queries import living_entity
 from aerona.engine.primitives.stats import stat_or
@@ -83,7 +83,7 @@ async def tie(ctx: TickContext, patron_id: int, client_id: int, *, role: ClientR
     if client.entity_type is EntityType.MORTAL and not adult(ctx, client):
         return None
     patron = await ctx.session.get(EntityRow, patron_id)
-    if patron is not None and patron.status is not EntityStatus.CANON:
+    if patron is not None and (patron.status is not EntityStatus.CANON or not await of_age(ctx.session, patron.id)):
         return None
     row = await ctx.session.scalar(
         select(PatronageTieRow).where(PatronageTieRow.patron_node_id == patron_id, PatronageTieRow.client_entity_id == client_id).limit(1)

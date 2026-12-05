@@ -40,7 +40,7 @@ from aerona.engine.primitives.levies import levy
 from aerona.engine.primitives.maturity import acting_for
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.standing import still_standing
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
@@ -97,7 +97,7 @@ async def issue(
     district: DistrictKind | None = None,
     amount: int = 0,
 ) -> MandateRow | None:
-    if held(realm.entity.id) or (settlement_id is not None and held(settlement_id)):
+    if held(realm.entity.id) or (settlement_id is not None and held(settlement_id)) or await ended_node(ctx.session, settlement_id):
         return None
     if any(row.kind is kind and row.settlement_entity_id == settlement_id for row in await active(ctx, realm)):
         return None
@@ -207,7 +207,7 @@ async def has_district(ctx: TickContext, town_id: int, kind: DistrictKind) -> bo
 async def keep_curfew(ctx: TickContext, row: MandateRow) -> None:
     table = ctx.rules.affairs
     town = await ctx.session.get(SettlementProfileRow, row.settlement_entity_id or -1)
-    if town is not None and "unrest" not in (town.locked or []):
+    if town is not None and "unrest" not in (town.locked or []) and not await ended_node(ctx.session, row.settlement_entity_id):
         town.unrest = clamp_int(town.unrest - table.curfew_calm, 0, PERCENT)
     society = await ctx.session.get(CommunitySocietyRow, row.settlement_entity_id or -1)
     if society is not None:

@@ -26,7 +26,7 @@ from aerona.engine.divine.gods import divine_of
 from aerona.engine.lore.art_forms import practise
 from aerona.engine.mind.book import stored_values, write_values
 from aerona.engine.primitives.faith import living_patron
-from aerona.engine.primitives.queries import active_bonds, connect
+from aerona.engine.primitives.queries import active_bonds, connect, ended_node
 from aerona.engine.recording.record import StepDraft, record
 
 CULTURE_FIELDS = {LegacyKind.MARTIAL_STYLE: "martial_style", LegacyKind.FUNERAL_RITE: "funeral_rite"}
@@ -134,7 +134,7 @@ async def apply_legacy(ctx: TickContext, kind: LegacyKind, people: EntityRow, pr
         return
     if kind is LegacyKind.INNOVATION:
         technique = Technique(key)
-        if await ctx.session.get(HolderTechniqueRow, (people.id, technique)) is None:
+        if await ctx.session.get(HolderTechniqueRow, (people.id, technique)) is None and not await ended_node(ctx.session, people.id):
             ctx.session.add(HolderTechniqueRow(holder_entity_id=people.id, technique=technique, since_epoch=ctx.epoch, secret=False))
         return
     if kind is LegacyKind.ART_FORM:

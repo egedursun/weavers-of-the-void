@@ -18,7 +18,7 @@ from aerona.db.tables.foreign_gods import ForeignGodRow
 from aerona.db.tables.mortal import MortalProfileRow
 from aerona.db.tables.society import AddictionRow
 from aerona.db.tables.sons import SonRow
-from aerona.db.write_guard import held, unheld
+from aerona.db.write_guard import closing_the_ended, held, unheld
 from aerona.domain.enums.affliction import CureKind, PackageKind, Transmission
 from aerona.domain.enums.body import ConditionKind, DamageType, HarmCause, InjuryKind
 from aerona.domain.enums.bond import BondKind
@@ -205,7 +205,8 @@ async def _backfill_fallen(ctx: TickContext) -> None:
         killer_id = killers.get(mortal_id)
         cause = flagged.get(mortal_id) or (await killer_cause(ctx, killer_id) if killer_id is not None else HarmCause.BATTLE)
         harm = Harm(ctx.rules.casualties.wound_hp, cause, BACKFILL_CAUSE, killer_id=killer_id, event_entity_id=mortal.death_event_entity_id)
-        dealt = await fatal_injury(ctx, mortal, harm)
+        with closing_the_ended():
+            dealt = await fatal_injury(ctx, mortal, harm)
         if dealt is not None:
             date_at_death(dealt, mortal)
         wounded.add(mortal_id)
@@ -302,19 +303,25 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.entity_flags",
     "table.entity_tags",
     "table.entity_traits",
+    "table.faction_memberships",
+    "table.faction_profiles",
     "table.foreign_gods",
     "table.galactic_structures",
     "table.galaxies",
     "table.galaxy_clusters",
     "table.gardens",
+    "table.gatherings",
     "table.genomes",
+    "table.gifts",
     "table.god_designs",
     "table.god_scales",
     "table.goods_flows",
     "table.grave_goods",
     "table.griefs",
+    "table.hero_quests",
     "table.holder_levels",
     "table.holder_techniques",
+    "table.household_members",
     "table.households",
     "table.immunities",
     "table.incident_facts",
@@ -323,6 +330,7 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.incidents",
     "table.incorporeal_rights",
     "table.incubating_ideas",
+    "table.indentures",
     "table.injuries",
     "table.insurance_policies",
     "table.insurers",
@@ -335,20 +343,28 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.law_profiles",
     "table.legitimacy_rules",
     "table.lexemes",
+    "table.mandates",
     "table.marriages",
     "table.memories",
+    "table.messages",
     "table.mind_attributes",
     "table.mind_facets",
     "table.mind_profiles",
     "table.minds",
+    "table.mobs",
     "table.mortal_equipment",
     "table.mortal_profiles",
     "table.name_registry",
     "table.natural_law_profiles",
     "table.node_births",
     "table.nodes",
+    "table.oaths",
+    "table.offices",
+    "table.org_governance",
+    "table.org_seats",
     "table.outbreaks",
     "table.passions",
+    "table.patronage_ties",
     "table.people_biology",
     "table.people_culture",
     "table.personality_values",
@@ -364,6 +380,8 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.sense_profiles",
     "table.skills",
     "table.sons",
+    "table.species_ranges",
+    "table.spirit_offices",
     "table.spirit_profiles",
     "table.stars",
     "table.state_changes",
@@ -374,6 +392,7 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.tradition_profiles",
     "table.traits",
     "table.transform_prospects",
+    "table.transport_fleets",
     "table.war_sides",
     "table.wars",
     "table.wills",
@@ -400,15 +419,20 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.designated_heirs",
     "table.entities",
     "table.entity_flags",
+    "table.faction_memberships",
+    "table.faction_profiles",
     "table.goods_flows",
     "table.grave_goods",
     "table.griefs",
+    "table.hero_quests",
+    "table.household_members",
     "table.households",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
     "table.incorporeal_rights",
+    "table.incubating_ideas",
     "table.injuries",
     "table.item_history",
     "table.marriages",
@@ -417,6 +441,11 @@ async def members_of(ctx: TickContext, species: EntityRow) -> list[EntityRow]:
     "table.mortal_profiles",
     "table.name_registry",
     "table.node_births",
+    "table.oaths",
+    "table.offices",
+    "table.org_governance",
+    "table.org_seats",
+    "table.patronage_ties",
     "table.personality_values",
     "table.powers",
     "table.sacraments",

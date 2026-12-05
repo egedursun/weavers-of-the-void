@@ -19,6 +19,7 @@ from aerona.engine.mind.ethics import church_of, holder_kind, stance_for
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.folk import homes_for
 from aerona.engine.primitives.numbers import clamp_int
+from aerona.engine.primitives.queries import ended_node
 from aerona.rules.registry import Rules
 
 Norms = dict[tuple[NormSituation, NormBehaviour], EthicalStance]
@@ -62,6 +63,8 @@ def stance_in(norms: Norms, situation: NormSituation, behaviour: NormBehaviour) 
 async def write_norm(
     ctx: TickContext, holder_id: int, situation: NormSituation, behaviour: NormBehaviour, stance: EthicalStance, *, cause: str
 ) -> SocialNormRow | None:
+    if await ended_node(ctx.session, holder_id):
+        return None
     row = await ctx.session.get(SocialNormRow, (holder_id, situation, behaviour))
     before = row.stance if row is not None else EthicalStance.ACCEPTABLE
     if before is stance or (row is not None and STANCE in row.locked):

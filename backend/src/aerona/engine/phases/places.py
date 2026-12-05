@@ -238,6 +238,7 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
 
 
 @reads(
+    "item.curse",
     "item.damage",
     "item.might",
     "item.protection",
@@ -247,6 +248,7 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
     "resource.might",
     "resource.value",
     "table.bonds",
+    "table.community_stocks",
     "table.creator",
     "table.dimensions",
     "table.entities",
@@ -254,6 +256,7 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",
+    "table.holder_levels",
     "table.item_profiles",
     "table.lifecycle_states",
     "table.name_registry",
@@ -262,6 +265,7 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
     "table.nodes",
     "table.place_profiles",
     "table.place_secrets",
+    "table.polity_members",
     "table.region_environment",
     "table.resource_profiles",
     "table.rite_profiles",
@@ -284,6 +288,9 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
     "table.incident_facts",
     "table.incident_participants",
     "table.incidents",
+    "table.item_history",
+    "table.item_profiles",
+    "table.lab_texts",
     "table.name_registry",
     "table.node_births",
     "table.node_materials",
@@ -295,6 +302,7 @@ async def miner_of(ctx: TickContext, atlas: RegionAtlas, region_id: int | None) 
     "table.resource_profiles",
     "table.rite_effects",
     "table.rite_profiles",
+    "table.skills",
 )
 async def place_secrets(ctx: TickContext) -> None:
     atlas = await RegionAtlas.load(ctx.session)

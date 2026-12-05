@@ -11,7 +11,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.polity import OathRow
 from aerona.db.tables.relations import RelationshipRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EntityFlag, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityFlag, EntityType
 from aerona.domain.enums.fortune import FortuneSourceKind
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.polity import OathPenalty, OathStatus
@@ -130,7 +130,7 @@ async def terms_for(ctx: TickContext, swearer: EntityRow) -> tuple[int | None, O
     if await binds(ctx, NaturalLaw.OATHS_BIND, swearer):
         penalty = OathPenalty.CURSE
     home = await ctx.session.get(EntityRow, swearer.location_id) if swearer.location_id is not None else None
-    witness = home.id if home is not None and home.entity_type in WITNESS_TYPES else None
+    witness = home.id if home is not None and home.entity_type in WITNESS_TYPES and home.status not in ENDED_STATUSES else None
     return witness, penalty
 
 

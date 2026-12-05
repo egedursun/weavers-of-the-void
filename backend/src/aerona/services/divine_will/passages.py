@@ -50,6 +50,8 @@ from aerona.services.books.typed import (
     _owner,
     _rows,
     attribute_of,
+    sourced,
+    sourced_key,
     title_of,
     words,
 )
@@ -162,6 +164,8 @@ class TracedTypedIndex(TypedIndex):
                     value = attribute_of(row, column)
                     items = value if listed is not None and isinstance(value, list) else [value]
                     wanted[target].update(item for item in items if isinstance(item, int) and not isinstance(item, bool))
+        for target, number in sourced(groups, mappers()):
+            wanted[target].add(number)
         for target, ids in sorted(wanted.items()):
             mapper = mapper_of(target)
             label = (REFERENCE_LABELS.get(target) or _named_label(mapper)) if mapper is not None else None
@@ -184,6 +188,11 @@ class TracedTypedIndex(TypedIndex):
         if target is not None and target not in NAMED_TABLES:
             self.traced.seen.add(row_ref(target, value))
         return super().reference(column, value)
+
+    def source(self, key: str) -> str:
+        for table, number in sourced_key(key, mappers()):
+            self.traced.seen.add(row_ref(table, number))
+        return super().source(key)
 
     def row_section(self, table: str, columns: list[KeyedColumnElement[Any]], row: Any, single: bool) -> TypedSection:
         return self._section(table, columns, [row], single)

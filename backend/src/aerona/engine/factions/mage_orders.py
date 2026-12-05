@@ -160,7 +160,7 @@ async def contest_bans(ctx: TickContext, order: EntityRow, profile: FactionProfi
     profile.outlawed = True
     await change_relation(ctx, realm, order.id, -table.feud_loss, MemoryKind.BETRAYED_ME, note="defied the ban on magic")
     tally.defiant += 1
-    await record(ctx, "order.outlawed", roles={IncidentRole.SUBJECT: [order.id, realm]})
+    await record(ctx, "order.outlawed", roles={IncidentRole.SUBJECT: order.id, IncidentRole.AUTHORITY: realm})
 
 
 async def rival_orders(ctx: TickContext, found: list[tuple[EntityRow, FactionProfileRow]], tally: OrderTally) -> None:

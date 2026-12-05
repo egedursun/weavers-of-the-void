@@ -25,6 +25,7 @@ from aerona.engine.context import TickContext
 from aerona.engine.lore.research import has_technique
 from aerona.engine.lore.research_depth import trade_partners
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.stats import move_stat, stat, stat_or
 from aerona.engine.recording.record import record as record_incident
 from aerona.rules.registry import Rules
@@ -237,7 +238,11 @@ async def collect_fees(ctx: TickContext) -> int:
 
 
 async def steal_design(ctx: TickContext, thief_id: int, victim_id: int) -> BlueprintRow | None:
-    if held(thief_id) or not ctx.rng(f"design.theft.{thief_id}.{victim_id}.{ctx.epoch}").chance(ctx.rules.discovery.blueprint_theft_pct):
+    if (
+        held(thief_id)
+        or await ended_node(ctx.session, thief_id)
+        or not ctx.rng(f"design.theft.{thief_id}.{victim_id}.{ctx.epoch}").chance(ctx.rules.discovery.blueprint_theft_pct)
+    ):
         return None
     for row in list(await ctx.session.scalars(select(BlueprintRow).where(BlueprintRow.holder_node_id == victim_id).order_by(BlueprintRow.id))):
         if not await designs_for(ctx.session, thief_id, row.kind, row.subject):

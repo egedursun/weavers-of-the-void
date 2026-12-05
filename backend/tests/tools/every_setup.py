@@ -216,7 +216,9 @@ async def deep_ways(session: AsyncSession, realm: Realm) -> Ids:
     for holder in (realm.settlement_id, realm.people_id, realm.mortal_id):
         if await session.get(HolderLevelRow, (holder, KnowledgeBranch.METALLURGY)) is None:
             session.add(HolderLevelRow(holder_entity_id=holder, branch=KnowledgeBranch.METALLURGY, level=3))
-    world = (await session.get(EntityRow, region)).world_id
+    place = await session.get(EntityRow, region)
+    assert place is not None
+    world = place.world_id
     passage = DeepPassageRow(
         world_id=world,
         first_region_entity_id=region,

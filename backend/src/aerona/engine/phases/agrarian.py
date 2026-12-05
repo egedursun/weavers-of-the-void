@@ -316,6 +316,7 @@ async def resilience(ctx: TickContext) -> None:
     "table.memories",
     "table.mind_profiles",
     "table.minds",
+    "table.mortal_profiles",
     "table.node_births",
     "table.nodes",
     "table.offices",

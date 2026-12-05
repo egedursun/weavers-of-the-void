@@ -40,7 +40,7 @@ from aerona.engine.phases.factions import found_faction
 from aerona.engine.polity.trials import report_crime
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.quota import WorldQuota
 from aerona.engine.primitives.stats import stat_or
 from aerona.engine.recording.record import StepDraft, record
@@ -405,9 +405,15 @@ async def riot_after(ctx: TickContext, match: MatchRow, loser: ClubRow, tally: S
 async def play_seasons(ctx: TickContext, tally: SportTally) -> None:
     table = ctx.rules.sports
     for league in list(await ctx.session.scalars(select(LeagueRow).order_by(LeagueRow.faction_entity_id))):
-        if held(league.faction_entity_id):
+        if held(league.faction_entity_id) or await ended_node(ctx.session, league.faction_entity_id):
             continue
-        clubs = list(await ctx.session.scalars(select(ClubRow).where(ClubRow.league_entity_id == league.faction_entity_id).order_by(ClubRow.faction_entity_id)))
+        clubs = [
+            club
+            for club in await ctx.session.scalars(
+                select(ClubRow).where(ClubRow.league_entity_id == league.faction_entity_id).order_by(ClubRow.faction_entity_id)
+            )
+            if not await ended_node(ctx.session, club.faction_entity_id)
+        ]
         for club in clubs:
             home = await home_of(ctx, club.faction_entity_id)
             if home is not None:
@@ -435,7 +441,7 @@ async def play_friendlies(ctx: TickContext, tally: SportTally) -> None:
     by_world: dict[int, list[ClubRow]] = defaultdict(list)
     for club in await ctx.session.scalars(select(ClubRow).where(ClubRow.league_entity_id.is_(None)).order_by(ClubRow.faction_entity_id)):
         home = await home_of(ctx, club.faction_entity_id)
-        if home is not None and not held(club.faction_entity_id):
+        if home is not None and not held(club.faction_entity_id) and not await ended_node(ctx.session, club.faction_entity_id):
             by_world[home.world_id].append(club)
     for world_id, clubs in sorted(by_world.items()):
         if len(clubs) < PAIR or not ctx.rng(f"friendly.{world_id}").chance(ctx.rules.sports.friendly_chance):

@@ -228,10 +228,15 @@ async def found_polity(ctx: TickContext, book: RealmBook, core: EntityRow, *, to
     realm.offices = list(await ctx.session.scalars(select(OfficeRow).where(OfficeRow.polity_entity_id == entity.id)))
     book.realms[entity.id] = realm
     ctx.count("polities_founded")
-    kind = FOUNDINGS.get(core.entity_type)
-    if told and kind is not None:
-        await record_transformation(ctx, kind, core.id, entity.id)
+    if told:
+        await tell_founding(ctx, core, realm, None)
     return realm
+
+
+async def tell_founding(ctx: TickContext, core: EntityRow, realm: Realm, told: int | None) -> None:
+    kind = FOUNDINGS.get(core.entity_type)
+    if kind is not None:
+        await record_transformation(ctx, kind, core.id, realm.entity.id, told=told)
 
 
 def set_ruler(ctx: TickContext, realm: Realm, ruler_id: int | None, reason: str, *, usurped: bool = False) -> bool:
@@ -344,16 +349,17 @@ async def refresh_realms(ctx: TickContext, book: RealmBook) -> dict[str, int]:
         if realm is None:
             if population < table.min_founding_population or held(core_id):
                 continue
-            realm = await found_polity(ctx, book, core)
+            realm = await found_polity(ctx, book, core, told=surveying)
             counts["founded"] += 1
             if not surveying:
-                await record(
+                founded = await record(
                     ctx,
                     "polity.founded",
                     roles={IncidentRole.PRODUCT: realm.entity.id, IncidentRole.ACTOR: core.id},
                     facts={"population": population, "members": len(member_ids)},
                     place=core.id,
                 )
+                await tell_founding(ctx, core, realm, founded.incident_id)
         live.add(realm.entity.id)
         joined, left = await sync_members(ctx, book, realm, set(member_ids))
         counts["joined"] += joined

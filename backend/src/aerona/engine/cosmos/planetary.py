@@ -9,7 +9,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.environment import RegionEnvironmentRow
 from aerona.db.tables.physics import WorldPhysicsRow
 from aerona.db.write_guard import held
-from aerona.domain.enums.entity import EntityType
+from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.environment import CoastKind
 from aerona.domain.enums.evolution import CycleEffect
 from aerona.domain.enums.intervention import Disaster
@@ -118,7 +118,7 @@ async def move_inland(ctx: TickContext, world: WorldRow, coastal: set[int], atla
         EntityRow.entity_type == EntityType.SETTLEMENT, EntityRow.world_id == world.id, EntityRow.location_id.in_(list(coastal))
     )
     for town in list(await ctx.session.scalars(statement.order_by(EntityRow.id))):
-        if held(town.id) or town.location_id is None:
+        if held(town.id) or town.location_id is None or town.status is not EntityStatus.CANON:
             continue
         with flowing(FlowCategory.DISASTER):
             scale_stat(ctx.rules, town, POPULATION_KEY, (PERCENT - table.flood_loss_pct) / PERCENT)

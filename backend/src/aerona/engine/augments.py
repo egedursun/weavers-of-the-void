@@ -31,6 +31,7 @@ from aerona.engine.minds.continuity import law_for
 from aerona.engine.mortal.standing import add_stress
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.knowledge import knows
+from aerona.engine.primitives.maturity import of_age_query
 from aerona.engine.primitives.numbers import clamp_percent, round_half_up
 from aerona.engine.primitives.stats import set_stats, stat_or
 from aerona.engine.recording.record import FactInput, RoleValue, StepDraft, record
@@ -200,7 +201,11 @@ async def make_known(ctx: TickContext, being: EntityRow) -> AugmentMake | None:
 
 async def surgeon_near(ctx: TickContext, being: EntityRow) -> int | None:
     here = await present_among(ctx.session, [being.location_id])
-    query = select(SkillRow.holder_node_id).join(EntityRow, EntityRow.id == SkillRow.holder_node_id).where(here, SkillRow.skill == SkillKind.SURGERY)
+    query = (
+        select(SkillRow.holder_node_id)
+        .join(EntityRow, EntityRow.id == SkillRow.holder_node_id)
+        .where(here, SkillRow.skill == SkillKind.SURGERY, EntityRow.status == EntityStatus.CANON, of_age_query())
+    )
     return await ctx.session.scalar(query.order_by(SkillRow.level.desc(), SkillRow.holder_node_id).limit(1))
 
 

@@ -26,7 +26,7 @@ from aerona.engine.folk_knowledge.factor import folk_factor
 from aerona.engine.mortal.kin import children_of, parents_of
 from aerona.engine.polity.laws import ruling_law
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
 from aerona.engine.recording.terms import explaining, term
@@ -97,7 +97,7 @@ async def shift_realm(ctx: TickContext, place_id: int, amount: int, source: int)
 
 async def stir_town(ctx: TickContext, place_id: int, amount: int, source: int) -> bool:
     profile = await ctx.session.get(SettlementProfileRow, place_id)
-    if profile is None or held(place_id) or "unrest" in (profile.locked or []) or not amount:
+    if profile is None or held(place_id) or "unrest" in (profile.locked or []) or not amount or await ended_node(ctx.session, place_id):
         return False
     with explaining():
         term("speech.persuasion_pct", amount, source_node_id=source)

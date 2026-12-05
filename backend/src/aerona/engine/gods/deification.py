@@ -165,7 +165,7 @@ async def deify(ctx: TickContext, creator: CreatorRow, mortal: EntityRow, kind: 
     for follower in followers:
         if follower != son.id:
             await connect(ctx.session, follower, son.id, BondKind.WORSHIPS, ctx.epoch, description=OLD_FAITH)
-    await record(
+    ascended = await record(
         ctx,
         "gods.deify.ascended",
         roles={IncidentRole.AUTHORITY: creator.id, IncidentRole.SUBJECT: mortal.id, IncidentRole.PRODUCT: son.id},
@@ -173,5 +173,5 @@ async def deify(ctx: TickContext, creator: CreatorRow, mortal: EntityRow, kind: 
         kind=ChronicleKind.ASCENSION,
         son_id=son.id,
     )
-    await record_transformation(ctx, kind, mortal.id, son.id)
+    await record_transformation(ctx, kind, mortal.id, son.id, told=ascended.incident_id)
     return Deification(son, mortal, tuple(followers))

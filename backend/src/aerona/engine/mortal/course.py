@@ -64,7 +64,7 @@ from aerona.engine.mortal.profile import ensure_profile, is_held
 from aerona.engine.mortal.standing import add_renown
 from aerona.engine.polity.oaths import swear
 from aerona.engine.primitives.folk import present_among
-from aerona.engine.primitives.maturity import away_among, of_age_query
+from aerona.engine.primitives.maturity import away_among, of_age, of_age_query
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
 from aerona.engine.primitives.physics import PhysicsTable
@@ -425,7 +425,7 @@ async def upkeep_standing(ctx: TickContext, mortal: EntityRow, profile: MortalPr
 
 async def patronise(ctx: TickContext, mortal: EntityRow, profile: MortalProfileRow) -> bool:
     table = ctx.rules.standing
-    if profile.wealth < table.patronage_wealth or mortal.location_id is None:
+    if profile.wealth < table.patronage_wealth or mortal.location_id is None or not await of_age(ctx.session, mortal.id):
         return False
     if not ctx.rng(seed_of("patronage", mortal.id, ctx.epoch)).chance(await stored_attribute(ctx.session, mortal, Attribute.CREATIVITY)):
         return False

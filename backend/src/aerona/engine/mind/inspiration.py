@@ -163,7 +163,7 @@ async def make_masterwork(ctx: TickContext, mortal: EntityRow, row: InspirationR
     row.result_node_id = item.id
     row.state = InspirationState.FULFILLED
     await think(ctx.session, ctx.rules, mortal.id, ThoughtKind.MADE_MASTERWORK, ctx.epoch, subject_id=item.id)
-    await record(ctx, "inspiration.masterwork", roles={IncidentRole.SUBJECT: [mortal.id, item.id]}, facts={"item": str(item.name)})
+    await record(ctx, "inspiration.masterwork", roles={IncidentRole.MAKER: mortal.id, IncidentRole.PRODUCT: item.id})
     craft = await best_craft(ctx, mortal.id, CRAFT_SKILLS)
     await acclaim_deed(ctx, mortal.id, ReputationAxis.SKILL_RENOWN, ctx.rules.local_renown.masterwork_magnitude, place_id=community.id, skill=craft)
     return True

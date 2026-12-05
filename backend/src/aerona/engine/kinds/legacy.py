@@ -23,10 +23,11 @@ from aerona.engine.context import TickContext
 from aerona.engine.economy.stocks import holdings
 from aerona.engine.kinds.acts import holding_index, make_kind
 from aerona.engine.primitives.folk import present_among
+from aerona.engine.primitives.queries import ended_node
 
 
 async def give(ctx: TickContext, concept: KindConcept, kind_id: int, holder_id: int, strength: int) -> bool:
-    if held(holder_id):
+    if held(holder_id) or await ended_node(ctx.session, holder_id):
         return False
     index = await holding_index(ctx)
     if (concept, kind_id, holder_id) in index:

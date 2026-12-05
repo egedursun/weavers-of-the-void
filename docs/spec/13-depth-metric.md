@@ -13,7 +13,7 @@ Targets are the latest of J.7, J.10, J.12-J.15 and J.17-J.18; where one is set t
 | resource | 94 / 35 met | 71 / 50 met | 240 / 30 met |
 | settlement | 1890 / 280 met | 1475 / 230 met | 420 / 145 met |
 | species | 277 / 150 met | 251 / 150 met | 220 / 95 met |
-| people | 1757 / 320 met | 1194 / 220 met | 420 / 140 met |
+| people | 1778 / 320 met | 1244 / 220 met | 420 / 140 met |
 | mortal | 1508 / 355 met | 1146 / 340 met | 420 / 200 met |
 | item | 220 / 65 met | 197 / 60 met | 280 / 45 met |
 | structure | 1514 / 55 met | 958 / 70 met | 420 / 55 met |
@@ -31,8 +31,8 @@ Targets are the latest of J.7, J.10, J.12-J.15 and J.17-J.18; where one is set t
 | event | 384 / 15 met | 236 / 20 met | 340 / 15 met |
 | vessel | 905 / 80 met | 613 / 65 met | 400 / 35 met |
 | outer_being | 41 / 15 met | 20 / 20 met | 160 / 20 met |
-| army | 807 / 240 met | 398 / 200 met | 400 / 95 met |
-| natural_law | 1188 / 10 met | 753 / 30 met | 420 / 30 met |
+| army | 968 / 240 met | 553 / 200 met | 400 / 95 met |
+| natural_law | 1195 / 10 met | 754 / 30 met | 420 / 30 met |
 | trade_route | 100 / 25 met | 65 / 25 met | 220 / 25 met |
 | disease | 282 / 45 met | 228 / 50 met | 300 / 40 met |
 | polity | 573 / 225 met | 329 / 220 met | 376 / 150 met |
@@ -41,7 +41,7 @@ Targets are the latest of J.7, J.10, J.12-J.15 and J.17-J.18; where one is set t
 | title | 268 / 25 met | 86 / 25 met | 279 / 25 met |
 | ideology | 30 / 20 met | 32 / 20 met | 119 / 20 met |
 | rite | 111 / 50 met | 101 / 55 met | 120 / 45 met |
-| beast | 1067 / 150 met | 835 / 90 met | 420 / 65 met |
+| beast | 1083 / 150 met | 843 / 90 met | 420 / 65 met |
 | theory | 561 / 15 met | 426 / 20 met | 400 / 25 met |
 | art_form | 203 / 20 met | 164 / 20 met | 240 / 20 met |
 | phenomenon | 239 / 20 met | 247 / 20 met | 280 / 25 met |

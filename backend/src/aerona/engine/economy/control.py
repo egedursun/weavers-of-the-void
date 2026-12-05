@@ -8,6 +8,7 @@ from aerona.catalog.materials import MATERIALS
 from aerona.constants.units import PERCENT
 from aerona.core.errors import NotFoundError, ValidationFailedError
 from aerona.db.repositories.bonds import BondDraft, BondRepository
+from aerona.db.repositories.entities import EntityRepository
 from aerona.db.tables.economy import (
     PROPERTY_COLUMNS,
     CurrencyRow,
@@ -223,8 +224,7 @@ async def open_route(ctx: TickContext, *, route_id: int | None, first_id: int | 
         profile.closed_by_player = False
         profile.closed_by_son_id = None
         profile.last_traffic_epoch = ctx.epoch
-        entity.status = EntityStatus.CANON
-        await ctx.session.flush()
+        await EntityRepository(ctx.session).set_status(entity, EntityStatus.CANON, ctx.epoch)
         return entity
     if first_id is None or second_id is None or first_id == second_id:
         raise ValidationFailedError("A route joins two different markets.")

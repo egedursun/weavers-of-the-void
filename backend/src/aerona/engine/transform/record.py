@@ -30,9 +30,9 @@ async def record_transformation(
     subject_id: int | None,
     result_id: int | None,
     *,
+    told: int | None,
     trigger: TransformTrigger = TransformTrigger.ENGINE,
     ledger: Ledger | None = None,
-    told: int | None = None,
 ) -> TransformationRow:
     subject = await name_of(ctx, subject_id) or ""
     result = await name_of(ctx, result_id)

@@ -64,7 +64,7 @@ async def perform(ctx: TickContext, kind: TransformKind, subject_id: int, trigge
     ledger = Ledger()
     result = await KINDS[kind].perform(ctx, subject_id, ledger)
     ctx.count("bonds_carried", await carry_bonds(ctx, ledger, subject_id, result))
-    row = await record_transformation(ctx, kind, subject_id, result, trigger=trigger, ledger=ledger)
+    row = await record_transformation(ctx, kind, subject_id, result, trigger=trigger, ledger=ledger, told=None)
     prospect = await prospect_of(ctx, kind, subject_id)
     if prospect is not None:
         await ctx.session.delete(prospect)

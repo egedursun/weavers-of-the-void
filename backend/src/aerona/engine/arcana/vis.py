@@ -25,7 +25,7 @@ from aerona.engine.gods.queries import community_of
 from aerona.engine.polity.laws import law_param
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, ended_node
 
 
 @dataclass
@@ -53,7 +53,7 @@ async def vis_of(ctx: TickContext, holder_id: int, form: SpellForm) -> int:
 
 
 async def give_vis(ctx: TickContext, holder_id: int, form: SpellForm, amount: int) -> int:
-    if amount <= 0 or held(holder_id):
+    if amount <= 0 or held(holder_id) or await ended_node(ctx.session, holder_id):
         return 0
     row = await stock(ctx, holder_id, form)
     if "amount" in row.locked:

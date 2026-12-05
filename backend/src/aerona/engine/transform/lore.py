@@ -88,5 +88,5 @@ async def remember_artwork(ctx: TickContext, artwork: EntityRow, profile: Artwor
         ),
     )
     await bind(ctx, ledger, (legend.id, artwork.id, BondKind.TELLS_OF), f"tells of the lost work {artwork.name}")
-    await record_transformation(ctx, TransformKind.ARTWORK_REMEMBERED, artwork.id, legend.id, ledger=ledger)
+    await record_transformation(ctx, TransformKind.ARTWORK_REMEMBERED, artwork.id, legend.id, ledger=ledger, told=None)
     return legend

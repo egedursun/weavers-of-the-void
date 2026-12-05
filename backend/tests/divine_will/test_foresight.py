@@ -121,7 +121,7 @@ async def test_a_one_epoch_forecast_differs_where_the_intervention_acts(lived: D
         population = base_stat(people, "population")
         assert population is not None
         target, before = people.id, population
-    raised = before * 20 + 5000
+    raised = before + max(500, before // 10)
     root = tmp_path / "forecasts"
     foresight, _, heard = foresight_on(lived, root)
     intervention = Intervention(action_id="entity:stat", input={"entity_id": target, "stat": "population", "value": raised})

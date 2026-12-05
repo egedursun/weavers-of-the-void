@@ -28,7 +28,7 @@ from aerona.engine.mind.split import facets_of
 from aerona.engine.mind.thoughts import think
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import active_bonds
+from aerona.engine.primitives.queries import active_bonds, ended_node
 from aerona.engine.relations.book import WARLIKE, ensure_relation, shift
 from aerona.engine.relations.interactions import SocialTally, interact, load_scene
 
@@ -156,6 +156,8 @@ async def contested(ctx: TickContext, group_id: int, upper: GroupRankRow, lower:
 
 
 async def order(ctx: TickContext, group_id: int, kind: GroupKind, members: set[int], tally: PeckingTally, *, confronted: set[tuple[int, int]]) -> None:
+    if await ended_node(ctx.session, group_id):
+        return
     rows = {row.member_node_id: row for row in await ctx.session.scalars(select(GroupRankRow).where(GroupRankRow.group_node_id == group_id))}
     for member, row in list(rows.items()):
         if member not in members and "rank" not in row.locked:

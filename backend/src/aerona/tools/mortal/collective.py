@@ -33,7 +33,7 @@ from aerona.prompts import MortalToolId
 from aerona.prompts.tools.results import MortalResult, result
 from aerona.tools.framework.call import MortalCall
 from aerona.tools.framework.inputs import ToolInput
-from aerona.tools.framework.spec import ToolMeta, ToolSpec, mortal_standard_action
+from aerona.tools.framework.spec import TOUCHES_THE_ENDED, ToolMeta, ToolSpec, mortal_standard_action
 from aerona.tools.framework.validation import fail
 
 MAX_CHOICE = 3
@@ -217,6 +217,6 @@ def specs() -> list[ToolSpec[MortalCall, Any]]:
         ToolSpec(MortalToolId.ROUSE_CROWD, mortal, RouseInput, meta, rouse_crowd),
         ToolSpec(MortalToolId.STIR_CROWD, mortal, StirCrowdInput, meta, stir_crowd),
         ToolSpec(MortalToolId.COMMISSION_ACCOUNT, mortal, AccountInput, meta, commission_account),
-        ToolSpec(MortalToolId.STRIKE_MEMORY, mortal, StrikeInput, meta, strike_memory),
+        ToolSpec(MortalToolId.STRIKE_MEMORY, mortal, StrikeInput, meta, strike_memory, tags=TOUCHES_THE_ENDED),
         ToolSpec(MortalToolId.DRAW_DESIGN, mortal, DesignInput, meta, draw_a_design),
     ]

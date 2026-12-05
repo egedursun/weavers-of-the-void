@@ -27,7 +27,7 @@ from aerona.domain.enums.society import SocialClass
 from aerona.domain.enums.war import WarCause, WarSide
 from aerona.domain.models.entity_stats import ArmyStats, EventStats, ItemStats, PolityStats
 from aerona.engine.context import TickContext
-from aerona.engine.honours.units import HonourTally, disband_units, esprit_morale, honour_battle
+from aerona.engine.honours.units import HonourTally, disband_units, esprit_morale, honour_battle, name_unit
 from aerona.engine.honours.veterans import VeteranTally, keep_veterans
 from aerona.engine.military.battle import BattleResult
 from aerona.engine.primitives.manual import manual_context
@@ -237,3 +237,13 @@ async def test_an_association_whose_veterans_have_passed_lapses_while_a_held_one
     assert band.status is not EntityStatus.CANON and tally.lapsed == 1 and tally.associations == 1
     told = list(await session.scalars(select(IncidentRow.kind).where(IncidentRow.kind == "veterans.association_lapsed")))
     assert told == ["veterans.association_lapsed"]
+
+
+async def test_two_units_raised_from_one_land_take_two_names(session: AsyncSession, world: CoreWorld) -> None:
+    town = await settlement(session, "Twinford", world, world.regions[0])
+    realm = await crown(session, world, town)
+    _, rows = await army_of(session, world, realm, town, [40, 40, 40])
+    ctx = await at(session, 2)
+    tally = HonourTally()
+    names = [named.name for row in rows if (named := await name_unit(ctx, row, tally)) is not None]
+    assert len(names) == 3 and len(set(names)) == 3

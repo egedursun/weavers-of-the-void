@@ -301,7 +301,7 @@ async def tell_casualties(ctx: TickContext, battle: BattleRow, result: BattleRes
     await record(
         ctx,
         "battle.casualties",
-        roles={IncidentRole.ACTOR: battle.winner_entity_id, IncidentRole.OPPONENT: battle.loser_entity_id},
+        roles={IncidentRole.ACTOR: battle.winner_entity_id, IncidentRole.OPPONENT: battle.loser_entity_id, IncidentRole.PLACE: battle.place_entity_id},
         facts={
             "killed": sum(stack.killed for stack in stacks) + slain,
             "wounded": sum(stack.walking + stack.stretcher for stack in stacks),

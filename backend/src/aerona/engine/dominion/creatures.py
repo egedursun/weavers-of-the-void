@@ -31,7 +31,7 @@ from aerona.engine.ecology.control import NewBeast, create_beast
 from aerona.engine.lifecycle.wounds import apply_hits
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import canon
+from aerona.engine.primitives.queries import canon, ended_node
 from aerona.engine.primitives.stats import has_stat, shift_stat
 from aerona.engine.recording.record import record
 
@@ -106,7 +106,7 @@ async def communities_near(ctx: TickContext, atlas: RegionAtlas, region: int | N
 
 
 async def sway(ctx: TickContext, community_id: int, god_id: int, *, love: int = 0, fear: int = 0) -> None:
-    if held(community_id, god_id):
+    if held(community_id, god_id) or await ended_node(ctx.session, community_id) or await ended_node(ctx.session, god_id):
         return
     standing = await standing_row(ctx, community_id, god_id)
     if love and "love" not in standing.locked:
@@ -293,7 +293,7 @@ async def act_creatures(ctx: TickContext, tally: CreatureTally) -> None:
     faithful = await patrons(ctx)
     for row in list(await ctx.session.scalars(select(DivineCreatureRow).order_by(DivineCreatureRow.creature_entity_id))):
         beast = await ctx.session.get(EntityRow, row.creature_entity_id)
-        if beast is None or beast.status is not EntityStatus.CANON or held(beast.id, row.god_node_id):
+        if beast is None or beast.status is not EntityStatus.CANON or held(beast.id, row.god_node_id) or (row.since_epoch == ctx.epoch and row.deeds > 0):
             continue
         await act_one(ctx, atlas, beast, row, faithful=faithful, tally=tally)
     await ctx.session.flush()

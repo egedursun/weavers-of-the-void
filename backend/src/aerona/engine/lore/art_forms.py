@@ -29,7 +29,7 @@ from aerona.engine.lore.printing import banned_for
 from aerona.engine.lore.research_depth import trade_partners
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import spoken_language
+from aerona.engine.primitives.queries import ended_node, spoken_language
 from aerona.engine.primitives.records import RecordSpec, create_record, retire_in
 from aerona.engine.primitives.stats import set_stats, shift_stat
 from aerona.engine.recording.record import record
@@ -46,7 +46,9 @@ async def best_discipline(session: AsyncSession, mortal_id: int) -> tuple[ArtMod
     return (ranked[0][1], ranked[0][0]) if ranked and ranked[0][0] > 0 else None
 
 
-async def practise(ctx: TickContext, form_id: int, who: int, mastery: int) -> ArtFormPractitionerRow:
+async def practise(ctx: TickContext, form_id: int, who: int, mastery: int) -> ArtFormPractitionerRow | None:
+    if await ended_node(ctx.session, who):
+        return None
     row = await ctx.session.get(ArtFormPractitionerRow, (form_id, who))
     if row is None:
         row = ArtFormPractitionerRow(
@@ -249,7 +251,7 @@ async def master(ctx: TickContext) -> int:
     grown = 0
     difficulty = dict((await ctx.session.execute(select(ArtFormProfileRow.art_form_entity_id, ArtFormProfileRow.difficulty))).all())
     for row in list(await ctx.session.scalars(select(ArtFormPractitionerRow))):
-        if "mastery" in row.locked or held(row.practitioner_entity_id) or row.mastery >= PERCENT:
+        if "mastery" in row.locked or held(row.practitioner_entity_id) or row.mastery >= PERCENT or await ended_node(ctx.session, row.practitioner_entity_id):
             continue
         hard = difficulty.get(row.art_form_entity_id, 0)
         row.mastery = clamp_int(row.mastery + max(1, round_half_up(gain * (PERCENT - hard / 2) / PERCENT)), 0, PERCENT)

@@ -13,6 +13,7 @@ from aerona.language.similarity import NamePool
 from aerona.language.ugliness import is_ugly_name, is_weak_name
 from aerona.rules.registry import Rules
 
+LONGER_TRIES = 3
 VOWEL_CONSONANT_VOWEL = re.compile(f"([{CONLANG_VOWEL_CLASS}])([^{CONLANG_VOWEL_CLASS}])([{CONLANG_VOWEL_CLASS}])")
 REPEATED_VOWEL = re.compile(f"([{CONLANG_VOWEL_CLASS}])\\1+")
 REPEATED_CONSONANT = re.compile(f"([^{CONLANG_VOWEL_CLASS}\\s])\\1+")
@@ -56,7 +57,7 @@ def _append_syllable(parts: list[str], counts: SyllableCounts, random: Mulberry3
     parts.append(syllable)
 
 
-def _compose(voice: NamingVoice, kind: NameKind, random: Mulberry32, rules: Rules) -> str:
+def _compose(voice: NamingVoice, kind: NameKind, random: Mulberry32, rules: Rules, longer: int = 0) -> str:
     settings = rules.language
     phonology = voice.phonology
     signature = voice.signature
@@ -64,7 +65,7 @@ def _compose(voice: NamingVoice, kind: NameKind, random: Mulberry32, rules: Rule
     length_bias = signature.length_bias if signature else 0
     jitter = random() - 0.5
     raw_target = phonology.average_syllables + _syllable_bias(kind, rules) + length_bias * settings.signature_length_bias_weight / TENTHS + jitter
-    target = max(settings.name_min_syllables, min(settings.name_max_syllables, _round_half_up(raw_target)))
+    target = max(settings.name_min_syllables, min(settings.name_max_syllables, _round_half_up(raw_target))) + longer
     initial = restrict_to_consonants(phonology.initial, consonants)
     medial = restrict_to_consonants(phonology.medial or phonology.initial, consonants)
     final = restrict_to_consonants(phonology.final or phonology.initial, consonants)
@@ -88,11 +89,14 @@ def generate_name(voice: NamingVoice, seed: str, kind: NameKind, pool: NamePool,
         return None
     fallback: str | None = None
     for attempt in range(settings.name_attempts):
-        random = keyed_random(f"{voice.language_key}:{kind.value}:{seed}:{attempt}")
-        name = _compose(voice, kind, random, rules)
+        name = ""
+        for longer in range(LONGER_TRIES):
+            random = keyed_random(f"{voice.language_key}:{kind.value}:{seed}:{attempt}")
+            name = capitalize_first(_compose(voice, kind, random, rules, longer))
+            if not is_weak_name(name, rules):
+                break
         if len(name) < settings.name_min_letters or len(name) > settings.name_max_letters:
             continue
-        name = capitalize_first(name)
         if pool.is_taken(name) or is_ugly_name(name, rules) or is_weak_name(name, rules):
             continue
         if pool.similar_to(name, family=True) is not None:

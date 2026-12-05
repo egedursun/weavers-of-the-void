@@ -52,7 +52,7 @@ from aerona.engine.mortal.raising import BirthPlan, born_mortal
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.folk import folk_of, present_among
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.records import retire_in
 from aerona.engine.primitives.stats import set_stats, stat
 from aerona.engine.recording.record import record
@@ -322,13 +322,14 @@ async def rebirth(ctx: TickContext, profile: SpiritProfileRow, spirit: EntityRow
             epoch=ctx.epoch,
         )
     )
-    await record(
+    reborn = await record(
         ctx,
         "afterlife.reborn",
         roles={IncidentRole.CHILD: child.id, IncidentRole.SUBJECT: old.id if old is not None else spirit.id},
         facts={"spirit": str(spirit.name)},
         place=place.community.id,
     )
+    await record_transformation(ctx, TransformKind.REINCARNATION, spirit.id, child.id, told=reborn.incident_id)
     await leave_realm(ctx, profile, AfterlifeState.REBORN)
     await retire_in(ctx, spirit, f"born again as {child.name}", close_bonds=False)
     return child
@@ -344,9 +345,7 @@ async def reincarnate(ctx: TickContext, profile: SpiritProfileRow, spirit: Entit
         return None
     if not ctx.rng(f"rebirth.{spirit.id}.{ctx.epoch}").chance(table.reincarnation_chance_pct) or await blocked(ctx, TransformKind.REINCARNATION, spirit.id):
         return None
-    child = await rebirth(ctx, profile, spirit, home, gate)
-    await record_transformation(ctx, TransformKind.REINCARNATION, spirit.id, child.id)
-    return child
+    return await rebirth(ctx, profile, spirit, home, gate)
 
 
 def restless(ctx: TickContext, profile: SpiritProfileRow, spirit: EntityRow) -> bool:
@@ -379,7 +378,12 @@ async def release_host(ctx: TickContext, row: PossessionRow, *, end: bool = True
     profile = await ctx.session.get(SpiritProfileRow, row.spirit_entity_id)
     if host is not None and row.host_values:
         await write_values(ctx.session, ValueHolder.PERSONAL, host.id, {ValueAxis(axis): value for axis, value in row.host_values.items()})
-    if profile is not None and profile.bound_entity_id == row.host_entity_id and "binding" not in profile.locked:
+    if (
+        profile is not None
+        and profile.bound_entity_id == row.host_entity_id
+        and "binding" not in profile.locked
+        and not await ended_node(ctx.session, row.spirit_entity_id)
+    ):
         profile.binding, profile.bound_entity_id = BindingKind.NONE, None
     if end and host is not None:
         await end_condition(ctx, host, ConditionKind.POSSESSION)
@@ -409,7 +413,7 @@ async def possess(ctx: TickContext, profile: SpiritProfileRow, spirit: EntityRow
     if host is None or await blocked(ctx, TransformKind.POSSESSION, spirit.id):
         return None
     await take_host(ctx, profile, spirit, host)
-    await record_transformation(ctx, TransformKind.POSSESSION, spirit.id, host.id)
+    await record_transformation(ctx, TransformKind.POSSESSION, spirit.id, host.id, told=None)
     return host
 
 

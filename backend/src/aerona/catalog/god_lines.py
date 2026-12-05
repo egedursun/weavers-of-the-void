@@ -94,7 +94,6 @@ SCHEME_BARGAIN_VOW = "by {sibling}'s bargain"
 SCHEME_DEVOTION = "; devotion {devotion}"
 HINDERED_ENEMY = "hindered the return of {son}"
 
-ECONOMY_SENTIENT_CHOSEN = "; now it chooses {owner}"
 ECONOMY_SENTIENT_BOND = "the resource chose it"
 SENTIENT_DEMANDS = (
     ("wealth", None, 0),

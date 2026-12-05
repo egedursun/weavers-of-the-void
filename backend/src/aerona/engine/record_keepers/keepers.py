@@ -21,6 +21,7 @@ from aerona.domain.enums.statecraft import CourtPosition
 from aerona.engine.body.customs import people_of
 from aerona.engine.context import TickContext
 from aerona.engine.primitives.folk import folk_among, towns_of_people
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.recording.record import record
 from aerona.engine.recording.scope import recording
 
@@ -91,7 +92,7 @@ async def successor(ctx: TickContext, row: RecordKeeperRow, previous: EntityRow 
 
 
 async def seat(ctx: TickContext, row: RecordKeeperRow, tally: KeeperTally) -> None:
-    if held(row.scope_node_id) or "keeper_entity_id" in (row.locked or []):
+    if held(row.scope_node_id) or "keeper_entity_id" in (row.locked or []) or await ended_node(ctx.session, row.scope_node_id):
         return
     current = await living_mortal(ctx.session, row.keeper_entity_id)
     if current is not None:

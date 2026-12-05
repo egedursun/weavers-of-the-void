@@ -7,6 +7,7 @@ from aerona.domain.enums.action import ActionKind
 from aerona.domain.enums.agent import AgentKind
 from aerona.domain.enums.body import Capacity, HarmCause
 from aerona.domain.enums.bond import KIN_BOND_KINDS, BondKind
+from aerona.domain.enums.entity import ENDED_STATUSES
 from aerona.domain.enums.mind import ActKind, MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome, StepState
@@ -143,7 +144,7 @@ async def rescue_captive(call: MortalCall, args: RescueInput) -> str:
     tools = call.rules.mortal_tools
     captive = await call.session.get(EntityRow, args.captive_id)
     row = await held_captive(call.session, args.captive_id) if captive is not None else None
-    if captive is None or row is None:
+    if captive is None or row is None or captive.status in ENDED_STATUSES:
         fail(MortalResult.NO_CAPTIVE_TO_RESCUE)
     captor = await _captor(call, row)
     if not (await is_my_captive(call, captive) or await near(call, captor)):

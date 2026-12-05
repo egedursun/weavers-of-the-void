@@ -100,6 +100,8 @@ async def turf(ctx: TickContext) -> None:
 
 @reads(
     "faction.wealth",
+    "mortal.age",
+    "mortal.lifespan",
     "table.bonds",
     "table.cosmos",
     "table.crime_payroll",
@@ -224,17 +226,29 @@ async def trading_posts(ctx: TickContext) -> None:
 @reads(
     "table.bonds",
     "table.entities",
+    "table.entity_flags",
     "table.faction_memberships",
     "table.faction_profiles",
     "table.law_jurisdictions",
     "table.law_profiles",
+    "table.node_births",
     "table.nodes",
     "table.order_laws",
     "table.polity_members",
     "table.powers",
     "table.structure_profiles",
 )
-@writes("table.order_laws")
+@writes(
+    "table.chronicle",
+    "table.chronicle_entities",
+    "table.faction_profiles",
+    "table.incident_facts",
+    "table.incident_participants",
+    "table.incidents",
+    "table.mortal_profiles",
+    "table.order_laws",
+    "table.order_tribunals",
+)
 async def magical_orders(ctx: TickContext) -> None:
     tally = OrderTally()
     await keep_orders(ctx, tally)

@@ -4,6 +4,7 @@ from aerona.db.tables.loops import LoopSignalRow
 from aerona.db.write_guard import held
 from aerona.domain.enums.loops import BalanceLoop
 from aerona.engine.context import TickContext
+from aerona.engine.primitives.queries import ended_node
 
 
 def delay_of(ctx: TickContext, loop: BalanceLoop) -> int:
@@ -17,7 +18,7 @@ def signal_of(loop: BalanceLoop, holder_id: int, subject: int) -> ColumnElement[
 
 async def lagged[Value: (int, float)](ctx: TickContext, loop: BalanceLoop, holder_id: int | None, value: Value, subject: int = 0) -> Value:
     epochs = delay_of(ctx, loop)
-    if epochs <= 0 or holder_id is None or held(holder_id):
+    if epochs <= 0 or holder_id is None or held(holder_id) or await ended_node(ctx.session, holder_id):
         return value
     row = await ctx.session.get(LoopSignalRow, (loop, holder_id, subject, ctx.epoch))
     if row is None:

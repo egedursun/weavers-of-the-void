@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from sqlalchemy import select
@@ -13,7 +14,7 @@ from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.interconnect import IncidentParticipantRow
 from aerona.db.tables.mind import SkillRow
 from aerona.db.tables.renown import DeedClaimRow, DeedRow, ReputationRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.entity import EntityStatus, EntityType
 from aerona.domain.enums.mind import ActKind, Facet, MemoryKind, SkillKind
 from aerona.domain.enums.modifier import IncidentRole
@@ -26,7 +27,7 @@ from aerona.engine.mind.split import facets_of
 from aerona.engine.primitives.folk import present_among
 from aerona.engine.primitives.naming import seed_of
 from aerona.engine.primitives.numbers import clamp_int
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.recording.record import record
 from aerona.engine.renown.book import acclaim
 
@@ -264,11 +265,12 @@ async def expose(ctx: TickContext, deed: DeedRow, claim: DeedClaimRow, tally: De
         magnitude=table.exposure_memory,
         epoch=ctx.epoch,
     )
-    await record(
-        ctx,
-        "claim.exposed",
-        roles={IncidentRole.ACCUSED: claim.claimant_node_id, IncidentRole.ACTOR: deed.doer_node_id},
-        facts={"credited": claim.credited, "shame": table.exposure_shame, "deed": deed.axis},
-        place=places[0] if places else None,
-    )
+    with closing_the_ended() if await ended_node(ctx.session, claim.claimant_node_id) else nullcontext():
+        await record(
+            ctx,
+            "claim.exposed",
+            roles={IncidentRole.ACCUSED: claim.claimant_node_id, IncidentRole.ACTOR: deed.doer_node_id},
+            facts={"credited": claim.credited, "shame": table.exposure_shame, "deed": deed.axis},
+            place=places[0] if places else None,
+        )
     tally.exposed += 1

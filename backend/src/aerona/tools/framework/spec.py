@@ -70,6 +70,9 @@ class LongJob[CallT, JobResultT]:
 ToolOutcome = str | LongJob[Any, Any]
 
 
+TOUCHES_THE_ENDED = frozenset({"touches_the_ended"})
+
+
 @dataclass(frozen=True)
 class ToolSpec[CallT, InputT: ToolInput]:
     tool_id: SonToolId | MortalToolId

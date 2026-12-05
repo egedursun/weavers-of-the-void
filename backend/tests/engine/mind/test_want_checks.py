@@ -1,15 +1,18 @@
+from aerona.db.tables.culture import ItemProfileRow
 from aerona.db.tables.lore import MessageRow
 from aerona.db.tables.polity import OathRow
 from aerona.domain.enums.agent import MessageIntent
 from aerona.domain.enums.bond import BondKind
-from aerona.domain.enums.entity import EntityStatus, MortalRole
+from aerona.domain.enums.culture import ItemClass
+from aerona.domain.enums.entity import EntityStatus, EntityType, MortalRole
 from aerona.domain.enums.mind import LifeGoal, ThoughtKind, WantKind
 from aerona.domain.enums.polity import OathKind, OathStatus
+from aerona.domain.models.entity_stats import ItemStats
 from aerona.engine.context import TickContext
 from aerona.engine.mind.aspirations import MEASURES, WANT_CHECKS, gone, probe_of
 from aerona.engine.mind.thoughts import think
 from aerona.engine.primitives.queries import connect
-from tests.engine.society.factories import Realm, context, mortal, settlement, son
+from tests.engine.society.factories import Realm, context, make, mortal, settlement, son
 
 
 async def scene(realm: Realm) -> tuple[TickContext, int]:
@@ -37,7 +40,9 @@ async def test_an_office_a_fine_weapon_a_child_and_a_teacher_meet_their_wants(re
     for want in (WantKind.GAIN_OFFICE, WantKind.FINE_WEAPON, WantKind.HAVE_A_CHILD, WantKind.FIND_A_TEACHER, WantKind.VISIT_A_SHRINE, WantKind.WIN_GLORY):
         assert not await WANT_CHECKS[want](probe), want
     await connect(realm.session, knight.id, town, BondKind.RULES, ctx.epoch)
-    probe.profile.wealth = 80
+    blade = await make(realm.session, "Bright Edge", EntityType.ITEM, ItemStats(), world_id=realm.world.id, location_id=town)
+    realm.session.add(ItemProfileRow(item_entity_id=blade.id, item_class=ItemClass.BLADE, quality=ctx.rules.aspirations.fine_weapon_quality))
+    await connect(realm.session, knight.id, blade.id, BondKind.OWNS, ctx.epoch)
     child = await mortal(realm, "Ivo", location_id=town)
     master = await mortal(realm, "Orrin", location_id=town)
     await connect(realm.session, knight.id, child.id, BondKind.PARENT_OF, ctx.epoch)

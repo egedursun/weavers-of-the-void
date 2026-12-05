@@ -223,11 +223,11 @@ async def manifest(ctx: TickContext, legend: EntityRow, place: EntityRow) -> Ent
     )
     await connect(ctx.session, legend.id, created.id, BondKind.SOURCE_OF, ctx.epoch, description="born of belief")
     await add_flag(ctx.session, legend.id, EntityFlag.MANIFESTED, ctx.epoch)
-    await record_incident(
+    manifested = await record_incident(
         ctx, "memory.manifestation", roles={IncidentRole.SUBJECT: legend.id, IncidentRole.PRODUCT: created.id, IncidentRole.PLACE: place.id}, place=place.id
     )
     ctx.count("manifestations")
-    await record_transformation(ctx, TransformKind.MANIFESTATION, legend.id, created.id)
+    await record_transformation(ctx, TransformKind.MANIFESTATION, legend.id, created.id, told=manifested.incident_id)
     return created
 
 

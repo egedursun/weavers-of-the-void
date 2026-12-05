@@ -9,6 +9,7 @@ from aerona.domain.enums.records import FactUnit, StepAction, StepOutcome
 from aerona.engine.body.hits import Harm
 from aerona.engine.context import TickContext
 from aerona.engine.interconnect.annotations import reads, writes
+from aerona.engine.lifecycle.affairs import AffairTally, close_affairs
 from aerona.engine.lifecycle.mortal_death import die
 from aerona.engine.lifecycle.wounds import fatal_injury
 from aerona.engine.lore.taboos import guest_killed
@@ -74,10 +75,39 @@ async def retire_record(
     return await retire(ctx.session, found, ctx.epoch, f"Epoch {ctx.epoch}: {reason}.", status=status, close_bonds=True)
 
 
-@reads("table.bonds", "table.entities", "table.nodes", "table.routes")
+@reads(
+    "table.bonds",
+    "table.entities",
+    "table.faction_memberships",
+    "table.faction_profiles",
+    "table.gatherings",
+    "table.gifts",
+    "table.hero_quests",
+    "table.household_members",
+    "table.incorporeal_rights",
+    "table.incubating_ideas",
+    "table.indentures",
+    "table.mandates",
+    "table.messages",
+    "table.mobs",
+    "table.nodes",
+    "table.oaths",
+    "table.offices",
+    "table.org_governance",
+    "table.org_seats",
+    "table.patronage_ties",
+    "table.routes",
+    "table.species_ranges",
+    "table.spirit_offices",
+    "table.transport_fleets",
+)
 @writes("table.bonds")
 async def dead_bonds_before(ctx: TickContext) -> None:
     await sweep_bonds_of_the_dead(ctx)
+    settled = AffairTally()
+    await close_affairs(ctx, settled)
+    for key, value in vars(settled).items():
+        ctx.count(f"opening_{key}", value)
 
 
 @reads("table.bonds", "table.entities", "table.kin_disownings", "table.kin_group_members", "table.nodes", "table.relationships", "table.routes")

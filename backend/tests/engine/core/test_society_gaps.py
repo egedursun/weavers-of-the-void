@@ -6,6 +6,7 @@ from aerona.db.repositories.entities import EntityRepository
 from aerona.db.repositories.sons import SonRepository
 from aerona.db.repositories.worlds import WorldRepository
 from aerona.db.tables.culture import CastingRow
+from aerona.db.tables.demography import PeopleBiologyRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.lore import ChronicleRow
 from aerona.db.tables.warfare import WarRow, WarSideRow
@@ -14,6 +15,7 @@ from aerona.domain.enums.culture import Technique
 from aerona.domain.enums.domain import Domain
 from aerona.domain.enums.economy import CommodityKind, GoodsFlow
 from aerona.domain.enums.entity import EngineKind, EntityFlag, EntityStatus, EntityType, MortalRole
+from aerona.domain.enums.environment import TemperatureBand
 from aerona.domain.enums.faction import FactionKind
 from aerona.domain.enums.mind import SkillKind, SkillSource
 from aerona.domain.enums.society import KnowledgeBranch
@@ -310,3 +312,25 @@ async def test_most_wizards_of_magic_towns_work_a_rite_within_the_epoch(session:
     await wizards(ctx)
     worked = list(await session.scalars(select(CastingRow.caster_entity_id).distinct()))
     assert len(worked) * 2 >= WIZARD_TOWNS
+
+
+async def test_one_raised_in_their_prime_by_a_folk_slow_to_grow_is_never_older_than_their_own_span(session: AsyncSession, world: CoreWorld) -> None:
+    world.cosmos.epoch = 5
+    session.add(
+        PeopleBiologyRow(
+            people_entity_id=world.people.id,
+            maturity_years=40,
+            adult_years=20,
+            elder_years=10,
+            fertility_pct=50,
+            acclimatised=next(iter(TemperatureBand)),
+            staple=CommodityKind.GRAIN,
+            locked=[],
+        )
+    )
+    await session.flush()
+    ctx = await manual_context(session, "prime")
+    for index in range(8):
+        plan = BirthPlan(name=f"Elder Clerk {index}", subtype="official", role=MortalRole.OFFICER, body="Rose to serve.", in_prime=True)
+        official = await born_mortal(ctx, world.people, plan)
+        assert (stat(official, "age") or 0) < (stat(official, "lifespan") or 0)

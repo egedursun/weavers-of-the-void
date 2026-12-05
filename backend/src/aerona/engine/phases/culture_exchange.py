@@ -391,6 +391,7 @@ def _trading_communities(bond_entities: tuple[EntityRow | None, EntityRow | None
     "table.creator",
     "table.dimensions",
     "table.entities",
+    "table.entity_flags",
     "table.foreign_gods",
     "table.galaxies",
     "table.galaxy_clusters",

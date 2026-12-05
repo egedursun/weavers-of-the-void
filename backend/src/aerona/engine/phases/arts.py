@@ -113,30 +113,44 @@ async def art_market(ctx: TickContext) -> None:
 
 
 @reads(
+    "faction.wealth",
     "people.population",
     "settlement.population",
     "table.art_movements",
     "table.artwork_profiles",
+    "table.bonds",
     "table.canon_works",
     "table.culture_values",
     "table.entities",
     "table.entity_flags",
     "table.faction_memberships",
     "table.faction_profiles",
+    "table.holder_techniques",
+    "table.name_registry",
     "table.node_births",
     "table.nodes",
+    "table.personality_values",
+    "table.polity_members",
+    "table.state_changes",
     "table.structure_profiles",
 )
 @writes(
+    "table.art_movements",
     "table.artwork_profiles",
+    "table.bonds",
     "table.canon_works",
     "table.chronicle",
     "table.chronicle_entities",
     "table.culture_values",
+    "table.entities",
+    "table.faction_memberships",
+    "table.faction_profiles",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
     "table.incidents",
+    "table.name_registry",
+    "table.node_births",
 )
 async def art_movements(ctx: TickContext) -> None:
     tally = MovementTally()
@@ -168,6 +182,7 @@ async def art_movements(ctx: TickContext) -> None:
     "table.herds",
     "table.holder_techniques",
     "table.incident_participants",
+    "table.incidents",
     "table.kind_holdings",
     "table.leagues",
     "table.name_registry",

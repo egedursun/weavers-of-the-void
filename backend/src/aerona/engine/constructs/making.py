@@ -133,7 +133,7 @@ def token_for(token: CommandToken, maker: EntityRow) -> int | None:
     return maker.affiliated_entity_id if token is CommandToken.OFFICE else None
 
 
-async def make_construct(ctx: TickContext, maker: EntityRow, design: Design) -> ConstructRow:
+async def make_construct(ctx: TickContext, maker: EntityRow, design: Design, *, told: bool = True) -> ConstructRow:
     material = design.material or await body_material(ctx, maker)
     source = design.source or body_source(ctx, maker)
     token = design.token or ctx.rng(f"construct.token.{maker.id}.{ctx.epoch}").pick(MAKE_CONSTRUCT_COMMAND_TOKENS)
@@ -198,7 +198,8 @@ async def make_construct(ctx: TickContext, maker: EntityRow, design: Design) -> 
         skill=await skill_level(ctx.session, maker.id, SkillKind.SPELLCRAFT),
     )
     await make_mind(ctx, body.id, maker.id, making)
-    await record_transformation(ctx, TransformKind.CONSTRUCT, None, body.id)
+    if told:
+        await record_transformation(ctx, TransformKind.CONSTRUCT, None, body.id, told=None)
     if source is MagicSource.SOUL:
         await bind_soul(ctx, row, body, maker)
     token_id = await token_item(ctx, maker, body, token) or token_for(token, maker)
@@ -264,14 +265,15 @@ async def make_constructs(ctx: TickContext, tally: MakingTally) -> None:
             continue
         if not await knows_making(ctx, knowledge, maker):
             continue
-        row = await make_construct(ctx, maker, Design())
+        row = await make_construct(ctx, maker, Design(), told=False)
         quota.take(maker.world_id)
         tally.made += 1
         tally.souled += row.soul_entity_id is not None
-        await record(
+        made = await record(
             ctx,
             "construct.made",
             roles={IncidentRole.MAKER: maker.id, IncidentRole.PRODUCT: row.entity_id},
             facts={"material": row.material, "power_source": row.power_source, "power": row.power, "souled": int(row.soul_entity_id is not None)},
             place=maker.location_id,
         )
+        await record_transformation(ctx, TransformKind.CONSTRUCT, None, row.entity_id, told=made.incident_id)

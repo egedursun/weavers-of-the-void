@@ -15,7 +15,7 @@ from aerona.db.tables.settlement import SettlementInfrastructureRow, SettlementP
 from aerona.db.write_guard import held
 from aerona.domain.enums.agrarian import KeystoneUse
 from aerona.domain.enums.economy import CommodityKind, WorkshopKind
-from aerona.domain.enums.entity import EntityStatus, EntityType
+from aerona.domain.enums.entity import ENDED_STATUSES, EntityStatus, EntityType
 from aerona.domain.enums.mind import MemoryKind
 from aerona.domain.enums.modifier import IncidentRole
 from aerona.domain.enums.settlement import TreasuryEntry
@@ -31,6 +31,7 @@ from aerona.engine.polity.governance import spend
 from aerona.engine.polity.signatories import realm_regard
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
+from aerona.engine.primitives.queries import ended_node
 from aerona.engine.primitives.records import sentence_case
 from aerona.engine.primitives.stats import shift_stat, stat_or
 from aerona.engine.recording.record import record
@@ -104,7 +105,7 @@ async def designate(ctx: TickContext, atlas: RegionAtlas, faith: FaithBook, book
             continue
         for option in options:
             species = await ctx.session.get(EntityRow, option.species_id)
-            if species is None or species.world_id != world_id or held(species.id):
+            if species is None or species.world_id != world_id or held(species.id) or species.status in ENDED_STATUSES:
                 continue
             source = await ctx.session.scalar(
                 select(SpeciesRangeRow.region_entity_id)
@@ -153,7 +154,7 @@ async def harvest(ctx: TickContext, row: KeystoneResourceRow) -> None:
         drawn = row.harvest * table.harm_pct / PERCENT
         put(row, "supply", clamp_int(row.supply + table.renewal - drawn * row.supply / PERCENT, 0, PERCENT))
         return
-    if not held(row.producer_entity_id) and "abundance" not in found.locked:
+    if not held(row.producer_entity_id) and "abundance" not in found.locked and not await ended_node(ctx.session, row.producer_entity_id):
         found.abundance = max(0, round_half_up(found.abundance - row.harvest * table.harm_pct / PERCENT / PERCENT * found.abundance))
     put(row, "supply", clamp_int(found.abundance * PERCENT / table.full_abundance, 0, PERCENT))
 

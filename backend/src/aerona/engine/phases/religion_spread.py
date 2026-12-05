@@ -133,7 +133,7 @@ async def split_cult(ctx: TickContext, cult: EntityRow, candidate: SonRow, old_p
     await record(
         ctx,
         "religion.schism",
-        roles={IncidentRole.SUBJECT: [cult.id, candidate.id, sect.id]},
+        roles={IncidentRole.SUBJECT: cult.id, IncidentRole.RECEIVER: candidate.id, IncidentRole.PRODUCT: sect.id},
         facts={"split": split},
         kind=ChronicleKind.WORSHIP,
         son_id=candidate.id,
@@ -690,7 +690,11 @@ async def religion_spread(ctx: TickContext) -> None:
             await converted(ctx, community.id, chosen.converter_id, note=chosen.reason)
             for festival in await absorb_festivals(ctx, community, chosen.converter_id):
                 ctx.count("festivals_absorbed")
-                await record(ctx, "lore.festival_absorbed", roles={IncidentRole.SUBJECT: [community.id, festival.id, chosen.converter_id]})
+                await record(
+                    ctx,
+                    "lore.festival_absorbed",
+                    roles={IncidentRole.ACTOR: community.id, IncidentRole.SUBJECT: festival.id, IncidentRole.AUTHORITY: chosen.converter_id},
+                )
     ctx.count("conversions", conversions)
     ctx.count("syncretisms", syncretisms)
 

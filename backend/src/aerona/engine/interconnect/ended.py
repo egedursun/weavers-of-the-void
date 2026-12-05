@@ -40,15 +40,14 @@ for held_table, holder_column in HELD_BY.items():
 ENDED_MEMO = "aerona.engine.ended_before"
 ENDED_TABLES = table_names((EntityRow,))
 RESTORED_COUNTER = "ended_restored"
+REFUSED_COUNTER = "ended_refused"
 
 
 async def ended_before(session: AsyncSession, epoch: int) -> frozenset[int]:
     memo = memo_of(session, ENDED_MEMO, ENDED_TABLES)
     found: frozenset[int] | None = memo.get(epoch) if memo is not None else None
     if found is None:
-        rows = await session.scalars(
-            select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES)), EntityRow.end_epoch < epoch).order_by(EntityRow.id)
-        )
+        rows = await session.scalars(select(EntityRow.id).where(EntityRow.status.in_(sorted(ENDED_STATUSES))).order_by(EntityRow.id))
         found = frozenset(rows)
         after = memo_of(session, ENDED_MEMO, ENDED_TABLES)
         if after is not None:
@@ -57,20 +56,11 @@ async def ended_before(session: AsyncSession, epoch: int) -> frozenset[int]:
 
 
 @contextmanager
-def closing_the_ended() -> Iterator[None]:
-    token = ENDED_GUARD.set(None)
-    try:
-        yield
-    finally:
-        ENDED_GUARD.reset(token)
-
-
-@contextmanager
 def ended_kept(ctx: TickContext, phase: str, ended: frozenset[int]) -> Iterator[None]:
-    if phase in ENDING_STEPS or not ended:
+    if phase in ENDING_STEPS:
         yield
         return
-    guard = EndedGuard(ended, LASTING, [])
+    guard = EndedGuard(set(ended), LASTING, [])
     token = ENDED_GUARD.set(guard)
     try:
         yield
@@ -78,3 +68,5 @@ def ended_kept(ctx: TickContext, phase: str, ended: frozenset[int]) -> Iterator[
         ENDED_GUARD.reset(token)
         for key in guard.restored:
             ctx.count(f"{RESTORED_COUNTER}.{key}")
+        for what in guard.refused:
+            ctx.count(f"{REFUSED_COUNTER}.{what}")

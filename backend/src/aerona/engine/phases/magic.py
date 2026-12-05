@@ -238,6 +238,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.augments",
     "table.bonds",
     "table.captives",
+    "table.castings",
     "table.charms",
     "table.community_stocks",
     "table.conditions",
@@ -305,6 +306,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.sky_events",
     "table.sons",
     "table.source_tides",
+    "table.spy_networks",
     "table.stars",
     "table.state_changes",
     "table.sympathetic_links",
@@ -331,11 +333,13 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.castings",
     "table.chronicle",
     "table.chronicle_entities",
+    "table.community_stocks",
     "table.conditions",
     "table.deed_claims",
     "table.deeds",
     "table.entities",
     "table.entity_flags",
+    "table.goods_flows",
     "table.incident_facts",
     "table.incident_participants",
     "table.incident_steps",
@@ -358,6 +362,7 @@ async def taught_magic(ctx: TickContext, knowledge: KnowledgeMap, mortal: Entity
     "table.rite_profiles",
     "table.skills",
     "table.sons",
+    "table.spy_networks",
     "table.traits",
     "table.warping",
 )
@@ -410,8 +415,8 @@ async def wizards(ctx: TickContext) -> None:
         await record(
             ctx,
             "magic.rite",
-            roles={IncidentRole.SUBJECT: [mortal.id, *[mortal.id, rite.id, *targets]]},
-            facts={"rite": str(rite.name), "effect": casting.effect},
+            roles={IncidentRole.ACTOR: mortal.id, IncidentRole.INSTRUMENT: rite.id, IncidentRole.TARGET: targets},
+            facts={"effect": casting.effect},
             steps=await casting_steps(ctx, casting),
         )
 

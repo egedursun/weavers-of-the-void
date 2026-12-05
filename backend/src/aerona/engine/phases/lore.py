@@ -455,7 +455,7 @@ async def commemorations(ctx: TickContext, atlas: RegionAtlas) -> None:
         founded = await traditions.commemorate(ctx, event)
         if founded is not None:
             ctx.count("commemorations")
-            await record(ctx, "lore.commemoration", roles={IncidentRole.SUBJECT: [founded.id, event.id]}, facts={"event": str(event.name)})
+            await record(ctx, "lore.commemoration", roles={IncidentRole.PRODUCT: founded.id, IncidentRole.SUBJECT: event.id})
     for founded in await traditions.remember_years(ctx, atlas):
         ctx.count("commemorations_of_years")
         await record(ctx, "tradition.remembrance_founded", roles={IncidentRole.SUBJECT: founded.id})
@@ -585,6 +585,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
 
 
 @reads(
+    "army.morale",
     "cult.followers",
     "disease.dead",
     "disease.infected",
@@ -716,6 +717,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.reputations",
     "table.research_boosts",
     "table.research_focus",
+    "table.research_incidents",
     "table.research_progress",
     "table.resource_profiles",
     "table.ruler_currencies",
@@ -751,6 +753,7 @@ async def tradition_cycles(ctx: TickContext) -> None:
     "table.written_works",
 )
 @writes(
+    "army.morale",
     "art_form.practitioners",
     "art_form.prestige",
     "disease.dead",

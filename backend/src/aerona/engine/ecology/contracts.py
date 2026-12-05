@@ -27,7 +27,7 @@ from aerona.engine.mythic.ballads import sing_of_slaying
 from aerona.engine.nature.effects import sensed
 from aerona.engine.primitives.distance import RegionAtlas
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import connect, living_entity
+from aerona.engine.primitives.queries import connect, ended_node, living_entity
 from aerona.engine.primitives.records import retire_in
 from aerona.engine.primitives.stats import set_stats, shift_stat, stat_or
 from aerona.engine.recording.record import RoleValue, StepDraft, record
@@ -106,7 +106,9 @@ async def take_contracts(ctx: TickContext, tally: ContractTally) -> None:
         await ctx.session.scalars(select(MonsterContractRow).where(MonsterContractRow.status == ContractStatus.POSTED).order_by(MonsterContractRow.id))
     ):
         beast = await living_entity(ctx.session, row.beast_entity_id)
-        if beast is None or "status" in row.locked or not ctx.rng(f"contract.take.{row.id}.{ctx.epoch}").chance(table.take_chance):
+        if beast is None or "status" in row.locked or await ended_node(ctx.session, row.community_entity_id):
+            continue
+        if not ctx.rng(f"contract.take.{row.id}.{ctx.epoch}").chance(table.take_chance):
             continue
         hunter = await hunter_for(ctx, beast, busy)
         if hunter is None:

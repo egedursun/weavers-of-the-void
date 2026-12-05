@@ -47,7 +47,7 @@ async def test_a_broken_item_is_told_with_its_owner_and_its_story_links_the_happ
     await session.flush()
     incident, roles, _, text = await account(session, "item.broken")
     assert roles[IncidentRole.SUBJECT] == {blade.id} and roles[IncidentRole.OWNER] == {town.id}
-    assert text == "Grey Edge broke and is of no use until mended."
+    assert text == "Grey Edge broke and is of no use until mended, held by Harrow."
     deed = await session.scalar(select(ItemHistoryRow).where(ItemHistoryRow.item_entity_id == blade.id, ItemHistoryRow.deed == ItemDeed.BROKEN))
     assert deed is not None and deed.incident_id == incident.id
 

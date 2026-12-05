@@ -8,7 +8,7 @@ from aerona.domain.enums.polity import PartyRole, TreatyKind, TreatyStatus
 from aerona.engine.context import TickContext
 from aerona.engine.polity.accords import sign, treaty_between
 from aerona.engine.polity.book import Realm, RealmBook
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.primitives.stats import move_stat, stat_or
 from aerona.engine.services.community_relations import change_relation, relation
 
@@ -30,6 +30,8 @@ async def seek_accords(ctx: TickContext, book: RealmBook) -> dict[str, int]:
             if first.entity.world_id != second.entity.world_id:
                 continue
             one, two = first.profile.core_entity_id or 0, second.profile.core_entity_id or 0
+            if await ended_node(ctx.session, one) or await ended_node(ctx.session, two):
+                continue
             regard = await relation(ctx.session, ctx.rules, one, two)
             rng = ctx.rng(f"accord.{one}.{two}.{ctx.epoch}")
             for kind, wanted, key in ((TreatyKind.BORDER_ACCORD, table.accord_relation, "accords"), (TreatyKind.MUTUAL_AID, table.aid_relation, "aid_pacts")):

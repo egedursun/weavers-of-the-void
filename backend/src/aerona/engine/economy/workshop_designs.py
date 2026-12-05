@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from contextlib import nullcontext
 from dataclasses import dataclass
 
 from sqlalchemy import select, update
@@ -10,7 +11,7 @@ from aerona.core.grammar import spoken
 from aerona.db.tables.economy import WorkshopDesignRow, WorkshopRow
 from aerona.db.tables.entities import EntityRow
 from aerona.db.tables.mind import SkillRow
-from aerona.db.write_guard import held
+from aerona.db.write_guard import closing_the_ended, held
 from aerona.domain.enums.economy import WorkshopKind
 from aerona.domain.enums.entity import EntityStatus
 from aerona.domain.enums.modifier import IncidentRole
@@ -176,5 +177,6 @@ async def devise_designs(ctx: TickContext) -> int:
         await ctx.session.flush()
         workshop.design_id = row.id
         drawn += 1
-        await record(ctx, "workshop.designed", roles={IncidentRole.MAKER: master.id, IncidentRole.PLACE: community.id}, facts={"workshop": workshop.kind})
+        with closing_the_ended() if master.status is not EntityStatus.CANON else nullcontext():
+            await record(ctx, "workshop.designed", roles={IncidentRole.MAKER: master.id, IncidentRole.PLACE: community.id}, facts={"workshop": workshop.kind})
     return drawn

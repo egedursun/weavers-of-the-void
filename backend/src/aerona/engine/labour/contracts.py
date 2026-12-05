@@ -14,7 +14,7 @@ from aerona.engine.economy.purse import take_coin
 from aerona.engine.labour.bodies import LabourTally, max_hours_at, place_of
 from aerona.engine.labour.hirers import shift_contentment
 from aerona.engine.primitives.numbers import clamp_int, round_half_up
-from aerona.engine.primitives.queries import living_entity
+from aerona.engine.primitives.queries import ended_node, living_entity
 from aerona.engine.recording.record import record
 
 CUSTOMARY_WAGE = 100
@@ -63,6 +63,8 @@ def setting(contract: LabourContractRow, field: str, value: int | ContractStatus
 
 
 async def agree(ctx: TickContext, contract: LabourContractRow, gap: int, demands: list[LabourDemand]) -> None:
+    if any([await ended_node(ctx.session, party) for party in (contract.body_node_id, contract.worker_node_id, contract.hirer_node_id)]):
+        return
     asked = {DEMAND_TERMS[demand] for demand in demands}
     boost = DEMAND_BOOST + max(0, gap) // 2
     wage = CUSTOMARY_WAGE + round_half_up(gap * ctx.rules.labour.wage_per_strength / PERCENT) + (boost if "wage" in asked else 0)
